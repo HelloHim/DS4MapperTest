@@ -1,0 +1,23 @@
+[settings]
+LEFT_STICK_MODE = LEFT_STICK                 # line 23
+RIGHT_STICK_MODE = RIGHT_STICK               # line 24
+VIRTUAL_CONTROLLER = XBOX                    # line 4
+ZL_MODE = X_LT                               # line 21
+ZR_MODE = X_RT                               # line 22
+[buttons]
+UP = X_UP                                    # line 6
+DOWN = X_DOWN                                # line 7
+LEFT = X_LEFT                                # line 8
+RIGHT = X_RIGHT                              # line 9
+L = X_LB                                     # line 10
+- = X_BACK                                   # line 18
+E = X_B                                      # line 15
+S = X_A                                      # line 13
+N = X_Y                                      # line 14
+W = X_X                                      # line 12
+R = X_RB                                     # line 11
++ = X_START                                  # line 19
+HOME = X_GUIDE                               # line 20
+L3 = X_LS                                    # line 16
+R3 = X_RS                                    # line 17
+[macros]

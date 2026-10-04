@@ -1,0 +1,26 @@
+[settings]
+GYRO_OUTPUT = PS_MOTION                      # line 26
+LEFT_STICK_MODE = LEFT_STICK                 # line 23
+RIGHT_STICK_MODE = RIGHT_STICK               # line 24
+TOUCHPAD_MODE = PS_TOUCHPAD                  # line 25
+VIRTUAL_CONTROLLER = DS4                     # line 3
+ZL_MODE = X_LT                               # line 21
+ZR_MODE = X_RT                               # line 22
+[buttons]
+UP = PS_UP                                   # line 5
+DOWN = PS_DOWN                               # line 6
+LEFT = PS_LEFT                               # line 7
+RIGHT = PS_RIGHT                             # line 8
+L = PS_L1                                    # line 9
+- = PS_SHARE                                 # line 17
+E = PS_CIRCLE                                # line 14
+S = PS_CROSS                                 # line 12
+N = PS_TRIANGLE                              # line 13
+W = PS_SQUARE                                # line 11
+R = PS_R1                                    # line 10
++ = PS_OPTIONS                               # line 18
+HOME = PS_HOME                               # line 19
+L3 = PS_L3                                   # line 15
+R3 = PS_R3                                   # line 16
+CAPTURE = PS_PAD_CLICK                       # line 20
+[macros]

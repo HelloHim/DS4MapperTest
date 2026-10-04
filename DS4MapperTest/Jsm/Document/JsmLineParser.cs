@@ -56,6 +56,9 @@ namespace DS4MapperTest.Jsm.Document
     // the binding value of a line whose name is a button.
     public static class JsmLineParser
     {
+        // The longest binding value JSM accepts: its read buffer holds 128 bytes including the terminator.
+        private const int MaxBindingBytes = 127;
+
         public static JsmParsedLine Parse(string raw)
         {
             raw = raw ?? string.Empty;
@@ -169,6 +172,16 @@ namespace DS4MapperTest.Jsm.Document
                 JsmBindingParseResult binding = JsmBindingValueParser.Parse(raw, valueStart, valueEnd);
                 parsed.Binding = binding.Value;
                 diagnostics.AddRange(binding.Diagnostics);
+                // JSM reads a binding with getline into a 128 byte buffer. A longer value sets the
+                // stream's failbit and the whole assignment is rejected (it is not cut short).
+                int jsmEnd = limit < raw.Length && raw[limit] == '#' ? limit : valueEnd;
+                int jsmBytes = System.Text.Encoding.UTF8.GetByteCount(raw.Substring(valueStart, jsmEnd - valueStart));
+                if (jsmBytes > MaxBindingBytes)
+                {
+                    diagnostics.Add(JsmDiagnosticCodes.Create(JsmDiagnosticCodes.BindingTooLong, parsed.Value,
+                        "Shorten the binding or split it over several lines; JoyShockMapper ignores the whole line.", null, jsmBytes));
+                }
+
             }
         }
 

@@ -6,7 +6,7 @@ namespace DS4MapperTest.Jsm.Commands
     // JoyShockMapper's ButtonID (JoyShockMapper.h), names as in the enum. NONE
     // is not a button but "no button" (an explicit non assignment). T1..T25 are
     // the virtual touchpad grid buttons; SL and SR are not in the enum (they
-    // are command names that set two buttons).
+    // are command names that set two buttons). The last ten are JSM-CC buttons.
     public enum JsmButton
     {
         NONE,
@@ -21,6 +21,9 @@ namespace DS4MapperTest.Jsm.Commands
         TUP, TDOWN, TLEFT, TRIGHT, TRING,
         T1, T2, T3, T4, T5, T6, T7, T8, T9, T10, T11, T12, T13,
         T14, T15, T16, T17, T18, T19, T20, T21, T22, T23, T24, T25,
+
+        // JSM-CC only buttons (they are not in upstream JoyShockMapper).
+        LMINI, RMINI, LTOUCH, RTOUCH, MISC1, MISC2, MISC3, MISC4, MISC5, MISC6,
     }
 
     public static class JsmButtons

@@ -9,9 +9,7 @@ namespace DS4MapperTest.Jsm.Commands
     // (JSM_PLAN.md 6.1). Each is filled in by the step named on it; nothing
     // here may depend on WPF.
 
-    // A typed value after "=". Filled in at Step 4, which adds the arithmetic
-    // the interpreter needs. Step 3 only carries what the Step 2 value parsers
-    // return.
+    // A typed value after "=" (JSM_PLAN.md 6.1). Immutable.
     public sealed class JsmValue
     {
         public JsmValueKind Kind { get; }
@@ -56,11 +54,14 @@ namespace DS4MapperTest.Jsm.Commands
 
         public static JsmValue FromFloat(string text, double value)
         {
+            value = (double)(float)value;
             return new JsmValue(JsmValueKind.Float, text, value, value, null, false, default(JsmAxisSignPair), null, default(JsmColor), null);
         }
 
         public static JsmValue FromFloatXY(string text, double x, double y)
         {
+            x = (double)(float)x;
+            y = (double)(float)y;
             return new JsmValue(JsmValueKind.FloatXY, text, x, y, null, false, default(JsmAxisSignPair), null, default(JsmColor), null);
         }
 
@@ -84,9 +85,10 @@ namespace DS4MapperTest.Jsm.Commands
             return new JsmValue(JsmValueKind.AxisSignPair, text, 0, 0, null, false, axis, null, default(JsmColor), null);
         }
 
-        public static JsmValue FromGyroButton(string text, JsmGyroButtonValue gyroButton)
+        // commandName is GYRO_ON or GYRO_OFF: the two share one variable, so the value says which wrote it.
+        public static JsmValue FromGyroButton(string text, JsmGyroButtonValue gyroButton, string commandName = null)
         {
-            return new JsmValue(JsmValueKind.GyroButton, text, 0, 0, null, false, default(JsmAxisSignPair), gyroButton, default(JsmColor), null);
+            return new JsmValue(JsmValueKind.GyroButton, text, 0, 0, commandName, false, default(JsmAxisSignPair), gyroButton, default(JsmColor), null);
         }
 
         public static JsmValue FromColor(string text, JsmColor color)
@@ -103,10 +105,58 @@ namespace DS4MapperTest.Jsm.Commands
         {
             return Text;
         }
+
+        // The value in a stable, normalised form: how the interpreter compares values and how
+        // JsmStateDump prints them. Floats are the 32 bit values JoyShockMapper stores.
+        public string Format()
+        {
+            switch (Kind)
+            {
+                case JsmValueKind.Float:
+                    return FormatFloat(X);
+                case JsmValueKind.FloatXY:
+                    return X == Y ? FormatFloat(X) : FormatFloat(X) + " " + FormatFloat(Y);
+                case JsmValueKind.Switch:
+                    return IsOn ? "ON" : "OFF";
+                case JsmValueKind.FlickSnap:
+                    return X == 4 ? "FOUR" : X == 8 ? "EIGHT" : "NONE";
+                case JsmValueKind.AxisSignPair:
+                    return Axis.First == Axis.Second ? AxisName(Axis.First) : AxisName(Axis.First) + " " + AxisName(Axis.Second);
+                case JsmValueKind.Color:
+                    return "x" + Color.Red.ToString("X2") + Color.Green.ToString("X2") + Color.Blue.ToString("X2");
+                case JsmValueKind.GyroButton:
+                    if (GyroButton == null) return string.Empty;
+                    return GyroButton.Kind == JsmGyroButtonKind.LeftStick ? "LEFT_STICK"
+                        : GyroButton.Kind == JsmGyroButtonKind.RightStick ? "RIGHT_STICK"
+                        : GyroButton.NoneWithBackslash ? "NONE\\" : GyroButton.Button;
+                case JsmValueKind.Binding:
+                    return Binding == null ? string.Empty : Binding.Text.Trim();
+                case JsmValueKind.None:
+                    return Text;
+                default:
+                    return Name ?? Text;
+            }
+        }
+
+        // Two values are equal when they print the same (and, for GYRO_ON and GYRO_OFF, came from the same command).
+        public bool SameAs(JsmValue other)
+        {
+            return other != null && Kind == other.Kind && Format() == other.Format() &&
+                (Kind != JsmValueKind.GyroButton || Name == other.Name);
+        }
+
+        private static string FormatFloat(double value)
+        {
+            return ((float)value).ToString("R", System.Globalization.CultureInfo.InvariantCulture);
+        }
+
+        private static string AxisName(int sign)
+        {
+            return sign < 0 ? "INVERTED" : "STANDARD";
+        }
     }
 
-    // What TryParse appends its diagnostics to. Filled in at Step 4 (the
-    // interpreter adds the script state).
+    // What TryParse appends its diagnostics to.
     public sealed class JsmParseContext
     {
         public List<JsmDiagnostic> Diagnostics { get; } = new List<JsmDiagnostic>();
@@ -121,11 +171,6 @@ namespace DS4MapperTest.Jsm.Commands
         }
     }
 
-    // The semantic model of a script: the value of every setting after running
-    // the lines in order. Filled in at Step 4.
-    public sealed class JsmScriptState
-    {
-    }
 
     // What a projection writes into when a script is applied to a profile.
     // Filled in at Step 5.

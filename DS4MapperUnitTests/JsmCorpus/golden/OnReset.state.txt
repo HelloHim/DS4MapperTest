@@ -1,0 +1,5 @@
+[settings]
+[buttons]
+HOME = CALIBRATE CALIBRATE                   # line 3
+CAPTURE = CALIBRATE CALIBRATE                # line 4
+[macros]

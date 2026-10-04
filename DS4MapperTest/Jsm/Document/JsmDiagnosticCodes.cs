@@ -8,7 +8,7 @@ namespace DS4MapperTest.Jsm.Document
     // on message text.
     //
     // Steps 2 and 3 implement the structural codes: 0001, 0002, 0101 to 0106, 0201 to 0206,
-    // 0301 to 0307, 0407 and 0501 to 0503. Everything else is reserved here so the numbering is in one
+    // 0301 to 0308, 0401, 0402, 0405, 0406, 0407, 0408, 0501 to 0503, 0601, 0602 and 0700. Everything else is reserved here so the numbering is in one
     // place; Create() refuses to build a reserved code.
     public static class JsmDiagnosticCodes
     {
@@ -43,6 +43,7 @@ namespace DS4MapperTest.Jsm.Document
         public const string CommandMustBeInstant = "JSM0305";
         public const string MalformedRumble = "JSM0306";
         public const string TrailingTextIgnored = "JSM0307";
+        public const string BindingTooLong = "JSM0308";
 
         // Semantic (Step 4 and later)
         public const string Overridden = "JSM0401";
@@ -105,6 +106,15 @@ namespace DS4MapperTest.Jsm.Document
             [TooManyItems] = new Info(JsmSeverity.Error, "More than two items need an explicit event modifier on every item after the second."),
             [CommandMustBeInstant] = new Info(JsmSeverity.Error, "A command in quotes must be instant (!)."),
             [TrailingTextIgnored] = new Info(JsmSeverity.Warning, "Trailing text '{0}' is ignored by JoyShockMapper."),
+            [BindingTooLong] = new Info(JsmSeverity.Error, "A binding value of {0} characters is rejected by JoyShockMapper (the limit is 127)."),
+            [Overridden] = new Info(JsmSeverity.Info, "Overridden by {0}."),
+            [Inert] = new Info(JsmSeverity.Warning, "{0} has no effect while {1}."),
+            [ChordedCalibration] = new Info(JsmSeverity.Warning, "{0} is one value for the whole profile; a chord cannot change it."),
+            [ChordRemovalOfNothing] = new Info(JsmSeverity.Info, "There is no {0} to remove."),
+            [NeedsVirtualController] = new Info(JsmSeverity.Error, "JoyShockMapper would reject this: {0}"),
+            [IncludeNotFound] = new Info(JsmSeverity.Error, "Include file '{0}' was not found."),
+            [IncludeCycle] = new Info(JsmSeverity.Error, "Include '{0}' {1}."),
+            [InternalError] = new Info(JsmSeverity.Error, "Internal error while running the script: {0}"),
             [MalformedRumble] = new Info(JsmSeverity.Error, "Malformed rumble code '{0}': expected R followed by four hexadecimal digits."),
         };
 
@@ -131,6 +141,17 @@ namespace DS4MapperTest.Jsm.Document
                 ? info.Format
                 : string.Format(CultureInfo.InvariantCulture, info.Format, args);
             return new JsmDiagnostic(code, info.Severity, 0, span, message, detail, suggestions);
+        }
+
+        // As Create, with the message text given by the caller instead of the code's format.
+        public static JsmDiagnostic CreateWithMessage(string code, JsmSpan span, string message, string detail = null)
+        {
+            if (!implemented.TryGetValue(code ?? string.Empty, out Info info))
+            {
+                throw new ArgumentException("Code is not implemented: " + code, nameof(code));
+            }
+
+            return new JsmDiagnostic(code, info.Severity, 0, span, message, detail, null);
         }
     }
 }

@@ -19,6 +19,10 @@ namespace DS4MapperTest.Jsm.Document
         // in a document yet.
         public int Line { get; }
 
+        // The included file the line belongs to, or null for the document being interpreted
+        // (only the interpreter sets it).
+        public string File { get; }
+
         // Column range inside the line's Raw.
         public JsmSpan Span { get; }
 
@@ -32,7 +36,7 @@ namespace DS4MapperTest.Jsm.Document
         public IReadOnlyList<string> Suggestions { get; }
 
         public JsmDiagnostic(string code, JsmSeverity severity, int line, JsmSpan span,
-            string message, string detail = null, IReadOnlyList<string> suggestions = null)
+            string message, string detail = null, IReadOnlyList<string> suggestions = null, string file = null)
         {
             Code = code ?? throw new ArgumentNullException(nameof(code));
             Severity = severity;
@@ -41,11 +45,17 @@ namespace DS4MapperTest.Jsm.Document
             Message = message ?? string.Empty;
             Detail = detail ?? string.Empty;
             Suggestions = suggestions ?? noSuggestions;
+            File = file;
         }
 
         public JsmDiagnostic WithLine(int line)
         {
-            return new JsmDiagnostic(Code, Severity, line, Span, Message, Detail, Suggestions);
+            return new JsmDiagnostic(Code, Severity, line, Span, Message, Detail, Suggestions, File);
+        }
+
+        public JsmDiagnostic WithFile(string file)
+        {
+            return new JsmDiagnostic(Code, Severity, Line, Span, Message, Detail, Suggestions, file);
         }
 
         // The same diagnostic with its span moved by 'columns'. Used when a
@@ -55,7 +65,7 @@ namespace DS4MapperTest.Jsm.Document
             return columns == 0
                 ? this
                 : new JsmDiagnostic(Code, Severity, Line, new JsmSpan(Span.Start + columns, Span.Length),
-                    Message, Detail, Suggestions);
+                    Message, Detail, Suggestions, File);
         }
 
         // Sort order for a document: line, then column, then code.

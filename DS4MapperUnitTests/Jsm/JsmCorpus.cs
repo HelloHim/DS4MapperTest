@@ -118,7 +118,7 @@ namespace DS4MapperUnitTests.Jsm
                 }
 
                 string name = resource.Substring(Prefix.Length).Replace('\\', '/');
-                if (name == ClassificationName || name.EndsWith(".md", StringComparison.Ordinal) || name.EndsWith("-commands.txt", StringComparison.Ordinal))
+                if (name == ClassificationName || name.EndsWith(".md", StringComparison.Ordinal) || name.EndsWith("-commands.txt", StringComparison.Ordinal) || name.StartsWith("golden/", StringComparison.Ordinal))
                 {
                     continue;
                 }

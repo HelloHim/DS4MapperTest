@@ -64,3 +64,10 @@ The command table (`Jsm/Commands/Definitions`) registers exactly these names and
 `readme-snippets.classification.txt` marks five blocks (34, 36, 37, 44 and 45) as `prose` although they sit in
 code fences: they are lists of stick mode values (`LEFT_ANGLE_TO_X`, ...), not config lines. Resolved
 against the command table each line would be an unknown command.
+
+## Golden state dumps
+
+`golden/*.state.txt` is `JsmStateDump` of the interpreter run over each shipped file (with the other corpus
+configs available as includes). `JsmInterpreterCorpusTests.ShippedConfigs_MatchTheirGoldenStateDumps` compares
+them. They are written by the code, not by hand: after reviewing a deliberate change, regenerate them with
+`JSM_UPDATE_GOLDEN=1`.

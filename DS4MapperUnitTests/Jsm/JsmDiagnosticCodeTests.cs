@@ -25,6 +25,7 @@ namespace DS4MapperUnitTests.Jsm
         [TestMethod] public void Jsm0305_CommandMustBeInstant() => AssertCode("S = ^\"x\"", JsmDiagnosticCodes.CommandMustBeInstant, JsmSeverity.Error);
         [TestMethod] public void Jsm0306_MalformedRumble() => AssertCode("S = R80G0", JsmDiagnosticCodes.MalformedRumble, JsmSeverity.Error);
         [TestMethod] public void Jsm0307_TrailingTextIgnored() => AssertCode("S = R e", JsmDiagnosticCodes.TrailingTextIgnored, JsmSeverity.Warning);
+        [TestMethod] public void Jsm0308_BindingTooLong() => AssertCode("E = A" + new string(' ', 127) + "# c", JsmDiagnosticCodes.BindingTooLong, JsmSeverity.Error);
 
         // The value-grammar codes (0201 to 0204, 0206) are produced by the
         // typed parsers; Step 3 attaches them to commands.
@@ -44,8 +45,8 @@ namespace DS4MapperUnitTests.Jsm
         {
             foreach (string code in new[]
             {
-                JsmDiagnosticCodes.Overridden, JsmDiagnosticCodes.SyncConflict, JsmDiagnosticCodes.NeedsVirtualController,
-                JsmDiagnosticCodes.ChordedCalibration, JsmDiagnosticCodes.IncludeNotFound, JsmDiagnosticCodes.InternalError,
+                JsmDiagnosticCodes.NotAGyroTrigger, JsmDiagnosticCodes.SyncConflict, JsmDiagnosticCodes.TriggerThresholdRaised,
+                JsmDiagnosticCodes.HeldButtonRebinds, JsmDiagnosticCodes.FileLoadSnapshot,
             })
             {
                 Assert.IsFalse(JsmDiagnosticCodes.IsImplemented(code), code);
@@ -63,7 +64,9 @@ namespace DS4MapperUnitTests.Jsm
                 JsmDiagnosticCodes.ExpectedEquals, JsmDiagnosticCodes.TextAfterValue, JsmDiagnosticCodes.UnknownKey,
                 JsmDiagnosticCodes.ModifierWithoutKey, JsmDiagnosticCodes.ReleaseNeedsActionModifier,
                 JsmDiagnosticCodes.TooManyItems, JsmDiagnosticCodes.CommandMustBeInstant, JsmDiagnosticCodes.MalformedRumble,
-                JsmDiagnosticCodes.TrailingTextIgnored, JsmDiagnosticCodes.UnknownCommand, JsmDiagnosticCodes.NameNotUpperCase,
+                JsmDiagnosticCodes.TrailingTextIgnored, JsmDiagnosticCodes.BindingTooLong, JsmDiagnosticCodes.Overridden, JsmDiagnosticCodes.Inert,
+                JsmDiagnosticCodes.ChordedCalibration, JsmDiagnosticCodes.ChordRemovalOfNothing, JsmDiagnosticCodes.NeedsVirtualController,
+                JsmDiagnosticCodes.IncludeNotFound, JsmDiagnosticCodes.IncludeCycle, JsmDiagnosticCodes.InternalError, JsmDiagnosticCodes.UnknownCommand, JsmDiagnosticCodes.NameNotUpperCase,
                 JsmDiagnosticCodes.CommandCannotBeChorded, JsmDiagnosticCodes.ChordNotAButton, JsmDiagnosticCodes.OperatorOnSetting,
                 JsmDiagnosticCodes.NoPartnerSupport, JsmDiagnosticCodes.LegacyName, JsmDiagnosticCodes.Pending,
                 JsmDiagnosticCodes.Preserved, JsmDiagnosticCodes.Ignored,

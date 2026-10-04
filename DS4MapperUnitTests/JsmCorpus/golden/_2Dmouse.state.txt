@@ -1,0 +1,14 @@
+[settings]
+GYRO_CUTOFF_RECOVERY = 5                     # line 4
+GYRO_SMOOTH_THRESHOLD = 5                    # line 7
+MAX_GYRO_SENS = 16                           # line 3
+MAX_GYRO_THRESHOLD = 75                      # line 6
+MIN_GYRO_SENS = 8                            # line 2
+MIN_GYRO_THRESHOLD = 5                       # line 5
+RIGHT_STICK_MODE = AIM                       # line 10
+STICK_ACCELERATION_CAP = 4                   # line 14
+STICK_ACCELERATION_RATE = 2                  # line 13
+STICK_POWER = 1                              # line 12
+STICK_SENS = 360                             # line 11
+[buttons]
+[macros]

@@ -1,0 +1,38 @@
+[settings]
+GYRO_CUTOFF_RECOVERY = 5                     # line 4 of _2dmouse
+GYRO_SMOOTH_THRESHOLD = 5                    # line 7 of _2dmouse
+IN_GAME_SENS = 1                             # line 7
+LEFT_STICK_MODE = SCROLL_WHEEL               # line 22
+MAX_GYRO_SENS = 16                           # line 3 of _2dmouse
+MAX_GYRO_THRESHOLD = 75                      # line 6 of _2dmouse
+MIN_GYRO_SENS = 8                            # line 2 of _2dmouse
+MIN_GYRO_THRESHOLD = 5                       # line 5 of _2dmouse
+REAL_WORLD_CALIBRATION = 5.3333              # line 6
+RIGHT_STICK_MODE = AIM                       # line 10 of _2dmouse
+SCROLL_SENS = 60                             # line 25
+STICK_ACCELERATION_CAP = 4                   # line 14 of _2dmouse
+STICK_ACCELERATION_RATE = 2                  # line 13 of _2dmouse
+STICK_POWER = 1                              # line 12 of _2dmouse
+STICK_SENS = 360                             # line 11 of _2dmouse
+[buttons]
+UP = UP                                      # line 13
+DOWN = DOWN                                  # line 14
+LEFT = LEFT                                  # line 11
+RIGHT = RIGHT                                # line 12
+L = BMOUSE                                   # line 18
+ZL = RMOUSE RMOUSE                           # line 20
+- = CONTROL\ LWINDOWS\ O\                    # line 34
+E = ESC GYRO_OFF                             # line 31
+S = ENTER                                    # line 28
+N = BACKSPACE                                # line 30
+W = SPACE                                    # line 29
+R = FMOUSE                                   # line 17
+ZR = LMOUSE LMOUSE                           # line 19
++ = LALT\ !TAB\                              # line 33
+HOME = LWINDOWS                              # line 35
+HOME,HOME = LWINDOWS\ D\                     # line 36
+L3 = MMOUSE                                  # line 21
+LLEFT = SCROLLUP                             # line 23
+LRIGHT = SCROLLDOWN                          # line 24
+[macros]
+COUNTER_OS_MOUSE_SPEED                       # line 8

@@ -1,0 +1,7 @@
+[settings]
+IN_GAME_SENS = 1                             # line 12
+REAL_WORLD_CALIBRATION = 1                   # line 9
+RIGHT_STICK_MODE = FLICK                     # line 8
+[buttons]
+[macros]
+COUNTER_OS_MOUSE_SPEED                       # line 10

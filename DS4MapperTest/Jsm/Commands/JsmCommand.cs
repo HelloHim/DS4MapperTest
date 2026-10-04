@@ -1,4 +1,5 @@
 using DS4MapperTest.Jsm.Document;
+using DS4MapperTest.Jsm.Interpretation;
 using DS4MapperTest.Jsm.Parsing;
 using DS4MapperTest.Universal.Profiles;
 using System;
@@ -21,10 +22,14 @@ namespace DS4MapperTest.Jsm.Commands
         public abstract bool TryParse(string valueText, JsmParseContext ctx, out JsmValue value);
 
         // 2. Interpreter step: mutates the script state, running the JSM filter
-        //    and keeping the current value when the filter rejects. Step 4
-        //    implements it; until then it does nothing.
+        //    and keeping the current value when the filter rejects. 'value' is the
+        //    parsed value, or null when the line is "= DEFAULT" (line.IsReset) or
+        //    when the value could not be used. The default stores the value, and
+        //    the line that wrote it, in the state; Pending, Preserved and Ignored
+        //    commands do the same, so later steps only add consumers (JsmCommandApplier).
         public virtual void Apply(JsmScriptState state, JsmChord chord, JsmValue value, JsmLine line)
         {
+            JsmCommandApplier.Apply(this, state, chord, value, line);
         }
 
         // 3. Projection, model to text (JSM_PLAN.md 2.12 and 8.6). Says what the
@@ -132,7 +137,7 @@ namespace DS4MapperTest.Jsm.Commands
                 {
                     JsmParseResult<JsmGyroButtonValue> result = JsmValueParsers.ParseGyroButton(valueText, offset);
                     ctx.Diagnostics.AddRange(result.Diagnostics);
-                    value = result.Success ? JsmValue.FromGyroButton(text, result.Value) : null;
+                    value = result.Success ? JsmValue.FromGyroButton(text, result.Value, Info.Name) : null;
                     return result.Success;
                 }
 

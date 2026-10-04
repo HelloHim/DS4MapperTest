@@ -1,5 +1,6 @@
 using DS4MapperTest.Jsm.Commands;
 using DS4MapperTest.Jsm.Document;
+using DS4MapperTest.Jsm.Interpretation;
 using DS4MapperTest.Jsm.Parsing;
 
 namespace DS4MapperUnitTests.Jsm
