@@ -339,7 +339,12 @@ namespace DS4MapperTest.ViewModels
         public double CameraTurnAngle
         {
             get => cameraTurnAngle;
-            set { cameraTurnAngle = value; CameraTurnAngleChanged?.Invoke(this, EventArgs.Empty); }
+            set
+            {
+                if (!_cameraTurnReady) return;
+                cameraTurnAngle = value;
+                CameraTurnAngleChanged?.Invoke(this, EventArgs.Empty);
+            }
         }
         public event EventHandler CameraTurnAngleChanged;
 
@@ -347,7 +352,12 @@ namespace DS4MapperTest.ViewModels
         public double CameraTurnDurationMs
         {
             get => cameraTurnDurationMs;
-            set { cameraTurnDurationMs = value; CameraTurnDurationMsChanged?.Invoke(this, EventArgs.Empty); }
+            set
+            {
+                if (!_cameraTurnReady) return;
+                cameraTurnDurationMs = value;
+                CameraTurnDurationMsChanged?.Invoke(this, EventArgs.Empty);
+            }
         }
         public event EventHandler CameraTurnDurationMsChanged;
 
@@ -373,6 +383,8 @@ namespace DS4MapperTest.ViewModels
             get => cameraTurnAccelerationMultiplier;
             set
             {
+                // A NumericUpDown writes its minimum while it initialises; ignore that.
+                if (!_cameraTurnReady) return;
                 double clamped = Math.Clamp(value, OutputActionData.CAMERA_TURN_MULTIPLIER_MIN,
                     OutputActionData.CAMERA_TURN_MULTIPLIER_MAX);
                 if (cameraTurnAccelerationMultiplier == clamped) return;

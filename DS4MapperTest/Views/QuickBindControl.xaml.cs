@@ -325,6 +325,8 @@ namespace DS4MapperTest.Views
             OpenAdvancedEditor();
         }
 
+        internal void ReopenAdvancedEditor() => OpenAdvancedEditor();
+
         private void OpenAdvancedEditor()
         {
             ConfirmPopup.IsOpen = false;
@@ -337,7 +339,7 @@ namespace DS4MapperTest.Views
             ContentControl host = InlineBindingEditorService.FindInlineHost(this);
             InlineBindingEditorService.Open(host, context,
                 $"{target.RowLabel} - {target.SlotLabel}",
-                target.NotifyBindingChanged);
+                target.NotifyBindingChanged, this);
         }
 
         private void ApplyPending(PendingKind kind, VirtualKeys key, string alias, int mouseCode, MouseWheelCodes wheelCode)

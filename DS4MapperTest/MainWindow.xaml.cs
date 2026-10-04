@@ -715,6 +715,8 @@ namespace DS4MapperTest
                 profilesOverlay.Visibility = Visibility.Collapsed;
             }
 
+            EditorViewState viewState = EditorViewState.Capture(this);
+            int reopenInlineEditorIndex = InlineBindingEditorService.GetOpenQuickBindIndex(this);
             InlineBindingEditorService.CloseAny();
             ExitRenameSetMode();
             ExitRenameLayerMode();
@@ -785,6 +787,8 @@ namespace DS4MapperTest
                 }
             }
 
+            EditorViewState viewState = EditorViewState.Capture(this);
+            int reopenInlineEditorIndex = InlineBindingEditorService.GetOpenQuickBindIndex(this);
             InlineBindingEditorService.CloseAny();
             ExitRenameSetMode();
             ExitRenameLayerMode();
@@ -835,6 +839,8 @@ namespace DS4MapperTest
             Mapper mapper = staleVM?.DeviceMapper;
             if (mapper == null || ReferenceEquals(mapper.ActionProfile, staleVM.CurrentProfile)) return;
 
+            EditorViewState viewState = EditorViewState.Capture(this);
+            int reopenInlineEditorIndex = InlineBindingEditorService.GetOpenQuickBindIndex(this);
             InlineBindingEditorService.CloseAny();
             ExitRenameSetMode();
             ExitRenameLayerMode();
@@ -851,6 +857,11 @@ namespace DS4MapperTest
 
             RefreshActionSetCombo();
             RefreshActionLayerCombo();
+
+            // The rebuilt editor starts scrolled to the top on its first tab, with any inline
+            // editor closed. Reopen that editor and put the view back where the user was.
+            viewState.RestoreWhenReady(this, Dispatcher,
+                () => InlineBindingEditorService.ReopenQuickBindEditor(this, reopenInlineEditorIndex));
         }
 
         private void RefreshDeviceCombo()
@@ -1097,6 +1108,8 @@ namespace DS4MapperTest
         private async Task SwitchActionSetAsync(int newIndex)
         {
             IsEnabled = false;
+            EditorViewState viewState = EditorViewState.Capture(this);
+            int reopenInlineEditorIndex = InlineBindingEditorService.GetOpenQuickBindIndex(this);
             InlineBindingEditorService.CloseAny();
             ExitRenameSetMode();
             ExitRenameLayerMode();
@@ -1139,6 +1152,8 @@ namespace DS4MapperTest
         private async Task SwitchActionLayerAsync(int newIndex)
         {
             IsEnabled = false;
+            EditorViewState viewState = EditorViewState.Capture(this);
+            int reopenInlineEditorIndex = InlineBindingEditorService.GetOpenQuickBindIndex(this);
             InlineBindingEditorService.CloseAny();
             ExitRenameLayerMode();
 
@@ -2980,6 +2995,8 @@ namespace DS4MapperTest
             IsEnabled = false;
             saveStatusHideTimer?.Stop();
             HideSaveStatusPill(animate: false);
+            EditorViewState viewState = EditorViewState.Capture(this);
+            int reopenInlineEditorIndex = InlineBindingEditorService.GetOpenQuickBindIndex(this);
             InlineBindingEditorService.CloseAny();
             ExitRenameSetMode();
             ExitRenameLayerMode();

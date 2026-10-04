@@ -12,9 +12,10 @@ namespace DS4MapperTest.Views
     {
         private static ContentControl activeHost;
         private static InlineOutputBindingEditorControl activeEditor;
+        private static FrameworkElement activeOpener;
 
         public static void Open(ContentControl host, EditFaceBindingContext context,
-            string title, Action refresh)
+            string title, Action refresh, FrameworkElement opener = null)
         {
             if (host == null || context == null) return;
 
@@ -36,11 +37,59 @@ namespace DS4MapperTest.Views
             host.Visibility = Visibility.Visible;
             activeHost = host;
             activeEditor = editor;
+            activeOpener = opener;
         }
 
         public static void CloseAny()
         {
             CloseActive(null, cancel: true);
+        }
+
+        // Saving rebuilds the whole editor, which closes any open inline editor. These let the
+        // window put back the one opened from a binding's settings cog: the position of its
+        // quick bind row is remembered before the rebuild and the same row is reopened after.
+        // Returns -1 when no such editor is open.
+        public static int GetOpenQuickBindIndex(DependencyObject root)
+        {
+            if (activeEditor == null || activeOpener is not QuickBindControl) return -1;
+
+            int index = 0;
+            int found = -1;
+            VisitQuickBinds(root, quickBind =>
+            {
+                if (ReferenceEquals(quickBind, activeOpener)) found = index;
+                index++;
+            });
+            return found;
+        }
+
+        public static bool ReopenQuickBindEditor(DependencyObject root, int index)
+        {
+            if (index < 0) return false;
+
+            QuickBindControl match = null;
+            int current = 0;
+            VisitQuickBinds(root, quickBind =>
+            {
+                if (current == index) match = quickBind;
+                current++;
+            });
+
+            if (match == null) return false;
+
+            match.ReopenAdvancedEditor();
+            return true;
+        }
+
+        private static void VisitQuickBinds(DependencyObject node, Action<QuickBindControl> visit)
+        {
+            if (node is QuickBindControl quickBind) visit(quickBind);
+
+            int count = VisualTreeHelper.GetChildrenCount(node);
+            for (int i = 0; i < count; i++)
+            {
+                VisitQuickBinds(VisualTreeHelper.GetChild(node, i), visit);
+            }
         }
 
         public static ContentControl FindInlineHost(DependencyObject source)
@@ -85,6 +134,7 @@ namespace DS4MapperTest.Views
             if (activeHost == host)
             {
                 activeHost = null;
+                activeOpener = null;
                 activeEditor = null;
             }
 
