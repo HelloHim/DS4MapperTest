@@ -1511,18 +1511,14 @@ namespace DS4MapperTest.ViewModels
             string unavailableMessage = null)
         {
             BindingItemsTest item = null;
-            foreach (string alias in aliases)
+            string chosenAlias = SelectPreferredAlias(
+                aliases,
+                alias => claimedBindings != null && claimedBindings.Contains(alias),
+                alias => buttonBindingsIndexDict.ContainsKey(alias),
+                alias => LegacyBindingSupportedByController(alias));
+            if (chosenAlias != null)
             {
-                if (claimedBindings != null && claimedBindings.Contains(alias))
-                {
-                    continue;
-                }
-
-                if (buttonBindingsIndexDict.TryGetValue(alias, out int index))
-                {
-                    item = buttonBindings[index];
-                    break;
-                }
+                item = buttonBindings[buttonBindingsIndexDict[chosenAlias]];
             }
 
             if (item != null)
@@ -1606,6 +1602,39 @@ namespace DS4MapperTest.ViewModels
         private bool ControllerSupportsUniversalInput(UniversalInputId inputId)
         {
             return (mapper as UniversalMapper)?.Controller.Capabilities.Supports(inputId) == true;
+        }
+
+        // Picks which binding a card such as "Share / View" edits. The alias list runs across
+        // every controller family, so the first alias that exists is often an input this
+        // controller does not have: a DualShock 4 Share button is View, but Capture comes
+        // earlier in the list, so the card edited Capture and the binding never fired. Prefer
+        // the first alias whose input the controller reports, and only fall back to the first
+        // alias that exists when none is known to be supported.
+        internal static string SelectPreferredAlias(IEnumerable<string> aliases,
+            Func<string, bool> isClaimed, Func<string, bool> exists, Func<string, bool?> isSupported)
+        {
+            string firstAvailable = null;
+            foreach (string alias in aliases)
+            {
+                if (isClaimed(alias) || !exists(alias)) continue;
+
+                firstAvailable ??= alias;
+                if (isSupported(alias) == true) return alias;
+            }
+
+            return firstAvailable;
+        }
+
+        // Null when the controller's capabilities are unknown or the alias is not an input.
+        private bool? LegacyBindingSupportedByController(string legacyBindingId)
+        {
+            if (mapper is not UniversalMapper universalMapper ||
+                !UniversalLegacyBindingMap.TryGetUniversalInput(legacyBindingId, out UniversalInputId inputId))
+            {
+                return null;
+            }
+
+            return universalMapper.Controller.Capabilities.Supports(inputId);
         }
 
         private static readonly HashSet<string> PressureCapableClickBindingNames =
