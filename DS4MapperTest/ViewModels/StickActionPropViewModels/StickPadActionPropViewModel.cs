@@ -195,6 +195,66 @@ namespace DS4MapperTest.ViewModels.StickActionPropViewModels
         }
         public event EventHandler RotationChanged;
 
+        // Ring zones. The Outer Ring and Inner Ring bindings live in the Directional Binds
+        // list. Each ring's zone is measured across the usable stick range after the dead
+        // zone (0 = dead zone edge, 1 = full tilt), like JoyShockMapper's rings.
+        public double OuterRingDeadZone
+        {
+            get => action.OuterRingDeadZone;
+            set
+            {
+                double next = Math.Clamp(value, 0.0, 1.0);
+                if (action.OuterRingDeadZone == next) return;
+                action.OuterRingDeadZone = next;
+                RingSettingChanged(StickPadAction.PropertyKeyStrings.OUTER_RING_DEAD_ZONE);
+            }
+        }
+
+        public bool OuterRingInvert
+        {
+            get => action.OuterRingInvert;
+            set
+            {
+                if (action.OuterRingInvert == value) return;
+                action.OuterRingInvert = value;
+                RingSettingChanged(StickPadAction.PropertyKeyStrings.OUTER_RING_INVERT);
+            }
+        }
+
+        public double InnerRingDeadZone
+        {
+            get => action.InnerRingDeadZone;
+            set
+            {
+                double next = Math.Clamp(value, 0.0, 1.0);
+                if (action.InnerRingDeadZone == next) return;
+                action.InnerRingDeadZone = next;
+                RingSettingChanged(StickPadAction.PropertyKeyStrings.INNER_RING_DEAD_ZONE);
+            }
+        }
+
+        public bool InnerRingInvert
+        {
+            get => action.InnerRingInvert;
+            set
+            {
+                if (action.InnerRingInvert == value) return;
+                action.InnerRingInvert = value;
+                RingSettingChanged(StickPadAction.PropertyKeyStrings.INNER_RING_INVERT);
+            }
+        }
+
+        private void RingSettingChanged(string propertyKey)
+        {
+            if (!action.ChangedProperties.Contains(propertyKey))
+            {
+                action.ChangedProperties.Add(propertyKey);
+            }
+
+            action.RaiseNotifyPropertyChange(mapper, propertyKey);
+            ActionPropertyChanged?.Invoke(this, EventArgs.Empty);
+        }
+
         public string ActionUpBtnDisplayBind
         {
             get => action.EventCodes4[(int)StickPadAction.DpadDirections.Up].DescribeActions(mapper);
@@ -269,6 +329,9 @@ namespace DS4MapperTest.ViewModels.StickActionPropViewModels
 
         private List<StickPadDirectionBindItem> diagonalDirectionItems;
         public List<StickPadDirectionBindItem> DiagonalDirectionItems => diagonalDirectionItems;
+
+        private List<StickPadDirectionBindItem> ringBindItems;
+        public List<StickPadDirectionBindItem> RingBindItems => ringBindItems;
 
         public bool HighlightName
         {
@@ -1107,6 +1170,12 @@ namespace DS4MapperTest.ViewModels.StickActionPropViewModels
                 new StickPadDirectionBindItem(this, StickPadAction.DpadDirections.Right, "Right", "Cardinal zone"),
             };
 
+            ringBindItems = new List<StickPadDirectionBindItem>()
+            {
+                new StickPadDirectionBindItem(this, StickPadAction.PadRingSlot.Outer, "Outer Ring", "Ring zone"),
+                new StickPadDirectionBindItem(this, StickPadAction.PadRingSlot.Inner, "Inner Ring", "Ring zone"),
+            };
+
             diagonalDirectionItems = new List<StickPadDirectionBindItem>()
             {
                 new StickPadDirectionBindItem(this, StickPadAction.DpadDirections.UpLeft, "Up Left", "Diagonal zone"),
@@ -1139,6 +1208,88 @@ namespace DS4MapperTest.ViewModels.StickActionPropViewModels
             return dirAction;
         }
 
+        internal ButtonAction GetBindingAction(StickPadDirectionBindItem item)
+        {
+            return item.Ring switch
+            {
+                StickPadAction.PadRingSlot.Outer => action.OuterRingButton,
+                StickPadAction.PadRingSlot.Inner => action.InnerRingButton,
+                _ => GetDirectionAction(item.Direction),
+            };
+        }
+
+        internal void MarkBindingChanged(StickPadDirectionBindItem item, ButtonAction bindingAction)
+        {
+            if (item.Ring is StickPadAction.PadRingSlot ring)
+            {
+                MarkRingChanged(ring, bindingAction);
+            }
+            else
+            {
+                MarkDirectionChanged(item.Direction, bindingAction);
+            }
+        }
+
+        private void MarkRingChanged(StickPadAction.PadRingSlot ring, ButtonAction ringAction)
+        {
+            bool outer = ring == StickPadAction.PadRingSlot.Outer;
+            string propertyName = outer ? StickPadAction.PropertyKeyStrings.OUTER_RING_BUTTON :
+                StickPadAction.PropertyKeyStrings.INNER_RING_BUTTON;
+            if (!action.ChangedProperties.Contains(propertyName))
+            {
+                action.ChangedProperties.Add(propertyName);
+            }
+
+            if (outer)
+            {
+                action.UsingParentOuterRingButton = false;
+            }
+            else
+            {
+                action.UsingParentInnerRingButton = false;
+            }
+
+            action.RaiseNotifyPropertyChange(mapper, propertyName);
+            FaceButtonBindingItem.MarkFunctionsChanged(ringAction);
+        }
+
+        // A layered action shares its parent's ring button until the layer edits its own, so
+        // editing gives the layer a private copy first.
+        private AxisDirButton EnsureEditableRingAction(StickPadAction.PadRingSlot ring)
+        {
+            if (!usingRealAction)
+            {
+                ReplaceExistingLayerAction(this, EventArgs.Empty);
+            }
+
+            bool outer = ring == StickPadAction.PadRingSlot.Outer;
+            AxisDirButton ringAction = outer ? action.OuterRingButton : action.InnerRingButton;
+            bool usingParent = outer ? action.UsingParentOuterRingButton : action.UsingParentInnerRingButton;
+            if (ringAction == null || usingParent)
+            {
+                AxisDirButton newButton = new AxisDirButton();
+                if (ringAction != null)
+                {
+                    newButton.CopyBaseProps(ringAction);
+                    newButton.CopyAction(ringAction);
+                }
+
+                if (outer)
+                {
+                    action.OuterRingButton = newButton;
+                }
+                else
+                {
+                    action.InnerRingButton = newButton;
+                }
+
+                ringAction = newButton;
+            }
+
+            MarkRingChanged(ring, ringAction);
+            return ringAction;
+        }
+
         internal void MarkDirectionChanged(StickPadAction.DpadDirections direction, ButtonAction dirAction)
         {
             string propertyName = GetDirectionPropertyName(direction);
@@ -1154,7 +1305,8 @@ namespace DS4MapperTest.ViewModels.StickActionPropViewModels
 
         internal EditFaceBindingContext PrepareDirectionEdit(StickPadDirectionBindItem item)
         {
-            AxisDirButton dirAction = EnsureEditableDirectionAction(item.Direction);
+            AxisDirButton dirAction = item.Ring is StickPadAction.PadRingSlot ringSlot ?
+                EnsureEditableRingAction(ringSlot) : EnsureEditableDirectionAction(item.Direction);
             ActionFunc func = dirAction.ActionFuncs.OfType<NormalPressFunc>().FirstOrDefault();
             if (func == null)
             {
@@ -1163,7 +1315,7 @@ namespace DS4MapperTest.ViewModels.StickActionPropViewModels
                 {
                     dirAction.Release(mapper, ignoreReleaseActions: true);
                     dirAction.ActionFuncs.Insert(0, func);
-                    MarkDirectionChanged(item.Direction, dirAction);
+                    MarkBindingChanged(item, dirAction);
                 });
             }
 
@@ -1173,6 +1325,11 @@ namespace DS4MapperTest.ViewModels.StickActionPropViewModels
         internal void RefreshDirectionBindings()
         {
             foreach (StickPadDirectionBindItem item in cardinalDirectionItems)
+            {
+                item.Refresh();
+            }
+
+            foreach (StickPadDirectionBindItem item in ringBindItems)
             {
                 item.Refresh();
             }
@@ -1516,6 +1673,10 @@ namespace DS4MapperTest.ViewModels.StickActionPropViewModels
 
         public event PropertyChangedEventHandler PropertyChanged;
 
+        // Set for an Outer Ring or Inner Ring row, which edits the ring binding instead of a
+        // direction.
+        public StickPadAction.PadRingSlot? Ring { get; }
+
         public StickPadAction.DpadDirections Direction { get; }
         public string DisplayName { get; }
         public string Subtitle { get; }
@@ -1526,7 +1687,7 @@ namespace DS4MapperTest.ViewModels.StickActionPropViewModels
         {
             get
             {
-                ButtonAction action = owner.GetDirectionAction(Direction);
+                ButtonAction action = owner.GetBindingAction(this);
                 string result = action?.DescribeActions(((IQuickBindTarget)this).Mapper);
                 return string.IsNullOrWhiteSpace(result) ? "Unbound" : result;
             }
@@ -1542,12 +1703,23 @@ namespace DS4MapperTest.ViewModels.StickActionPropViewModels
             RefreshOutputItems();
         }
 
+        public StickPadDirectionBindItem(StickPadActionPropViewModel owner,
+            StickPadAction.PadRingSlot ring, string displayName, string subtitle)
+        {
+            this.owner = owner;
+            Ring = ring;
+            Direction = StickPadAction.DpadDirections.Centered;
+            DisplayName = displayName;
+            Subtitle = subtitle;
+            RefreshOutputItems();
+        }
+
         Mapper IQuickBindTarget.Mapper => owner.Mapper;
         string IQuickBindTarget.RowLabel => DisplayName;
         string IQuickBindTarget.SlotLabel => "Regular Press";
         bool IQuickBindTarget.IsComplexBinding =>
             !QuickBindActionApplier.IsSimpleFunc(
-                owner.GetDirectionAction(Direction)?.ActionFuncs.OfType<NormalPressFunc>().FirstOrDefault());
+                owner.GetBindingAction(this)?.ActionFuncs.OfType<NormalPressFunc>().FirstOrDefault());
 
         EditFaceBindingContext IQuickBindTarget.GetEditContext()
         {
@@ -1556,7 +1728,7 @@ namespace DS4MapperTest.ViewModels.StickActionPropViewModels
 
         void IQuickBindTarget.NotifyBindingChanged()
         {
-            owner.MarkDirectionChanged(Direction, owner.GetDirectionAction(Direction));
+            owner.MarkBindingChanged(this, owner.GetBindingAction(this));
             Refresh();
         }
 
@@ -1569,12 +1741,12 @@ namespace DS4MapperTest.ViewModels.StickActionPropViewModels
         void IActionOutputListOwner.RemoveOutputAction(ActionOutputItem item) => RemoveOutputAction(item);
         void IActionOutputListOwner.NotifyBindingChanged()
         {
-            owner.MarkDirectionChanged(Direction, owner.GetDirectionAction(Direction));
+            owner.MarkBindingChanged(this, owner.GetBindingAction(this));
             Refresh();
         }
 
         private ActionFunc CurrentFunc =>
-            owner.GetDirectionAction(Direction)?.ActionFuncs.OfType<NormalPressFunc>().FirstOrDefault();
+            owner.GetBindingAction(this)?.ActionFuncs.OfType<NormalPressFunc>().FirstOrDefault();
 
         public EditFaceBindingContext PrepareEdit(ActionOutputItem item)
         {
@@ -1591,7 +1763,7 @@ namespace DS4MapperTest.ViewModels.StickActionPropViewModels
             {
                 ctx.Action.Release(owner.Mapper, ignoreReleaseActions: true);
                 ctx.Func.OutputActions.Add(new OutputActionData(OutputActionData.ActionType.Empty, 0));
-                owner.MarkDirectionChanged(Direction, ctx.Action);
+                owner.MarkBindingChanged(this, ctx.Action);
             });
 
             RefreshOutputItems();
@@ -1614,7 +1786,7 @@ namespace DS4MapperTest.ViewModels.StickActionPropViewModels
             {
                 ctx.Action.Release(owner.Mapper, ignoreReleaseActions: true);
                 ctx.Func.OutputActions.RemoveAt(item.Index);
-                owner.MarkDirectionChanged(Direction, ctx.Action);
+                owner.MarkBindingChanged(this, ctx.Action);
             });
 
             RefreshOutputItems();
@@ -1635,7 +1807,7 @@ namespace DS4MapperTest.ViewModels.StickActionPropViewModels
                     ctx.Func.OutputActions.Add(new OutputActionData(OutputActionData.ActionType.Empty, 0));
                 }
 
-                owner.MarkDirectionChanged(Direction, ctx.Action);
+                owner.MarkBindingChanged(this, ctx.Action);
             });
         }
 

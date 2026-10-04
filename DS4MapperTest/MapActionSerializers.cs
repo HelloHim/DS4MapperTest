@@ -2101,7 +2101,6 @@ namespace DS4MapperTest
             settings.DelayEnabledChanged += Settings_DelayEnabledChanged;
             settings.DelayTimeChanged += Settings_DelayTimeChanged;
 
-            settings.UseOuterRingChanged += Settings_UseOuterRingChanged;
             settings.UseAsOuterRingChanged += Settings_UseAsOuterRingChanged;
             settings.OuterRingDeadZoneChanged += Settings_OuterRingDeadZoneChanged;
             settings.OuterRingRangeChanged += Settings_OuterRingRangeChanged;
@@ -4785,7 +4784,6 @@ namespace DS4MapperTest
             settings.DeadZoneTypeChanged += Settings_DeadZoneTypeChanged;
             settings.ForceCenterChanged += Settings_ForceCenterChanged;
 
-            settings.UseOuterRingChanged += Settings_UseOuterRingChanged;
             settings.UseAsOuterRingChanged += Settings_UseAsOuterRingChanged;
             settings.OuterRingDeadZoneChanged += Settings_OuterRingDeadZoneChanged;
             settings.OuterRingRangeChanged += Settings_OuterRingRangeChanged;
@@ -5175,7 +5173,6 @@ namespace DS4MapperTest
             settings.MaxZoneChanged += Settings_MaxZoneChanged;
             settings.AntiReleaseChanged += Settings_AntiReleaseChanged;
             settings.UseAsOuterRingChanged += Settings_UseAsOuterRingChanged;
-            settings.UseOuterRingChanged += Settings_UseOuterRingChanged;
             settings.OuterRingDeadZoneChanged += Settings_OuterRingDeadZoneChanged;
             settings.OuterRingRangeChanged += Settings_OuterRingRangeChanged;
             settings.SnapToCenterOnReleaseChanged += Settings_SnapToCenterOnReleaseChanged;
@@ -6732,53 +6729,48 @@ namespace DS4MapperTest
                 return padAction.ChangedProperties.Contains(StickPadAction.PropertyKeyStrings.DEAD_ZONE_TYPE);
             }
 
-            [JsonProperty("UseOuterRing")]
-            public bool UseOuterRing
-            {
-                get => padAction.UseRingButton;
-                set
-                {
-                    padAction.UseRingButton = value;
-                    UseOuterRingChanged?.Invoke(this, EventArgs.Empty);
-                }
-            }
-            public event EventHandler UseOuterRingChanged;
-            public bool ShouldSerializeUseOuterRing()
-            {
-                return padAction.ChangedProperties.Contains(StickPadAction.PropertyKeyStrings.USE_OUTER_RING);
-            }
-
+            // Ring zones. Each has an enable flag, a zone value (raw stick distance, like
+            // Dead Zone) and an invert flag. The bindings themselves are saved separately as
+            // OuterRingBinding and InnerRingBinding.
             [JsonProperty("OuterRingDeadZone")]
             public double OuterRingDeadZone
             {
                 get => padAction.OuterRingDeadZone;
-                set
-                {
-                    padAction.OuterRingDeadZone = value;
-                    OuterRingDeadZoneChanged?.Invoke(this, EventArgs.Empty);
-                }
+                set { padAction.OuterRingDeadZone = value; OuterRingDeadZoneChanged?.Invoke(this, EventArgs.Empty); }
             }
             public event EventHandler OuterRingDeadZoneChanged;
-            public bool ShouldSerializeOuterRingDeadZone()
-            {
-                return padAction.ChangedProperties.Contains(StickPadAction.PropertyKeyStrings.OUTER_RING_DEAD_ZONE);
-            }
+            public bool ShouldSerializeOuterRingDeadZone() =>
+                padAction.ChangedProperties.Contains(StickPadAction.PropertyKeyStrings.OUTER_RING_DEAD_ZONE);
 
-            [JsonProperty("UseAsOuterRing")]
-            public bool UseAsOuterRing
+            [JsonProperty("OuterRingInvert")]
+            public bool OuterRingInvert
             {
-                get => padAction.UseAsOuterRing;
-                set
-                {
-                    padAction.UseAsOuterRing = value;
-                    UseAsOuterRingChanged?.Invoke(this, EventArgs.Empty);
-                }
+                get => padAction.OuterRingInvert;
+                set { padAction.OuterRingInvert = value; OuterRingInvertChanged?.Invoke(this, EventArgs.Empty); }
             }
-            public event EventHandler UseAsOuterRingChanged;
-            public bool ShouldSerializeUseAsOuterRing()
+            public event EventHandler OuterRingInvertChanged;
+            public bool ShouldSerializeOuterRingInvert() =>
+                padAction.ChangedProperties.Contains(StickPadAction.PropertyKeyStrings.OUTER_RING_INVERT);
+
+            [JsonProperty("InnerRingDeadZone")]
+            public double InnerRingDeadZone
             {
-                return padAction.ChangedProperties.Contains(StickPadAction.PropertyKeyStrings.USE_AS_OUTER_RING);
+                get => padAction.InnerRingDeadZone;
+                set { padAction.InnerRingDeadZone = value; InnerRingDeadZoneChanged?.Invoke(this, EventArgs.Empty); }
             }
+            public event EventHandler InnerRingDeadZoneChanged;
+            public bool ShouldSerializeInnerRingDeadZone() =>
+                padAction.ChangedProperties.Contains(StickPadAction.PropertyKeyStrings.INNER_RING_DEAD_ZONE);
+
+            [JsonProperty("InnerRingInvert")]
+            public bool InnerRingInvert
+            {
+                get => padAction.InnerRingInvert;
+                set { padAction.InnerRingInvert = value; InnerRingInvertChanged?.Invoke(this, EventArgs.Empty); }
+            }
+            public event EventHandler InnerRingInvertChanged;
+            public bool ShouldSerializeInnerRingInvert() =>
+                padAction.ChangedProperties.Contains(StickPadAction.PropertyKeyStrings.INNER_RING_INVERT);
 
             public int Rotation
             {
@@ -7105,6 +7097,24 @@ namespace DS4MapperTest
             return stickPadAct.ChangedProperties.Contains(StickPadAction.PropertyKeyStrings.OUTER_RING_BUTTON);
         }
 
+        private StickPadDirBinding innerRingBinding;
+
+        [JsonProperty("InnerRingBinding")]
+        public StickPadDirBinding InnerRingBinding
+        {
+            get => innerRingBinding;
+            set
+            {
+                innerRingBinding = value;
+                InnerRingBindingChanged?.Invoke(this, EventArgs.Empty);
+            }
+        }
+        public event EventHandler InnerRingBindingChanged;
+        public bool ShouldSerializeInnerRingBinding()
+        {
+            return stickPadAct.ChangedProperties.Contains(StickPadAction.PropertyKeyStrings.INNER_RING_BUTTON);
+        }
+
         private StickPadActionSettings settings;
         public StickPadActionSettings Settings
         {
@@ -7130,9 +7140,11 @@ namespace DS4MapperTest
             settings.SeparateAxisDeadZonesChanged += Settings_SeparateAxisDeadZonesChanged;
             settings.DeadZoneXChanged += Settings_DeadZoneXChanged;
             settings.DeadZoneYChanged += Settings_DeadZoneYChanged;
-            settings.UseOuterRingChanged += Settings_UseOuterRingChanged;
             settings.OuterRingDeadZoneChanged += Settings_OuterRingDeadZoneChanged;
-            settings.UseAsOuterRingChanged += Settings_UseAsOuterRingChanged;
+            settings.OuterRingInvertChanged += Settings_OuterRingInvertChanged;
+            settings.InnerRingDeadZoneChanged += Settings_InnerRingDeadZoneChanged;
+            settings.InnerRingInvertChanged += Settings_InnerRingInvertChanged;
+            InnerRingBindingChanged += StickPadActionSerializer_InnerRingBindingChanged;
             settings.RotationChanged += Settings_RotationChanged;
             settings.DiagonalRangeChanged += Settings_DiagonalRangeChanged;
             settings.CounterMovementReleasePressEnabledChanged += Settings_CounterMovementReleasePressEnabledChanged;
@@ -7280,19 +7292,30 @@ namespace DS4MapperTest
             stickPadAct.ChangedProperties.Add(StickPadAction.PropertyKeyStrings.NAME);
         }
 
-        private void Settings_UseAsOuterRingChanged(object sender, EventArgs e)
+        private void Settings_OuterRingInvertChanged(object sender, EventArgs e)
         {
-            stickPadAct.ChangedProperties.Add(StickPadAction.PropertyKeyStrings.USE_AS_OUTER_RING);
+            stickPadAct.ChangedProperties.Add(StickPadAction.PropertyKeyStrings.OUTER_RING_INVERT);
         }
+
+        private void Settings_InnerRingDeadZoneChanged(object sender, EventArgs e)
+        {
+            stickPadAct.ChangedProperties.Add(StickPadAction.PropertyKeyStrings.INNER_RING_DEAD_ZONE);
+        }
+
+        private void Settings_InnerRingInvertChanged(object sender, EventArgs e)
+        {
+            stickPadAct.ChangedProperties.Add(StickPadAction.PropertyKeyStrings.INNER_RING_INVERT);
+        }
+
+        private void StickPadActionSerializer_InnerRingBindingChanged(object sender, EventArgs e)
+        {
+            stickPadAct.ChangedProperties.Add(StickPadAction.PropertyKeyStrings.INNER_RING_BUTTON);
+        }
+
 
         private void Settings_OuterRingDeadZoneChanged(object sender, EventArgs e)
         {
             stickPadAct.ChangedProperties.Add(StickPadAction.PropertyKeyStrings.OUTER_RING_DEAD_ZONE);
-        }
-
-        private void Settings_UseOuterRingChanged(object sender, EventArgs e)
-        {
-            stickPadAct.ChangedProperties.Add(StickPadAction.PropertyKeyStrings.USE_OUTER_RING);
         }
 
         private void StickPadActionSerializer_RingBindingChanged(object sender, EventArgs e)
@@ -7363,20 +7386,42 @@ namespace DS4MapperTest
                     });
             }
 
-            if (stickPadAct.RingButton != null)
+            ringBinding = CreateRingBinding(stickPadAct.OuterRingButton);
+            innerRingBinding = CreateRingBinding(stickPadAct.InnerRingButton);
+        }
+
+        private static StickPadDirBinding CreateRingBinding(AxisDirButton ringButton)
+        {
+            if (ringButton == null) return null;
+
+            StickPadDirBinding binding = new StickPadDirBinding();
+            binding.ActionDirName = ringButton.Name;
+            foreach (ActionFunc tempFunc in ringButton.ActionFuncs)
             {
-                ringBinding = new StickPadDirBinding();
-                ringBinding.ActionDirName = stickPadAct.RingButton.Name;
-                foreach (ActionFunc tempFunc in stickPadAct.RingButton.ActionFuncs)
+                ActionFuncSerializer tempSerializer =
+                    ActionFuncSerializerFactory.CreateSerializer(tempFunc);
+                if (tempSerializer != null)
                 {
-                    ActionFuncSerializer tempSerializer =
-                        ActionFuncSerializerFactory.CreateSerializer(tempFunc);
-                    if (tempSerializer != null)
-                    {
-                        ringBinding.ActionFuncSerializers.Add(tempSerializer);
-                    }
+                    binding.ActionFuncSerializers.Add(tempSerializer);
                 }
             }
+
+            return binding;
+        }
+
+        private void PopulateRingButton(StickPadDirBinding binding, AxisDirButton ringButton,
+            string propertyKey)
+        {
+            if (binding == null) return;
+
+            ringButton.Name = binding.ActionDirName;
+            foreach (ActionFuncSerializer serializer in binding.ActionFuncSerializers)
+            {
+                serializer.PopulateFunc();
+                ringButton.ActionFuncs.Add(serializer.ActionFunc);
+            }
+
+            stickPadAct.ChangedProperties.Add(propertyKey);
         }
 
         // Post-deserialize
@@ -7414,18 +7459,10 @@ namespace DS4MapperTest
                 }
             }
 
-            if (ringBinding != null)
-            {
-                stickPadAct.RingButton.Name = ringBinding.ActionDirName;
-                List<ActionFuncSerializer> tempSerializers = ringBinding.ActionFuncSerializers;
-                foreach (ActionFuncSerializer serializer in tempSerializers)
-                {
-                    serializer.PopulateFunc();
-                    stickPadAct.RingButton.ActionFuncs.Add(serializer.ActionFunc);
-                }
-
-                stickPadAct.ChangedProperties.Add(StickPadAction.PropertyKeyStrings.OUTER_RING_BUTTON);
-            }
+            PopulateRingButton(ringBinding, stickPadAct.OuterRingButton,
+                StickPadAction.PropertyKeyStrings.OUTER_RING_BUTTON);
+            PopulateRingButton(innerRingBinding, stickPadAct.InnerRingButton,
+                StickPadAction.PropertyKeyStrings.INNER_RING_BUTTON);
 
             MigrateLegacyCounterMovementReleasePressFields();
         }
@@ -9751,7 +9788,6 @@ namespace DS4MapperTest
             settings.DeadZoneChanged += Settings_DeadZoneChanged;
             settings.MaxZoneChanged += Settings_MaxZoneChanged;
             settings.UseAsOuterRingChanged += Settings_UseAsOuterRingChanged;
-            settings.UseOuterRingChanged += Settings_UseOuterRingChanged;
             settings.OuterRingDeadZoneChanged += Settings_OuterRingDeadZoneChanged;
             settings.SnapToCenterOnReleaseChanged += Settings_SnapToCenterOnReleaseChanged;
 

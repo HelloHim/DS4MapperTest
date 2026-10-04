@@ -41,9 +41,11 @@ namespace DS4MapperTest.StickActions
             public const string ROTATION = "Rotation";
             public const string DIAGONAL_RANGE = "DiagonalRange";
 
-            public const string USE_OUTER_RING = "UseOuterRing";
             public const string OUTER_RING_DEAD_ZONE = "OuterRingDeadZone";
-            public const string USE_AS_OUTER_RING = "UseAsOuterRing";
+            public const string OUTER_RING_INVERT = "OuterRingInvert";
+            public const string INNER_RING_BUTTON = "InnerRingButton";
+            public const string INNER_RING_DEAD_ZONE = "InnerRingDeadZone";
+            public const string INNER_RING_INVERT = "InnerRingInvert";
 
             public const string COUNTER_MOVEMENT_ENABLED = "CounterMovementReleasePressEnabled";
             public const string COUNTER_MOVEMENT_USE_ARROW_KEYS = "UseArrowKeysForCounterMovementPresses";
@@ -83,9 +85,11 @@ namespace DS4MapperTest.StickActions
             PropertyKeyStrings.PAD_DIR_DOWNLEFT,
             PropertyKeyStrings.PAD_DIR_DOWNRIGHT,
             PropertyKeyStrings.OUTER_RING_BUTTON,
-            PropertyKeyStrings.USE_OUTER_RING,
             PropertyKeyStrings.OUTER_RING_DEAD_ZONE,
-            PropertyKeyStrings.USE_AS_OUTER_RING,
+            PropertyKeyStrings.OUTER_RING_INVERT,
+            PropertyKeyStrings.INNER_RING_BUTTON,
+            PropertyKeyStrings.INNER_RING_DEAD_ZONE,
+            PropertyKeyStrings.INNER_RING_INVERT,
             PropertyKeyStrings.ROTATION,
             PropertyKeyStrings.DIAGONAL_RANGE,
             PropertyKeyStrings.COUNTER_MOVEMENT_ENABLED,
@@ -114,6 +118,12 @@ namespace DS4MapperTest.StickActions
             // This is a UI selection marker. StickSideViewModel replaces the action with
             // StickAnalogEmulationAction before it can be processed or serialised.
             AnalogEmulation,
+        }
+
+        public enum PadRingSlot
+        {
+            Outer,
+            Inner,
         }
 
         public enum DpadDirections : uint
@@ -152,33 +162,61 @@ namespace DS4MapperTest.StickActions
         private List<AxisDirButton> removeBtnCandidates = new List<AxisDirButton>();
 
         /// <summary>
-        /// Virtual direction button that takes the vector magnitude as its value
+        /// A stick ring binding, modelled on JoyShockMapper's rings. The zone is measured across
+        /// the usable stick range after the dead zone: 0 is the edge of the dead zone and 1 is
+        /// full tilt. While the stick is out of the real dead zone the button is held at or beyond
+        /// the zone, or, when inverted, inside it. Nothing ever fires inside the real dead zone.
+        /// A ring with nothing bound does nothing.
         /// </summary>
-        private AxisDirButton ringButton = new AxisDirButton();
-        private AxisDirButton usedRingButton = null;
-
-        /// <summary>
-        /// Used to determine outer ring mode or inner ring mode. Will change to using an Enum later
-        /// </summary>
-        private bool outerRing;
-        /// <summary>
-        /// Specify whether to interpret a ring binging at all
-        /// </summary>
-        private bool useRingButton;
-
-        private const double DEFAULT_OUTER_RING_DEAD_ZONE = 0.7;
-        /// <summary>
-        /// Displacement threshold when a ring binding should execute
-        /// </summary>
-        private double outerRingDeadZone = 1.0;
-        public AxisDirButton RingButton
+        public sealed class RingZone
         {
-            get => ringButton;
-            set => ringButton = value;
+            // JoyShockMapper's fixed ring radius.
+            public const double DEFAULT_ZONE = 0.7;
+            // JoyShockMapper's default OUTER ring fires beyond the radius and its INNER ring
+            // fires inside it, so the inner ring starts out inverted.
+            public const bool DEFAULT_OUTER_INVERT = false;
+            public const bool DEFAULT_INNER_INVERT = true;
+            private const double EPSILON = 1e-6;
+
+            public AxisDirButton button = new AxisDirButton();
+            public AxisDirButton usedButton;
+            public bool invert;
+            public double zone = DEFAULT_ZONE;
+            public bool useParentButton;
+
+            public RingZone(bool defaultInvert)
+            {
+                invert = defaultInvert;
+            }
+
+            /// <param name="outsideDeadZone">Whether the stick is out of the real stick dead zone</param>
+            /// <param name="magnitude">Stick distance after the dead zone, 0 (dead zone edge) to 1 (full tilt)</param>
+            public static bool IsActive(bool invert, double zone, bool outsideDeadZone, double magnitude)
+            {
+                if (!outsideDeadZone) return false;
+
+                bool beyondZone = magnitude + EPSILON >= zone;
+                return invert ? !beyondZone : beyondZone;
+            }
+
+            public bool IsActive(bool outsideDeadZone, double magnitude) =>
+                IsActive(invert, zone, outsideDeadZone, magnitude);
         }
-        public bool UseAsOuterRing { get => outerRing; set => outerRing = value; }
-        public bool UseRingButton { get => useRingButton; set => useRingButton = value; }
-        public double OuterRingDeadZone { get => outerRingDeadZone; set => outerRingDeadZone = value; }
+
+        private readonly RingZone outerRing = new RingZone(RingZone.DEFAULT_OUTER_INVERT);
+        private readonly RingZone innerRing = new RingZone(RingZone.DEFAULT_INNER_INVERT);
+        private double ringMagnitude;
+        private bool ringOutsideDeadZone;
+
+        public AxisDirButton OuterRingButton { get => outerRing.button; set => outerRing.button = value; }
+        public double OuterRingDeadZone { get => outerRing.zone; set => outerRing.zone = Math.Clamp(value, 0.0, 1.0); }
+        public bool OuterRingInvert { get => outerRing.invert; set => outerRing.invert = value; }
+        public bool UsingParentOuterRingButton { get => outerRing.useParentButton; set => outerRing.useParentButton = value; }
+
+        public AxisDirButton InnerRingButton { get => innerRing.button; set => innerRing.button = value; }
+        public double InnerRingDeadZone { get => innerRing.zone; set => innerRing.zone = Math.Clamp(value, 0.0, 1.0); }
+        public bool InnerRingInvert { get => innerRing.invert; set => innerRing.invert = value; }
+        public bool UsingParentInnerRingButton { get => innerRing.useParentButton; set => innerRing.useParentButton = value; }
 
         private CounterMovementReleasePressProcessor counterMovementReleasePress = new CounterMovementReleasePressProcessor();
         public CounterMovementReleasePressProcessor CounterMovementReleasePress { get => counterMovementReleasePress; }
@@ -208,7 +246,6 @@ namespace DS4MapperTest.StickActions
         protected bool useParentActions;
         protected bool[] useParentDataDraft2 = new bool[13];
         public bool[] UsingParentActionButton => useParentDataDraft2;
-        private bool useParentRingButton;
 
         public StickPadAction()
         {
@@ -254,7 +291,8 @@ namespace DS4MapperTest.StickActions
                     tempDir++;
                 }
 
-                useParentRingButton = true;
+                outerRing.useParentButton = true;
+                innerRing.useParentButton = true;
                 counterMovementReleasePress.Enabled = parentAction.counterMovementReleasePress.Enabled;
                 counterMovementReleasePress.UseArrowKeysForCounterMovementPresses = parentAction.counterMovementReleasePress.UseArrowKeysForCounterMovementPresses;
                 counterMovementReleasePress.PressLengthPreset = parentAction.counterMovementReleasePress.PressLengthPreset;
@@ -309,22 +347,19 @@ namespace DS4MapperTest.StickActions
                     maxDirY, out xNorm, out yNorm);
             inSafeZone = deadMod.inSafeZone;
 
+            // Ring zones compare the stick distance after the dead zone (0 at the dead zone edge,
+            // 1 at full tilt), like JoyShockMapper, and only count out of the real dead zone.
+            ringMagnitude = Math.Min(1.0, Math.Sqrt((xNorm * xNorm) + (yNorm * yNorm)));
+            ringOutsideDeadZone = inSafeZone;
+            ResolveRingButtons();
+
             if (inSafeZone)
             {
                 {
                     DetermineDirection();
                 }
 
-                if (useParentActions)
-                {
-                    usedFuncList = eventCodes4;
-                    usedRingButton = parentPadAction.ringButton;
-                }
-                else
-                {
-                    usedFuncList = eventCodes4;
-                    usedRingButton = ringButton;
-                }
+                usedFuncList = eventCodes4;
             }
             else
             {
@@ -343,6 +378,51 @@ namespace DS4MapperTest.StickActions
                 active = true;
                 activeEvent = true;
                 inputStatus = currentDir != DpadDirections.Centered;
+            }
+        }
+
+        // A layered action shares its parent's ring button until the layer binds its own.
+        private void ResolveRingButtons()
+        {
+            outerRing.usedButton = useParentActions && outerRing.useParentButton && parentPadAction != null ?
+                parentPadAction.outerRing.button : outerRing.button;
+            innerRing.usedButton = useParentActions && innerRing.useParentButton && parentPadAction != null ?
+                parentPadAction.innerRing.button : innerRing.button;
+        }
+
+        private void EvaluateRing(Mapper mapper, RingZone ring)
+        {
+            AxisDirButton button = ring.usedButton;
+            if (button == null) return;
+
+            bool zoneActive = ring.IsActive(ringOutsideDeadZone, ringMagnitude);
+
+            // Nothing bound: nothing to hold or release.
+            if (button.ActionFuncs.Count == 0 && !button.active) return;
+
+            // Treat as boolean button
+            button.Prepare(mapper, zoneActive);
+            if (button.active)
+            {
+                button.Event(mapper);
+            }
+        }
+
+        private static void ReleaseRing(Mapper mapper, RingZone ring, bool resetState,
+            bool ignoreReleaseActions)
+        {
+            ring.usedButton?.Release(mapper, resetState, ignoreReleaseActions);
+        }
+
+        // Only release a ring button the new layer action will not keep using itself.
+        private static void SoftReleaseRing(Mapper mapper, RingZone ring, RingZone checkRing,
+            bool resetState)
+        {
+            if (ring.usedButton == null || !ring.usedButton.active) return;
+
+            if (!ring.useParentButton || checkRing == null || checkRing.usedButton != ring.usedButton)
+            {
+                ring.usedButton.Release(mapper, resetState);
             }
         }
 
@@ -547,19 +627,8 @@ namespace DS4MapperTest.StickActions
                 }
             }
 
-            if (useRingButton && usedRingButton != null)
-            {
-                double dist = Math.Sqrt((xNorm * xNorm) + (yNorm * yNorm));
-                bool activeMod = outerRing ? (dist > outerRingDeadZone ? true : false) :
-                    (dist > 0.0 && dist <= outerRingDeadZone ? true : false);
-
-                // Treat as boolean button for now
-                usedRingButton.Prepare(mapper, activeMod);
-                if (usedRingButton.active)
-                {
-                    usedRingButton.Event(mapper);
-                }
-            }
+            EvaluateRing(mapper, outerRing);
+            EvaluateRing(mapper, innerRing);
 
             // Activate new buttons
             int currentDirNum = (int)currentDir;
@@ -786,7 +855,8 @@ namespace DS4MapperTest.StickActions
 
             prevXNorm = xNorm; prevYNorm = yNorm;
             previousDir = currentDir;
-            bool ringBtnActive = usedRingButton != null && usedRingButton.active;
+            bool ringBtnActive = (outerRing.usedButton != null && outerRing.usedButton.active) ||
+                (innerRing.usedButton != null && innerRing.usedButton.active);
             active = currentDir != DpadDirections.Centered || ringBtnActive ||
                 tmpActiveBtns.Count > 0;
             activeEvent = false;
@@ -799,10 +869,8 @@ namespace DS4MapperTest.StickActions
 
             if (active || tmpActiveBtns.Count > 0)
             {
-                if (useRingButton && usedRingButton != null)
-                {
-                    usedRingButton.Release(mapper, resetState, ignoreReleaseActions);
-                }
+                ReleaseRing(mapper, outerRing, resetState, ignoreReleaseActions);
+                ReleaseRing(mapper, innerRing, resetState, ignoreReleaseActions);
 
                 foreach (KeyValuePair<AxisDirButton, DpadDirections> pair in tmpActiveBtns)
                 {
@@ -830,10 +898,8 @@ namespace DS4MapperTest.StickActions
         {
             if (currentDir != DpadDirections.Centered)
             {
-                if (useRingButton && usedRingButton != null)
-                {
-                    usedRingButton.Release(mapper, resetState);
-                }
+                ReleaseRing(mapper, outerRing, resetState, false);
+                ReleaseRing(mapper, innerRing, resetState, false);
 
                 int currentDirNum = (int)currentDir;
                 if (currentDirNum % 3 != 0)
@@ -893,17 +959,8 @@ namespace DS4MapperTest.StickActions
             {
                 StickPadAction checkStickAction = checkAction as StickPadAction;
 
-                if (useRingButton && usedRingButton != null)
-                {
-                    if (!useParentRingButton)
-                    {
-                        usedRingButton.Release(mapper, resetState);
-                    }
-                    else if (checkStickAction.usedRingButton != usedRingButton)
-                    {
-                        usedRingButton.Release(mapper, resetState);
-                    }
-                }
+                SoftReleaseRing(mapper, outerRing, checkStickAction?.outerRing, resetState);
+                SoftReleaseRing(mapper, innerRing, checkStickAction?.innerRing, resetState);
 
                 foreach (KeyValuePair<AxisDirButton, DpadDirections> pair in tmpActiveBtns)
                 {
@@ -942,18 +999,8 @@ namespace DS4MapperTest.StickActions
             {
                 StickPadAction checkStickAction = checkAction as StickPadAction;
 
-                if (useRingButton && usedRingButton != null &&
-                    usedRingButton.active)
-                {
-                    if (!useParentRingButton)
-                    {
-                        usedRingButton.Release(mapper, resetState);
-                    }
-                    else if (checkStickAction.usedRingButton != usedRingButton)
-                    {
-                        usedRingButton.Release(mapper, resetState);
-                    }
-                }
+                SoftReleaseRing(mapper, outerRing, checkStickAction?.outerRing, resetState);
+                SoftReleaseRing(mapper, innerRing, checkStickAction?.innerRing, resetState);
 
                 int currentDirNum = (int)currentDir;
                 if (currentDirNum % 3 != 0)
@@ -1437,18 +1484,26 @@ namespace DS4MapperTest.StickActions
 
                             break;
                         case PropertyKeyStrings.OUTER_RING_BUTTON:
-                            ringButton = tempPadAction.ringButton != null ?
-                                (AxisDirButton)tempPadAction.ringButton.DuplicateAction() : null;
-                            useParentRingButton = true;
-                            break;
-                        case PropertyKeyStrings.USE_OUTER_RING:
-                            useRingButton = tempPadAction.useRingButton;
+                            outerRing.button = tempPadAction.outerRing.button != null ?
+                                (AxisDirButton)tempPadAction.outerRing.button.DuplicateAction() : null;
+                            outerRing.useParentButton = true;
                             break;
                         case PropertyKeyStrings.OUTER_RING_DEAD_ZONE:
-                            outerRingDeadZone = tempPadAction.outerRingDeadZone;
+                            outerRing.zone = tempPadAction.outerRing.zone;
                             break;
-                        case PropertyKeyStrings.USE_AS_OUTER_RING:
-                            outerRing = tempPadAction.outerRing;
+                        case PropertyKeyStrings.OUTER_RING_INVERT:
+                            outerRing.invert = tempPadAction.outerRing.invert;
+                            break;
+                        case PropertyKeyStrings.INNER_RING_BUTTON:
+                            innerRing.button = tempPadAction.innerRing.button != null ?
+                                (AxisDirButton)tempPadAction.innerRing.button.DuplicateAction() : null;
+                            innerRing.useParentButton = true;
+                            break;
+                        case PropertyKeyStrings.INNER_RING_DEAD_ZONE:
+                            innerRing.zone = tempPadAction.innerRing.zone;
+                            break;
+                        case PropertyKeyStrings.INNER_RING_INVERT:
+                            innerRing.invert = tempPadAction.innerRing.invert;
                             break;
                         case PropertyKeyStrings.ROTATION:
                             rotation = tempPadAction.rotation;
@@ -1629,18 +1684,26 @@ namespace DS4MapperTest.StickActions
 
                     break;
                 case PropertyKeyStrings.OUTER_RING_BUTTON:
-                    ringButton = tempPadAction.ringButton != null ?
-                        (AxisDirButton)tempPadAction.ringButton.DuplicateAction() : null;
-                    useParentRingButton = true;
-                    break;
-                case PropertyKeyStrings.USE_OUTER_RING:
-                    useRingButton = tempPadAction.useRingButton;
+                    outerRing.button = tempPadAction.outerRing.button != null ?
+                        (AxisDirButton)tempPadAction.outerRing.button.DuplicateAction() : null;
+                    outerRing.useParentButton = true;
                     break;
                 case PropertyKeyStrings.OUTER_RING_DEAD_ZONE:
-                    outerRingDeadZone = tempPadAction.outerRingDeadZone;
+                    outerRing.zone = tempPadAction.outerRing.zone;
                     break;
-                case PropertyKeyStrings.USE_AS_OUTER_RING:
-                    outerRing = tempPadAction.outerRing;
+                case PropertyKeyStrings.OUTER_RING_INVERT:
+                    outerRing.invert = tempPadAction.outerRing.invert;
+                    break;
+                case PropertyKeyStrings.INNER_RING_BUTTON:
+                    innerRing.button = tempPadAction.innerRing.button != null ?
+                        (AxisDirButton)tempPadAction.innerRing.button.DuplicateAction() : null;
+                    innerRing.useParentButton = true;
+                    break;
+                case PropertyKeyStrings.INNER_RING_DEAD_ZONE:
+                    innerRing.zone = tempPadAction.innerRing.zone;
+                    break;
+                case PropertyKeyStrings.INNER_RING_INVERT:
+                    innerRing.invert = tempPadAction.innerRing.invert;
                     break;
                 case PropertyKeyStrings.ROTATION:
                     rotation = tempPadAction.rotation;

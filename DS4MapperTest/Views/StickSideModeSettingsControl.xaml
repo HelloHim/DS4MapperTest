@@ -646,6 +646,7 @@
                     </StackPanel>
                 </Border>
 
+
                 <Border Style="{StaticResource ModeRowBorder}" Visibility="{Binding ShowDiagonalZoneWidth, Converter={StaticResource BoolToVis}}">
                     <StackPanel>
                     <Grid>
@@ -770,8 +771,97 @@
                                     </DataTemplate>
                                 </ItemsControl.ItemTemplate>
                             </ItemsControl>
+
+                            <ItemsControl ItemsSource="{Binding RingBindItems}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <Border Style="{StaticResource ModeRowBorder}">
+                                            <Grid>
+                                                <Grid.RowDefinitions>
+                                                    <RowDefinition Height="Auto"/>
+                                                    <RowDefinition Height="Auto"/>
+                                                </Grid.RowDefinitions>
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="120"/>
+                                                    <ColumnDefinition Width="Auto"/>
+                                                    <ColumnDefinition Width="*"/>
+                                                </Grid.ColumnDefinitions>
+                                                <StackPanel Grid.Column="0" Margin="0,0,12,0">
+                                                    <TextBlock Text="{Binding DisplayName}"
+                                                               Style="{StaticResource JsmccLabelText}"/>
+                                                    <TextBlock Text="{Binding Subtitle}"
+                                                               Style="{StaticResource JsmccMutedText}"
+                                                               Margin="0,3,0,0"/>
+                                                </StackPanel>
+                                                <views:ActionOutputListControl Grid.Column="1"
+                                                                               Grid.ColumnSpan="2"/>
+                                            </Grid>
+                                        </Border>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
                         </StackPanel>
                     </Grid>
+                </Border>
+
+                <Border Style="{StaticResource ModeRowBorder}">
+                    <StackPanel>
+                        <TextBlock Text="Outer Ring" Style="{StaticResource JsmccLabelText}" FontWeight="Bold"/>
+                        <Grid Margin="0,6,0,0">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="170"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Grid.Column="0" Text="Outer Ring Zone" Style="{StaticResource JsmccLabelText}"
+                                       ToolTip="Outer Ring Zone: 0 is the edge of the Dead Zone and 1 is the stick pushed fully over, like JoyShockMapper. Default 0.7."/>
+                            <hc:NumericUpDown Grid.Column="1" Minimum="0" Maximum="1" DecimalPlaces="2" Increment="0.02"
+                                              Width="90" Style="{StaticResource JsmccNumericUpDownStyle}"
+                                              Value="{Binding OuterRingDeadZone, UpdateSourceTrigger=LostFocus}"/>
+                        </Grid>
+                        <Grid Margin="0,6,0,0">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="170"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Grid.Column="0" Text="Invert" Style="{StaticResource JsmccLabelText}"
+                                       ToolTip="Off (default): held at or beyond the Zone. On: held between the Dead Zone and the Zone instead."/>
+                            <CheckBox Grid.Column="1" IsChecked="{Binding OuterRingInvert}" Style="{StaticResource JsmccToggleStyle}" VerticalAlignment="Center"/>
+                        </Grid>
+                        <TextBlock Text="Holds its binding while the stick is pushed past the Outer Ring Zone. Outer Ring Zone: 0 is the edge of the Dead Zone, 1 is full tilt. Invert holds it between the Dead Zone and the Outer Ring Zone instead. Never fires inside the Dead Zone."
+                                   Style="{StaticResource JsmccMutedText}"
+                                   TextWrapping="Wrap"
+                                   Margin="0,8,0,0"/>
+                    </StackPanel>
+                </Border>
+
+                <Border Style="{StaticResource ModeRowBorder}">
+                    <StackPanel>
+                        <TextBlock Text="Inner Ring" Style="{StaticResource JsmccLabelText}" FontWeight="Bold"/>
+                        <Grid Margin="0,6,0,0">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="170"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Grid.Column="0" Text="Inner Ring Zone" Style="{StaticResource JsmccLabelText}"
+                                       ToolTip="Inner Ring Zone: 0 is the edge of the Dead Zone and 1 is the stick pushed fully over, like JoyShockMapper. Default 0.7."/>
+                            <hc:NumericUpDown Grid.Column="1" Minimum="0" Maximum="1" DecimalPlaces="2" Increment="0.02"
+                                              Width="90" Style="{StaticResource JsmccNumericUpDownStyle}"
+                                              Value="{Binding InnerRingDeadZone, UpdateSourceTrigger=LostFocus}"/>
+                        </Grid>
+                        <Grid Margin="0,6,0,0">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="170"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Grid.Column="0" Text="Invert" Style="{StaticResource JsmccLabelText}"
+                                       ToolTip="On (default): held between the Dead Zone and the Zone, like JoyShockMapper's inner ring. Off: held at or beyond the Zone."/>
+                            <CheckBox Grid.Column="1" IsChecked="{Binding InnerRingInvert}" Style="{StaticResource JsmccToggleStyle}" VerticalAlignment="Center"/>
+                        </Grid>
+                        <TextBlock Text="A second, independent ring that works the same way, with its own Inner Ring Zone. By default (Invert on) it is held on a light push, between the Dead Zone and the Inner Ring Zone. Turn Invert off to hold it past the Inner Ring Zone instead."
+                                   Style="{StaticResource JsmccMutedText}"
+                                   TextWrapping="Wrap"
+                                   Margin="0,8,0,0"/>
+                    </StackPanel>
                 </Border>
 
                 <ContentControl Content="{Binding}" ContentTemplate="{StaticResource CounterMovementReleasePressSection}"/>
