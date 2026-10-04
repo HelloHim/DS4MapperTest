@@ -215,6 +215,30 @@
                                            VerticalAlignment="Center"
                                            Margin="0,0,8,4"/>
                             </WrapPanel>
+                            <StackPanel Margin="0,8,0,0">
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock Text="Multiplier Compensation" Style="{StaticResource EditorFieldLabel}"/>
+                                    <CheckBox IsChecked="{Binding CameraTurnMultiplierCompensation}"
+                                              Style="{StaticResource JsmccToggleStyle}"
+                                              VerticalAlignment="Center"
+                                              Margin="0,0,0,4"/>
+                                </StackPanel>
+                                <WrapPanel IsEnabled="{Binding CameraTurnMultiplierCompensation}">
+                                    <TextBlock Text="Multiplier" Style="{StaticResource EditorFieldLabel}"/>
+                                    <hc:NumericUpDown Minimum="0.01"
+                                                      Maximum="100.0"
+                                                      DecimalPlaces="4"
+                                                      ValueFormat="0.0###"
+                                                      Increment="0.01"
+                                                      Value="{Binding CameraTurnAccelerationMultiplier, FallbackValue='1.0'}"
+                                                      Width="118"
+                                                      Style="{StaticResource JsmccNumericUpDownStyle}"
+                                                      Margin="0,0,8,4"/>
+                                </WrapPanel>
+                                <TextBlock Text="Divides the turn by this amount to compensate for a third-party acceleration or multiplier tool. Enter the exact multiplier that tool applies to your mouse input."
+                                           Style="{StaticResource JsmccMutedText}"
+                                           TextWrapping="Wrap"/>
+                            </StackPanel>
                             <shared:CalibrationModeControl Margin="0,8,0,0"/>
                         </StackPanel>
                     </Border>

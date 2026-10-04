@@ -13471,6 +13471,14 @@ namespace DS4MapperTest
                         System.Globalization.NumberStyles.Float,
                         System.Globalization.CultureInfo.InvariantCulture, out double camCounts360))
                         tempInstance.cameraTurnCounts360 = camCounts360;
+                    if (bool.TryParse(j["MultiplierCompensation"]?.ToString(), out bool camMultComp))
+                        tempInstance.cameraTurnMultiplierCompensation = camMultComp;
+                    if (double.TryParse(j["AccelerationMultiplier"]?.ToString(),
+                        System.Globalization.NumberStyles.Float,
+                        System.Globalization.CultureInfo.InvariantCulture, out double camAccelMult))
+                        tempInstance.cameraTurnAccelerationMultiplier = Math.Clamp(camAccelMult,
+                            OutputActionData.CAMERA_TURN_MULTIPLIER_MIN,
+                            OutputActionData.CAMERA_TURN_MULTIPLIER_MAX);
                     resultInstance = new OutputActionDataSerializer(tempInstance);
                     break;
                 case ActionType.RecalibrateGyro:
@@ -13587,6 +13595,12 @@ namespace DS4MapperTest
                 case ActionType.CameraTurn:
                     tempJ.Add("Angle", current.OutputData.cameraTurnAngle);
                     tempJ.Add("Duration", current.OutputData.cameraTurnDurationMs);
+                    // Only written once used, so existing profiles save exactly as before.
+                    if (current.OutputData.cameraTurnMultiplierCompensation)
+                    {
+                        tempJ.Add("MultiplierCompensation", true);
+                        tempJ.Add("AccelerationMultiplier", current.OutputData.cameraTurnAccelerationMultiplier);
+                    }
                     break;
                 case ActionType.RecalibrateGyro:
                     break;

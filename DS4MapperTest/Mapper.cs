@@ -2496,6 +2496,13 @@ namespace DS4MapperTest
                             // of whether the button is still held.
                             double durationSec = actionData.cameraTurnDurationMs / 1000.0;
                             double totalCounts = (actionData.cameraTurnAngle / 360.0) * actionData.cameraTurnCounts360;
+                            if (actionData.cameraTurnMultiplierCompensation)
+                            {
+                                totalCounts /= Math.Clamp(actionData.cameraTurnAccelerationMultiplier,
+                                    OutputActionData.CAMERA_TURN_MULTIPLIER_MIN,
+                                    OutputActionData.CAMERA_TURN_MULTIPLIER_MAX);
+                            }
+
                             pendingFlicks.Add(new PendingFlick
                             {
                                 totalCounts = totalCounts,

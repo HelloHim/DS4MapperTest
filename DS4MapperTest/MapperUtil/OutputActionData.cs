@@ -110,6 +110,12 @@ namespace DS4MapperTest.MapperUtil
         public double cameraTurnAngle = 180.0;
         public double cameraTurnDurationMs = 100.0;
         public double cameraTurnCounts360 = 1800.0; // mouse counts for one full 360° at your actual in-game sensitivity
+        // Divides the turn by a third-party mouse acceleration or multiplier tool's multiplier, like
+        // the Multiplier Compensation setting on the other mouse outputs.
+        public const double CAMERA_TURN_MULTIPLIER_MIN = 0.01;
+        public const double CAMERA_TURN_MULTIPLIER_MAX = 100.0;
+        public bool cameraTurnMultiplierCompensation = false;
+        public double cameraTurnAccelerationMultiplier = 1.0;
         // Camera Turn runtime state
         public double cameraTurnElapsed = 0.0;
         public double cameraTurnLastProgress = 0.0;
@@ -290,6 +296,8 @@ namespace DS4MapperTest.MapperUtil
             cameraTurnAngle = sourceData.cameraTurnAngle;
             cameraTurnDurationMs = sourceData.cameraTurnDurationMs;
             cameraTurnCounts360 = sourceData.cameraTurnCounts360;
+            cameraTurnMultiplierCompensation = sourceData.cameraTurnMultiplierCompensation;
+            cameraTurnAccelerationMultiplier = sourceData.cameraTurnAccelerationMultiplier;
         }
 
         public void Prepare(ActionType type, int code)
