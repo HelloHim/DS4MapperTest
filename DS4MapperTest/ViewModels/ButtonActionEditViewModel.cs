@@ -1666,6 +1666,7 @@ namespace DS4MapperTest.ViewModels
             tempInd = 0;
             keyboardComboItems.AddRange(new KeyboardCodeItem[]
             {
+                new KeyboardCodeItem("Escape", VirtualKeys.Escape, "Escape", tempInd++),
                 new KeyboardCodeItem("A", VirtualKeys.A, "A", tempInd++),
                 new KeyboardCodeItem("B", VirtualKeys.B, "B", tempInd++),
                 new KeyboardCodeItem("C", VirtualKeys.C, "C", tempInd++),
@@ -1703,7 +1704,6 @@ namespace DS4MapperTest.ViewModels
                 new KeyboardCodeItem("8", VirtualKeys.N8, "N8", tempInd++),
                 new KeyboardCodeItem("9", VirtualKeys.N9, "N9", tempInd++),
 
-                new KeyboardCodeItem("Escape", VirtualKeys.Escape, "Escape", tempInd++),
                 new KeyboardCodeItem("Space", VirtualKeys.Space, "Space", tempInd++),
                 new KeyboardCodeItem("Tab", VirtualKeys.Tab, "Tab", tempInd++),
                 new KeyboardCodeItem("Grave", VirtualKeys.OEM3, "Grave", tempInd++),
