@@ -607,6 +607,37 @@ namespace DS4MapperUnitTests
         }
 
         [TestMethod]
+        public void ReleaseIsStillSentAfterAFailedSubmitWhileHeld()
+        {
+            AppGlobalData appGlobal = CreateAppGlobal(settings =>
+            {
+                settings.OtherMouseDestination = MouseOutputDestination.SendInput;
+            });
+            IMouseOutputBackend[] backends = CreateBackends(out RecordingBackend sendInput,
+                out RecordingBackend fakerInput, out RecordingBackend viiper1,
+                out RecordingBackend viiper2, out RecordingBackend viiper3);
+            MouseOutputDispatcher dispatcher = new MouseOutputDispatcher(appGlobal, backends);
+            MouseOutputProducerId producer = dispatcher.RegisterProducer();
+
+            dispatcher.SetButton(producer, MouseOutputRoute.Other,
+                MouseButtonCodes.MOUSE_LEFT_BUTTON, true);
+            dispatcher.FlushProducer(producer, false);
+            sendInput.Submissions.Clear();
+
+            sendInput.AcceptSubmission = false;
+            dispatcher.FlushProducer(producer, false);
+            sendInput.AcceptSubmission = true;
+
+            dispatcher.SetButton(producer, MouseOutputRoute.Other,
+                MouseButtonCodes.MOUSE_LEFT_BUTTON, false);
+            dispatcher.FlushProducer(producer, false);
+
+            Assert.AreEqual(1, sendInput.Submissions.Count);
+            Assert.AreEqual(VIIPERMouseButton.Left, sendInput.Submissions[0].PreviousButtons);
+            Assert.AreEqual((byte)0, sendInput.Submissions[0].Buttons);
+        }
+
+        [TestMethod]
         public void ViiperManagerBacksOffAfterFailedCreate()
         {
             FakeViiperMouseApi nativeApi = new FakeViiperMouseApi { FailCreate = true };

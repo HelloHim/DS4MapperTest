@@ -1024,7 +1024,17 @@ namespace DS4MapperTest
 
             if (!success)
             {
-                state.CurrentButtons = 0;
+                // A destination that has gone away takes its held buttons with it,
+                // and they are pressed again if it returns. One that is still
+                // available failed part way through, so CurrentButtons has to keep
+                // recording what it was last told: a press may already have been
+                // sent, and zeroing it made the later release look like a change
+                // from nothing to nothing, leaving the button held in Windows.
+                if (!backend.IsAvailable)
+                {
+                    state.CurrentButtons = 0;
+                }
+
                 state.PendingRelativeX = 0;
                 state.PendingRelativeY = 0;
                 state.PendingWheel = 0;
