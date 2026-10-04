@@ -45,3 +45,22 @@ commit (55 blocks), produced by `extract-readme-snippets.ps1` in this folder:
 heading above it (`s1.2` is section 1.2). Block text is copied unchanged. A
 README block that is not a config script (a list of names with descriptions, an
 ASCII diagram) is marked `prose` in `readme-snippets.classification.txt`.
+
+## Frozen command lists
+
+`jsm-3.6.2-commands.txt` and `jsm-cc-commands.txt` list every command name the command table must know
+(`JsmCommandTableTests`). They are not config text and are not parsed by the corpus tests. Both are written
+by hand from the sources named in their header comments:
+
+| File | Source | Pinned at |
+|---|---|---|
+| `jsm-3.6.2-commands.txt` | `JoyShockMapper/include/JoyShockMapper.h` (`SettingID`, `ButtonID`), `JoyShockMapper/src/main.cpp` (`JSMMacro`, `SL`, `SR`) of JoyShockMapper | `bb69784488937e0a5e21988b966eccd9f04d504e`, 2025-10-16 |
+| `jsm-cc-commands.txt` | the same files of <https://github.com/evan1mclean/JSM_custom_curve>, minus every name already in the first list | `0ace2daec59816d35e2859dcf2b2fc27d5958863`, 2026-04-20 |
+
+The command table (`Jsm/Commands/Definitions`) registers exactly these names and nothing else.
+
+## Snippet classification
+
+`readme-snippets.classification.txt` marks five blocks (34, 36, 37, 44 and 45) as `prose` although they sit in
+code fences: they are lists of stick mode values (`LEFT_ANGLE_TO_X`, ...), not config lines. Resolved
+against the command table each line would be an unknown command.

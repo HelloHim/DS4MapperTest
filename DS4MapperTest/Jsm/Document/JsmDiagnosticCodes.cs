@@ -7,8 +7,8 @@ namespace DS4MapperTest.Jsm.Document
     // The JSM0xxx codes (JSM_PLAN.md 4.5). Tests assert on these constants, not
     // on message text.
     //
-    // Step 2 implements the structural codes: 0001, 0002, 0201 to 0206 and
-    // 0301 to 0307. Everything else is reserved here so the numbering is in one
+    // Steps 2 and 3 implement the structural codes: 0001, 0002, 0101 to 0106, 0201 to 0206,
+    // 0301 to 0307, 0407 and 0501 to 0503. Everything else is reserved here so the numbering is in one
     // place; Create() refuses to build a reserved code.
     public static class JsmDiagnosticCodes
     {
@@ -81,6 +81,16 @@ namespace DS4MapperTest.Jsm.Document
 
         private static readonly Dictionary<string, Info> implemented = new Dictionary<string, Info>(StringComparer.Ordinal)
         {
+            [UnknownCommand] = new Info(JsmSeverity.Error, "Unknown command '{0}'."),
+            [NameNotUpperCase] = new Info(JsmSeverity.Warning, "'{0}' is not upper case; JoyShockMapper only recognises '{1}'."),
+            [CommandCannotBeChorded] = new Info(JsmSeverity.Error, "{0} cannot be used with a chord."),
+            [ChordNotAButton] = new Info(JsmSeverity.Error, "'{0}' is not a button, so it cannot be the first part of a chord."),
+            [OperatorOnSetting] = new Info(JsmSeverity.Error, "The operator '{0}' only works between two buttons, not on the setting {1}."),
+            [NoPartnerSupport] = new Info(JsmSeverity.Error, "{0} cannot be part of a chord, a simultaneous press or a diagonal press."),
+            [LegacyName] = new Info(JsmSeverity.Info, "{0} is a legacy JoyShockMapper name."),
+            [Pending] = new Info(JsmSeverity.Info, "{0} is planned for step {1}."),
+            [Preserved] = new Info(JsmSeverity.Warning, "{0} is valid JoyShockMapper that this app cannot represent yet."),
+            [Ignored] = new Info(JsmSeverity.Info, "{0} is handled by the app itself."),
             [UnterminatedQuote] = new Info(JsmSeverity.Error, "Unterminated quote in a binding value."),
             [ControlCharacter] = new Info(JsmSeverity.Error, "Control character 0x{0} in the line."),
             [ExpectedNumber] = new Info(JsmSeverity.Error, "Expected a number."),

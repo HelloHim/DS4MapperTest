@@ -44,8 +44,8 @@ namespace DS4MapperUnitTests.Jsm
         {
             foreach (string code in new[]
             {
-                JsmDiagnosticCodes.UnknownCommand, JsmDiagnosticCodes.Overridden, JsmDiagnosticCodes.SyncConflict,
-                JsmDiagnosticCodes.Pending, JsmDiagnosticCodes.IncludeNotFound, JsmDiagnosticCodes.InternalError,
+                JsmDiagnosticCodes.Overridden, JsmDiagnosticCodes.SyncConflict, JsmDiagnosticCodes.NeedsVirtualController,
+                JsmDiagnosticCodes.ChordedCalibration, JsmDiagnosticCodes.IncludeNotFound, JsmDiagnosticCodes.InternalError,
             })
             {
                 Assert.IsFalse(JsmDiagnosticCodes.IsImplemented(code), code);
@@ -63,7 +63,10 @@ namespace DS4MapperUnitTests.Jsm
                 JsmDiagnosticCodes.ExpectedEquals, JsmDiagnosticCodes.TextAfterValue, JsmDiagnosticCodes.UnknownKey,
                 JsmDiagnosticCodes.ModifierWithoutKey, JsmDiagnosticCodes.ReleaseNeedsActionModifier,
                 JsmDiagnosticCodes.TooManyItems, JsmDiagnosticCodes.CommandMustBeInstant, JsmDiagnosticCodes.MalformedRumble,
-                JsmDiagnosticCodes.TrailingTextIgnored,
+                JsmDiagnosticCodes.TrailingTextIgnored, JsmDiagnosticCodes.UnknownCommand, JsmDiagnosticCodes.NameNotUpperCase,
+                JsmDiagnosticCodes.CommandCannotBeChorded, JsmDiagnosticCodes.ChordNotAButton, JsmDiagnosticCodes.OperatorOnSetting,
+                JsmDiagnosticCodes.NoPartnerSupport, JsmDiagnosticCodes.LegacyName, JsmDiagnosticCodes.Pending,
+                JsmDiagnosticCodes.Preserved, JsmDiagnosticCodes.Ignored,
             })
             {
                 Assert.IsTrue(JsmDiagnosticCodes.IsImplemented(code), code);

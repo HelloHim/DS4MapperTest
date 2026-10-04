@@ -1,0 +1,47 @@
+# Frozen list of the names JSM-CC adds to JoyShockMapper, used by the command table tests.
+#
+# Source:  https://github.com/evan1mclean/JSM_custom_curve
+# Commit:  0ace2daec59816d35e2859dcf2b2fc27d5958863  (main, committed 2026-04-20)
+#
+# Produced by diffing, at that commit, JoyShockMapper/include/JoyShockMapper.h (SettingID and ButtonID)
+# and the JSMMacro registrations in JoyShockMapper/src/main.cpp against the upstream commit pinned in
+# jsm-3.6.2-commands.txt. Every name here is absent upstream. Nothing in upstream is missing in JSM-CC.
+#
+# JSM_PLAN.md 2.11 lists the settings and the ONE_EURO_FILTER macro. The extra buttons are not in the plan.
+#
+# One name per line. Lines starting with # are comments.
+
+[setting]
+ACCEL_CURVE
+ACCEL_JUMP_TAU
+ACCEL_NATURAL_VHALF
+ACCEL_POWER_EXPONENT
+ACCEL_POWER_VREF
+ACCEL_SIGMOID_MID
+ACCEL_SIGMOID_WIDTH
+DECEL_BRAKE_STRENGTH
+DECEL_BRAKE_THRESHOLD
+GYRO_ANGLE_SNAP
+GYRO_ANGLE_SNAP_EASE
+GYRO_SMOOTHING_DECAY
+IGNORE_GYRO_DEVICES
+ONE_EURO_MIN_CUTOFF
+ONE_EURO_SPEED_COEFF
+ROLL_CONTRIBUTION
+TELEMETRY_ENABLED
+TELEMETRY_PORT
+
+[button]
+LMINI
+LTOUCH
+MISC1
+MISC2
+MISC3
+MISC4
+MISC5
+MISC6
+RMINI
+RTOUCH
+
+[macro]
+ONE_EURO_FILTER

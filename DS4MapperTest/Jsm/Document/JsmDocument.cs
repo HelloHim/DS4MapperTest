@@ -1,3 +1,4 @@
+using DS4MapperTest.Jsm.Commands;
 using System;
 using System.Collections.Generic;
 using System.Text;
@@ -29,9 +30,13 @@ namespace DS4MapperTest.Jsm.Document
         // table and the interpreter exist.
         public IReadOnlyList<JsmDiagnostic> Diagnostics { get; }
 
-        private JsmDocument(JsmLine[] lines)
+        // The command table lines are resolved against; null for a document parsed without one.
+        public JsmCommandTable Table { get; }
+
+        private JsmDocument(JsmLine[] lines, JsmCommandTable table)
         {
             this.lines = lines;
+            Table = table;
             readOnlyLines = Array.AsReadOnly(lines);
 
             int crLfCount = 0;
@@ -78,6 +83,14 @@ namespace DS4MapperTest.Jsm.Document
         // with a line ending has no extra empty line after it.
         public static JsmDocument Parse(string text)
         {
+            return Parse(text, null);
+        }
+
+        // As Parse(text), and resolves every line against the command table: Command, Status
+        // and the JSM01xx, JSM0407 and JSM05xx diagnostics. WithText, ReplaceLine, InsertLine
+        // and RemoveLine keep using the same table.
+        public static JsmDocument Parse(string text, JsmCommandTable table)
+        {
             List<string> raws = new List<string>();
             List<string> eols = new List<string>();
             Split(text ?? string.Empty, raws, eols);
@@ -85,10 +98,10 @@ namespace DS4MapperTest.Jsm.Document
             JsmLine[] parsed = new JsmLine[raws.Count];
             for (int i = 0; i < parsed.Length; i++)
             {
-                parsed[i] = new JsmLine(raws[i], eols[i]);
+                parsed[i] = new JsmLine(raws[i], eols[i], table);
             }
 
-            return new JsmDocument(parsed);
+            return new JsmDocument(parsed, table);
         }
 
         // Always returns a new document. Lines in the common prefix and the
@@ -124,7 +137,7 @@ namespace DS4MapperTest.Jsm.Document
 
             for (int i = prefix; i < newCount - suffix; i++)
             {
-                result[i] = new JsmLine(raws[i], eols[i]);
+                result[i] = new JsmLine(raws[i], eols[i], Table);
             }
 
             for (int i = 0; i < suffix; i++)
@@ -132,7 +145,7 @@ namespace DS4MapperTest.Jsm.Document
                 result[newCount - suffix + i] = lines[oldCount - suffix + i];
             }
 
-            return new JsmDocument(result);
+            return new JsmDocument(result, Table);
         }
 
         // Replaces the text of one line and keeps its line ending. newRaw must
@@ -157,10 +170,10 @@ namespace DS4MapperTest.Jsm.Document
             JsmLine[] result = (JsmLine[])lines.Clone();
             if (result[index].Raw != newRaw || result[index].Eol != eol)
             {
-                result[index] = new JsmLine(newRaw, eol);
+                result[index] = new JsmLine(newRaw, eol, Table);
             }
 
-            return Canonical(result);
+            return Canonical(result, Table);
         }
 
         // Inserts a whole line before the line at index (index == Lines.Count
@@ -184,15 +197,15 @@ namespace DS4MapperTest.Jsm.Document
                 index > 0 && lines[index - 1].Eol == JsmLine.EolNone;
             if (appendingAfterUnterminated)
             {
-                result[index - 1] = new JsmLine(lines[index - 1].Raw, DominantEol);
-                result[index] = new JsmLine(raw, raw.Length == 0 ? DominantEol : JsmLine.EolNone);
+                result[index - 1] = new JsmLine(lines[index - 1].Raw, DominantEol, Table);
+                result[index] = new JsmLine(raw, raw.Length == 0 ? DominantEol : JsmLine.EolNone, Table);
             }
             else
             {
-                result[index] = new JsmLine(raw, DominantEol);
+                result[index] = new JsmLine(raw, DominantEol, Table);
             }
 
-            return Canonical(result);
+            return Canonical(result, Table);
         }
 
         // Removes the line and its line ending. Nothing else changes.
@@ -203,7 +216,7 @@ namespace DS4MapperTest.Jsm.Document
             JsmLine[] result = new JsmLine[lines.Length - 1];
             Array.Copy(lines, 0, result, 0, index);
             Array.Copy(lines, index + 1, result, index, lines.Length - index - 1);
-            return Canonical(result);
+            return Canonical(result, Table);
         }
 
         public override string ToString()
@@ -215,9 +228,9 @@ namespace DS4MapperTest.Jsm.Document
         // what Parse would produce for the candidate's own Text. In the normal
         // case that is already true and every candidate line is kept; the
         // re-split only changes lines in the edge cases ReplaceLine documents.
-        private static JsmDocument Canonical(JsmLine[] candidate)
+        private static JsmDocument Canonical(JsmLine[] candidate, JsmCommandTable table)
         {
-            JsmDocument document = new JsmDocument(candidate);
+            JsmDocument document = new JsmDocument(candidate, table);
             return document.WithText(document.Text);
         }
 

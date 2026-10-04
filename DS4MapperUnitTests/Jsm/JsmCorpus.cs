@@ -73,6 +73,36 @@ namespace DS4MapperUnitTests.Jsm
             return matches[index];
         }
 
+        // The names in a frozen command list (jsm-3.6.2-commands.txt, jsm-cc-commands.txt),
+        // by group: "setting", "button" or "macro". Comments and blank lines are skipped.
+        public static IReadOnlyDictionary<string, IReadOnlyList<string>> FrozenList(string fileName)
+        {
+            string text = ReadResource(typeof(JsmCorpus).Assembly, Prefix + fileName);
+            Dictionary<string, List<string>> groups = new Dictionary<string, List<string>>(StringComparer.Ordinal)
+            {
+                ["setting"] = new List<string>(),
+                ["button"] = new List<string>(),
+                ["macro"] = new List<string>(),
+            };
+            List<string> current = null;
+            foreach (string rawLine in text.Split('\n'))
+            {
+                string line = rawLine.Trim();
+                if (line.Length == 0 || line[0] == '#') continue;
+                if (line[0] == '[')
+                {
+                    string group = line.Trim('[', ']');
+                    Assert.IsTrue(groups.TryGetValue(group, out current), "unknown group in " + fileName + ": " + line);
+                    continue;
+                }
+
+                Assert.IsNotNull(current, "name before a group in " + fileName + ": " + line);
+                current.Add(line);
+            }
+
+            return groups.ToDictionary(pair => pair.Key, pair => (IReadOnlyList<string>)pair.Value);
+        }
+
         // "config" or "prose" for every README snippet (readme-snippets.classification.txt).
         public static IReadOnlyDictionary<string, string> SnippetClassification => classification.Value;
 
@@ -88,7 +118,7 @@ namespace DS4MapperUnitTests.Jsm
                 }
 
                 string name = resource.Substring(Prefix.Length).Replace('\\', '/');
-                if (name == ClassificationName || name.EndsWith(".md", StringComparison.Ordinal))
+                if (name == ClassificationName || name.EndsWith(".md", StringComparison.Ordinal) || name.EndsWith("-commands.txt", StringComparison.Ordinal))
                 {
                     continue;
                 }

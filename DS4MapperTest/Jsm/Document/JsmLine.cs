@@ -1,3 +1,4 @@
+using DS4MapperTest.Jsm.Commands;
 using DS4MapperTest.Jsm.Parsing;
 using System;
 using System.Collections.Generic;
@@ -71,19 +72,50 @@ namespace DS4MapperTest.Jsm.Document
         // values are parsed once the command table knows each command's kind.
         public JsmBindingValue Binding => parsed.Binding;
 
-        // Error when any diagnostic is an Error; Ok otherwise. The command
-        // table (Step 3) adds Pending, Preserved and Ignored.
-        public JsmLineStatus Status => parsed.Status;
-        public string StatusReason => parsed.StatusReason;
+        // The command this line names, from the command table. Null for blank and comment
+        // lines, include lines, malformed lines, unknown commands, and a line parsed
+        // without a table.
+        public JsmCommandInfo Command { get; }
+
+        // The table entry that handles Command (Apply, Read, Write). Null whenever Command is.
+        public JsmCommand CommandHandler { get; }
+
+        // Error when any diagnostic is an Error. Otherwise, with a command table, the
+        // Support of the command: Ok (Implemented), Pending, Preserved or Ignored. Without
+        // a table every line without an error is Ok.
+        public JsmLineStatus Status { get; }
+
+        // Why: the first error, or the command table's reason for Pending, Preserved and Ignored.
+        public string StatusReason { get; }
 
         // Sorted by column. Line is 0 here; see JsmDocument.Diagnostics.
-        public IReadOnlyList<JsmDiagnostic> Diagnostics => parsed.Diagnostics;
+        public IReadOnlyList<JsmDiagnostic> Diagnostics { get; }
 
         internal JsmLine(string raw, string eol)
+            : this(raw, eol, null)
+        {
+        }
+
+        internal JsmLine(string raw, string eol, JsmCommandTable table)
         {
             Raw = raw ?? throw new ArgumentNullException(nameof(raw));
             Eol = eol ?? throw new ArgumentNullException(nameof(eol));
             parsed = JsmLineParser.Parse(raw);
+
+            if (table == null)
+            {
+                Status = parsed.Status;
+                StatusReason = parsed.StatusReason;
+                Diagnostics = parsed.Diagnostics;
+                return;
+            }
+
+            JsmCommandResolution resolution = JsmCommandResolver.Resolve(parsed, raw, table);
+            CommandHandler = resolution.Handler;
+            Command = resolution.Handler?.Info;
+            Status = resolution.Status;
+            StatusReason = resolution.StatusReason;
+            Diagnostics = resolution.Diagnostics;
         }
 
         // Whitespace as JSM's strtrim/isspace sees it. A lone '\r' inside a

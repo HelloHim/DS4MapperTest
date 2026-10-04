@@ -1,0 +1,454 @@
+using DS4MapperTest.Jsm.Commands;
+using DS4MapperTest.Jsm.Document;
+using DS4MapperTest.Jsm.Parsing;
+
+namespace DS4MapperUnitTests.Jsm
+{
+    [TestClass]
+    public class JsmCommandTableTests
+    {
+        private const string UpstreamList = "jsm-3.6.2-commands.txt";
+        private const string CcList = "jsm-cc-commands.txt";
+
+        private static JsmCommandTable Table => JsmCommandTable.Default;
+
+        private static JsmCommandInfo Info(string name)
+        {
+            Assert.IsTrue(Table.TryGet(name, out JsmCommand command), "not registered: " + name);
+            return command.Info;
+        }
+
+        private static Dictionary<string, JsmCommandKind> FrozenNames(params string[] files)
+        {
+            Dictionary<string, JsmCommandKind> names = new Dictionary<string, JsmCommandKind>(StringComparer.Ordinal);
+            foreach (string file in files)
+            {
+                IReadOnlyDictionary<string, IReadOnlyList<string>> groups = JsmCorpus.FrozenList(file);
+                foreach (string name in groups["setting"]) Add(names, name, JsmCommandKind.Setting, file);
+                foreach (string name in groups["button"]) Add(names, name, JsmCommandKind.Button, file);
+                foreach (string name in groups["macro"]) Add(names, name, JsmCommandKind.Macro, file);
+            }
+
+            return names;
+        }
+
+        private static void Add(Dictionary<string, JsmCommandKind> names, string name, JsmCommandKind kind, string file)
+        {
+            Assert.IsFalse(names.ContainsKey(name), "listed twice in the frozen lists: " + name + " (" + file + ")");
+            names.Add(name, kind);
+        }
+
+        // ---- The registry against the frozen lists ------------------------------
+
+        [TestMethod]
+        public void Registry_ContainsEveryJsmCommand()
+        {
+            Dictionary<string, JsmCommandKind> frozen = FrozenNames(UpstreamList, CcList);
+
+            Assert.IsTrue(frozen.Count > 200, "the frozen lists look empty: " + frozen.Count);
+            foreach (KeyValuePair<string, JsmCommandKind> pair in frozen)
+            {
+                Assert.IsTrue(Table.TryGet(pair.Key, out JsmCommand command), "not registered: " + pair.Key);
+                Assert.AreEqual(pair.Value, command.Info.Kind, "kind of " + pair.Key);
+            }
+        }
+
+        [TestMethod]
+        public void Registry_ContainsOnlyUpstreamCommands()
+        {
+            Dictionary<string, JsmCommandKind> frozen = FrozenNames(UpstreamList, CcList);
+
+            foreach (JsmCommand command in Table.All)
+            {
+                Assert.IsTrue(frozen.ContainsKey(command.Info.Name), "not in a frozen list: " + command.Info.Name);
+                Assert.IsFalse(command.Info.IsExtension, command.Info.Name + " is an extension");
+                Assert.IsTrue(command.Info.IsUpstream, command.Info.Name);
+            }
+
+            Assert.AreEqual(frozen.Count, Table.Count, "the table and the frozen lists have the same size");
+        }
+
+        [TestMethod]
+        public void Registry_JsmccFlagMatchesTheJsmccList()
+        {
+            Dictionary<string, JsmCommandKind> cc = FrozenNames(CcList);
+            Dictionary<string, JsmCommandKind> upstream = FrozenNames(UpstreamList);
+
+            foreach (JsmCommand command in Table.All)
+            {
+                Assert.AreEqual(cc.ContainsKey(command.Info.Name), command.Info.IsJsmcc, command.Info.Name);
+                Assert.AreEqual(upstream.ContainsKey(command.Info.Name), !command.Info.IsJsmcc, command.Info.Name);
+            }
+        }
+
+        [TestMethod]
+        public void Registry_NoDuplicateNames()
+        {
+            string[] names = Table.All.Select(command => command.Info.Name).ToArray();
+            Assert.AreEqual(names.Length, names.Distinct(StringComparer.Ordinal).Count());
+
+            JsmCommandTableBuilder builder = new JsmCommandTableBuilder();
+            builder.Pending("GYRO_SENS", 6);
+            InvalidOperationException error = Assert.ThrowsExactly<InvalidOperationException>(() => builder.Ignored("GYRO_SENS", "twice"));
+            StringAssert.Contains(error.Message, "GYRO_SENS");
+        }
+
+        [TestMethod]
+        public void Registry_NothingIsImplementedYet()
+        {
+            // Step 3 state. Later steps promote commands to Implemented and update this test.
+            Assert.AreEqual(0, Table.All.Count(command => command.Info.Support == JsmSupport.Implemented));
+            Assert.IsTrue(Table.All.Any(command => command.Info.Support == JsmSupport.Pending));
+            Assert.IsTrue(Table.All.Any(command => command.Info.Support == JsmSupport.Preserved));
+            Assert.IsTrue(Table.All.Any(command => command.Info.Support == JsmSupport.Ignored));
+        }
+
+        [TestMethod]
+        public void Registry_EveryEntryIsComplete()
+        {
+            int[] steps = { 4, 5, 6, 11, 12, 13, 14, 15, 17 };
+            foreach (JsmCommand command in Table.All)
+            {
+                JsmCommandInfo info = command.Info;
+                Assert.IsFalse(string.IsNullOrWhiteSpace(info.Category), info.Name + " category");
+                Assert.IsFalse(string.IsNullOrWhiteSpace(info.Help), info.Name + " help");
+                Assert.IsFalse(string.IsNullOrWhiteSpace(info.Example), info.Name + " example");
+
+                switch (info.Support)
+                {
+                    case JsmSupport.Pending:
+                        CollectionAssert.Contains(steps, info.PendingStep, info.Name + " step");
+                        Assert.AreEqual("", info.SupportReason, info.Name);
+                        break;
+                    case JsmSupport.Preserved:
+                    case JsmSupport.Ignored:
+                        Assert.IsFalse(string.IsNullOrWhiteSpace(info.SupportReason), info.Name + " reason");
+                        Assert.AreEqual(0, info.PendingStep, info.Name);
+                        break;
+                }
+
+                if (info.Kind == JsmCommandKind.Setting && info.ValueKind == JsmValueKind.Enum)
+                {
+                    Assert.IsTrue(info.EnumValues.Count >= 2, info.Name + " enum values");
+                }
+
+                if (info.Kind == JsmCommandKind.Setting)
+                {
+                    Assert.AreNotEqual(JsmValueKind.None, info.ValueKind, info.Name + " value kind");
+                    Assert.IsFalse(string.IsNullOrEmpty(info.Syntax), info.Name + " syntax");
+                }
+
+                if (info.Kind == JsmCommandKind.Button)
+                {
+                    Assert.AreEqual(JsmValueKind.Binding, info.ValueKind, info.Name);
+                    Assert.IsTrue(info.Chordable, info.Name);
+                }
+            }
+        }
+
+        [TestMethod]
+        public void Registry_CategoriesAreTheDocumentedOnes()
+        {
+            string[] allowed = { "Gyro", "Calibration", "Sticks", "Triggers", "Timing", "Buttons", "Touchpad", "Output", "Macros", "App", "JSM-CC" };
+            foreach (JsmCommand command in Table.All)
+            {
+                CollectionAssert.Contains(allowed, command.Info.Category, command.Info.Name);
+            }
+
+            Assert.IsTrue(Table.All.All(command => command.Info.Kind != JsmCommandKind.Button ||
+                command.Info.Category == "Buttons" || command.Info.Category == "JSM-CC"));
+        }
+
+        // ---- Specific entries ----------------------------------------------------
+
+        [TestMethod]
+        public void Registry_UnchordableCommands()
+        {
+            string[] mustBeFalse =
+            {
+                "SIM_PRESS_WINDOW", "TICK_TIME", "GRID_SIZE", "AUTOLOAD", "JSM_DIRECTORY", "HIDE_MINIMIZED", "VIRTUAL_CONTROLLER",
+            };
+            foreach (string name in mustBeFalse)
+            {
+                Assert.IsFalse(Info(name).Chordable, name);
+            }
+
+            // JSMVariable based commands in main.cpp: JSM creates no modeshift for them either.
+            foreach (string name in new[] { "AUTOCONNECT", "RUMBLE", "AUTO_CALIBRATE_GYRO", "LEFT_TRIGGER_OFFSET", "RIGHT_TRIGGER_RANGE" })
+            {
+                Assert.IsFalse(Info(name).Chordable, name);
+            }
+
+            foreach (string name in new[] { "GYRO_SENS", "HOLD_PRESS_TIME", "DBL_PRESS_WINDOW", "STICK_SENS", "E", "GYRO_ON" })
+            {
+                Assert.IsTrue(Info(name).Chordable, name);
+            }
+        }
+
+        [TestMethod]
+        public void Registry_SideButtonShorthandAndTouchButtons()
+        {
+            CollectionAssert.AreEqual(new[] { "SL" }, Info("LSL").Aliases.ToArray());
+            CollectionAssert.AreEqual(new[] { "SL" }, Info("RSL").Aliases.ToArray());
+            CollectionAssert.AreEqual(new[] { "SR" }, Info("LSR").Aliases.ToArray());
+            CollectionAssert.AreEqual(new[] { "LSL", "RSL" }, Info("SL").Aliases.ToArray());
+            CollectionAssert.AreEqual(new[] { "LSR", "RSR" }, Info("SR").Aliases.ToArray());
+            Assert.IsTrue(Table.TryGet("-", out _));
+            Assert.IsTrue(Table.TryGet("+", out _));
+            Assert.IsFalse(Table.TryGet("MINUS", out _), "the command name is -");
+            Assert.IsTrue(Table.TryGet("T25", out _));
+            Assert.IsFalse(Table.TryGet("T26", out _));
+        }
+
+        [TestMethod]
+        public void Registry_LegacyNames()
+        {
+            string[] legacy = Table.All.Where(command => command.Info.IsLegacy).Select(command => command.Info.Name).OrderBy(name => name).ToArray();
+
+            CollectionAssert.AreEqual(new[] { "STICK_AXIS_X", "STICK_AXIS_Y" }, legacy);
+        }
+
+        [TestMethod]
+        public void Registry_SupportFollowsTheMappingTables()
+        {
+            Assert.AreEqual(5, Info("E").PendingStep);
+            Assert.AreEqual(5, Info("HOLD_PRESS_TIME").PendingStep);
+            Assert.AreEqual(6, Info("GYRO_SENS").PendingStep);
+            Assert.AreEqual(6, Info("REAL_WORLD_CALIBRATION").PendingStep);
+            Assert.AreEqual(6, Info("VIRTUAL_CONTROLLER").PendingStep);
+            Assert.AreEqual(6, Info("LIGHT_BAR").PendingStep);
+            Assert.AreEqual(12, Info("LEFT_STICK_MODE").PendingStep);
+            Assert.AreEqual(13, Info("ZL_MODE").PendingStep);
+            Assert.AreEqual(14, Info("GYRO_CUTOFF_SPEED").PendingStep);
+            Assert.AreEqual(15, Info("STICK_POWER").PendingStep);
+            Assert.AreEqual(15, Info("T3").PendingStep);
+            Assert.AreEqual(15, Info("TOUCHPAD_MODE").PendingStep);
+
+            Assert.AreEqual(JsmSupport.Ignored, Info("AUTOLOAD").Support);
+            Assert.AreEqual(JsmSupport.Ignored, Info("TICK_TIME").Support);
+            Assert.AreEqual(JsmSupport.Ignored, Info("WHITELIST_ADD").Support);
+            Assert.AreEqual(JsmSupport.Ignored, Info("TELEMETRY_PORT").Support);
+            Assert.AreEqual(JsmSupport.Ignored, Info("IGNORE_GYRO_DEVICES").Support);
+            Assert.AreEqual(JsmSupport.Preserved, Info("MOTION_STICK_MODE").Support);
+            Assert.AreEqual(JsmSupport.Preserved, Info("TUP").Support);
+            Assert.AreEqual(JsmSupport.Preserved, Info("ADAPTIVE_TRIGGER").Support);
+
+            StringAssert.Contains(Info("TICK_TIME").SupportReason, "Polling Rate panel");
+            StringAssert.Contains(Info("WHITELIST_SHOW").SupportReason, "HidHide");
+            StringAssert.Contains(Info("TELEMETRY_ENABLED").SupportReason, "live curve");
+        }
+
+        [TestMethod]
+        public void Registry_ButtonsMatchTheLineParserButtonList()
+        {
+            foreach (string name in JsmKeyNames.ButtonCommandNames)
+            {
+                Assert.IsTrue(Table.TryGet(name, out JsmCommand command), name);
+                Assert.AreEqual(JsmCommandKind.Button, command.Info.Kind, name);
+            }
+
+            foreach (string name in JsmKeyNames.MacroCommandNames)
+            {
+                Assert.IsTrue(Table.TryGet(name, out JsmCommand command), name);
+                Assert.AreEqual(JsmCommandKind.Macro, command.Info.Kind, name);
+            }
+        }
+
+        [TestMethod]
+        public void Registry_DefaultsAndEnumValuesFollowJsm()
+        {
+            Assert.AreEqual("150", Info("HOLD_PRESS_TIME").DefaultText);
+            Assert.AreEqual("80", Info("TURBO_PERIOD").DefaultText);
+            Assert.AreEqual("50", Info("SIM_PRESS_WINDOW").DefaultText);
+            Assert.AreEqual("40", Info("REAL_WORLD_CALIBRATION").DefaultText);
+            Assert.AreEqual("360", Info("STICK_SENS").DefaultText);
+            Assert.AreEqual("0.15", Info("LEFT_STICK_DEADZONE_INNER").DefaultText);
+            Assert.AreEqual("OUTER", Info("LEFT_RING_MODE").DefaultText);
+            Assert.AreEqual("NO_MOUSE", Info("LEFT_STICK_MODE").DefaultText);
+            Assert.AreEqual("LOCAL", Info("GYRO_SPACE").DefaultText);
+            Assert.AreEqual("xFFFFFF", Info("LIGHT_BAR").DefaultText);
+            Assert.AreEqual("2 1", Info("GRID_SIZE").DefaultText);
+            Assert.AreEqual("ms", Info("HOLD_PRESS_TIME").Unit);
+            CollectionAssert.AreEqual(new[] { "OUTER", "INNER" }, Info("LEFT_RING_MODE").EnumValues.ToArray());
+            CollectionAssert.AreEqual(new[] { "NONE", "XBOX", "DS4" }, Info("VIRTUAL_CONTROLLER").EnumValues.ToArray());
+            CollectionAssert.Contains(Info("LEFT_STICK_MODE").EnumValues.ToArray(), "HYBRID_AIM");
+            Assert.AreEqual(JsmValueKind.TriggerMode, Info("ZL_MODE").ValueKind);
+            Assert.AreEqual(JsmValueKind.FlickSnap, Info("FLICK_SNAP_MODE").ValueKind);
+            Assert.AreEqual(JsmValueKind.GyroButton, Info("GYRO_ON").ValueKind);
+            Assert.AreEqual(JsmValueKind.AxisSignPair, Info("LEFT_STICK_AXIS").ValueKind);
+            Assert.AreEqual(JsmValueKind.Color, Info("LIGHT_BAR").ValueKind);
+            Assert.AreEqual(JsmValueKind.Switch, Info("RUMBLE").ValueKind);
+        }
+
+        // ---- Lookup ----------------------------------------------------------
+
+        [TestMethod]
+        public void Lookup_IsCaseSensitive_ButCanIgnoreCase()
+        {
+            Assert.IsTrue(Table.TryGet("GYRO_SENS", out _));
+            Assert.IsFalse(Table.TryGet("gyro_sens", out _));
+            Assert.IsFalse(Table.TryGet(null, out _));
+            Assert.IsTrue(Table.TryGetIgnoringCase("gyro_sens", out JsmCommand command));
+            Assert.AreEqual("GYRO_SENS", command.Info.Name);
+        }
+
+        [TestMethod]
+        public void NearestNames_ProposesCloseNames()
+        {
+            CollectionAssert.Contains(Table.NearestNames("GYRO_SENSE", 5).ToArray(), "GYRO_SENS");
+            CollectionAssert.Contains(Table.NearestNames("HOLD_PRES_TIME", 5).ToArray(), "HOLD_PRESS_TIME");
+            Assert.IsTrue(Table.NearestNames("GYRO_SENSE", 3).Count() <= 3);
+            Assert.AreEqual(0, Table.NearestNames("", 5).Count());
+            Assert.AreEqual(0, Table.NearestNames("QQQQQQQQQQQQQQ", 5).Count());
+        }
+
+        // ---- Buttons ----------------------------------------------------------
+
+        [TestMethod]
+        public void Buttons_NamesRoundTrip()
+        {
+            Assert.AreEqual("-", JsmButtons.NameOf(JsmButton.MINUS));
+            Assert.AreEqual("+", JsmButtons.NameOf(JsmButton.PLUS));
+            Assert.AreEqual("ZLF", JsmButtons.NameOf(JsmButton.ZLF));
+            Assert.IsTrue(JsmButtons.TryParse("-", out JsmButton minus));
+            Assert.AreEqual(JsmButton.MINUS, minus);
+            Assert.IsFalse(JsmButtons.TryParse("NONE", out _));
+            Assert.IsFalse(JsmButtons.TryParse("SL", out _));
+            Assert.IsFalse(JsmButtons.TryParse("MINUS", out _));
+            Assert.IsTrue(JsmButtons.IsTouchStick(JsmButton.TRING));
+            Assert.IsFalse(JsmButtons.IsTouchStick(JsmButton.T1));
+
+            foreach (JsmButton button in Enum.GetValues<JsmButton>().Where(item => item != JsmButton.NONE))
+            {
+                Assert.IsTrue(Table.TryGet(JsmButtons.NameOf(button), out JsmCommand command), button.ToString());
+                Assert.AreEqual(JsmCommandKind.Button, command.Info.Kind);
+            }
+        }
+
+        [TestMethod]
+        public void Chord_HasAKindAndAButton()
+        {
+            Assert.AreEqual(JsmChordKind.None, JsmChord.None.Kind);
+            JsmChord chord = new JsmChord(JsmChordKind.Chord, JsmButton.L);
+            Assert.AreEqual(JsmButton.L, chord.Button);
+            Assert.AreEqual("Chord L", chord.ToString());
+        }
+
+        // ---- The command base class --------------------------------------------
+
+        [TestMethod]
+        public void Command_DefaultsAreSafe()
+        {
+            Assert.IsTrue(Table.TryGet("GYRO_SENS", out JsmCommand command));
+
+            JsmReadResult read = command.Read(null, JsmChord.None);
+            Assert.AreEqual(JsmReadKind.UiOnly, read.Kind);
+            Assert.AreEqual("no projection yet", read.Reason);
+            Assert.IsFalse(read.AffectsFeel);
+
+            command.Write(new JsmMergeContext(), JsmChord.None, null);
+            command.Apply(new JsmScriptState(), JsmChord.None, null, null);
+            Assert.AreEqual(0, command.CompleteValue(new JsmCompletionContext("")).Count());
+            Assert.AreEqual(JsmReadKind.Default, JsmReadResult.Default.Kind);
+            Assert.AreEqual(JsmReadKind.Exact, JsmReadResult.Exact(JsmValue.FromFloat("1", 1)).Kind);
+            Assert.ThrowsExactly<ArgumentNullException>(() => JsmReadResult.Exact(null));
+        }
+
+        [TestMethod]
+        public void TryParse_FloatXY()
+        {
+            Assert.IsTrue(Table.TryGet("GYRO_SENS", out JsmCommand command));
+            JsmParseContext context = new JsmParseContext(10);
+
+            Assert.IsTrue(command.TryParse("2 3", context, out JsmValue value));
+            Assert.AreEqual(JsmValueKind.FloatXY, value.Kind);
+            Assert.AreEqual(2, value.X, 1e-9);
+            Assert.AreEqual(3, value.Y, 1e-9);
+            Assert.AreEqual(0, context.Diagnostics.Count);
+
+            Assert.IsFalse(command.TryParse("abc", context, out value));
+            Assert.IsNull(value);
+            Assert.AreEqual(JsmDiagnosticCodes.ExpectedNumber, context.Diagnostics[0].Code);
+            Assert.AreEqual(10, context.Diagnostics[0].Span.Start, "spans are columns of the line");
+        }
+
+        [TestMethod]
+        public void TryParse_EachValueKind()
+        {
+            JsmParseContext context = new JsmParseContext();
+            JsmValue value;
+
+            Assert.IsTrue(Table.TryGet("HOLD_PRESS_TIME", out JsmCommand holdPress));
+            Assert.IsTrue(holdPress.TryParse("200", context, out value));
+            Assert.AreEqual(200, value.X, 1e-9);
+
+            Assert.IsTrue(Table.TryGet("RUMBLE", out JsmCommand rumble));
+            Assert.IsTrue(rumble.TryParse("OFF", context, out value));
+            Assert.IsFalse(value.IsOn);
+            Assert.IsFalse(rumble.TryParse("off", context, out value));
+
+            Assert.IsTrue(Table.TryGet("LEFT_STICK_MODE", out JsmCommand stickMode));
+            Assert.IsTrue(stickMode.TryParse("FLICK", context, out value));
+            Assert.AreEqual("FLICK", value.Name);
+            Assert.IsFalse(stickMode.TryParse("FLICKY", context, out value));
+
+            Assert.IsTrue(Table.TryGet("ZL_MODE", out JsmCommand triggerMode));
+            Assert.IsTrue(triggerMode.TryParse("PS_L2", context, out value));
+
+            Assert.IsTrue(Table.TryGet("FLICK_SNAP_MODE", out JsmCommand snap));
+            Assert.IsTrue(snap.TryParse("FOUR", context, out value));
+            Assert.AreEqual(4, value.X, 1e-9);
+
+            Assert.IsTrue(Table.TryGet("LEFT_STICK_AXIS", out JsmCommand axis));
+            Assert.IsTrue(axis.TryParse("INVERTED STANDARD", context, out value));
+            Assert.AreEqual(-1, value.Axis.First);
+
+            Assert.IsTrue(Table.TryGet("GYRO_ON", out JsmCommand gyroOn));
+            Assert.IsTrue(gyroOn.TryParse("NONE\\", context, out value));
+            Assert.IsTrue(value.GyroButton.NoneWithBackslash);
+
+            Assert.IsTrue(Table.TryGet("LIGHT_BAR", out JsmCommand lightBar));
+            Assert.IsTrue(lightBar.TryParse("xFF0000", context, out value));
+            Assert.AreEqual(255, value.Color.Red);
+
+            Assert.IsTrue(Table.TryGet("JSM_DIRECTORY", out JsmCommand directory));
+            Assert.IsTrue(directory.TryParse("C:/JSM", context, out value));
+            Assert.AreEqual("C:/JSM", value.Name);
+
+            Assert.IsTrue(Table.TryGet("IGNORE_GYRO_DEVICES", out JsmCommand devices));
+            Assert.IsTrue(devices.TryParse("0x054c:0x0ce6", context, out value));
+        }
+
+        [TestMethod]
+        public void TryParse_Binding_ShiftsDiagnosticsToTheLine()
+        {
+            Assert.IsTrue(Table.TryGet("E", out JsmCommand button));
+            JsmParseContext context = new JsmParseContext(4);
+
+            Assert.IsTrue(button.TryParse("R E", context, out JsmValue value));
+            CollectionAssert.AreEqual(new[] { "None|R|TapPress", "None|E|HoldPress" }, JsmTestHelpers.Describe(value.Binding));
+
+            Assert.IsFalse(button.TryParse("A/", context, out value));
+            Assert.AreEqual(JsmDiagnosticCodes.ReleaseNeedsActionModifier, context.Diagnostics[0].Code);
+            Assert.AreEqual(4 + 1, context.Diagnostics[0].Span.Start);
+        }
+
+        [TestMethod]
+        public void TryParse_NeverThrows()
+        {
+            Random random = new Random(JsmTestHelpers.FuzzSeed + 7);
+            JsmCommand[] commands = Table.All.ToArray();
+            const string alphabet = "AZaz09 .+-!^\\/'_\"@:#=,xX\t";
+            for (int i = 0; i < 4000; i++)
+            {
+                char[] chars = new char[random.Next(0, 16)];
+                for (int c = 0; c < chars.Length; c++) chars[c] = alphabet[random.Next(alphabet.Length)];
+
+                JsmCommand command = commands[random.Next(commands.Length)];
+                command.TryParse(new string(chars), new JsmParseContext(random.Next(0, 5)), out _);
+            }
+
+            commands[0].TryParse(null, null, out _);
+        }
+    }
+}
