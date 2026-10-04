@@ -266,28 +266,57 @@ namespace DS4MapperUnitTests.Jsm
         }
 
         [TestMethod]
-        public void Error_LowercaseWord_IsJsm0301_AndJsmWouldIgnoreIt()
+        public void TrailingText_AfterAnItem_IsJsm0307_AWarning_AndTheParseIsKept()
         {
+            // JSM's loop ends at the first text its expression cannot match, without a failbit.
             JsmBindingParseResult result = Parse("R e");
 
-            Assert.AreEqual(2, result.Value.Items.Count);
-            Assert.IsTrue(result.Value.Items[0].IsMatchedByJsm);
-            Assert.IsFalse(result.Value.Items[1].IsMatchedByJsm);
-            CollectionAssert.AreEqual(new[] { JsmDiagnosticCodes.UnknownKey }, Codes(result));
-            Assert.AreEqual(JsmEventModifier.TapPress, result.Value.Items[0].Event,
-                "JSM counts the leftover text as more input, so the first item is a tap");
+            CollectionAssert.AreEqual(new[] { "None|R|TapPress" }, JsmTestHelpers.Describe(result.Value),
+                "the first item is a tap because JSM sees leftover text");
+            CollectionAssert.AreEqual(new[] { JsmDiagnosticCodes.TrailingTextIgnored }, Codes(result));
+            Assert.IsFalse(result.HasErrors);
+            Assert.AreEqual(JsmSeverity.Warning, result.Diagnostics[0].Severity);
+            Assert.AreEqual(new JsmSpan(2, 1), result.Diagnostics[0].Span);
 
-            CollectionAssert.AreEqual(new[] { JsmDiagnosticCodes.UnknownKey }, Codes(Parse("lmouse")));
+            JsmBindingParseResult many = Parse("A B e f  ");
+            CollectionAssert.AreEqual(new[] { "None|A|TapPress", "None|B|HoldPress" }, JsmTestHelpers.Describe(many.Value));
+            CollectionAssert.AreEqual(new[] { JsmDiagnosticCodes.TrailingTextIgnored }, Codes(many));
+            Assert.AreEqual(new JsmSpan(4, 3), many.Diagnostics[0].Span, "from the first unreadable word to the last non space");
+
+            CollectionAssert.AreEqual(new[] { JsmDiagnosticCodes.TrailingTextIgnored }, Codes(Parse("LMOUSE lmouse")));
+            CollectionAssert.AreEqual(new[] { "None|A|StartPress" }, JsmTestHelpers.Describe(Parse("A\\ x").Value));
         }
 
         [TestMethod]
-        public void Error_UnmatchedItemsDoNotCountTowardsTheEventDefaults()
+        public void TrailingText_WhenNothingWasRead_IsAnUnknownKey()
         {
-            // JSM stops reading at "e", so "A B e f" is two items, not four.
-            JsmBindingParseResult result = Parse("A B e f");
+            // JSM would produce an empty binding; that is a typo, not tolerable trailing text.
+            JsmBindingParseResult result = Parse("lmouse");
 
-            CollectionAssert.AreEqual(new[] { JsmDiagnosticCodes.UnknownKey, JsmDiagnosticCodes.UnknownKey }, Codes(result));
-            Assert.IsFalse(Codes(result).Contains(JsmDiagnosticCodes.TooManyItems));
+            Assert.AreEqual(0, result.Value.Items.Count);
+            CollectionAssert.AreEqual(new[] { JsmDiagnosticCodes.UnknownKey }, Codes(result));
+            CollectionAssert.Contains(result.Diagnostics[0].Suggestions.ToArray(), "LMOUSE");
+            Assert.IsTrue(result.HasErrors);
+        }
+
+        [TestMethod]
+        public void TrailingText_PartialUppercaseKeysStillMatchLikeTheRegularExpression()
+        {
+            // "Foo": \w*[0-9A-Z] backtracks to the key "F"; "oo" is then unreadable trailing text.
+            JsmBindingParseResult result = Parse("R Foo");
+
+            CollectionAssert.AreEqual(new[] { "None|R|TapPress", "None|F|HoldPress" }, JsmTestHelpers.Describe(result.Value));
+            CollectionAssert.AreEqual(new[] { JsmDiagnosticCodes.TrailingTextIgnored }, Codes(result));
+        }
+
+        [TestMethod]
+        public void TrailingText_IsAWarningSoTheLineStatusStaysUsable()
+        {
+            JsmLine line = JsmTestHelpers.ParseLine("S = R e");
+
+            Assert.AreEqual(JsmLineStatus.Ok, line.Status);
+            JsmTestHelpers.AssertHasCode("S = R e", JsmDiagnosticCodes.TrailingTextIgnored);
+            JsmTestHelpers.AssertHasNoErrors("S = R e");
         }
 
         [TestMethod]

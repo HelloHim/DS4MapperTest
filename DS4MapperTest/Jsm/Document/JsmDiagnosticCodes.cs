@@ -8,7 +8,7 @@ namespace DS4MapperTest.Jsm.Document
     // on message text.
     //
     // Step 2 implements the structural codes: 0001, 0002, 0201 to 0206 and
-    // 0301 to 0306. Everything else is reserved here so the numbering is in one
+    // 0301 to 0307. Everything else is reserved here so the numbering is in one
     // place; Create() refuses to build a reserved code.
     public static class JsmDiagnosticCodes
     {
@@ -42,6 +42,7 @@ namespace DS4MapperTest.Jsm.Document
         public const string TooManyItems = "JSM0304";
         public const string CommandMustBeInstant = "JSM0305";
         public const string MalformedRumble = "JSM0306";
+        public const string TrailingTextIgnored = "JSM0307";
 
         // Semantic (Step 4 and later)
         public const string Overridden = "JSM0401";
@@ -93,6 +94,7 @@ namespace DS4MapperTest.Jsm.Document
             [ReleaseNeedsActionModifier] = new Info(JsmSeverity.Error, "A release press (/) needs an action modifier (!, ^ or -)."),
             [TooManyItems] = new Info(JsmSeverity.Error, "More than two items need an explicit event modifier on every item after the second."),
             [CommandMustBeInstant] = new Info(JsmSeverity.Error, "A command in quotes must be instant (!)."),
+            [TrailingTextIgnored] = new Info(JsmSeverity.Warning, "Trailing text '{0}' is ignored by JoyShockMapper."),
             [MalformedRumble] = new Info(JsmSeverity.Error, "Malformed rumble code '{0}': expected R followed by four hexadecimal digits."),
         };
 

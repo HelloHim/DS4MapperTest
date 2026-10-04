@@ -11,9 +11,10 @@ namespace DS4MapperTest.Jsm.Parsing
     //     \s*([!\^-]?)((\".*?\")|\w*[0-9A-Z]|\W)([\\\/+'_]?)\s*(.*)
     // This parser is hand written but follows its semantics exactly, including
     // the greedy longest-key rule and the backtracking that makes "-" alone the
-    // minus key. Where JSM silently stops reading (text its expression cannot
-    // match, such as a lowercase word) this parser reports JSM0301 and goes on.
-    // It never throws.
+    // minus key. JSM stops reading at the first text its expression cannot
+    // match (such as a lowercase word) and ignores the rest without an error;
+    // so does this parser, which reports the ignored text as JSM0307 (a warning)
+    // when at least one item was read before it. It never throws.
     public static class JsmBindingValueParser
     {
         private struct Match
@@ -56,8 +57,8 @@ namespace DS4MapperTest.Jsm.Parsing
 
                 if (!TryMatchItem(text, p, end, out Match match))
                 {
-                    position = AddUnmatched(text, p, end, items, diagnostics);
-                    continue;
+                    AddUnmatched(text, p, end, matched, diagnostics);
+                    break;
                 }
 
                 string key = text.Substring(match.KeyStart, match.KeyEnd - match.KeyStart);
@@ -123,32 +124,40 @@ namespace DS4MapperTest.Jsm.Parsing
 
         // ---- Matching ------------------------------------------------------
 
-        // An item the regular expression cannot match: a run of word characters
-        // that holds no uppercase letter and no digit. Returns the next position.
-        private static int AddUnmatched(string text, int p, int end, List<JsmBindingItem> items,
-            List<JsmDiagnostic> diagnostics)
+        // Text the regular expression cannot match: a run of word characters
+        // that holds no uppercase letter and no digit. JSM's loop ends here
+        // without failing, so every item read before it is kept and this text
+        // and everything after it is ignored (JSM0307). When nothing was read
+        // the whole binding comes out empty in JSM, which is almost certainly
+        // a typo of a key name, so that case stays an unknown key (JSM0301).
+        private static void AddUnmatched(string text, int p, int end, int matched, List<JsmDiagnostic> diagnostics)
         {
+            int trimmedEnd = end;
+            while (trimmedEnd > p && JsmLine.IsSpace(text[trimmedEnd - 1]))
+            {
+                trimmedEnd--;
+            }
+
+            string ignored = text.Substring(p, trimmedEnd - p);
+            if (matched > 0)
+            {
+                diagnostics.Add(JsmDiagnosticCodes.Create(JsmDiagnosticCodes.TrailingTextIgnored,
+                    new JsmSpan(p, trimmedEnd - p),
+                    "JoyShockMapper stops at the first text it cannot read as a key and ignores the rest without an error.",
+                    null, ignored));
+                return;
+            }
+
             int run = p;
             while (run < end && IsWordChar(text[run]))
             {
                 run++;
             }
 
-            if (run == p)
-            {
-                run = p + 1; // not reachable: a non word character always matches as a key
-            }
-
-            string word = text.Substring(p, run - p);
-            JsmSpan span = new JsmSpan(p, run - p);
-            items.Add(new JsmBindingItem(JsmActionModifier.None, false, JsmEventModifier.Unresolved, false,
-                word, JsmKeyKind.Unknown, false, span, new JsmSpan(p, 0), span, new JsmSpan(run, 0)));
-
-            diagnostics.Add(JsmDiagnosticCodes.Create(JsmDiagnosticCodes.UnknownKey, span,
-                "JoyShockMapper cannot read this as a key (keys are uppercase letters, digits or names such as LMOUSE) " +
-                "and silently ignores the rest of the value.",
+            string word = text.Substring(p, Math.Max(run - p, 1));
+            diagnostics.Add(JsmDiagnosticCodes.Create(JsmDiagnosticCodes.UnknownKey, new JsmSpan(p, word.Length),
+                "JoyShockMapper cannot read this as a key (keys are uppercase letters, digits or names such as LMOUSE), so the binding would be empty.",
                 JsmKeyNames.Suggest(word), word));
-            return run;
         }
 
         // The item grammar with the regex's backtracking: first try with the

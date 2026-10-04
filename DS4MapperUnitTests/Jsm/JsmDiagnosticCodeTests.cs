@@ -24,6 +24,7 @@ namespace DS4MapperUnitTests.Jsm
         [TestMethod] public void Jsm0304_TooManyItems() => AssertCode("S = A B C", JsmDiagnosticCodes.TooManyItems, JsmSeverity.Error);
         [TestMethod] public void Jsm0305_CommandMustBeInstant() => AssertCode("S = ^\"x\"", JsmDiagnosticCodes.CommandMustBeInstant, JsmSeverity.Error);
         [TestMethod] public void Jsm0306_MalformedRumble() => AssertCode("S = R80G0", JsmDiagnosticCodes.MalformedRumble, JsmSeverity.Error);
+        [TestMethod] public void Jsm0307_TrailingTextIgnored() => AssertCode("S = R e", JsmDiagnosticCodes.TrailingTextIgnored, JsmSeverity.Warning);
 
         // The value-grammar codes (0201 to 0204, 0206) are produced by the
         // typed parsers; Step 3 attaches them to commands.
@@ -62,6 +63,7 @@ namespace DS4MapperUnitTests.Jsm
                 JsmDiagnosticCodes.ExpectedEquals, JsmDiagnosticCodes.TextAfterValue, JsmDiagnosticCodes.UnknownKey,
                 JsmDiagnosticCodes.ModifierWithoutKey, JsmDiagnosticCodes.ReleaseNeedsActionModifier,
                 JsmDiagnosticCodes.TooManyItems, JsmDiagnosticCodes.CommandMustBeInstant, JsmDiagnosticCodes.MalformedRumble,
+                JsmDiagnosticCodes.TrailingTextIgnored,
             })
             {
                 Assert.IsTrue(JsmDiagnosticCodes.IsImplemented(code), code);
