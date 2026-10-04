@@ -309,6 +309,11 @@ namespace DS4MapperTest
             LogDebug("Starting service");
             changingService = true;
 
+            // Before any controller is opened: HidHide decides what an
+            // application can see when the device is opened, so registering
+            // afterwards would not help a pad that is already open.
+            hidHideVisibilityManager.EnsureAppCanSeeHiddenDevices();
+
             InitOutputKBMHandler();
             EnsureUsbipAvailable();
 

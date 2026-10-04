@@ -29,6 +29,7 @@ namespace DS4MapperTest
 
         private bool sessionRegisteredApp;
         private bool sessionEnabledCloak;
+        private bool appVisibilityChecked;
 
         public HidHideVisibilityManager(AppGlobalData appGlobal)
         {
@@ -244,6 +245,72 @@ namespace DS4MapperTest
                     PersistSessionState();
                 }
             }
+        }
+
+        // Someone who already hides their controller in HidHide has it hidden from
+        // everything not on the application list, this app included, so it sees
+        // the pad connect and then never gets a button or a gyro sample. Reconcile
+        // only registered the app when it was hiding something itself, which left
+        // exactly those users with a controller that looked recognised but did
+        // nothing, and no hint why.
+        //
+        // Checked once per run, and the registration is deliberately not recorded
+        // as a session override: the user's list was missing the app before we
+        // started, and taking it back off at exit would break the next launch the
+        // same way. With the inverse list on the meaning flips and a listed app is
+        // the one that is blocked, which is left alone and only reported.
+        public void EnsureAppCanSeeHiddenDevices()
+        {
+            lock (syncRoot)
+            {
+                if (appVisibilityChecked || !IsAvailable || string.IsNullOrEmpty(appPath))
+                {
+                    return;
+                }
+
+                appVisibilityChecked = true;
+                RegisterAppIfBlocked();
+            }
+        }
+
+        private void RegisterAppIfBlocked()
+        {
+            try
+            {
+                bool inverse = IsInverseListOn(RunCli("--inv-state"));
+                bool registered = GetRegisteredApps().Contains(appPath);
+
+                if (inverse)
+                {
+                    if (registered)
+                    {
+                        logger.Warn("HidHide's inverse application list is on and DS4MapperTest is " +
+                            "listed, so it is blocked from seeing hidden controllers. Remove it from " +
+                            "the list in HidHide if a hidden controller does nothing.");
+                    }
+
+                    return;
+                }
+
+                if (!registered)
+                {
+                    RunCli("--app-reg", appPath);
+                    logger.Info($"HidHide registered app '{appPath}' so it can see hidden controllers");
+                }
+            }
+            catch (InvalidOperationException ex)
+            {
+                logger.Warn(ex, "Could not check whether HidHide lets DS4MapperTest see hidden " +
+                    "controllers. Add the app to HidHide's application list by hand, or run " +
+                    "DS4MapperTest as Administrator.");
+            }
+        }
+
+        internal static bool IsInverseListOn(string cliOutput)
+        {
+            return cliOutput != null && cliOutput
+                .Split(new[] { "\r\n", "\n" }, StringSplitOptions.RemoveEmptyEntries)
+                .Any(line => line.Trim().Equals("--inv-on", StringComparison.OrdinalIgnoreCase));
         }
 
         public void ClearSessionOverrides()
