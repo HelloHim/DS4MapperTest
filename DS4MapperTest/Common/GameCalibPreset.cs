@@ -56,7 +56,7 @@ namespace DS4MapperTest.Common
                 new GameCalibPreset("Halo Infinite",           44.4444),  // 0.533 x 30018.7617
                 new GameCalibPreset("Marvel Rivals",           57.1429),  // 0.69 x 29813.6646
                 new GameCalibPreset("Quake Live",              45.4545),  // 0.545612 x 29991.3425
-                new GameCalibPreset("Rainbow Six Siege X",     4165.4636),// 50 x 29991.338
+                new GameCalibPreset("Rainbow Six Siege X",     173.611),  // 50 x 1249.9992
                 new GameCalibPreset("THE FINALS",              1000.0),   // 12 x 30000
                 new GameCalibPreset("ULTRAKILL",               200.0),    // 2.4 x 30000
                 Valorant,                                                 // 0.171 x 30075.188
