@@ -1,4 +1,5 @@
 using DS4MapperTest.Jsm.Document;
+using DS4MapperTest.Jsm.Parsing;
 using System.Text;
 
 namespace DS4MapperUnitTests.Jsm
@@ -70,6 +71,48 @@ namespace DS4MapperUnitTests.Jsm
                     Assert.AreNotEqual("", line.Eol, $"only the final line may be unterminated (line {i})");
                 }
             }
+        }
+
+        // ---- Step 2 helpers -------------------------------------------------
+
+        public static JsmLine ParseLine(string raw)
+        {
+            JsmDocument document = JsmDocument.Parse(raw);
+            Assert.AreEqual(1, document.Lines.Count, "expected exactly one line: " + raw);
+            return document.Lines[0];
+        }
+
+        public static string TextOf(JsmLine line, JsmSpan span)
+        {
+            return line.Raw.Substring(span.Start, span.Length);
+        }
+
+        public static string[] Codes(IEnumerable<JsmDiagnostic> diagnostics)
+        {
+            return diagnostics.Select(item => item.Code).ToArray();
+        }
+
+        public static string[] CodesOf(string raw)
+        {
+            return Codes(ParseLine(raw).Diagnostics);
+        }
+
+        public static void AssertHasCode(string raw, string code)
+        {
+            CollectionAssert.Contains(CodesOf(raw), code, $"\"{raw}\" should report {code}");
+        }
+
+        public static void AssertHasNoErrors(string raw)
+        {
+            JsmLine line = ParseLine(raw);
+            Assert.AreEqual(0, line.Diagnostics.Count(item => item.Severity == JsmSeverity.Error),
+                $"\"{raw}\" should have no errors but has: {string.Join(", ", Codes(line.Diagnostics))}");
+        }
+
+        // "Action|Key|Event" for each item, for readable expectations.
+        public static string[] Describe(JsmBindingValue value)
+        {
+            return value.Items.Select(item => $"{item.Action}|{item.Key}|{item.Event}").ToArray();
         }
 
         public static void AssertSameInstances(JsmDocument expected, int expectedStart,

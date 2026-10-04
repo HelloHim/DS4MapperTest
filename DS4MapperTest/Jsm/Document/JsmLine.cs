@@ -1,4 +1,6 @@
+using DS4MapperTest.Jsm.Parsing;
 using System;
+using System.Collections.Generic;
 
 namespace DS4MapperTest.Jsm.Document
 {
@@ -7,12 +9,16 @@ namespace DS4MapperTest.Jsm.Document
     // A line does not know its own position. JsmDocument shares unchanged
     // JsmLine instances between documents (so edits stay cheap and a line can
     // be told apart by reference), and a shared instance can sit at a
-    // different position in each document.
+    // different position in each document. For the same reason the
+    // diagnostics on a line have Line == 0; JsmDocument.Diagnostics adds the
+    // line numbers.
     public sealed class JsmLine
     {
         public const string EolCrLf = "\r\n";
         public const string EolLf = "\n";
         public const string EolNone = "";
+
+        private readonly JsmParsedLine parsed;
 
         // Without the line ending. Keeps leading and trailing whitespace, tabs,
         // the trailing comment and any lone '\r'.
@@ -21,26 +27,63 @@ namespace DS4MapperTest.Jsm.Document
         // "\r\n", "\n", or "" for an unterminated final line.
         public string Eol { get; }
 
-        public JsmLineKind Kind { get; }
+        // Blank, Comment, Command, or Include (a line that names a file to load,
+        // recognised by its shape until Step 17 can resolve file names).
+        public JsmLineKind Kind => parsed.Kind;
 
-        // Placeholders so the shape matches JSM_PLAN.md 5.1. The line parser
-        // (Step 2) fills these in; until then they have safe empty values.
-        public JsmSpan Combo => JsmSpan.Empty;
-        public char ComboOp => '\0';
-        public JsmSpan Name => JsmSpan.Empty;
-        public JsmSpan Assign => JsmSpan.Empty;
-        public JsmSpan Value => JsmSpan.Empty;
-        public JsmSpan Comment => JsmSpan.Empty;
-        public string Label => string.Empty;
-        public string CommandKey => string.Empty;
-        public JsmLineStatus Status => JsmLineStatus.Ok;
-        public string StatusReason => string.Empty;
+        // Query (NAME), Help (NAME HELP), Assignment (NAME = value), Include,
+        // Malformed, or None for blank and comment lines.
+        public JsmLineForm Form => parsed.Form;
+
+        // The chord part of "A,B", "A+B" or "A*B". Empty when there is none.
+        public JsmSpan Combo => parsed.Combo;
+
+        // ',', '+' or '*' between the chord part and the name; '\0' when absent.
+        public char ComboOp => parsed.ComboOp;
+
+        // The command or button name (the part after the operator, if any).
+        public JsmSpan Name => parsed.Name;
+
+        // The '=' character.
+        public JsmSpan Assign => parsed.Assign;
+
+        // From the first non space after '=' to the last non space before '#'.
+        public JsmSpan Value => parsed.Value;
+
+        // From '#' to the end of Raw. Empty when the line has no comment.
+        public JsmSpan Comment => parsed.Comment;
+
+        // The text after "#" and the spaces that follow it.
+        public string Label => parsed.Label;
+
+        // Identity used to match lines to settings: "GYRO_SENS", "ZLF,GYRO_SENS",
+        // "L+R", "N,N". Empty when the line has no command name.
+        public string CommandKey => parsed.CommandKey;
+
+        // True for "NAME = DEFAULT...", which resets the variable.
+        public bool IsReset => parsed.IsReset;
+
+        // The file a Kind == Include line names, without surrounding quotes.
+        public string IncludePath => parsed.IncludePath;
+
+        // The structurally parsed binding value, for an assignment to a button
+        // name (see JsmKeyNames.ButtonCommandNames). Null otherwise: other
+        // values are parsed once the command table knows each command's kind.
+        public JsmBindingValue Binding => parsed.Binding;
+
+        // Error when any diagnostic is an Error; Ok otherwise. The command
+        // table (Step 3) adds Pending, Preserved and Ignored.
+        public JsmLineStatus Status => parsed.Status;
+        public string StatusReason => parsed.StatusReason;
+
+        // Sorted by column. Line is 0 here; see JsmDocument.Diagnostics.
+        public IReadOnlyList<JsmDiagnostic> Diagnostics => parsed.Diagnostics;
 
         internal JsmLine(string raw, string eol)
         {
             Raw = raw ?? throw new ArgumentNullException(nameof(raw));
             Eol = eol ?? throw new ArgumentNullException(nameof(eol));
-            Kind = Classify(raw);
+            parsed = JsmLineParser.Parse(raw);
         }
 
         // Whitespace as JSM's strtrim/isspace sees it. A lone '\r' inside a
@@ -50,6 +93,8 @@ namespace DS4MapperTest.Jsm.Document
             return c == ' ' || c == '\t' || c == '\r' || c == '\v' || c == '\f';
         }
 
+        // Blank, Comment or Command from the text alone (Step 1's rule). The
+        // line parser refines Command into Include.
         internal static JsmLineKind Classify(string raw)
         {
             int i = 0;

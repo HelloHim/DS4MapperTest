@@ -1,0 +1,2 @@
+ZL = RMOUSE   # Aim with Bow
+GYRO_ON = ZL  # Turn on gyro when ZL is pressed

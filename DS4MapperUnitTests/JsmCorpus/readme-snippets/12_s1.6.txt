@@ -1,0 +1,8 @@
+N = SCROLLDOWN # Cycle weapon
+N,N = X        # Cycle weapon fire mode
+
+W = !E\        # Pick up item
+W,W = I        # Pick up item and open Inventory
+
+E = C'         # Crouch
+E,E = Z        # Don't crouch but go prone

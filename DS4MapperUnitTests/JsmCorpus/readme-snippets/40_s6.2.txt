@@ -1,0 +1,7 @@
+PS_CROSS, PS_CIRCLE, PS_SQUARE, PS_TRIANGLE : The playstation face button diamond
+PS_L1, PS_R1 : The playstation bumper buttons
+PS_L3, PS_R3 : The playstation stick click buttons
+PS_SHARE, PS_OPTIONS : The playstation control buttons
+PS_UP, PS_DOWN, PS_LEFT, PS_RIGHT : The playstation dpad directions
+PS_HOME, PS_PAD_CLICK : The playstation home and pad click buttons
+PS_L2, PS_R2 : The playstation digital trigger bindings

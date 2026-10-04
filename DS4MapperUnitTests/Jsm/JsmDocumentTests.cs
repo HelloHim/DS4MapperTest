@@ -164,20 +164,41 @@ namespace DS4MapperUnitTests.Jsm
         }
 
         [TestMethod]
-        public void Line_PlaceholdersHaveSafeDefaults()
+        public void Line_BlankLinesHaveNoCommandParts()
         {
-            JsmLine line = JsmDocument.Parse("GYRO_SENS = 2 # aim").Lines[0];
+            // Step 1 asserted empty placeholders for every line. Step 2 fills the
+            // command parts in for command lines (JsmLineParserTests), so only
+            // the lines that have no command keep the empty defaults.
+            foreach (string raw in new[] { "", "   ", "\t" })
+            {
+                JsmLine line = JsmDocument.Parse(raw + "\n").Lines[0];
 
-            Assert.AreEqual(JsmSpan.Empty, line.Combo);
-            Assert.AreEqual('\0', line.ComboOp);
+                Assert.AreEqual(JsmLineKind.Blank, line.Kind);
+                Assert.AreEqual(JsmSpan.Empty, line.Combo);
+                Assert.AreEqual('\0', line.ComboOp);
+                Assert.AreEqual(JsmSpan.Empty, line.Name);
+                Assert.AreEqual(JsmSpan.Empty, line.Assign);
+                Assert.AreEqual(JsmSpan.Empty, line.Value);
+                Assert.AreEqual(JsmSpan.Empty, line.Comment);
+                Assert.AreEqual("", line.Label);
+                Assert.AreEqual("", line.CommandKey);
+                Assert.AreEqual(JsmLineStatus.Ok, line.Status);
+                Assert.AreEqual("", line.StatusReason);
+                Assert.AreEqual(0, line.Diagnostics.Count);
+            }
+        }
+
+        [TestMethod]
+        public void Line_CommentLinesHaveACommentButNoCommandParts()
+        {
+            JsmLine line = JsmDocument.Parse("  # hello there").Lines[0];
+
+            Assert.AreEqual(JsmLineKind.Comment, line.Kind);
+            Assert.AreEqual(new JsmSpan(2, 13), line.Comment);
+            Assert.AreEqual("hello there", line.Label);
             Assert.AreEqual(JsmSpan.Empty, line.Name);
-            Assert.AreEqual(JsmSpan.Empty, line.Assign);
-            Assert.AreEqual(JsmSpan.Empty, line.Value);
-            Assert.AreEqual(JsmSpan.Empty, line.Comment);
-            Assert.AreEqual("", line.Label);
             Assert.AreEqual("", line.CommandKey);
-            Assert.AreEqual(JsmLineStatus.Ok, line.Status);
-            Assert.AreEqual("", line.StatusReason);
+            Assert.AreEqual(0, line.Diagnostics.Count);
         }
 
         [TestMethod]

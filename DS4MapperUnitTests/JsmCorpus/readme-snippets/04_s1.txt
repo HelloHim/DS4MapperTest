@@ -1,0 +1,2 @@
+# Load the driving control scheme.
+HOME = "Autoload/GTA5/GTA_driving.txt" # That file should bind HOME to loading the walking scheme file!

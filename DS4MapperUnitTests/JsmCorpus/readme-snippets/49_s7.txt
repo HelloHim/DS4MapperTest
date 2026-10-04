@@ -1,0 +1,7 @@
+RIGHT_STICK_MODE = FLICK # Use flick stick
+GYRO_OFF = R3 # Use gyro, disable with stick click
+
+R = Q # Last weapon / Bring up weapon wheel
+
+R,GYRO_ON = NONE\ # Disable gyro when R is down
+R,RIGHT_STICK_MODE = MOUSE_AREA # Select wheel item with stick

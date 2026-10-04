@@ -1,0 +1,14 @@
+GyroConfigs/xbox.txt # load the generic xbox mapping
+
+# Map the dpad as chords of the face buttons
+L3 = NONE
+L3,N = X_UP
+L3,W = X_LEFT
+L3,S = X_DOWN
+L3,E = X_RIGHT
+
+S,S = X_LS # Double click jump to sprint instead
+
+L+R = X_RS # I don't like to stick click often
+
+MOTION_STICK_MODE = RIGHT_STICK # Gyro driving

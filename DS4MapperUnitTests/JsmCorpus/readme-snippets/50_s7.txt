@@ -1,0 +1,7 @@
+GYRO_SENS = 1 0.8 # Lower vertical sensitivity
+
+ZL_MODE = NO_SKIP # Use full pull
+ZL = RMOUSE # ADS
+ZLF = NONE # No binding on full pull
+
+ZLF,GYRO_SENS = 0.5 0.4 # Half sensitivity on full pull

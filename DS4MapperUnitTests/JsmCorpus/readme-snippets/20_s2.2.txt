@@ -1,0 +1,4 @@
+TRIGGER_THRESHOLD = -1 # Use hair trigger for primary fire
+ZR_MODE = MUST_SKIP    # Enable full pull binding, soft and full bindings are mutually exclusive
+ZR = LMOUSE            # Primary Fire
+ZRF = V G              # Quick full tap to melee; Quick hold full press to unpin grenade and throw on release

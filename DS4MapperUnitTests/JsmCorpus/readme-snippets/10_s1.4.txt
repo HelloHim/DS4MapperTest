@@ -1,0 +1,9 @@
+# Weapon Wheel 1~8 on the dpad
+UP = 1
+UP*RIGHT = 2     # Diagonal
+RIGHT = 3
+RIGHT*DOWN = 4   # Diagonal
+DOWN = 5
+DOWN*LEFT = 6    # Diagonal
+LEFT = 7
+LEFT*UP = 8      # Diagonal

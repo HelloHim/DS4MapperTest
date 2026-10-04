@@ -1,0 +1,3 @@
+ZL_MODE = NO_SKIP   # Enable full pull binding, never skip ADS
+ZL = RMOUSE         # Aim Down Sights
+ZLF = LSHIFT        # Hold breath

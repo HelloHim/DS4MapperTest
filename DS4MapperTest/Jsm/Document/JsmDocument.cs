@@ -24,6 +24,11 @@ namespace DS4MapperTest.Jsm.Document
         // or when "\r\n" and "\n" are equally common.
         public string DominantEol { get; }
 
+        // Every diagnostic of every line, with the one based Line filled in,
+        // sorted by (Line, Span.Start, Code). Syntactic only until the command
+        // table and the interpreter exist.
+        public IReadOnlyList<JsmDiagnostic> Diagnostics { get; }
+
         private JsmDocument(JsmLine[] lines)
         {
             this.lines = lines;
@@ -54,6 +59,18 @@ namespace DS4MapperTest.Jsm.Document
 
             Text = builder.ToString();
             DominantEol = lfCount > crLfCount ? JsmLine.EolLf : JsmLine.EolCrLf;
+
+            List<JsmDiagnostic> placed = new List<JsmDiagnostic>();
+            for (int i = 0; i < lines.Length; i++)
+            {
+                foreach (JsmDiagnostic diagnostic in lines[i].Diagnostics)
+                {
+                    placed.Add(diagnostic.WithLine(i + 1));
+                }
+            }
+
+            placed.Sort(JsmDiagnostic.Compare);
+            Diagnostics = placed.AsReadOnly();
         }
 
         // Splits on "\r\n" and "\n". A lone '\r' stays inside its line. A final

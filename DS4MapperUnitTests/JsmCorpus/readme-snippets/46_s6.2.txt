@@ -1,0 +1,3 @@
+# Using analog triggers
+ZL_MODE = PS_L2
+ZR_MODE = PS_R2

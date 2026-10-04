@@ -1,0 +1,3 @@
+L = LSHIFT # Ability 1
+R = E      # Ability 2
+L+R = Q    # Ultimate Ability

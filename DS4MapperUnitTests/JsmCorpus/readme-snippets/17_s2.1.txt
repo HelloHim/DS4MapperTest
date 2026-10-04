@@ -1,0 +1,1 @@
+TRIGGER_THRESHOLD = 0.5   #Send Trigger values at half press

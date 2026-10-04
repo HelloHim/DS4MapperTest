@@ -1,0 +1,1 @@
+ADAPTIVE_TRIGGER = OFF # Don't use force feedback in my triggers
