@@ -375,7 +375,7 @@
                                                             <TextBlock Text="Interruptable" Style="{StaticResource SharedControlLabel}"/>
                                                             <CheckBox IsChecked="{Binding Interruptable}"
                                                                       Style="{StaticResource JsmccToggleStyle}"
-                                                                      ToolTip="Delay Regular Press until Hold/Double Press cannot activate"
+                                                                      ToolTip="On: the regular press waits to see whether a Hold or Double Press on this button is also used, and only fires if neither is. The wait is the longer of their times. Off: it fires straight away, even if a Hold or Double Press then fires as well. Has no effect unless Hold or Double Press is also bound."
                                                                       VerticalAlignment="Center"/>
                                                         </StackPanel>
                                                     </Border>

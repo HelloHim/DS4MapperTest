@@ -20,16 +20,9 @@ namespace DS4MapperTest.ActionUtil
         private int durationMs = DEFAULT_TAP_WINDOW_MS;
         public int DurationMs { get => durationMs; set => durationMs = value; }
 
-        private bool interruptRegularPress = true;
-        public bool InterruptRegularPress
-        {
-            get => interruptRegularPress;
-            set
-            {
-                interruptRegularPress = value;
-                canPressInterrupt = value;
-            }
-        }
+        // Set only when an old profile saved Interruptable as off on this activator; it is
+        // folded into the regular press by ButtonAction.MigrateLegacyInterruptable.
+        public bool LegacyNonInterruptable;
 
         // The window begins on the first release, so a longer first tap does
         // not steal time from the configured second-tap window.
@@ -38,7 +31,7 @@ namespace DS4MapperTest.ActionUtil
 
         public DoublePressFunc()
         {
-            InterruptRegularPress = true;
+            canPressInterrupt = true;
         }
 
         public DoublePressFunc(DoublePressFunc srcFunc)
@@ -46,7 +39,8 @@ namespace DS4MapperTest.ActionUtil
             srcFunc.CopyTo(this);
             durationMs = srcFunc.durationMs;
             toggleEnabled = srcFunc.toggleEnabled;
-            InterruptRegularPress = srcFunc.InterruptRegularPress;
+            canPressInterrupt = true;
+            LegacyNonInterruptable = srcFunc.LegacyNonInterruptable;
         }
 
         public override void PrepareState(Mapper mapper, ActionFunc secondFunc)

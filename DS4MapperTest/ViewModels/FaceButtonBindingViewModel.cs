@@ -575,7 +575,7 @@ namespace DS4MapperTest.ViewModels
         public bool SupportsFireDelay => func is NormalPressFunc;
         public bool SupportsHoldTime => func is HoldPressFunc;
         public bool SupportsTapWindow => func is DoublePressFunc;
-        public bool SupportsInterruptable => func is HoldPressFunc || func is DoublePressFunc;
+        public bool SupportsInterruptable => func is NormalPressFunc;
         public bool SupportsReleaseOptions => func is ReleaseFunc;
         public bool SupportsDistanceOptions => func is DistanceFunc;
         public bool SupportsChordOptions => func is ChordedPressFunc;
@@ -781,8 +781,7 @@ namespace DS4MapperTest.ViewModels
         {
             get => func switch
             {
-                HoldPressFunc hold => hold.InterruptRegularPress,
-                DoublePressFunc doublePress => doublePress.InterruptRegularPress,
+                NormalPressFunc regular => regular.Interruptable,
                 _ => false,
             };
             set
@@ -794,8 +793,7 @@ namespace DS4MapperTest.ViewModels
                     owner.Owner.ReleaseFaceAction(owner);
                     switch (target)
                     {
-                        case HoldPressFunc hold: hold.InterruptRegularPress = value; break;
-                        case DoublePressFunc doublePress: doublePress.InterruptRegularPress = value; break;
+                        case NormalPressFunc regular: regular.Interruptable = value; break;
                     }
                     FaceButtonBindingItem.MarkFunctionsChanged(buttonAction);
                 });

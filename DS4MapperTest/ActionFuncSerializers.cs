@@ -102,6 +102,13 @@ namespace DS4MapperTest
                 return pressFunc.TurboDurationMs != NormalPressFunc.DEFAULT_TURBO_DURATION_MS;
             }
 
+            public bool Interruptable
+            {
+                get => pressFunc.Interruptable;
+                set => pressFunc.Interruptable = value;
+            }
+            public bool ShouldSerializeInterruptable() => !pressFunc.Interruptable;
+
             public int FireDelayMs
             {
                 get => pressFunc.FireDelayMs;
@@ -118,7 +125,8 @@ namespace DS4MapperTest
                 return pressFunc.toggleEnabled == false &&
                     pressFunc.TurboEnabled == false &&
                     pressFunc.TurboDurationMs == NormalPressFunc.DEFAULT_TURBO_DURATION_MS &&
-                    pressFunc.FireDelayMs == NormalPressFunc.FIRE_DELAY_MS_DEFAULT;
+                    pressFunc.FireDelayMs == NormalPressFunc.FIRE_DELAY_MS_DEFAULT &&
+                    pressFunc.Interruptable;
             }
 
             public NormalPressSettings(NormalPressFunc actionFunc)
@@ -189,10 +197,11 @@ namespace DS4MapperTest
             }
             public bool Interruptable
             {
-                get => holdPressFunc.InterruptRegularPress;
-                set => holdPressFunc.InterruptRegularPress = value;
+                get => !holdPressFunc.LegacyNonInterruptable;
+                set => holdPressFunc.LegacyNonInterruptable = !value;
             }
-            public bool ShouldSerializeInterruptable() => !holdPressFunc.InterruptRegularPress;
+            // Read for old profiles only; the setting now lives on the regular press.
+            public bool ShouldSerializeInterruptable() => false;
             public bool ShouldSerializeToggle()
             {
                 return holdPressFunc.toggleEnabled == true;
@@ -222,7 +231,6 @@ namespace DS4MapperTest
             {
                 return holdPressFunc.DurationMs == 30 &&
                     holdPressFunc.toggleEnabled == false &&
-                    holdPressFunc.InterruptRegularPress == true &&
                     holdPressFunc.TurboEnabled == false &&
                     holdPressFunc.TurboDurationMs == NormalPressFunc.DEFAULT_TURBO_DURATION_MS;
             }
@@ -298,10 +306,11 @@ namespace DS4MapperTest
 
             public bool Interruptable
             {
-                get => doublePressFunc.InterruptRegularPress;
-                set => doublePressFunc.InterruptRegularPress = value;
+                get => !doublePressFunc.LegacyNonInterruptable;
+                set => doublePressFunc.LegacyNonInterruptable = !value;
             }
-            public bool ShouldSerializeInterruptable() => !doublePressFunc.InterruptRegularPress;
+            // Read for old profiles only; the setting now lives on the regular press.
+            public bool ShouldSerializeInterruptable() => false;
             public bool ShouldSerializeToggle()
             {
                 return doublePressFunc.toggleEnabled == true;
@@ -310,8 +319,7 @@ namespace DS4MapperTest
             public bool IsDefault()
             {
                 return doublePressFunc.DurationMs == 0 &&
-                    doublePressFunc.toggleEnabled == false &&
-                    doublePressFunc.InterruptRegularPress == true;
+                    doublePressFunc.toggleEnabled == false;
             }
 
             public DoublePressSettings(DoublePressFunc actionFunc)
@@ -650,16 +658,16 @@ namespace DS4MapperTest
 
             public bool Interruptable
             {
-                get => simultaneousPressFunc.InterruptRegularPress;
-                set => simultaneousPressFunc.InterruptRegularPress = value;
+                get => !simultaneousPressFunc.LegacyNonInterruptable;
+                set => simultaneousPressFunc.LegacyNonInterruptable = !value;
             }
-            public bool ShouldSerializeInterruptable() => !simultaneousPressFunc.InterruptRegularPress;
+            // Read for old profiles only; the setting now lives on the regular press.
+            public bool ShouldSerializeInterruptable() => false;
 
             public bool IsDefault()
             {
                 return simultaneousPressFunc.TriggerButton == JoypadActionCodes.Empty &&
-                    simultaneousPressFunc.SimultaneousPressTimeMs == ActionUtil.SimultaneousPressFunc.DEFAULT_SIM_PRESS_MS &&
-                    simultaneousPressFunc.InterruptRegularPress == true;
+                    simultaneousPressFunc.SimultaneousPressTimeMs == ActionUtil.SimultaneousPressFunc.DEFAULT_SIM_PRESS_MS;
             }
 
             public SimultaneousPressSettings(SimultaneousPressFunc actionFunc)

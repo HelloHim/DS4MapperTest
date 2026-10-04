@@ -18,18 +18,9 @@ namespace DS4MapperTest.ActionUtil
         private int durationMs = DEFAULT_DURATION_MS;
         public int DurationMs { get => durationMs; set => durationMs = value; }
 
-        // When enabled, the regular press waits for this hold to either win or
-        // time out. This is Steam Input's "Interruptable" behaviour.
-        private bool interruptRegularPress = true;
-        public bool InterruptRegularPress
-        {
-            get => interruptRegularPress;
-            set
-            {
-                interruptRegularPress = value;
-                canPressInterrupt = value;
-            }
-        }
+        // Set only when an old profile saved Interruptable as off on this activator; it is
+        // folded into the regular press by ButtonAction.MigrateLegacyInterruptable.
+        public bool LegacyNonInterruptable;
 
         private bool waited;
 
@@ -43,14 +34,15 @@ namespace DS4MapperTest.ActionUtil
 
         public HoldPressFunc()
         {
-            InterruptRegularPress = true;
+            canPressInterrupt = true;
         }
 
         public HoldPressFunc(HoldPressFunc srcFunc)
         {
             srcFunc.CopyTo(this);
 
-            InterruptRegularPress = srcFunc.InterruptRegularPress;
+            canPressInterrupt = true;
+            LegacyNonInterruptable = srcFunc.LegacyNonInterruptable;
             durationMs = srcFunc.durationMs;
         }
 

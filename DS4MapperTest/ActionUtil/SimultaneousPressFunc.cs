@@ -20,18 +20,9 @@ namespace DS4MapperTest.ActionUtil
         private int simultaneousPressTimeMs = DEFAULT_SIM_PRESS_MS;
         public int SimultaneousPressTimeMs { get => simultaneousPressTimeMs; set => simultaneousPressTimeMs = value; }
 
-        // When enabled, the regular press waits out the window in case the
-        // trigger button still arrives, same contract as Hold/Double Press.
-        private bool interruptRegularPress = true;
-        public bool InterruptRegularPress
-        {
-            get => interruptRegularPress;
-            set
-            {
-                interruptRegularPress = value;
-                canPressInterrupt = value;
-            }
-        }
+        // Set only when an old profile saved Interruptable as off on this activator; it is
+        // folded into the regular press by ButtonAction.MigrateLegacyInterruptable.
+        public bool LegacyNonInterruptable;
 
         // Whether the trigger button has already been resolved for this
         // press: either it matched (simMatched) or the window ran out.
@@ -40,7 +31,7 @@ namespace DS4MapperTest.ActionUtil
 
         public SimultaneousPressFunc()
         {
-            InterruptRegularPress = true;
+            canPressInterrupt = true;
         }
 
         public SimultaneousPressFunc(SimultaneousPressFunc srcFunc)
@@ -48,7 +39,8 @@ namespace DS4MapperTest.ActionUtil
             srcFunc.CopyTo(this);
             triggerButton = srcFunc.triggerButton;
             simultaneousPressTimeMs = srcFunc.simultaneousPressTimeMs;
-            InterruptRegularPress = srcFunc.InterruptRegularPress;
+            canPressInterrupt = true;
+            LegacyNonInterruptable = srcFunc.LegacyNonInterruptable;
         }
 
         public override void Prepare(Mapper mapper, bool state, ActionFuncStateData stateData)

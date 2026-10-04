@@ -24,6 +24,11 @@ namespace DS4MapperTest.ActionUtil
 
         private Stopwatch turboStopwatch = new Stopwatch();
 
+        // Steam Input's "Interruptable". On: the regular press waits to see whether a Hold,
+        // Double or Simultaneous press on the same input claims it, and only fires if none
+        // does. Off: it fires straight away, alongside whichever other press follows.
+        public bool Interruptable { get; set; } = true;
+
         private int fireDelayMs;
         public int FireDelayMs { get => fireDelayMs; set => fireDelayMs = value; }
 
@@ -67,6 +72,8 @@ namespace DS4MapperTest.ActionUtil
 
         public NormalPressFunc(NormalPressFunc secondFunc)
         {
+            Interruptable = secondFunc.Interruptable;
+
             foreach(OutputActionData actionData in secondFunc.outputActions)
             {
                 OutputActionData tempData = new OutputActionData(actionData);

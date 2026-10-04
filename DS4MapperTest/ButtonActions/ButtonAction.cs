@@ -160,25 +160,29 @@ namespace DS4MapperTest.ButtonActions
 
         private bool interruptFound = false;
 
-        // Steam Input delays the regular press whenever an enabled Hold or
-        // Double Press can still claim the input. With both present, the
-        // longest configured interval is the single decision window.
-        protected static void ConfigureRegularPressInterruptDelay(IEnumerable<ActionFunc> funcs)
+        // Steam Input delays the regular press whenever its Interruptable setting is on
+        // and a Hold, Double or Simultaneous Press on the same input can still claim it.
+        // With several of those present, the longest configured interval is the single
+        // decision window. With Interruptable off, or nothing else bound, the regular
+        // press fires immediately and is never cancelled.
+        protected static void ConfigureRegularPressInterruptDelay(IList<ActionFunc> funcs)
         {
+            MigrateLegacyInterruptable(funcs);
+
             int decisionWindowMs = 0;
             foreach (ActionFunc func in funcs)
             {
-                if (func is HoldPressFunc hold && hold.InterruptRegularPress)
+                switch (func)
                 {
-                    decisionWindowMs = Math.Max(decisionWindowMs, hold.DurationMs);
-                }
-                else if (func is DoublePressFunc doublePress && doublePress.InterruptRegularPress)
-                {
-                    decisionWindowMs = Math.Max(decisionWindowMs, doublePress.DurationMs);
-                }
-                else if (func is SimultaneousPressFunc simultaneousPress && simultaneousPress.InterruptRegularPress)
-                {
-                    decisionWindowMs = Math.Max(decisionWindowMs, simultaneousPress.SimultaneousPressTimeMs);
+                    case HoldPressFunc hold:
+                        decisionWindowMs = Math.Max(decisionWindowMs, hold.DurationMs);
+                        break;
+                    case DoublePressFunc doublePress:
+                        decisionWindowMs = Math.Max(decisionWindowMs, doublePress.DurationMs);
+                        break;
+                    case SimultaneousPressFunc simultaneousPress:
+                        decisionWindowMs = Math.Max(decisionWindowMs, simultaneousPress.SimultaneousPressTimeMs);
+                        break;
                 }
             }
 
@@ -186,10 +190,56 @@ namespace DS4MapperTest.ButtonActions
             {
                 if (func is NormalPressFunc regularPress)
                 {
-                    regularPress.ConfigureInterruptDelay(decisionWindowMs);
+                    int regularWindowMs = regularPress.Interruptable ? decisionWindowMs : 0;
+                    regularPress.ConfigureInterruptDelay(regularWindowMs);
                     // The existing output path already knows how to cancel an
                     // active normal func when a press activator wins.
-                    regularPress.interruptable = decisionWindowMs > 0;
+                    regularPress.interruptable = regularWindowMs > 0;
+                }
+            }
+        }
+
+        // Interruptable used to be saved on each Hold, Double and Simultaneous press. It now
+        // lives only on the regular press. A legacy profile that switched it off on every
+        // such activator (so the regular press never waited) becomes a regular press with
+        // Interruptable off. Mixed settings keep the regular press waiting.
+        public static void MigrateLegacyInterruptable(IList<ActionFunc> funcs)
+        {
+            int activators = 0;
+            int legacyOff = 0;
+            foreach (ActionFunc func in funcs)
+            {
+                bool? off = func switch
+                {
+                    HoldPressFunc hold => hold.LegacyNonInterruptable,
+                    DoublePressFunc doublePress => doublePress.LegacyNonInterruptable,
+                    SimultaneousPressFunc simultaneousPress => simultaneousPress.LegacyNonInterruptable,
+                    _ => null,
+                };
+
+                if (off == null) continue;
+                activators++;
+                if (off == true) legacyOff++;
+            }
+
+            if (legacyOff == 0) return;
+
+            foreach (ActionFunc func in funcs)
+            {
+                switch (func)
+                {
+                    case NormalPressFunc regularPress when legacyOff == activators:
+                        regularPress.Interruptable = false;
+                        break;
+                    case HoldPressFunc hold:
+                        hold.LegacyNonInterruptable = false;
+                        break;
+                    case DoublePressFunc doublePress:
+                        doublePress.LegacyNonInterruptable = false;
+                        break;
+                    case SimultaneousPressFunc simultaneousPress:
+                        simultaneousPress.LegacyNonInterruptable = false;
+                        break;
                 }
             }
         }

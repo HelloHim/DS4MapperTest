@@ -182,6 +182,8 @@ namespace DS4MapperTest
                 serializer.PopulateFunc();
                 buttonAction.ActionFuncs.Add(serializer.ActionFunc);
             }
+
+            ButtonAction.MigrateLegacyInterruptable(buttonAction.ActionFuncs);
         }
 
         public override void PostPopulateMap(ActionSet tempSet,
