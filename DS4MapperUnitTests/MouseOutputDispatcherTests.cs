@@ -75,6 +75,8 @@ namespace DS4MapperUnitTests
             public List<(nuint Handle, MouseDeviceState State)> SubmittedStates { get; } =
                 new List<(nuint Handle, MouseDeviceState State)>();
             public HashSet<nuint> FailingHandles { get; } = new HashSet<nuint>();
+            public bool FailCreate { get; set; }
+            public int CreateAttempts { get; private set; }
 
             public bool CreateUSBBus(nuint serverHandle, ref uint busId)
             {
@@ -85,6 +87,13 @@ namespace DS4MapperUnitTests
             public bool CreateMouseDevice(nuint serverHandle, out nuint handle, uint busId,
                 bool autoAttachLocalhost, ushort vendorId, ushort productId)
             {
+                CreateAttempts++;
+                if (FailCreate)
+                {
+                    handle = 0;
+                    return false;
+                }
+
                 handle = nextHandle++;
                 CreatedDevices.Add(new CreatedDevice
                 {
@@ -595,6 +604,30 @@ namespace DS4MapperUnitTests
             Assert.IsTrue(device.IsAvailable);
             Assert.AreEqual(4, nativeApi.CreatedDevices.Count);
             Assert.AreNotEqual(nativeApi.CreatedDevices[0].Handle, device.Handle);
+        }
+
+        [TestMethod]
+        public void ViiperManagerBacksOffAfterFailedCreate()
+        {
+            FakeViiperMouseApi nativeApi = new FakeViiperMouseApi { FailCreate = true };
+            long now = 0;
+            MouseOutputViiperManager manager = new MouseOutputViiperManager(nativeApi, () => now);
+            manager.Initialise((nuint)5);
+            MouseOutputDestination[] needed = { MouseOutputDestination.ViiperMouse1 };
+
+            manager.SyncDevices(needed);
+            manager.SyncDevices(needed);
+            now += 1000;
+            manager.SyncDevices(needed);
+
+            Assert.AreEqual(1, nativeApi.CreateAttempts);
+
+            now += (long)MouseOutputViiperManager.CreateRetryDelay.TotalMilliseconds;
+            nativeApi.FailCreate = false;
+            manager.SyncDevices(needed);
+
+            Assert.AreEqual(2, nativeApi.CreateAttempts);
+            Assert.IsTrue(manager.GetDevice(MouseOutputDestination.ViiperMouse1).IsAvailable);
         }
 
         [TestMethod]
