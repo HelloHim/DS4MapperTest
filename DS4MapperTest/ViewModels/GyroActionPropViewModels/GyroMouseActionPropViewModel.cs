@@ -1343,7 +1343,26 @@ namespace DS4MapperTest.ViewModels.GyroActionPropViewModels
         public event EventHandler SmoothingBetaChanged;
 
         private bool _modelReady = false;
+        internal bool ModelReady => _modelReady;
         private bool _syncingAccelSens = false;
+
+        private GyroButtonSensitivityOverrideViewModel buttonSensitivityOverride;
+        public GyroButtonSensitivityOverrideViewModel ButtonSensitivityOverride => buttonSensitivityOverride;
+
+        internal void NotifyButtonSensitivityOverrideChanged()
+        {
+            if (!action.ChangedProperties.Contains(GyroMouse.PropertyKeyStrings.BUTTON_SENSITIVITY_OVERRIDE))
+            {
+                action.ChangedProperties.Add(GyroMouse.PropertyKeyStrings.BUTTON_SENSITIVITY_OVERRIDE);
+            }
+
+            ExecuteInMapperThread(() =>
+            {
+                action.RaiseNotifyPropertyChange(mapper, GyroMouse.PropertyKeyStrings.BUTTON_SENSITIVITY_OVERRIDE);
+            });
+
+            ActionPropertyChanged?.Invoke(this, EventArgs.Empty);
+        }
         private GyroMouseAccelCurveChoice _prevAccelCurve;
 
         public bool HighlightName
@@ -1585,6 +1604,7 @@ namespace DS4MapperTest.ViewModels.GyroActionPropViewModels
 
             PopulateModel();
             _prevAccelCurve = this.action.mouseParams.accelCurve;
+            buttonSensitivityOverride = new GyroButtonSensitivityOverrideViewModel(this);
 
             resetAccelerationDefaultsComm = new BasicActionCommand((parameter) =>
             {

@@ -10875,6 +10875,153 @@ namespace DS4MapperTest
             public bool ShouldSerializeTriggerSensitivityModifierModifyVerticalSensitivity() =>
                 ShouldSerializeTriggerSensitivityModifier();
 
+            // Button Sensitivity Override. Everything is written only once the user has
+            // touched the feature, and the sensitivity values only once they have
+            // diverged from the base settings (otherwise they just mirror the base).
+            public event EventHandler ButtonSensitivityOverrideChanged;
+            private ref ButtonSensitivityOverrideSettings ButtonOverride =>
+                ref gyroMouseAction.mouseParams.buttonSensitivityOverride;
+            private bool ShouldSerializeButtonSensitivityOverride() =>
+                gyroMouseAction.ChangedProperties.Contains(GyroMouse.PropertyKeyStrings.BUTTON_SENSITIVITY_OVERRIDE);
+            private bool ShouldSerializeButtonSensitivityOverrideValues() =>
+                ShouldSerializeButtonSensitivityOverride() && ButtonOverride.customised;
+
+            public bool ButtonSensitivityOverrideEnabled
+            {
+                get => ButtonOverride.enabled;
+                set { ButtonOverride.enabled = value; ButtonSensitivityOverrideChanged?.Invoke(this, EventArgs.Empty); }
+            }
+            public bool ShouldSerializeButtonSensitivityOverrideEnabled() =>
+                ShouldSerializeButtonSensitivityOverride();
+
+            [JsonConverter(typeof(TriggerButtonsConverter))]
+            public JoypadActionCodes[] ButtonSensitivityOverrideButtons
+            {
+                get => ButtonOverride.triggerButtons ?? Array.Empty<JoypadActionCodes>();
+                set { ButtonOverride.triggerButtons = value; ButtonSensitivityOverrideChanged?.Invoke(this, EventArgs.Empty); }
+            }
+            public bool ShouldSerializeButtonSensitivityOverrideButtons() =>
+                ShouldSerializeButtonSensitivityOverride();
+
+            [JsonConverter(typeof(StringEnumConverter))]
+            public GyroActionsUtils.GyroTriggerEvalCond ButtonSensitivityOverrideEvalCond
+            {
+                get => ButtonOverride.andCond ?
+                    GyroActionsUtils.GyroTriggerEvalCond.And : GyroActionsUtils.GyroTriggerEvalCond.Or;
+                set
+                {
+                    ButtonOverride.andCond = value == GyroActionsUtils.GyroTriggerEvalCond.And;
+                    ButtonSensitivityOverrideChanged?.Invoke(this, EventArgs.Empty);
+                }
+            }
+            public bool ShouldSerializeButtonSensitivityOverrideEvalCond() =>
+                ShouldSerializeButtonSensitivityOverride();
+
+            public bool ButtonSensitivityOverrideCustomised
+            {
+                get => ButtonOverride.customised;
+                set { ButtonOverride.customised = value; ButtonSensitivityOverrideChanged?.Invoke(this, EventArgs.Empty); }
+            }
+            public bool ShouldSerializeButtonSensitivityOverrideCustomised() =>
+                ShouldSerializeButtonSensitivityOverrideValues();
+
+            [JsonConverter(typeof(StringEnumConverter))]
+            public GyroMouseAccelCurveChoice ButtonSensitivityOverrideAccelCurve
+            {
+                get => ButtonOverride.values.accelCurve;
+                set { ButtonOverride.values.accelCurve = value; ButtonSensitivityOverrideChanged?.Invoke(this, EventArgs.Empty); }
+            }
+            public bool ShouldSerializeButtonSensitivityOverrideAccelCurve() =>
+                ShouldSerializeButtonSensitivityOverrideValues();
+
+            public double ButtonSensitivityOverrideSensitivity
+            {
+                get => ButtonOverride.values.sensitivity;
+                set { ButtonOverride.values.sensitivity = Math.Clamp(value, 0.0, 10.0); ButtonSensitivityOverrideChanged?.Invoke(this, EventArgs.Empty); }
+            }
+            public bool ShouldSerializeButtonSensitivityOverrideSensitivity() =>
+                ShouldSerializeButtonSensitivityOverrideValues();
+
+            public double ButtonSensitivityOverrideVerticalSensitivity
+            {
+                get => ButtonOverride.values.verticalSensitivity;
+                set { ButtonOverride.values.verticalSensitivity = Math.Clamp(value, 0.0, 10.0); ButtonSensitivityOverrideChanged?.Invoke(this, EventArgs.Empty); }
+            }
+            public bool ShouldSerializeButtonSensitivityOverrideVerticalSensitivity() =>
+                ShouldSerializeButtonSensitivityOverrideValues();
+
+            public double ButtonSensitivityOverrideMinAccelXSens
+            {
+                get => ButtonOverride.values.minAccelXSens;
+                set { ButtonOverride.values.minAccelXSens = Math.Clamp(value, 0.0, 100.0); ButtonSensitivityOverrideChanged?.Invoke(this, EventArgs.Empty); }
+            }
+            public bool ShouldSerializeButtonSensitivityOverrideMinAccelXSens() =>
+                ShouldSerializeButtonSensitivityOverrideValues();
+
+            public double ButtonSensitivityOverrideMaxAccelXSens
+            {
+                get => ButtonOverride.values.maxAccelXSens;
+                set { ButtonOverride.values.maxAccelXSens = Math.Clamp(value, 0.0, 100.0); ButtonSensitivityOverrideChanged?.Invoke(this, EventArgs.Empty); }
+            }
+            public bool ShouldSerializeButtonSensitivityOverrideMaxAccelXSens() =>
+                ShouldSerializeButtonSensitivityOverrideValues();
+
+            public double ButtonSensitivityOverrideMinAccelYSens
+            {
+                get => ButtonOverride.values.minAccelYSens;
+                set { ButtonOverride.values.minAccelYSens = Math.Clamp(value, 0.0, 100.0); ButtonSensitivityOverrideChanged?.Invoke(this, EventArgs.Empty); }
+            }
+            public bool ShouldSerializeButtonSensitivityOverrideMinAccelYSens() =>
+                ShouldSerializeButtonSensitivityOverrideValues();
+
+            public double ButtonSensitivityOverrideMaxAccelYSens
+            {
+                get => ButtonOverride.values.maxAccelYSens;
+                set { ButtonOverride.values.maxAccelYSens = Math.Clamp(value, 0.0, 100.0); ButtonSensitivityOverrideChanged?.Invoke(this, EventArgs.Empty); }
+            }
+            public bool ShouldSerializeButtonSensitivityOverrideMaxAccelYSens() =>
+                ShouldSerializeButtonSensitivityOverrideValues();
+
+            public double ButtonSensitivityOverrideMinGyroThreshold
+            {
+                get => ButtonOverride.values.minGyroThreshold;
+                set { ButtonOverride.values.minGyroThreshold = Math.Clamp(value, 0.0, 500.0); ButtonSensitivityOverrideChanged?.Invoke(this, EventArgs.Empty); }
+            }
+            public bool ShouldSerializeButtonSensitivityOverrideMinGyroThreshold() =>
+                ShouldSerializeButtonSensitivityOverrideValues();
+
+            public double ButtonSensitivityOverrideMaxGyroThreshold
+            {
+                get => ButtonOverride.values.maxGyroThreshold;
+                set { ButtonOverride.values.maxGyroThreshold = Math.Clamp(value, 0.0, 500.0); ButtonSensitivityOverrideChanged?.Invoke(this, EventArgs.Empty); }
+            }
+            public bool ShouldSerializeButtonSensitivityOverrideMaxGyroThreshold() =>
+                ShouldSerializeButtonSensitivityOverrideValues();
+
+            public double ButtonSensitivityOverridePowerVRef
+            {
+                get => ButtonOverride.values.powerVRef;
+                set { ButtonOverride.values.powerVRef = Math.Clamp(value, 0.1, 500.0); ButtonSensitivityOverrideChanged?.Invoke(this, EventArgs.Empty); }
+            }
+            public bool ShouldSerializeButtonSensitivityOverridePowerVRef() =>
+                ShouldSerializeButtonSensitivityOverrideValues();
+
+            public double ButtonSensitivityOverridePowerExponent
+            {
+                get => ButtonOverride.values.powerExponent;
+                set { ButtonOverride.values.powerExponent = Math.Clamp(value, 1.0, 500.0); ButtonSensitivityOverrideChanged?.Invoke(this, EventArgs.Empty); }
+            }
+            public bool ShouldSerializeButtonSensitivityOverridePowerExponent() =>
+                ShouldSerializeButtonSensitivityOverrideValues();
+
+            public double ButtonSensitivityOverrideNaturalVHalf
+            {
+                get => ButtonOverride.values.naturalVHalf;
+                set { ButtonOverride.values.naturalVHalf = Math.Clamp(value, 1.0, 500.0); ButtonSensitivityOverrideChanged?.Invoke(this, EventArgs.Empty); }
+            }
+            public bool ShouldSerializeButtonSensitivityOverrideNaturalVHalf() =>
+                ShouldSerializeButtonSensitivityOverrideValues();
+
             public GyroMouseSettings(GyroMouse mouseAction)
             {
                 gyroMouseAction = mouseAction;
@@ -10947,6 +11094,12 @@ namespace DS4MapperTest
             settings.SmoothingEnabledChanged += Settings_SmoothingEnabledChanged;
             settings.SmoothingMinCutoffChanged += Settings_SmoothingMinCutoffChanged;
             settings.SmoothingBetaChanged += Settings_SmoothingMinBetaChanged;
+            settings.ButtonSensitivityOverrideChanged += Settings_ButtonSensitivityOverrideChanged;
+        }
+
+        private void Settings_ButtonSensitivityOverrideChanged(object sender, EventArgs e)
+        {
+            gyroMouseAction.ChangedProperties.Add(GyroMouse.PropertyKeyStrings.BUTTON_SENSITIVITY_OVERRIDE);
         }
 
         private void Settings_GyroSpaceChanged(object sender, EventArgs e)

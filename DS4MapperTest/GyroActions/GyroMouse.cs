@@ -123,6 +123,86 @@ namespace DS4MapperTest.GyroActions
         }
     }
 
+    // The subset of gyro mouse settings that make up "sensitivity": the static
+    // sensitivities plus every acceleration curve parameter.
+    public struct GyroSensitivityValues
+    {
+        public GyroMouseAccelCurveChoice accelCurve;
+        public double sensitivity;
+        public double verticalSensitivity;
+        public double minAccelXSens;
+        public double maxAccelXSens;
+        public double minAccelYSens;
+        public double maxAccelYSens;
+        public double minGyroThreshold;
+        public double maxGyroThreshold;
+        public double powerVRef;
+        public double powerExponent;
+        public double naturalVHalf;
+
+        public static GyroSensitivityValues FromParams(in GyroMouseParams source)
+        {
+            return new GyroSensitivityValues()
+            {
+                accelCurve = source.accelCurve,
+                sensitivity = source.sensitivity,
+                verticalSensitivity = source.verticalSensitivity,
+                minAccelXSens = source.minAccelXSens,
+                maxAccelXSens = source.maxAccelXSens,
+                minAccelYSens = source.minAccelYSens,
+                maxAccelYSens = source.maxAccelYSens,
+                minGyroThreshold = source.minGyroThreshold,
+                maxGyroThreshold = source.maxGyroThreshold,
+                powerVRef = source.powerVRef,
+                powerExponent = source.powerExponent,
+                naturalVHalf = source.naturalVHalf,
+            };
+        }
+    }
+
+    // Sensitivity settings that replace the base ones while the configured buttons are
+    // held. Until the user edits one of them the override simply mirrors the base
+    // settings (customised == false), so it always starts out as a copy of the base.
+    public struct ButtonSensitivityOverrideSettings
+    {
+        public const bool ENABLED_DEFAULT = false;
+
+        public bool enabled;
+        public JoypadActionCodes[] triggerButtons;
+        public bool andCond;
+        public bool customised;
+        public GyroSensitivityValues values;
+
+        public static ButtonSensitivityOverrideSettings CreateDefault()
+        {
+            return new ButtonSensitivityOverrideSettings()
+            {
+                enabled = ENABLED_DEFAULT,
+                triggerButtons = Array.Empty<JoypadActionCodes>(),
+                andCond = false,
+                customised = false,
+            };
+        }
+
+        // Values the override would apply right now: its own once customised,
+        // otherwise a live copy of the base settings.
+        public readonly GyroSensitivityValues Resolve(in GyroMouseParams baseParams)
+        {
+            return customised ? values : GyroSensitivityValues.FromParams(baseParams);
+        }
+
+        // Customising starts from the current base values, so editing one field
+        // leaves every other field matching the base.
+        public void Customise(in GyroMouseParams baseParams)
+        {
+            if (customised) return;
+            values = GyroSensitivityValues.FromParams(baseParams);
+            customised = true;
+        }
+
+        public readonly bool HasButtons => triggerButtons != null && triggerButtons.Length > 0;
+    }
+
     public struct GyroMouseParams
     {
         public const bool JITTER_COMPENSATION_DEFAULT = true;
@@ -186,6 +266,7 @@ namespace DS4MapperTest.GyroActions
         public bool verticalAccelerationScaleMode;
         public SmoothingFilterSettings smoothingFilterSettings;
         public TriggerSensitivityModifierSettings triggerSensitivityModifier;
+        public ButtonSensitivityOverrideSettings buttonSensitivityOverride;
     }
 
     public class GyroMouse : GyroMapAction
@@ -246,6 +327,7 @@ namespace DS4MapperTest.GyroActions
             public const string SMOOTHING_ENABLED = "SmoothingEnabled";
             public const string SMOOTHING_FILTER = "SmoothingFilter";
             public const string TRIGGER_SENSITIVITY_MODIFIER = "TriggerSensitivityModifier";
+            public const string BUTTON_SENSITIVITY_OVERRIDE = "ButtonSensitivityOverride";
         }
 
         private HashSet<string> fullPropertySet = new HashSet<string>()
@@ -298,6 +380,7 @@ namespace DS4MapperTest.GyroActions
             PropertyKeyStrings.SMOOTHING_ENABLED,
             PropertyKeyStrings.SMOOTHING_FILTER,
             PropertyKeyStrings.TRIGGER_SENSITIVITY_MODIFIER,
+            PropertyKeyStrings.BUTTON_SENSITIVITY_OVERRIDE,
             PropertyKeyStrings.MULTIPLIER_COMPENSATION,
             PropertyKeyStrings.ACCELERATION_MULTIPLIER,
             PropertyKeyStrings.VERTICAL_ACCELERATION_MULTIPLIER,
@@ -361,6 +444,7 @@ namespace DS4MapperTest.GyroActions
             mouseParams.smoothingFilterSettings.Init();
             mouseParams.orientation = GyroOrientationSettings.CreateDefault();
             mouseParams.invert = GyroInvertSettings.CreateDefault();
+            mouseParams.buttonSensitivityOverride = ButtonSensitivityOverrideSettings.CreateDefault();
             onlyOnPrimary = true;
         }
 
@@ -448,11 +532,21 @@ namespace DS4MapperTest.GyroActions
 
             double offset = gyroSensDefinition.mouseOffset;
 
+            // While the override buttons are held, the override's sensitivity settings
+            // stand in for the base ones for this frame.
+            GyroSensitivityValues sens = GyroSensitivityValues.FromParams(mouseParams);
+            ButtonSensitivityOverrideSettings sensOverride = mouseParams.buttonSensitivityOverride;
+            if (sensOverride.enabled && sensOverride.HasButtons &&
+                mapper.IsButtonsActiveDraft(sensOverride.triggerButtons, sensOverride.andCond))
+            {
+                sens = sensOverride.Resolve(mouseParams);
+            }
+
             // Real world calibration over in-game sensitivity. The sensitivity
             // multiplier is deliberately not folded in here, it arrives later as
             // modSensMultiX/Y so that the accel curve can vary it per frame.
             double coefficient = (mouseParams.realWorldCalibration / mouseParams.inGameSens);
-            double sensMulti = mouseParams.sensitivity;
+            double sensMulti = sens.sensitivity;
             double effectiveSensitivity = TriggerSensitivityModifier.Evaluate(
                 mouseParams.triggerSensitivityModifier, sensMulti,
                 mapper.GetNormalisedTriggerPosition(mouseParams.triggerSensitivityModifier.trigger));
@@ -555,21 +649,21 @@ namespace DS4MapperTest.GyroActions
 
             double modSensMultiX = 1.0;
             double modSensMultiY = 1.0;
-            if (mouseParams.accelCurve == GyroMouseAccelCurveChoice.None)
+            if (sens.accelCurve == GyroMouseAccelCurveChoice.None)
             {
-                modSensMultiX = mouseParams.sensitivity;
-                modSensMultiY = mouseParams.sensitivity;
+                modSensMultiX = sens.sensitivity;
+                modSensMultiY = sens.sensitivity;
             }
             else
             {
-                double activeMinThreshold = Math.Min(mouseParams.minGyroThreshold,
-                    mouseParams.maxGyroThreshold);
-                double activeMaxThreshold = Math.Max(mouseParams.minGyroThreshold,
-                    mouseParams.maxGyroThreshold);
-                double minXSens = mouseParams.minAccelXSens;
-                double maxXSens = mouseParams.maxAccelXSens;
-                double minYSens = mouseParams.minAccelYSens;
-                double maxYSens = mouseParams.maxAccelYSens;
+                double activeMinThreshold = Math.Min(sens.minGyroThreshold,
+                    sens.maxGyroThreshold);
+                double activeMaxThreshold = Math.Max(sens.minGyroThreshold,
+                    sens.maxGyroThreshold);
+                double minXSens = sens.minAccelXSens;
+                double maxXSens = sens.maxAccelXSens;
+                double minYSens = sens.minAccelYSens;
+                double maxYSens = sens.maxAccelYSens;
 
                 modSensMultiX = minXSens;
                 modSensMultiY = minYSens;
@@ -586,7 +680,7 @@ namespace DS4MapperTest.GyroActions
                     bool filled = false;
                     double alpha = 0.0;
 
-                    switch (mouseParams.accelCurve)
+                    switch (sens.accelCurve)
                     {
                         case GyroMouseAccelCurveChoice.Linear:
                             if (pastMinThreshold < dps_test)
@@ -625,14 +719,14 @@ namespace DS4MapperTest.GyroActions
 
                             break;
                         case GyroMouseAccelCurveChoice.Power:
-                            double ratio = pastMinThreshold / mouseParams.powerVRef;
-                            double x = Math.Pow(ratio, mouseParams.powerExponent);
+                            double ratio = pastMinThreshold / sens.powerVRef;
+                            double x = Math.Pow(ratio, sens.powerExponent);
                             alpha = 1.0 - Math.Exp(-x);
                             alpha = Math.Clamp(alpha, 0.0, 1.0);
 
                             break;
                         case GyroMouseAccelCurveChoice.Natural:
-                            if (mouseParams.naturalVHalf <= 0.0)
+                            if (sens.naturalVHalf <= 0.0)
                             {
                                 modSensMultiX = maxXSens;
                                 modSensMultiY = maxYSens;
@@ -641,7 +735,7 @@ namespace DS4MapperTest.GyroActions
 
                             double sensRangeX = maxXSens - minXSens;
                             double sensRangeY = maxYSens - minYSens;
-                            double temp = Math.Log(2.0) / mouseParams.naturalVHalf;
+                            double temp = Math.Log(2.0) / sens.naturalVHalf;
                             modSensMultiX = maxXSens - sensRangeX * Math.Exp(-temp * pastMinThreshold);
                             modSensMultiY = maxYSens - sensRangeY * Math.Exp(-temp * pastMinThreshold);
                             filled = true;
@@ -682,11 +776,11 @@ namespace DS4MapperTest.GyroActions
             yMotion = deltaAngVelY != 0 ? finalCoefficientY * (yAng * tempDouble)
                 + (normY * (offset * signY)) : 0;
 
-            if (mouseParams.accelCurve == GyroMouseAccelCurveChoice.None)
+            if (sens.accelCurve == GyroMouseAccelCurveChoice.None)
             {
-                double vertMultiplier = mouseParams.sensitivity > 0.0
-                    ? mouseParams.verticalSensitivity / mouseParams.sensitivity
-                    : mouseParams.verticalSensitivity;
+                double vertMultiplier = sens.sensitivity > 0.0
+                    ? sens.verticalSensitivity / sens.sensitivity
+                    : sens.verticalSensitivity;
                 if (vertMultiplier != 1.0)
                 {
                     yMotion = vertMultiplier * yMotion;
@@ -1001,6 +1095,9 @@ namespace DS4MapperTest.GyroActions
                             mouseParams.smoothingFilterSettings.UpdateSmoothingFilters();
                             useParentSmoothingFilter = true;
                             break;
+                        case PropertyKeyStrings.BUTTON_SENSITIVITY_OVERRIDE:
+                            mouseParams.buttonSensitivityOverride = tempMouseAction.mouseParams.buttonSensitivityOverride;
+                            break;
                         case PropertyKeyStrings.MULTIPLIER_COMPENSATION:
                             mouseParams.multiplierCompensation = tempMouseAction.mouseParams.multiplierCompensation;
                             break;
@@ -1189,6 +1286,9 @@ namespace DS4MapperTest.GyroActions
                     mouseParams.smoothingFilterSettings.beta = tempMouseAction.mouseParams.smoothingFilterSettings.beta;
                     mouseParams.smoothingFilterSettings.UpdateSmoothingFilters();
                     useParentSmoothingFilter = true;
+                    break;
+                case PropertyKeyStrings.BUTTON_SENSITIVITY_OVERRIDE:
+                    mouseParams.buttonSensitivityOverride = tempMouseAction.mouseParams.buttonSensitivityOverride;
                     break;
                 case PropertyKeyStrings.MULTIPLIER_COMPENSATION:
                     mouseParams.multiplierCompensation = tempMouseAction.mouseParams.multiplierCompensation;
