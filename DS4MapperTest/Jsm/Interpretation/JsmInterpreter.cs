@@ -64,9 +64,10 @@ namespace DS4MapperTest.Jsm.Interpretation
     //    Step 17 can see files.
     //  - Mapping reads its value with getline into 128 bytes. A longer value sets the failbit and the whole
     //    assignment is rejected, it is not cut short (JSM0308, raised by the line parser).
-    //  - SL and SR are not buttons in JSM's operator>>(ButtonID), so "SL+SR" cannot be built as a chord by
-    //    getModifiedCmd. The shipped xbox_joycons.txt and README 1.7 use it, so it is accepted here and read as
-    //    the Joy-Con pairs LSL+LSR and RSL+RSR.
+    //  - SL and SR are shorthand names for two side buttons each (LSL and RSL, LSR and RSR), written as buttons in
+    //    the README ("SL + SR = GYRO_OFF GYRO_INVERT") and in the shipped xbox_joycons.txt. A line that names
+    //    one applies to both; SL+SR pairs LSL with LSR and RSL with RSR. See JsmSideButtons for the meaning, the
+    //    history in JoyShockMapper 2.x and 3.x, and the UniversalInputId each name maps to.
     //
     // RESET_MAPPINGS
     //  - Resets every button (chords, sim and diagonal tables included) and every setting registered with
@@ -371,15 +372,12 @@ namespace DS4MapperTest.Jsm.Interpretation
                 }
 
                 string comboName = comboCommand.Info.Name;
-                if (comboName == "SL")
+                if (JsmSideButtons.IsAlias(comboName))
                 {
-                    chords.Add(new JsmChord(kind, JsmButton.LSL));
-                    chords.Add(new JsmChord(kind, JsmButton.RSL));
-                }
-                else if (comboName == "SR")
-                {
-                    chords.Add(new JsmChord(kind, JsmButton.LSR));
-                    chords.Add(new JsmChord(kind, JsmButton.RSR));
+                    foreach (JsmButton side in JsmSideButtons.Expand(comboName))
+                    {
+                        chords.Add(new JsmChord(kind, side));
+                    }
                 }
                 else if (comboCommand.Info.Kind == JsmCommandKind.Button && JsmButtons.TryParse(comboName, out JsmButton button))
                 {

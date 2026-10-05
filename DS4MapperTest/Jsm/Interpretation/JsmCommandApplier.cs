@@ -254,45 +254,37 @@ namespace DS4MapperTest.Jsm.Interpretation
 
         private static void ApplyButton(JsmCommandInfo info, JsmScriptState state, JsmChord chord, JsmValue value, JsmLine line)
         {
-            foreach (JsmButton target in ButtonTargets(info.Name, chord))
+            bool chordIsAlias = false;
+            if (line.ComboOp != '\0' && line.Combo.Length > 0)
+            {
+                chordIsAlias = JsmSideButtons.IsAlias(line.Raw.Substring(line.Combo.Start, line.Combo.Length).ToUpperInvariant());
+            }
+
+            foreach (JsmButton target in ButtonTargets(info.Name, chord, chordIsAlias))
             {
                 ApplyButtonTarget(state, target, chord, value, line);
             }
         }
 
-        // SL sets LSL and RSL, SR sets LSR and RSR. Paired with an SL or SR partner ("SL+SR"), each
-        // side pairs with the same side: LSL with LSR, RSL with RSR.
-        private static List<JsmButton> ButtonTargets(string name, JsmChord chord)
+        // SL stands for LSL and RSL, SR for LSR and RSR (see JsmSideButtons). When both the chord part and the
+        // name are SL or SR ("SL+SR"), each side is paired with the same side only: LSL with LSR, RSL with RSR.
+        private static List<JsmButton> ButtonTargets(string name, JsmChord chord, bool chordIsAlias)
         {
             List<JsmButton> targets = new List<JsmButton>();
-            if (name == "SL")
+            if (JsmSideButtons.IsAlias(name))
             {
-                targets.Add(JsmButton.LSL);
-                targets.Add(JsmButton.RSL);
-            }
-            else if (name == "SR")
-            {
-                targets.Add(JsmButton.LSR);
-                targets.Add(JsmButton.RSR);
+                targets.AddRange(JsmSideButtons.Expand(name));
+                if (chordIsAlias && chord.Kind != JsmChordKind.None)
+                {
+                    targets.RemoveAll(target => !JsmSideButtons.SameSide(target, chord.Button));
+                }
             }
             else if (JsmButtons.TryParse(name, out JsmButton button))
             {
                 targets.Add(button);
-                return targets;
-            }
-
-            if (chord.Kind != JsmChordKind.None && IsSideButton(chord.Button))
-            {
-                char side = chord.Button.ToString()[0];
-                targets.RemoveAll(target => target.ToString()[0] != side);
             }
 
             return targets;
-        }
-
-        private static bool IsSideButton(JsmButton button)
-        {
-            return button == JsmButton.LSL || button == JsmButton.LSR || button == JsmButton.RSL || button == JsmButton.RSR;
         }
 
         private static void ApplyButtonTarget(JsmScriptState state, JsmButton target, JsmChord chord, JsmValue value, JsmLine line)

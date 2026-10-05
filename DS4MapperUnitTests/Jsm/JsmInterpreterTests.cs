@@ -322,15 +322,15 @@ namespace DS4MapperUnitTests.Jsm
         }
 
         [TestMethod]
-        public void SlPlusSr_PairsTheSameJoyCon()
+        public void SlPlusSr_PairsLslWithLsrAndRslWithRsr()
         {
-            // The shipped xbox_joycons.txt has "SL+SR = X_RS".
+            // The shipped xbox_joycons.txt has "SL+SR = X_RS" (see JsmSideButtonTests for the rest).
             JsmInterpretResult result = Run(Lines("VIRTUAL_CONTROLLER = XBOX", "SL+SR = X_RS"));
 
             Assert.AreEqual("X_RS", Binding(result, JsmButton.LSL, JsmChordKind.Simultaneous, JsmButton.LSR));
             Assert.AreEqual("X_RS", Binding(result, JsmButton.LSR, JsmChordKind.Simultaneous, JsmButton.LSL));
             Assert.AreEqual("X_RS", Binding(result, JsmButton.RSL, JsmChordKind.Simultaneous, JsmButton.RSR));
-            Assert.IsNull(Binding(result, JsmButton.LSL, JsmChordKind.Simultaneous, JsmButton.RSR), "no pairing across the two controllers");
+            Assert.IsNull(Binding(result, JsmButton.LSL, JsmChordKind.Simultaneous, JsmButton.RSR), "no pairing across the two sides");
         }
 
         // ---- Includes ----------------------------------------------------------------------------------------

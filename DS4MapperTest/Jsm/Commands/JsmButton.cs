@@ -5,8 +5,8 @@ namespace DS4MapperTest.Jsm.Commands
 {
     // JoyShockMapper's ButtonID (JoyShockMapper.h), names as in the enum. NONE
     // is not a button but "no button" (an explicit non assignment). T1..T25 are
-    // the virtual touchpad grid buttons; SL and SR are not in the enum (they
-    // are command names that set two buttons). The last ten are JSM-CC buttons.
+    // the virtual touchpad grid buttons; SL and SR are not in the enum (see JsmSideButtons: they
+    // are names for two side buttons each). The last ten are JSM-CC buttons.
     public enum JsmButton
     {
         NONE,
@@ -43,7 +43,7 @@ namespace DS4MapperTest.Jsm.Commands
         }
 
         // Resolves a command name ("-", "+", "ZLF", "T7"). NONE and every name
-        // that is not a button return false. SL and SR are not single buttons.
+        // that is not a single button return false. SL and SR stand for two buttons (JsmSideButtons).
         public static bool TryParse(string name, out JsmButton button)
         {
             if (name != null && byCommandName.TryGetValue(name, out button))

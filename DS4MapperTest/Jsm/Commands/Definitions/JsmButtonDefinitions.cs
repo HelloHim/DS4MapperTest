@@ -455,7 +455,7 @@ namespace DS4MapperTest.Jsm.Commands
             t.Pending("SL", 5, kind: JsmCommandKind.Button,
                 valueKind: JsmValueKind.Binding,
                 category: "Buttons",
-                help: "Shorthand that sets both LSL and RSL (the SL buttons of a Joy-Con pair).",
+                help: "Shorthand that sets both LSL and RSL (the SL buttons of a Joy-Con pair, or the left paddles).",
                 syntax: "key [key]",
                 example: "SL = key",
                 aliases: new[] { "LSL", "RSL" });

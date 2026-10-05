@@ -135,8 +135,7 @@ namespace DS4MapperTest.Jsm.Commands
             JsmCommand comboCommand = Lookup(table, comboText, parsed.Combo, found);
             if (comboCommand != null)
             {
-                // SL and SR count as buttons here: the shipped xbox_joycons.txt and README 1.7 use "SL+SR".
-                // (JoyShockMapper's own source cannot read SL as a chord button; see the Step 3 report.)
+                // SL and SR are buttons here, as in the README ("SL + SR = ...") and the shipped xbox_joycons.txt; see JsmSideButtons.
                 comboIsButton = comboCommand.Info.Kind == JsmCommandKind.Button;
                 JsmButtons.TryParse(comboCommand.Info.Name, out comboButton);
             }
