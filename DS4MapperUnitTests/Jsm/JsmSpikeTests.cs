@@ -143,12 +143,16 @@ namespace DS4MapperUnitTests.Jsm
         //    ShouldSerialize method).
         //  - The legacy "Interruptable": false on a HoldPress moves to the
         //    NormalPress on load (ButtonAction.MigrateLegacyInterruptable).
-        //  - LOST: HoldTime 30, DoublePress DurationMs 0 and StartPress
-        //    DurationMs 0 are omitted on save (the ShouldSerialize checks
-        //    compare with 30, 0, 0) and load back as 450, 150 and 30.
-        //  - LOST: CameraTurn "Counts360" is read but never written.
-        //  - CHANGED: Analog "MaxOutput" is written from MinOutput's getter
-        //    and dropped (inverted ShouldSerialize); "OutputAxis" is added.
+        //  - Fixed after Step 5a (ActionFuncPersistenceTests): HoldTime 30 and a
+        //    DoublePress or StartPress DurationMs of 0 are written, and Analog
+        //    "MinOutput", "MaxOutput" and "OutputAxis" are written when they
+        //    are not the defaults.
+        //  - CameraTurn "Counts360" is not written on the output, by design: it
+        //    is the profile wide calibration (CalibCounts at the profile root),
+        //    pushed into every CameraTurn on load. It is read from an output
+        //    only to migrate an old profile with no root calibration. A whole
+        //    profile save and load keeps it (ActionFuncPersistenceTests); a lone
+        //    payload, as here, does not carry it.
         //  - SimultaneousPress "Trigger" is written by the enum's first name
         //    ("BtnEast" is saved as "X360_B": the same value).
         //  - Keyboard codes are kept as written and loaded through
@@ -163,10 +167,10 @@ namespace DS4MapperUnitTests.Jsm
                 "{\"Id\":0,\"Name\":\"n\",\"ActionMode\":\"ButtonAction\",\"Functions\":[{\"Type\":\"NormalPress\",\"OutputActions\":[{\"Type\":\"Keyboard\",\"Code\":\"R\"}],\"Settings\":{\"Interruptable\":false,\"FireDelayMs\":0,\"ShouldSerializeFireDelayMs\":false}},{\"Type\":\"HoldPress\",\"OutputActions\":[{\"Type\":\"Keyboard\",\"Code\":\"E\"}],\"Settings\":{\"HoldTime\":150}}]}",
                 Saved("{\"Id\":0,\"ActionMode\":\"ButtonAction\",\"Name\":\"n\",\"Functions\":[{\"Type\":\"NormalPress\",\"OutputActions\":[{\"Type\":\"Keyboard\",\"Code\":\"R\"}]},{\"Type\":\"HoldPress\",\"OutputActions\":[{\"Type\":\"Keyboard\",\"Code\":\"E\"}],\"Settings\":{\"HoldTime\":150,\"Interruptable\":false}}]}"));
             Assert.AreEqual(
-                "{\"Id\":0,\"ActionMode\":\"ButtonAction\",\"Functions\":[{\"Type\":\"HoldPress\",\"OutputActions\":[]},{\"Type\":\"DoublePress\",\"OutputActions\":[]},{\"Type\":\"StartPress\",\"OutputActions\":[]}]}",
+                "{\"Id\":0,\"ActionMode\":\"ButtonAction\",\"Functions\":[{\"Type\":\"HoldPress\",\"OutputActions\":[],\"Settings\":{\"HoldTime\":30}},{\"Type\":\"DoublePress\",\"OutputActions\":[],\"Settings\":{\"DurationMs\":0}},{\"Type\":\"StartPress\",\"OutputActions\":[],\"Settings\":{\"DurationMs\":0}}]}",
                 Saved("{\"Id\":0,\"ActionMode\":\"ButtonAction\",\"Functions\":[{\"Type\":\"HoldPress\",\"OutputActions\":[],\"Settings\":{\"HoldTime\":30}},{\"Type\":\"DoublePress\",\"OutputActions\":[],\"Settings\":{\"DurationMs\":0}},{\"Type\":\"StartPress\",\"OutputActions\":[],\"Settings\":{\"DurationMs\":0}}]}"));
             Assert.AreEqual(
-                "{\"Id\":0,\"ActionMode\":\"ButtonAction\",\"Functions\":[{\"Type\":\"Analog\",\"OutputActions\":[],\"Settings\":{\"MinOutput\":0.2,\"OutputAxis\":\"AlwaysOn\"}},{\"Type\":\"SimultaneousPress\",\"OutputActions\":[],\"Settings\":{\"Trigger\":\"X360_B\"}},{\"Type\":\"NormalPress\",\"OutputActions\":[{\"Type\":\"CameraTurn\",\"Angle\":90.0,\"Duration\":50.0}]}]}",
+                "{\"Id\":0,\"ActionMode\":\"ButtonAction\",\"Functions\":[{\"Type\":\"Analog\",\"OutputActions\":[],\"Settings\":{\"MaxOutput\":0.8}},{\"Type\":\"SimultaneousPress\",\"OutputActions\":[],\"Settings\":{\"Trigger\":\"X360_B\"}},{\"Type\":\"NormalPress\",\"OutputActions\":[{\"Type\":\"CameraTurn\",\"Angle\":90.0,\"Duration\":50.0}]}]}",
                 Saved("{\"Id\":0,\"ActionMode\":\"ButtonAction\",\"Functions\":[{\"Type\":\"Analog\",\"OutputActions\":[],\"Settings\":{\"MinOutput\":0.2,\"MaxOutput\":0.8}},{\"Type\":\"SimultaneousPress\",\"OutputActions\":[],\"Settings\":{\"Trigger\":\"BtnEast\"}},{\"Type\":\"NormalPress\",\"OutputActions\":[{\"Type\":\"CameraTurn\",\"Angle\":90,\"Duration\":50,\"Counts360\":1000}]}]}"));
 
             Assert.AreEqual((int)VirtualKeys.OEM1, LoadedKey("Semicolon"));

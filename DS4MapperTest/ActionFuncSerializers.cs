@@ -185,9 +185,12 @@ namespace DS4MapperTest
                 get => holdPressFunc.DurationMs;
                 set => holdPressFunc.DurationMs = value;
             }
+            // Always written. It used to be left out when it was 30, which is not
+            // the default (HoldPressFunc.DEFAULT_DURATION_MS), so a 30 ms hold
+            // came back as 450 ms after a save.
             public bool ShouldSerializeDuration()
             {
-                return holdPressFunc.DurationMs != 30;
+                return true;
             }
 
             public bool Toggle
@@ -227,12 +230,10 @@ namespace DS4MapperTest
                 return holdPressFunc.TurboDurationMs != NormalPressFunc.DEFAULT_TURBO_DURATION_MS;
             }
 
+            // HoldTime is always written, so the settings are never left out.
             public bool IsDefault()
             {
-                return holdPressFunc.DurationMs == 30 &&
-                    holdPressFunc.toggleEnabled == false &&
-                    holdPressFunc.TurboEnabled == false &&
-                    holdPressFunc.TurboDurationMs == NormalPressFunc.DEFAULT_TURBO_DURATION_MS;
+                return false;
             }
 
             public HoldPressSettings(HoldPressFunc actionFunc)
@@ -293,9 +294,12 @@ namespace DS4MapperTest
                 get => doublePressFunc.DurationMs;
                 set => doublePressFunc.DurationMs = value;
             }
+            // Always written. It used to be left out when it was 0, which is not
+            // the default (DoublePressFunc.DEFAULT_TAP_WINDOW_MS), so a 0 ms
+            // window came back as 150 ms after a save.
             public bool ShouldSerializeDurationMs()
             {
-                return doublePressFunc.DurationMs != 0;
+                return true;
             }
 
             public bool Toggle
@@ -316,10 +320,10 @@ namespace DS4MapperTest
                 return doublePressFunc.toggleEnabled == true;
             }
 
+            // DurationMs is always written, so the settings are never left out.
             public bool IsDefault()
             {
-                return doublePressFunc.DurationMs == 0 &&
-                    doublePressFunc.toggleEnabled == false;
+                return false;
             }
 
             public DoublePressSettings(DoublePressFunc actionFunc)
@@ -486,9 +490,11 @@ namespace DS4MapperTest
                 get => startPressFuncInstance.DurationMs;
                 set => startPressFuncInstance.DurationMs = value;
             }
+            // Always written. It used to be left out when it was 0, which is not
+            // the default (30 ms), so a 0 ms start press came back as 30 ms.
             public bool ShouldSerializeDurationMs()
             {
-                return startPressFuncInstance.DurationMs != 0;
+                return true;
             }
 
             public bool Toggle
@@ -501,10 +507,10 @@ namespace DS4MapperTest
                 return startPressFuncInstance.toggleEnabled == true;
             }
 
+            // DurationMs is always written, so the settings are never left out.
             public bool IsDefault()
             {
-                return startPressFuncInstance.DurationMs == 0 &&
-                    startPressFuncInstance.toggleEnabled == false;
+                return false;
             }
 
             public StartPressFuncSettings(StartPressFunc funcInstance)
@@ -727,17 +733,17 @@ namespace DS4MapperTest
             }
             public bool ShouldSerializeMinOutput()
             {
-                return analogFunc.MinOutput == AnalogFunc.DEFAULT_MIN_OUTPUT;
+                return analogFunc.MinOutput != AnalogFunc.DEFAULT_MIN_OUTPUT;
             }
 
             public double MaxOutput
             {
-                get => analogFunc.MinOutput;
+                get => analogFunc.MaxOutput;
                 set => analogFunc.MaxOutput = Math.Clamp(value, 0.0, 1.0);
             }
             public bool ShouldSerializeMaxOutput()
             {
-                return analogFunc.MaxOutput == AnalogFunc.DEFAULT_MAX_OUTPUT;
+                return analogFunc.MaxOutput != AnalogFunc.DEFAULT_MAX_OUTPUT;
             }
 
             [JsonConverter(typeof(StringEnumConverter))]
@@ -759,7 +765,7 @@ namespace DS4MapperTest
             }
             public bool ShouldSerializeOutputAxis()
             {
-                return analogFunc.OutputAxis == JoypadActionCodes.Empty;
+                return analogFunc.OutputAxis != JoypadActionCodes.Empty;
             }
 
             public bool IsDefault()

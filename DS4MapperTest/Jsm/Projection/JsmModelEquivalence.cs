@@ -1,3 +1,4 @@
+using DS4MapperTest.ActionUtil;
 using DS4MapperTest.MapperUtil;
 using Newtonsoft.Json.Linq;
 using System;
@@ -32,11 +33,12 @@ namespace DS4MapperTest.Jsm.Projection
     //       SimultaneousPress  SimultaneousPressTimeMs 50, Interruptable true,
     //                    Trigger Empty
     //       ChordedPress Trigger Empty
+    //       Analog       MinOutput 0.2, MaxOutput 1.0, OutputAxis Empty
     //     A "Settings" object left empty is removed.
     //  5. "ShouldSerializeFireDelayMs" in NormalPress settings: the serializer
     //     writes this property by mistake (it is a property, not a method) and
     //     the loader ignores it.
-    //  6. The spelling of a JoypadActionCodes value: a func "Trigger" and a
+    //  6. The spelling of a JoypadActionCodes value: a func "Trigger" or "OutputAxis" and a
     //     GamepadControl "PadOutput" compare by enum value ("BtnEast" is
     //     "X360_B"; the serializer writes the latter).
     //  7. A ButtonAction payload with no funcs equals a ButtonNoAction payload:
@@ -80,6 +82,11 @@ namespace DS4MapperTest.Jsm.Projection
                 ["ChordedPress"] = new Dictionary<string, JToken>
                 {
                     ["Trigger"] = ((uint)JoypadActionCodes.Empty).ToString(CultureInfo.InvariantCulture),
+                },
+                ["Analog"] = new Dictionary<string, JToken>
+                {
+                    ["MinOutput"] = AnalogFunc.DEFAULT_MIN_OUTPUT, ["MaxOutput"] = AnalogFunc.DEFAULT_MAX_OUTPUT,
+                    ["OutputAxis"] = ((uint)JoypadActionCodes.Empty).ToString(CultureInfo.InvariantCulture),
                 },
             };
 
@@ -202,9 +209,12 @@ namespace DS4MapperTest.Jsm.Projection
             }
 
             string type = func["Type"]?.ToString() ?? string.Empty;
-            if (settings["Trigger"] != null && Enum.TryParse(settings["Trigger"].ToString(), out JoypadActionCodes trigger))
+            foreach (string codeKey in new[] { "Trigger", "OutputAxis" })
             {
-                settings["Trigger"] = ((uint)trigger).ToString(CultureInfo.InvariantCulture);
+                if (settings[codeKey] != null && Enum.TryParse(settings[codeKey].ToString(), out JoypadActionCodes code))
+                {
+                    settings[codeKey] = ((uint)code).ToString(CultureInfo.InvariantCulture);
+                }
             }
 
             if (type == "NormalPress")

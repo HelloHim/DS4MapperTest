@@ -96,8 +96,7 @@ namespace DS4MapperUnitTests.Jsm
 
         private static int Time(Random random, bool safe)
         {
-            int time = Pick(random, OddTimes);
-            return safe && (time == 0 || time == 30) ? 150 : time;
+            return Pick(random, OddTimes);
         }
 
         private static JObject Payload(Random random, bool safe)
@@ -153,7 +152,7 @@ namespace DS4MapperUnitTests.Jsm
         private static JObject Func(Random random, bool safe)
         {
             string[] kinds = safe
-                ? new[] { "NormalPress", "NormalPress", "HoldPress", "HoldPress", "Tap", "Tap", "Release", "StartPress", "DoublePress", "SimultaneousPress", "ChordedPress", "Distance" }
+                ? new[] { "NormalPress", "NormalPress", "HoldPress", "HoldPress", "Tap", "Tap", "Release", "StartPress", "DoublePress", "SimultaneousPress", "ChordedPress", "Distance", "Analog" }
                 : new[] { "NormalPress", "NormalPress", "HoldPress", "HoldPress", "Tap", "Tap", "Release", "StartPress", "DoublePress", "SimultaneousPress", "ChordedPress", "Distance", "Analog", "FooPress" };
             string kind = Pick(random, kinds);
             JObject settings = new JObject();
