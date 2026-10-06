@@ -428,7 +428,7 @@ namespace DS4MapperTest.ViewModels.GyroActionPropViewModels
             set
             {
                 if (!_modelReady) return;
-                double sensitivity = Math.Clamp(value, 0.0, 10.0);
+                double sensitivity = Math.Clamp(value, 0.0, 100.0);
                 if (action.mouseParams.sensitivity == sensitivity) return;
 
                 double verticalMultiplier = VerticalScaleMultiplier;
@@ -436,7 +436,7 @@ namespace DS4MapperTest.ViewModels.GyroActionPropViewModels
                 if (VerticalScaleIsMultiplierMode)
                 {
                     action.mouseParams.verticalSensitivity = Math.Clamp(
-                        sensitivity * verticalMultiplier, 0.0, 10.0);
+                        sensitivity * verticalMultiplier, 0.0, 100.0);
                     VerticalSensitivityChanged?.Invoke(this, EventArgs.Empty);
                     PropertyChanged?.Invoke(this,
                         new PropertyChangedEventArgs(nameof(VerticalSensitivity)));
@@ -558,7 +558,7 @@ namespace DS4MapperTest.ViewModels.GyroActionPropViewModels
             set
             {
                 if (!_modelReady) return;
-                double verticalSensitivity = Math.Clamp(value, 0.0, 10.0);
+                double verticalSensitivity = Math.Clamp(value, 0.0, 100.0);
                 if (action.mouseParams.verticalSensitivity == verticalSensitivity) return;
                 action.mouseParams.verticalSensitivity = verticalSensitivity;
                 VerticalSensitivityChanged?.Invoke(this, EventArgs.Empty);
@@ -617,7 +617,7 @@ namespace DS4MapperTest.ViewModels.GyroActionPropViewModels
                 if (!_modelReady) return;
                 double sens = action.mouseParams.sensitivity;
                 double abs = Math.Abs(sens) < 1e-10 ? value : value * sens;
-                double verticalSensitivity = Math.Clamp(abs, 0.0, 10.0);
+                double verticalSensitivity = Math.Clamp(abs, 0.0, 100.0);
                 if (action.mouseParams.verticalSensitivity == verticalSensitivity) return;
                 action.mouseParams.verticalSensitivity = verticalSensitivity;
                 VerticalSensitivityChanged?.Invoke(this, EventArgs.Empty);
@@ -1752,7 +1752,7 @@ namespace DS4MapperTest.ViewModels.GyroActionPropViewModels
                 try
                 {
                     _syncingAccelSens = true;
-                    double newVScale = Math.Clamp(action.mouseParams.minAccelYSens, 0.0, 10.0);
+                    double newVScale = Math.Clamp(action.mouseParams.minAccelYSens, 0.0, 100.0);
                     if (action.mouseParams.verticalSensitivity != newVScale)
                     {
                         action.mouseParams.verticalSensitivity = newVScale;
@@ -1903,7 +1903,7 @@ namespace DS4MapperTest.ViewModels.GyroActionPropViewModels
                 try
                 {
                     _syncingAccelSens = true;
-                    double newSens = Math.Clamp(action.mouseParams.minAccelXSens, 0.0, 10.0);
+                    double newSens = Math.Clamp(action.mouseParams.minAccelXSens, 0.0, 100.0);
                     if (action.mouseParams.sensitivity != newSens)
                     {
                         action.mouseParams.sensitivity = newSens;

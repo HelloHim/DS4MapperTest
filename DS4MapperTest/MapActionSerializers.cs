@@ -10363,7 +10363,7 @@ namespace DS4MapperTest
                 get => gyroMouseAction.mouseParams.sensitivity;
                 set
                 {
-                    gyroMouseAction.mouseParams.sensitivity = value;
+                    gyroMouseAction.mouseParams.sensitivity = Math.Min(value, 100.0);
                     SensitivityChanged?.Invoke(this, EventArgs.Empty);
                 }
             }
@@ -10378,7 +10378,7 @@ namespace DS4MapperTest
                 get => gyroMouseAction.mouseParams.verticalSensitivity;
                 set
                 {
-                    gyroMouseAction.mouseParams.verticalSensitivity = Math.Clamp(value, 0.0, 10.0);
+                    gyroMouseAction.mouseParams.verticalSensitivity = Math.Clamp(value, 0.0, 100.0);
                     VerticalSensitivityChanged?.Invoke(this, EventArgs.Empty);
                 }
             }
@@ -10975,7 +10975,7 @@ namespace DS4MapperTest
             public double ButtonSensitivityOverrideSensitivity
             {
                 get => ButtonOverride.values.sensitivity;
-                set { ButtonOverride.values.sensitivity = Math.Clamp(value, 0.0, 10.0); ButtonSensitivityOverrideChanged?.Invoke(this, EventArgs.Empty); }
+                set { ButtonOverride.values.sensitivity = Math.Clamp(value, 0.0, 100.0); ButtonSensitivityOverrideChanged?.Invoke(this, EventArgs.Empty); }
             }
             public bool ShouldSerializeButtonSensitivityOverrideSensitivity() =>
                 ShouldSerializeButtonSensitivityOverrideValues();
@@ -10983,7 +10983,7 @@ namespace DS4MapperTest
             public double ButtonSensitivityOverrideVerticalSensitivity
             {
                 get => ButtonOverride.values.verticalSensitivity;
-                set { ButtonOverride.values.verticalSensitivity = Math.Clamp(value, 0.0, 10.0); ButtonSensitivityOverrideChanged?.Invoke(this, EventArgs.Empty); }
+                set { ButtonOverride.values.verticalSensitivity = Math.Clamp(value, 0.0, 100.0); ButtonSensitivityOverrideChanged?.Invoke(this, EventArgs.Empty); }
             }
             public bool ShouldSerializeButtonSensitivityOverrideVerticalSensitivity() =>
                 ShouldSerializeButtonSensitivityOverrideValues();

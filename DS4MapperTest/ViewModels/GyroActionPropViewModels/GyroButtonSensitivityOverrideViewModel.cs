@@ -160,7 +160,7 @@ namespace DS4MapperTest.ViewModels.GyroActionPropViewModels
             get => Current.sensitivity;
             set
             {
-                double clamped = Math.Clamp(value, 0.0, 10.0);
+                double clamped = Math.Clamp(value, 0.0, 100.0);
                 if (!BeginEdit(Current.sensitivity, clamped)) return;
 
                 // In multiplier mode the vertical value keeps its ratio to the horizontal one.
@@ -168,7 +168,7 @@ namespace DS4MapperTest.ViewModels.GyroActionPropViewModels
                 Settings.values.sensitivity = clamped;
                 if (VerticalScaleIsMultiplierMode)
                 {
-                    double vertical = Math.Clamp(clamped * verticalMultiplier, 0.0, 10.0);
+                    double vertical = Math.Clamp(clamped * verticalMultiplier, 0.0, 100.0);
                     Settings.values.verticalSensitivity = vertical;
                     Settings.values.minAccelYSens = vertical;
                     Settings.values.maxAccelYSens = vertical;
@@ -186,7 +186,7 @@ namespace DS4MapperTest.ViewModels.GyroActionPropViewModels
             get => Current.verticalSensitivity;
             set
             {
-                double clamped = Math.Clamp(value, 0.0, 10.0);
+                double clamped = Math.Clamp(value, 0.0, 100.0);
                 if (!BeginEdit(Current.verticalSensitivity, clamped)) return;
                 Settings.values.verticalSensitivity = clamped;
                 Settings.values.minAccelYSens = clamped;
@@ -238,7 +238,7 @@ namespace DS4MapperTest.ViewModels.GyroActionPropViewModels
             {
                 double sensitivity = Current.sensitivity;
                 double absolute = Math.Abs(sensitivity) < 1e-10 ? value : value * sensitivity;
-                double clamped = Math.Clamp(absolute, 0.0, 10.0);
+                double clamped = Math.Clamp(absolute, 0.0, 100.0);
                 if (!BeginEdit(Current.verticalSensitivity, clamped)) return;
                 Settings.values.verticalSensitivity = clamped;
                 Settings.values.minAccelYSens = clamped;
