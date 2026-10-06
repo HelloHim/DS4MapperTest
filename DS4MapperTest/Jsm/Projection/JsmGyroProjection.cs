@@ -315,7 +315,9 @@ namespace DS4MapperTest.Jsm.Projection
             string buttonName = value.GyroButton.Button;
             if (buttonName == "NONE")
             {
-                bool changedNone = Set(settings, "TriggerButtons", new JArray()) |
+                // No gyro button means the gyro is always on, as in JSM. An empty trigger list
+                // would never be active, so the app's own "always on" is written instead.
+                bool changedNone = Set(settings, "TriggerButtons", OutputJoypadActionCodeHelper.ALWAYS_ON_TEXT) |
                     Set(settings, "TriggerActivates", true) |
                     Set(settings, "EvalCond", "Or");
                 // "GYRO_ON = NONE\" leaves an explicit value; the NO_GYRO_BUTTON macro only its line.

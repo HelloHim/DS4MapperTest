@@ -27,6 +27,43 @@ namespace DS4MapperUnitTests.Jsm
 
         public static UniversalProfile Baseline() => JsmBaseline.CreateProfile("test");
 
+        // ---- gyro through the real UniversalMapper ----------------------------------------------
+
+        // An output handler that adds up the relative mouse counts it is sent.
+        internal sealed class CountingOutput : VirtualKBMBase
+        {
+            public int X { get; private set; }
+            public int Y { get; private set; }
+            public override bool Connect() => true;
+            public override bool Disconnect() => true;
+            public override void MoveRelativeMouse(int x, int y) { X += x; Y += y; }
+            public override void MoveAbsoluteMouse(double x, double y) { }
+            public override void PerformMouseWheelEvent(int vertical, int horizontal) { }
+            public override void PerformMouseButtonEvent(uint mouseButton) { }
+            public override void PerformMouseButtonPress(uint mouseButton) { }
+            public override void PerformMouseButtonRelease(uint mouseButton) { }
+            public override void PerformKeyPress(uint key) { }
+            public override void PerformKeyPressAlt(uint key) { }
+            public override void PerformKeyRelease(uint key) { }
+            public override void PerformKeyReleaseAlt(uint key) { }
+            public override string GetDisplayName() => "counting";
+            public override string GetIdentifier() => "counting";
+            public override string GetFullDisplayName() => "counting";
+        }
+
+        // The mapper's GyroCalibration starts a 5 second wall-clock calibration window when it is
+        // built, and every gyro sample inside it is averaged into the offset; a test streaming
+        // motion straight away would calibrate its own motion away. This ends that window with no
+        // samples, so the offset is zero, as for a pad that was held still while it connected.
+        public static void EndStartupGyroCalibration(DS4MapperTest.Universal.Mapping.UniversalMapper mapper)
+        {
+            DS4MapperTest.Common.GyroCalibration calibration = (DS4MapperTest.Common.GyroCalibration)typeof(DS4MapperTest.Universal.Mapping.UniversalMapper)
+                .GetField("gyroCalibration", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)
+                .GetValue(mapper);
+            calibration.ResetContinuousCalibration();
+            calibration.PauseContinuousCalibration();
+        }
+
         public static JObject Json(UniversalProfile profile)
         {
             return JObject.Parse(UniversalProfileSerializer.Serialize(profile));

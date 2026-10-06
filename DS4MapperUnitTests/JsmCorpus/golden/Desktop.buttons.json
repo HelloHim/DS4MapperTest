@@ -435,7 +435,7 @@
           "VerticalAccelerationScaleMode": false,
           "Toggle": false,
           "InvertGyroEnabled": false,
-          "TriggerButtons": [],
+          "TriggerButtons": "AlwaysOn",
           "TriggerActivates": true,
           "EvalCond": "Or",
           "GyroSpace": "LocalSpace",

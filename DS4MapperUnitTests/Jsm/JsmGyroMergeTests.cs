@@ -4,7 +4,9 @@ using DS4MapperTest.Jsm.Interpretation;
 using DS4MapperTest.Jsm.Projection;
 using DS4MapperTest.Jsm.Translation;
 using DS4MapperTest.MapperUtil;
+using DS4MapperTest;
 using DS4MapperTest.Universal;
+using DS4MapperTest.Universal.Mapping;
 using DS4MapperTest.Universal.Profiles;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
@@ -176,11 +178,56 @@ namespace DS4MapperUnitTests.Jsm
             JsmMergeResult result = MergeWithIdentity(before, "GYRO_SENS = 1\nGYRO_ON = ZR\nNO_GYRO_BUTTON");
             JObject settings = GyroSettings(result.Model);
 
-            Assert.AreEqual(0, ((JArray)settings["TriggerButtons"]).Count);
+            // No gyro button is the app's "always on" (an empty list would never be active).
+            Assert.AreEqual("AlwaysOn", (string)settings["TriggerButtons"]);
             Assert.AreEqual(true, (bool)settings["TriggerActivates"]);
             Assert.AreEqual(0.2, (double)settings["DeadZone"], 1e-9);
             Assert.IsTrue(result.Report.Of(JsmMergeEntryKind.Changed).Any(entry => entry.Subject == "NO_GYRO_BUTTON" && entry.Line == 3),
                 result.Report.Render());
+        }
+
+        // JSM keeps the gyro on whenever no gyro button is set. Through the real mapper the
+        // merged action has to move the pointer for each way of saying "no gyro button".
+        [TestMethod]
+        [DataRow("GYRO_SENS = 1")]
+        [DataRow("GYRO_SENS = 1\nGYRO_ON = ZR\nNO_GYRO_BUTTON")]
+        [DataRow("GYRO_SENS = 1\nGYRO_OFF = NONE\\")]
+        public void NoGyroButton_TheGyroIsAlwaysOnAtRuntime(string text)
+        {
+            UniversalProfile model = Merge(Baseline(), text).Model;
+            Assert.AreEqual("AlwaysOn", (string)GyroSettings(model)["TriggerButtons"], text);
+
+            SendInputMapping mapping = new SendInputMapping();
+            ProfileSerializer.EventInputMapper = mapping;
+            using UniversalController controller = new(
+                new UniversalControllerIdentity(Guid.NewGuid(),
+                    UniversalControllerBackendIds.Sdl3, "gyro-on",
+                    new UniversalDeviceIdentity(
+                        UniversalControllerBackendIds.Sdl3, "gyro-on"), DateTimeOffset.UnixEpoch),
+                JsmRig.Capabilities(), UniversalControllerStateSnapshot.Disconnected());
+            UniversalMapper mapper = new(controller, model.Clone());
+            CountingOutput output = new CountingOutput();
+            mapper.Start(output, mapping);
+            EndStartupGyroCalibration(mapper);
+            try
+            {
+                for (int report = 1; report <= 4; report++)
+                {
+                    Dictionary<UniversalInputId, UniversalInputValue> values = new()
+                    {
+                        [UniversalInputId.Gyroscope] = UniversalInputValue.Gyroscope(0.0, Math.PI / 2, 0.0),
+                    };
+                    mapper.ProcessSnapshot(new UniversalControllerStateSnapshot(
+                        DateTimeOffset.UnixEpoch.AddMilliseconds(8 * report), report, true, values));
+                }
+
+                // 90 deg/s for 8 ms at GYRO_SENS 1 and the JSM calibration (40, 1): 28.8 counts a report.
+                Assert.IsTrue(output.X > 0, "90 deg/s of yaw must move the pointer: " + text);
+            }
+            finally
+            {
+                mapper.Stop(finalSync: false);
+            }
         }
 
         [TestMethod]
