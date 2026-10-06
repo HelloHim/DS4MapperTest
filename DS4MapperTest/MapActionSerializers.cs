@@ -10735,6 +10735,27 @@ namespace DS4MapperTest
                 return gyroMouseAction.ChangedProperties.Contains(GyroMouse.PropertyKeyStrings.JITTER_COMPENSATION);
             }
 
+            // Off by default, so a profile without the key runs without the offset. It is
+            // written when on, and on a layered action whenever it was changed (so turning
+            // it off under a parent that has it on is kept).
+            public bool UseMouseOffset
+            {
+                get => gyroMouseAction.mouseParams.useMouseOffset;
+                set
+                {
+                    gyroMouseAction.mouseParams.useMouseOffset = value;
+                    UseMouseOffsetChanged?.Invoke(this, EventArgs.Empty);
+                }
+            }
+            public event EventHandler UseMouseOffsetChanged;
+
+            public bool ShouldSerializeUseMouseOffset()
+            {
+                return gyroMouseAction.mouseParams.useMouseOffset ||
+                    (gyroMouseAction.ParentAction != null &&
+                    gyroMouseAction.ChangedProperties.Contains(GyroMouse.PropertyKeyStrings.USE_MOUSE_OFFSET));
+            }
+
             public bool MultiplierCompensation
             {
                 get => gyroMouseAction.mouseParams.multiplierCompensation;
@@ -11125,6 +11146,7 @@ namespace DS4MapperTest
             settings.MinThresholdChanged += Settings_MinThresholdChanged;
             settings.ToggleChanged += Settings_ToggleChanged;
             settings.JitterCompensationChanged += Settings_JitterCompensationChanged;
+            settings.UseMouseOffsetChanged += Settings_UseMouseOffsetChanged;
             settings.MultiplierCompensationChanged += Settings_MultiplierCompensationChanged;
             settings.AccelerationMultiplierChanged += Settings_AccelerationMultiplierChanged;
             settings.VerticalAccelerationMultiplierChanged += Settings_VerticalAccelerationMultiplierChanged;
@@ -11328,6 +11350,11 @@ namespace DS4MapperTest
         private void Settings_JitterCompensationChanged(object sender, EventArgs e)
         {
             gyroMouseAction.ChangedProperties.Add(GyroMouse.PropertyKeyStrings.JITTER_COMPENSATION);
+        }
+
+        private void Settings_UseMouseOffsetChanged(object sender, EventArgs e)
+        {
+            gyroMouseAction.ChangedProperties.Add(GyroMouse.PropertyKeyStrings.USE_MOUSE_OFFSET);
         }
 
         private void Settings_MultiplierCompensationChanged(object sender, EventArgs e)

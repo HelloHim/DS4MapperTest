@@ -1115,6 +1115,19 @@ namespace DS4MapperTest.ViewModels.GyroActionPropViewModels
         }
         public event EventHandler GyroJitterCompensationChanged;
 
+        public bool UseMouseOffset
+        {
+            get => action.mouseParams.useMouseOffset;
+            set
+            {
+                if (action.mouseParams.useMouseOffset == value) return;
+                action.mouseParams.useMouseOffset = value;
+                UseMouseOffsetChanged?.Invoke(this, EventArgs.Empty);
+                ActionPropertyChanged?.Invoke(this, EventArgs.Empty);
+            }
+        }
+        public event EventHandler UseMouseOffsetChanged;
+
         public bool MultiplierCompensation
         {
             get => action.mouseParams.multiplierCompensation;
@@ -1521,6 +1534,13 @@ namespace DS4MapperTest.ViewModels.GyroActionPropViewModels
         }
         public event EventHandler HighlightGyroJitterCompensationChanged;
 
+        public bool HighlightUseMouseOffset
+        {
+            get => action.ParentAction == null ||
+                action.ChangedProperties.Contains(GyroMouse.PropertyKeyStrings.USE_MOUSE_OFFSET);
+        }
+        public event EventHandler HighlightUseMouseOffsetChanged;
+
         public bool HighlightMultiplierCompensation
         {
             get => action.ParentAction == null ||
@@ -1673,6 +1693,7 @@ namespace DS4MapperTest.ViewModels.GyroActionPropViewModels
             SensitivityChanged += GyroMouseActionPropViewModel_SensitivityChanged;
             VerticalSensitivityChanged += GyroMouseActionPropViewModel_VerticalSensitivityChanged;
             GyroJitterCompensationChanged += GyroMouseActionPropViewModel_GyroJitterCompensationChanged;
+            UseMouseOffsetChanged += GyroMouseActionPropViewModel_UseMouseOffsetChanged;
             MultiplierCompensationChanged += GyroMouseActionPropViewModel_MultiplierCompensationChanged;
             AccelerationMultiplierChanged += GyroMouseActionPropViewModel_AccelerationMultiplierChanged;
             VerticalAccelerationMultiplierChanged += GyroMouseActionPropViewModel_VerticalAccelerationMultiplierChanged;
@@ -1954,6 +1975,17 @@ namespace DS4MapperTest.ViewModels.GyroActionPropViewModels
 
             action.RaiseNotifyPropertyChange(mapper, GyroMouse.PropertyKeyStrings.JITTER_COMPENSATION);
             HighlightGyroJitterCompensationChanged?.Invoke(this, EventArgs.Empty);
+        }
+
+        private void GyroMouseActionPropViewModel_UseMouseOffsetChanged(object sender, EventArgs e)
+        {
+            if (!this.action.ChangedProperties.Contains(GyroMouse.PropertyKeyStrings.USE_MOUSE_OFFSET))
+            {
+                this.action.ChangedProperties.Add(GyroMouse.PropertyKeyStrings.USE_MOUSE_OFFSET);
+            }
+
+            action.RaiseNotifyPropertyChange(mapper, GyroMouse.PropertyKeyStrings.USE_MOUSE_OFFSET);
+            HighlightUseMouseOffsetChanged?.Invoke(this, EventArgs.Empty);
         }
 
         private void GyroMouseActionPropViewModel_MultiplierCompensationChanged(object sender, EventArgs e)

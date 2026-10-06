@@ -140,6 +140,20 @@
                                 </StackPanel>
                             </Grid>
                         </Border>
+
+                        <Border Style="{StaticResource NoiseRowBorder}">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="190"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Grid.Column="0" Text="Constant mouse offset (legacy)" Style="{StaticResource NoiseRowLabel}"
+                                           ToolTip="Adds a small fixed amount to any detected gyro movement. Off by default."/>
+                                <CheckBox Grid.Column="1" Style="{StaticResource JsmccToggleStyle}"
+                                          ToolTip="Adds a small fixed amount to any detected gyro movement. Off by default."
+                                          IsChecked="{Binding UseMouseOffset}"/>
+                            </Grid>
+                        </Border>
                     </StackPanel>
                 </Border>
 

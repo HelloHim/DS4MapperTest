@@ -225,6 +225,7 @@ namespace DS4MapperTest.GyroActions
         public const double ACCELERATION_MULTIPLIER_DEFAULT = 1.0;
         public const double VERTICAL_ACCELERATION_MULTIPLIER_DEFAULT = 1.0;
         public const bool VERTICAL_ACCELERATION_SCALE_MODE_DEFAULT = true;
+        public const bool USE_MOUSE_OFFSET_DEFAULT = false;
 
         public double deadzone;
         public double verticalDeadZone;
@@ -260,6 +261,9 @@ namespace DS4MapperTest.GyroActions
         public bool toggleAction;
         public bool smoothing;
         public bool jitterCompensation;
+        // Adds the small constant GyroSensDefinition.mouseOffset to any non zero motion.
+        // Off unless a profile turns it on.
+        public bool useMouseOffset;
         public bool multiplierCompensation;
         public double accelerationMultiplier;
         public double verticalAccelerationMultiplier;
@@ -320,6 +324,7 @@ namespace DS4MapperTest.GyroActions
             public const string TRIGGER_EVAL_COND = "TriggersEvalCond";
             public const string TOGGLE_ACTION = "ToggleAction";
             public const string JITTER_COMPENSATION = "JitterCompensation";
+            public const string USE_MOUSE_OFFSET = "UseMouseOffset";
             public const string MULTIPLIER_COMPENSATION = "MultiplierCompensation";
             public const string ACCELERATION_MULTIPLIER = "AccelerationMultiplier";
             public const string VERTICAL_ACCELERATION_MULTIPLIER = "VerticalAccelerationMultiplier";
@@ -385,6 +390,7 @@ namespace DS4MapperTest.GyroActions
             PropertyKeyStrings.ACCELERATION_MULTIPLIER,
             PropertyKeyStrings.VERTICAL_ACCELERATION_MULTIPLIER,
             PropertyKeyStrings.VERTICAL_ACCELERATION_SCALE_MODE,
+            PropertyKeyStrings.USE_MOUSE_OFFSET,
         };
 
         public const string ACTION_TYPE_NAME = "GyroMouseAction";
@@ -431,6 +437,7 @@ namespace DS4MapperTest.GyroActions
                     JoypadActionCodes.AlwaysOn,
                 },
                 jitterCompensation = false,
+                useMouseOffset = GyroMouseParams.USE_MOUSE_OFFSET_DEFAULT,
                 smoothing = DEFAULT_SMOOTHING_ENABLED,
                 multiplierCompensation = GyroMouseParams.MULTIPLIER_COMPENSATION_DEFAULT,
                 accelerationMultiplier = GyroMouseParams.ACCELERATION_MULTIPLIER_DEFAULT,
@@ -530,7 +537,8 @@ namespace DS4MapperTest.GyroActions
 
             invertActive = mouseParams.invert.enabled && invertRequested;
 
-            double offset = gyroSensDefinition.mouseOffset;
+            // The constant mouse offset is an opt-in setting; without it no constant term is added.
+            double offset = mouseParams.useMouseOffset ? gyroSensDefinition.mouseOffset : 0.0;
 
             // While the override buttons are held, the override's sensitivity settings
             // stand in for the base ones for this frame.
@@ -1086,6 +1094,9 @@ namespace DS4MapperTest.GyroActions
                         case PropertyKeyStrings.JITTER_COMPENSATION:
                             mouseParams.jitterCompensation = tempMouseAction.mouseParams.jitterCompensation;
                             break;
+                        case PropertyKeyStrings.USE_MOUSE_OFFSET:
+                            mouseParams.useMouseOffset = tempMouseAction.mouseParams.useMouseOffset;
+                            break;
                         case PropertyKeyStrings.SMOOTHING_ENABLED:
                             mouseParams.smoothing = tempMouseAction.mouseParams.smoothing;
                             break;
@@ -1277,6 +1288,9 @@ namespace DS4MapperTest.GyroActions
                     break;
                 case PropertyKeyStrings.JITTER_COMPENSATION:
                     mouseParams.jitterCompensation = tempMouseAction.mouseParams.jitterCompensation;
+                    break;
+                case PropertyKeyStrings.USE_MOUSE_OFFSET:
+                    mouseParams.useMouseOffset = tempMouseAction.mouseParams.useMouseOffset;
                     break;
                 case PropertyKeyStrings.SMOOTHING_ENABLED:
                     mouseParams.smoothing = tempMouseAction.mouseParams.smoothing;
