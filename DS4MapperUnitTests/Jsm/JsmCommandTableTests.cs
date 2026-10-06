@@ -104,10 +104,11 @@ namespace DS4MapperUnitTests.Jsm
             {
                 "GYRO_AXIS_X", "GYRO_AXIS_Y", "GYRO_OFF", "GYRO_ON", "GYRO_SENS", "GYRO_SPACE",
                 "IN_GAME_SENS", "LIGHT_BAR", "MAX_GYRO_SENS", "MAX_GYRO_THRESHOLD",
-                "MIN_GYRO_SENS", "MIN_GYRO_THRESHOLD", "NO_GYRO_BUTTON", "REAL_WORLD_CALIBRATION", "VIRTUAL_CONTROLLER",
+                "MIN_GYRO_SENS", "MIN_GYRO_THRESHOLD", "MOUSE_X_FROM_GYRO_AXIS", "MOUSE_Y_FROM_GYRO_AXIS",
+                "NO_GYRO_BUTTON", "REAL_WORLD_CALIBRATION", "VIRTUAL_CONTROLLER",
             }, implemented);
-            Assert.AreEqual(JsmSupport.Pending, Info("MOUSE_X_FROM_GYRO_AXIS").Support, "Part 2a");
-            Assert.AreEqual(JsmSupport.Pending, Info("MOUSE_Y_FROM_GYRO_AXIS").Support, "Part 2a");
+            Assert.AreEqual(JsmSupport.Implemented, Info("MOUSE_X_FROM_GYRO_AXIS").Support, "Part 2 (G6)");
+            Assert.AreEqual(JsmSupport.Implemented, Info("MOUSE_Y_FROM_GYRO_AXIS").Support, "Part 2 (G6)");
             Assert.IsTrue(Table.All.Any(command => command.Info.Support == JsmSupport.Pending));
             Assert.IsTrue(Table.All.Any(command => command.Info.Support == JsmSupport.Preserved));
             Assert.IsTrue(Table.All.Any(command => command.Info.Support == JsmSupport.Ignored));
@@ -140,6 +141,8 @@ namespace DS4MapperUnitTests.Jsm
                 ["GYRO_SPACE"] = ("GYRO_SENS = 2", "GYRO_SPACE = PLAYER_TURN"),
                 ["GYRO_AXIS_X"] = ("GYRO_SENS = 2", "GYRO_AXIS_X = INVERTED"),
                 ["GYRO_AXIS_Y"] = ("GYRO_SENS = 2", "GYRO_AXIS_Y = INVERTED"),
+                ["MOUSE_X_FROM_GYRO_AXIS"] = ("GYRO_SENS = 2", "MOUSE_X_FROM_GYRO_AXIS = NONE"),
+                ["MOUSE_Y_FROM_GYRO_AXIS"] = ("GYRO_SENS = 2", "MOUSE_Y_FROM_GYRO_AXIS = NONE"),
                 ["GYRO_ON"] = ("GYRO_SENS = 2", "GYRO_ON = ZR"),
                 ["GYRO_OFF"] = ("GYRO_SENS = 2", "GYRO_OFF = ZR"),
                 ["NO_GYRO_BUTTON"] = ("GYRO_SENS = 2\nGYRO_ON = ZR", "NO_GYRO_BUTTON"),

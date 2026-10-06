@@ -30,20 +30,22 @@ namespace DS4MapperUnitTests.Jsm
         [TestMethod]
         public void Status_Pending_NamesTheStep()
         {
-            JsmLine line = Line("MOUSE_X_FROM_GYRO_AXIS = Y");
+            JsmLine line = Line("RUMBLE = ON");
 
             Assert.AreEqual(JsmLineStatus.Pending, line.Status);
             Assert.AreEqual("Planned in step 6.", line.StatusReason);
-            Assert.AreEqual("MOUSE_X_FROM_GYRO_AXIS", line.Command.Name);
+            Assert.AreEqual("RUMBLE", line.Command.Name);
             Assert.AreSame(line.Command, line.CommandHandler.Info);
-            JsmDiagnostic diagnostic = Single("MOUSE_X_FROM_GYRO_AXIS = Y", JsmDiagnosticCodes.Pending);
+            JsmDiagnostic diagnostic = Single("RUMBLE = ON", JsmDiagnosticCodes.Pending);
             Assert.AreEqual(JsmSeverity.Info, diagnostic.Severity);
             StringAssert.Contains(diagnostic.Message, "6");
-            Assert.AreEqual(Line("MOUSE_X_FROM_GYRO_AXIS = Y").Name, diagnostic.Span);
+            Assert.AreEqual(Line("RUMBLE = ON").Name, diagnostic.Span);
         }
 
-        // Step 6 Part 1 projects these; the gyro axis sources stay Pending until Part 2a.
+        // Step 6 projects these (the gyro axis sources since Part 2, with NONE).
         [TestMethod]
+        [DataRow("MOUSE_X_FROM_GYRO_AXIS = NONE")]
+        [DataRow("MOUSE_Y_FROM_GYRO_AXIS = NONE")]
         [DataRow("GYRO_SPACE = LOCAL")]
         [DataRow("GYRO_AXIS_X = INVERTED")]
         [DataRow("GYRO_AXIS_Y = STANDARD")]
@@ -56,7 +58,7 @@ namespace DS4MapperUnitTests.Jsm
 
             Assert.AreEqual(JsmLineStatus.Ok, line.Status);
             CollectionAssert.DoesNotContain(Codes(text), JsmDiagnosticCodes.Pending, text);
-            Assert.AreEqual(JsmLineStatus.Pending, Line("MOUSE_Y_FROM_GYRO_AXIS = X").Status);
+            Assert.AreEqual(JsmLineStatus.Ok, Line("MOUSE_Y_FROM_GYRO_AXIS = X").Status);
         }
 
         [TestMethod]

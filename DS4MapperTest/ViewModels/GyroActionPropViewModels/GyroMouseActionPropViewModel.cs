@@ -689,6 +689,7 @@ namespace DS4MapperTest.ViewModels.GyroActionPropViewModels
             new("Roll", GyroLocalAxisSource.Roll),
             new("Pitch", GyroLocalAxisSource.Pitch),
             new("Yaw + Roll", GyroLocalAxisSource.YawPlusRoll),
+            new("None", GyroLocalAxisSource.None),
         };
         public List<EnumChoiceSelection<GyroLocalAxisSource>> LocalAxisSourceItems => localAxisSourceItems;
 
@@ -704,7 +705,8 @@ namespace DS4MapperTest.ViewModels.GyroActionPropViewModels
             }
         }
 
-        public bool HorizontalIsSingleAxis => HorizontalControl != GyroLocalAxisSource.YawPlusRoll;
+        public bool HorizontalIsSingleAxis => HorizontalControl != GyroLocalAxisSource.YawPlusRoll &&
+            HorizontalControl != GyroLocalAxisSource.None;
         public bool HorizontalIsYawPlusRoll => HorizontalControl == GyroLocalAxisSource.YawPlusRoll;
         public string HorizontalInvertLabel => $"Invert {HorizontalControl}";
 
@@ -785,7 +787,8 @@ namespace DS4MapperTest.ViewModels.GyroActionPropViewModels
             }
         }
 
-        public bool VerticalIsSingleAxis => VerticalControl != GyroLocalAxisSource.YawPlusRoll;
+        public bool VerticalIsSingleAxis => VerticalControl != GyroLocalAxisSource.YawPlusRoll &&
+            VerticalControl != GyroLocalAxisSource.None;
         public bool VerticalIsYawPlusRoll => VerticalControl == GyroLocalAxisSource.YawPlusRoll;
         public string VerticalInvertLabel => $"Invert {VerticalControl}";
 

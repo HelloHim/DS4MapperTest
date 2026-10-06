@@ -1,6 +1,7 @@
 using DS4MapperTest.Jsm.Commands;
 using DS4MapperTest.Jsm.Document;
 using DS4MapperTest.Jsm.Interpretation;
+using DS4MapperTest.Jsm.Projection;
 using DS4MapperTest.Jsm.Translation;
 using DS4MapperTest.MapperUtil;
 using DS4MapperTest.Universal;
@@ -302,21 +303,59 @@ namespace DS4MapperUnitTests.Jsm
             Assert.AreEqual(expected, (string)GyroSettings(result.Model)[property]);
         }
 
+        // G6: NONE is the app's None source (that output axis stays at 0).
         [TestMethod]
         [DataRow("MOUSE_X_FROM_GYRO_AXIS", "HorizontalControl")]
         [DataRow("MOUSE_Y_FROM_GYRO_AXIS", "VerticalControl")]
-        public void MouseFromGyroAxis_None_IsReportedAndNotMerged(string key, string property)
+        public void MouseFromGyroAxis_None_MergesExactly(string key, string property)
         {
             UniversalProfile before = Merge(WithUiGyroAction(), "GYRO_SENS = 1\n" + key + " = Z").Model;
 
             JsmMergeResult result = MergeWithIdentity(before, "GYRO_SENS = 1\n" + key + " = NONE");
 
-            Assert.AreEqual("Roll", (string)GyroSettings(result.Model)[property], "NONE leaves the axis as it was");
-            StringAssert.Contains(string.Join("\n", NotMergedOnLine(result, 2)), "NONE needs GyroLocalAxisSource.None");
+            Assert.AreEqual("None", (string)GyroSettings(result.Model)[property]);
+            Assert.AreEqual(0, NotMergedOnLine(result, 2).Count(), result.Report.Render());
+            Assert.AreEqual(0.2, (double)GyroSettings(result.Model)["DeadZone"], 1e-9, "UI residue kept");
 
+            // A non-default value like any other: on a new profile it creates the JSM baseline action.
             JsmMergeResult alone = MergeWithIdentity(Baseline(), key + " = NONE");
-            Assert.IsNull(PayloadOf(alone.Model, UniversalInputId.Gyroscope));
-            Assert.AreEqual(1, NotMergedOnLine(alone, 1).Count());
+            Assert.AreEqual("None", (string)GyroSettings(alone.Model)[property]);
+        }
+
+        [TestMethod]
+        [DataRow("MOUSE_X_FROM_GYRO_AXIS", "NONE")]
+        [DataRow("MOUSE_X_FROM_GYRO_AXIS", "X")]
+        [DataRow("MOUSE_X_FROM_GYRO_AXIS", "Z")]
+        [DataRow("MOUSE_Y_FROM_GYRO_AXIS", "NONE")]
+        [DataRow("MOUSE_Y_FROM_GYRO_AXIS", "Y")]
+        [DataRow("MOUSE_Y_FROM_GYRO_AXIS", "Z")]
+        public void MouseFromGyroAxis_ReadsBackExactly_AndReadThenWriteIsIdentity(string key, string value)
+        {
+            UniversalProfile model = Merge(WithUiGyroAction(), "GYRO_SENS = 1\n" + key + " = " + value).Model;
+
+            JsmReadResult read = DS4MapperTest.Jsm.Projection.JsmGyroProjection.ReadAxisSource(model, key);
+
+            Assert.AreEqual(JsmReadKind.Exact, read.Kind, read.ToString());
+            Assert.AreEqual(value, read.Value.Text);
+            JsmMergeResult written = Merge(model, "GYRO_SENS = 1\n" + key + " = " + read.Value.Text);
+            Assert.AreEqual(Text(model), Text(written.Model));
+            Assert.IsTrue(written.Report.NoChanges, written.Report.Render());
+        }
+
+        [TestMethod]
+        public void MouseFromGyroAxis_Read_DefaultsAndUiOnly()
+        {
+            UniversalProfile defaults = Merge(WithUiGyroAction(), "GYRO_SENS = 1").Model;
+            Assert.AreEqual(JsmReadKind.Default, DS4MapperTest.Jsm.Projection.JsmGyroProjection.ReadAxisSource(defaults, "MOUSE_X_FROM_GYRO_AXIS").Kind);
+            Assert.AreEqual(JsmReadKind.Default, DS4MapperTest.Jsm.Projection.JsmGyroProjection.ReadAxisSource(defaults, "MOUSE_Y_FROM_GYRO_AXIS").Kind);
+            Assert.AreEqual(JsmReadKind.Default, DS4MapperTest.Jsm.Projection.JsmGyroProjection.ReadAxisSource(Baseline(), "MOUSE_X_FROM_GYRO_AXIS").Kind);
+
+            UniversalProfile turn = Merge(WithUiGyroAction(), "GYRO_SENS = 1\nGYRO_SPACE = PLAYER_TURN\nMOUSE_X_FROM_GYRO_AXIS = NONE").Model;
+            Assert.AreEqual(JsmReadKind.UiOnly, DS4MapperTest.Jsm.Projection.JsmGyroProjection.ReadAxisSource(turn, "MOUSE_X_FROM_GYRO_AXIS").Kind);
+
+            UniversalProfile yawPlusRoll = Merge(WithUiGyroAction(), "GYRO_SENS = 1").Model;
+            GyroSettings(yawPlusRoll)["HorizontalControl"] = "YawPlusRoll";
+            Assert.AreEqual(JsmReadKind.UiOnly, DS4MapperTest.Jsm.Projection.JsmGyroProjection.ReadAxisSource(yawPlusRoll, "MOUSE_X_FROM_GYRO_AXIS").Kind);
         }
 
         // ---- A gyro action of another type --------------------------------------------------------

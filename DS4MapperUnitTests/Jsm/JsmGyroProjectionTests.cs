@@ -163,11 +163,12 @@ namespace DS4MapperUnitTests.Jsm
         }
 
         [TestMethod]
-        public void GyroAxisNone_IsReportedForPart2a()
+        public void GyroAxisNone_MergesAsTheNoneSource()
         {
             JsmMergeResult result = Merge(Baseline(), "GYRO_SENS = 1\nMOUSE_X_FROM_GYRO_AXIS = NONE");
-            StringAssert.Contains(result.Report.Render(), "NONE needs GyroLocalAxisSource.None");
-            Assert.AreEqual("Yaw", (string)PayloadOf(result.Model, UniversalInputId.Gyroscope)["Settings"]["HorizontalControl"]);
+            Assert.IsFalse(result.Report.Render().Contains("NONE needs GyroLocalAxisSource.None"), result.Report.Render());
+            Assert.AreEqual("None", (string)PayloadOf(result.Model, UniversalInputId.Gyroscope)["Settings"]["HorizontalControl"]);
+            Assert.AreEqual("Pitch", (string)PayloadOf(result.Model, UniversalInputId.Gyroscope)["Settings"]["VerticalControl"]);
         }
 
         [TestMethod]

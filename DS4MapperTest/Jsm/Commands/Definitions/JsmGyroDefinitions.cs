@@ -49,14 +49,14 @@ namespace DS4MapperTest.Jsm.Commands
                 example: "GYRO_SPACE = LOCAL",
                 defaultText: "LOCAL",
                 enumValues: new[] { "LOCAL", "PLAYER_TURN", "PLAYER_LEAN", "WORLD_TURN", "WORLD_LEAN", "YAW_PLUS_ROLL" });
-            t.Pending("MOUSE_X_FROM_GYRO_AXIS", 6, valueKind: JsmValueKind.Enum,
+            t.Implemented("MOUSE_X_FROM_GYRO_AXIS", valueKind: JsmValueKind.Enum,
                 category: "Gyro",
                 help: "Pick a gyro axis to operate on the mouse's X axis. Valid values are the following: X, Y and Z.",
                 syntax: "NONE | X | Y | Z",
                 example: "MOUSE_X_FROM_GYRO_AXIS = Y",
                 defaultText: "Y",
                 enumValues: new[] { "NONE", "X", "Y", "Z" });
-            t.Pending("MOUSE_Y_FROM_GYRO_AXIS", 6, valueKind: JsmValueKind.Enum,
+            t.Implemented("MOUSE_Y_FROM_GYRO_AXIS", valueKind: JsmValueKind.Enum,
                 category: "Gyro",
                 help: "Pick a gyro axis to operate on the mouse's Y axis. Valid values are the following: X, Y and Z.",
                 syntax: "NONE | X | Y | Z",

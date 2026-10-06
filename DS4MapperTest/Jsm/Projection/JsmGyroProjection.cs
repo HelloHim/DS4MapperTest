@@ -26,6 +26,7 @@ namespace DS4MapperTest.Jsm.Projection
         {
             "GYRO_SENS", "MIN_GYRO_SENS", "MAX_GYRO_SENS", "MIN_GYRO_THRESHOLD", "MAX_GYRO_THRESHOLD",
             "GYRO_SPACE", "GYRO_AXIS_X", "GYRO_AXIS_Y", "GYRO_ON", "GYRO_OFF", "NO_GYRO_BUTTON",
+            "MOUSE_X_FROM_GYRO_AXIS", "MOUSE_Y_FROM_GYRO_AXIS",
         };
 
         private const string NoGyroButton = "NO_GYRO_BUTTON";
@@ -197,8 +198,8 @@ namespace DS4MapperTest.Jsm.Projection
         {
             bool changed = false;
             changed |= ApplySpace(state, settings, report);
-            changed |= ApplyAxisSource(state, settings, "MOUSE_X_FROM_GYRO_AXIS", "HorizontalControl", report);
-            changed |= ApplyAxisSource(state, settings, "MOUSE_Y_FROM_GYRO_AXIS", "VerticalControl", report);
+            changed |= ApplyAxisSource(state, settings, "MOUSE_X_FROM_GYRO_AXIS", "HorizontalControl");
+            changed |= ApplyAxisSource(state, settings, "MOUSE_Y_FROM_GYRO_AXIS", "VerticalControl");
             changed |= Set(settings, "HorizontalInvert", AxisInverted(state.Settings.Get("GYRO_AXIS_X")));
             changed |= Set(settings, "VerticalInvert", AxisInverted(state.Settings.Get("GYRO_AXIS_Y")));
             changed |= Set(settings, "GyroSpaceInvertX", AxisInverted(state.Settings.Get("GYRO_AXIS_X")));
@@ -234,22 +235,60 @@ namespace DS4MapperTest.Jsm.Projection
             }
         }
 
-        private static bool ApplyAxisSource(JsmScriptState state, JObject settings, string key, string property,
-            JsmMergeReport report)
+        // Model to text for MOUSE_X_FROM_GYRO_AXIS and MOUSE_Y_FROM_GYRO_AXIS (JSM_PLAN.md 2.12): exact for
+        // the base GyroMouseAction in LocalSpace whose source is Yaw, Pitch, Roll or None. JSM's own default
+        // (Y for the X axis, X for the Y axis) reads as Default.
+        internal static JsmReadResult ReadAxisSource(UniversalProfile model, string key)
         {
-            JsmValue value = state.Settings.Get(key);
-            if (value?.Name == "NONE")
+            bool horizontal = key == "MOUSE_X_FROM_GYRO_AXIS";
+            if (!horizontal && key != "MOUSE_Y_FROM_GYRO_AXIS")
             {
-                if (state.Settings.TryGetExplicit(key, JsmButton.NONE, out _))
-                {
-                    report.Add(new JsmMergeEntry(JsmMergeEntryKind.NotMerged, key, UniversalInputId.Gyroscope.ToString(),
-                        "NONE needs GyroLocalAxisSource.None (Part 2a / G6)", 6, LineOf(state, key)));
-                }
-
-                return false;
+                throw new ArgumentException("not a gyro axis source command: " + key, nameof(key));
             }
 
-            return Set(settings, property, AxisSource(value?.Name));
+            Layer layer = Layer.Open(model, create: false);
+            JObject action = layer == null ? null : layer.GyroAction();
+            string mode = action == null ? null : Layer.ModeOf(action);
+            if (action == null || mode == "GyroNoAction")
+            {
+                return JsmReadResult.Default;
+            }
+
+            if (mode != "GyroMouseAction")
+            {
+                return JsmReadResult.UiOnly("Gyroscope holds a " + mode, true);
+            }
+
+            JObject settings = Layer.Payload(action)?["Settings"] as JObject ?? new JObject();
+            string space = settings["GyroSpace"]?.ToString() ?? "LocalSpace";
+            if (space != "LocalSpace")
+            {
+                return JsmReadResult.UiOnly("the axis source applies only in LocalSpace", false);
+            }
+
+            string source = settings[horizontal ? "HorizontalControl" : "VerticalControl"]?.ToString() ??
+                (horizontal ? (settings["UseForXAxis"]?.ToString() == "Roll" ? "Roll" : "Yaw") : "Pitch");
+            string name;
+            switch (source)
+            {
+                case "Yaw": name = "Y"; break;
+                case "Pitch": name = "X"; break;
+                case "Roll": name = "Z"; break;
+                case "None": name = "NONE"; break;
+                default: return JsmReadResult.UiOnly(source + " has no JSM name", true);
+            }
+
+            if (name == (horizontal ? "Y" : "X"))
+            {
+                return JsmReadResult.Default;
+            }
+
+            return JsmReadResult.Exact(JsmValue.FromName(JsmValueKind.Enum, name, name));
+        }
+
+        private static bool ApplyAxisSource(JsmScriptState state, JObject settings, string key, string property)
+        {
+            return Set(settings, property, AxisSource(state.Settings.Get(key)?.Name));
         }
 
         private static void ApplyGyroButton(JsmScriptState state, JObject settings, JsmMergeReport report,
@@ -342,12 +381,6 @@ namespace DS4MapperTest.Jsm.Projection
                     return IsMergeableNonDefaultGyroButton(value);
                 }
 
-                if ((key == "MOUSE_X_FROM_GYRO_AXIS" || key == "MOUSE_Y_FROM_GYRO_AXIS") &&
-                    value.Name == "NONE")
-                {
-                    continue;
-                }
-
                 if (key == "GYRO_SPACE" && value.Name == YawPlusRoll)
                 {
                     continue;
@@ -384,8 +417,6 @@ namespace DS4MapperTest.Jsm.Projection
         private static void ReportNonMergingExplicitGyroValues(JsmScriptState state, JsmMergeReport report,
             List<JsmDiagnostic> diagnostics)
         {
-            ReportExplicitAxisNone(state, "MOUSE_X_FROM_GYRO_AXIS", report);
-            ReportExplicitAxisNone(state, "MOUSE_Y_FROM_GYRO_AXIS", report);
             ReportYawPlusRoll(state, report);
             ReportExplicitInvalidGyroButton(state, report, diagnostics);
             ReportNoGyroButtonWithoutAction(state, report);
@@ -400,15 +431,6 @@ namespace DS4MapperTest.Jsm.Projection
             {
                 report.Add(new JsmMergeEntry(JsmMergeEntryKind.Note, NoGyroButton, UniversalInputId.Gyroscope.ToString(),
                     "no gyro action to change; NO_GYRO_BUTTON never creates one", 0, line));
-            }
-        }
-
-        private static void ReportExplicitAxisNone(JsmScriptState state, string key, JsmMergeReport report)
-        {
-            if (state.Settings.TryGetExplicit(key, JsmButton.NONE, out JsmValue value) && value.Name == "NONE")
-            {
-                report.Add(new JsmMergeEntry(JsmMergeEntryKind.NotMerged, key, UniversalInputId.Gyroscope.ToString(),
-                    "NONE needs GyroLocalAxisSource.None (Part 2a / G6)", 6, LineOf(state, key)));
             }
         }
 
@@ -492,6 +514,7 @@ namespace DS4MapperTest.Jsm.Projection
                 case "X": return "Pitch";
                 case "Y": return "Yaw";
                 case "Z": return "Roll";
+                case "NONE": return "None";
                 default: throw new InvalidOperationException("gyro axis the parser should have rejected: " + name);
             }
         }

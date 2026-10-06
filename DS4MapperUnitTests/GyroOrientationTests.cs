@@ -278,5 +278,65 @@ namespace DS4MapperUnitTests
             settings.HorizontalRollContribution = -250.0;
             Assert.AreEqual(-100.0, action.mouseParams.orientation.horizontal.rollContribution);
         }
+
+        // --- None source (G6) ------------------------------------------------------------
+
+        [TestMethod]
+        public void ResolveNoneReturnsZeroWhateverTheMotionAndInvert()
+        {
+            GyroLocalAxisMapping mapping = GyroLocalAxisMapping.CreateDefault(GyroLocalAxisSource.None);
+            Assert.AreEqual(0.0, GyroOrientationResolver.Resolve(mapping, yaw: 12.0, roll: 34.0, pitch: 56.0));
+
+            mapping.invertSingle = true;
+            Assert.AreEqual(0.0, GyroOrientationResolver.Resolve(mapping, yaw: -12.0, roll: -34.0, pitch: -56.0));
+        }
+
+        [TestMethod]
+        public void NoneIsAddedWithoutMovingTheExistingSourcesOrTheDefaults()
+        {
+            // Declaration order is the numeric value: None comes last, so no stored number moves.
+            CollectionAssert.AreEqual(new[] { "Yaw", "Roll", "Pitch", "YawPlusRoll", "None" },
+                Enum.GetNames(typeof(GyroLocalAxisSource)));
+            CollectionAssert.AreEqual(new[] { 0, 1, 2, 3, 4 },
+                Enum.GetValues(typeof(GyroLocalAxisSource)).Cast<int>().ToArray());
+
+            GyroOrientationSettings defaults = GyroOrientationSettings.CreateDefault();
+            Assert.AreEqual(GyroLocalAxisSource.Yaw, defaults.horizontal.source);
+            Assert.AreEqual(GyroLocalAxisSource.Pitch, defaults.vertical.source);
+        }
+
+        [TestMethod]
+        public void NoneSourceRoundTripsThroughTheSerializer()
+        {
+            GyroMouseSerializer serializer = DeserializeGyroMouse(@"{
+                ""HorizontalControl"": ""None"",
+                ""VerticalControl"": ""None""
+            }");
+            GyroMouse action = (GyroMouse)serializer.MapAction;
+            Assert.AreEqual(GyroLocalAxisSource.None, action.mouseParams.orientation.horizontal.source);
+            Assert.AreEqual(GyroLocalAxisSource.None, action.mouseParams.orientation.vertical.source);
+
+            string json = JsonConvert.SerializeObject(new GyroMouseSerializer.GyroMouseSettings(action));
+            StringAssert.Contains(json, "\"HorizontalControl\":\"None\"");
+            StringAssert.Contains(json, "\"VerticalControl\":\"None\"");
+
+            GyroMouse restored = (GyroMouse)DeserializeGyroMouse(json).MapAction;
+            Assert.AreEqual(GyroLocalAxisSource.None, restored.mouseParams.orientation.horizontal.source);
+            Assert.AreEqual(GyroLocalAxisSource.None, restored.mouseParams.orientation.vertical.source);
+        }
+
+        [TestMethod]
+        public void NoneSourceSurvivesTheLayerCopies()
+        {
+            GyroMouse parent = new();
+            parent.mouseParams.orientation.horizontal.source = GyroLocalAxisSource.None;
+            parent.mouseParams.orientation.vertical.source = GyroLocalAxisSource.None;
+
+            GyroMouse child = new();
+            child.SoftCopyFromParent(parent);
+
+            Assert.AreEqual(GyroLocalAxisSource.None, child.mouseParams.orientation.horizontal.source);
+            Assert.AreEqual(GyroLocalAxisSource.None, child.mouseParams.orientation.vertical.source);
+        }
     }
 }
