@@ -1,0 +1,24 @@
+# JoyShockMapper text generated from the profile "Default - Desktop".
+# Only what JoyShockMapper can say exactly is written; everything else stays in the app.
+# The generation report lists what was left out and why.
+RESET_MAPPINGS
+
+UP = SCROLLUP
+DOWN = SCROLLDOWN
+L = SCROLLUP
+ZL = RMOUSE
+- = TAB
+E = F
+S = SPACE
+N = E
+W = R
+R = SCROLLDOWN
+ZR = LMOUSE
++ = ESC
+HOME = LWINDOWS
+L3 = LSHIFT
+R3 = LCONTROL
+LUP = W
+LDOWN = S
+LLEFT = A
+LRIGHT = D

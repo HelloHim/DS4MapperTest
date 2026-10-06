@@ -24,8 +24,9 @@ namespace DS4MapperUnitTests.Jsm
     {
         private const string Text = "REAL_WORLD_CALIBRATION = 5.3333\nIN_GAME_SENS = 2\nGYRO_SENS = 1";
 
-        // JSM numbers are single precision, as in JoyShockMapper.
-        private const double Rwc = (double)5.3333f;
+        // JSM numbers are single precision, as in JoyShockMapper; the model stores the shortest decimal
+        // that names the same float (JsmNumber.ToModelValue), so 5.3333 is stored as 5.3333.
+        private const double Rwc = 5.3333;
         private const double Counts = Rwc * 360.0 / 2.0;
 
         [TestMethod]

@@ -44,13 +44,31 @@ namespace DS4MapperTest.Jsm.Translation
         public string DoubleText { get; }
         public string Reason { get; }
 
-        internal JsmButtonRead(JsmButton button, JsmReadKind kind, string baseText, string doubleText, string reason)
+        // For the generator: every UiOnly reason; the residue kept next to an Exact value; the value and
+        // the timing it was read against (Exact only); and, for a slot whose input holds an action of
+        // another kind, the step whose projection will read it (0 when none is planned).
+        public IReadOnlyList<JsmUiOnlyReason> Reasons { get; }
+        public IReadOnlyList<JsmUiOnlyReason> ResidueNotes { get; }
+        internal JsmButtonSlot Value { get; }
+        internal JsmTimingSettings Timing { get; }
+        public int BlockedStep { get; }
+
+        internal JsmButtonRead(JsmButton button, JsmReadKind kind, string baseText, string doubleText, string reason,
+            IReadOnlyList<JsmUiOnlyReason> reasons = null, IReadOnlyList<JsmUiOnlyReason> residueNotes = null,
+            JsmButtonSlot value = null, JsmTimingSettings timing = null, int blockedStep = 0)
         {
             Button = button;
             Kind = kind;
             BaseText = baseText;
             DoubleText = doubleText;
             Reason = reason ?? string.Empty;
+            Reasons = reasons ?? (kind == JsmReadKind.UiOnly && Reason.Length > 0
+                ? new[] { new JsmUiOnlyReason(string.Empty, Reason, true) }
+                : Array.Empty<JsmUiOnlyReason>());
+            ResidueNotes = residueNotes ?? Array.Empty<JsmUiOnlyReason>();
+            Value = value;
+            Timing = timing;
+            BlockedStep = blockedStep;
         }
 
         public override string ToString() => JsmButtons.NameOf(Button) + " " + Kind + " " + (BaseText ?? Reason);
@@ -146,7 +164,7 @@ namespace DS4MapperTest.Jsm.Translation
             {
                 if (slot.Blocked != null)
                 {
-                    return new JsmButtonRead(button, JsmReadKind.UiOnly, null, null, slot.Blocked);
+                    return new JsmButtonRead(button, JsmReadKind.UiOnly, null, null, slot.Blocked, blockedStep: slot.BlockedStep);
                 }
 
                 splits.Add(JsmButtonSlot.Split(slot.Current ?? slot.Empty, timing));
@@ -169,12 +187,44 @@ namespace DS4MapperTest.Jsm.Translation
 
             if (first.Read.Kind != JsmReadKind.Exact)
             {
-                return new JsmButtonRead(button, first.Read.Kind, null, null, first.Read.Reason);
+                return new JsmButtonRead(button, first.Read.Kind, null, null, first.Read.Reason, first.Read.Reasons);
             }
 
             string baseText = first.Value.TryFormatBase(out string formatted) ? formatted : null;
             string doubleText = first.Value.TryFormatDoublePress(out string formattedDouble) ? formattedDouble : null;
-            return new JsmButtonRead(button, JsmReadKind.Exact, baseText, doubleText, null);
+            return new JsmButtonRead(button, JsmReadKind.Exact, baseText, doubleText, null,
+                residueNotes: splits.SelectMany(split => split.ResidueNotes).Distinct(new ReasonComparer()).ToList(),
+                value: first.Value, timing: timing);
+        }
+
+        private sealed class ReasonComparer : IEqualityComparer<JsmUiOnlyReason>
+        {
+            public bool Equals(JsmUiOnlyReason a, JsmUiOnlyReason b) => a.ToString() == b.ToString() && a.AffectsFeel == b.AffectsFeel;
+            public int GetHashCode(JsmUiOnlyReason reason) => reason.ToString().GetHashCode();
+        }
+
+        // The JSON of a button's slots in the base layer, as stored, for the generator's self check: a
+        // button whose slots changed after its text was merged back is the one to blame.
+        internal static JToken SlotSnapshot(UniversalProfile model, JsmButton button)
+        {
+            if (!JsmButtonMap.TryGet(button, out JsmButtonTarget target))
+            {
+                return JValue.CreateNull();
+            }
+
+            Layer layer = Layer.Open(model, create: false);
+            if (layer == null)
+            {
+                return JValue.CreateNull();
+            }
+
+            JArray slots = new JArray();
+            foreach (Slot slot in Slot.All(layer, target))
+            {
+                slots.Add(slot.Blocked != null ? (JToken)("blocked: " + slot.Blocked) : slot.Current?.DeepClone() ?? JValue.CreateNull());
+            }
+
+            return slots;
         }
 
         private static bool UsesGamepadOutput(JsmButtonSlot value)
@@ -809,13 +859,13 @@ namespace DS4MapperTest.Jsm.Translation
                 string mode = action == null ? null : Layer.ModeOf(action);
                 if (mode != null && mode != containerMode && mode != noActionMode)
                 {
-                    return Blocking(input, what + " is a " + mode + " in the profile", isDPad ? 0 : 12);
+                    return Blocking(input, what + " is a " + mode + " in the profile", 12);
                 }
 
                 JObject payload = mode == containerMode ? Layer.Payload(action) : null;
                 if (payload != null && isDPad && payload["Settings"]?["PadMode"]?.ToString() == "FourWayDiagonal")
                 {
-                    return Blocking(input, what + " is in its four way diagonal mode", 0);
+                    return Blocking(input, what + " is in its four way diagonal mode", 12);
                 }
 
                 JObject current = payload?["Bindings"]?[target.Direction] as JObject;

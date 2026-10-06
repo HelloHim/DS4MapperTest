@@ -2,11 +2,13 @@ using DS4MapperTest.Common;
 using DS4MapperTest.Jsm.Commands;
 using DS4MapperTest.Jsm.Document;
 using DS4MapperTest.Jsm.Interpretation;
+using DS4MapperTest.Jsm.Parsing;
 using DS4MapperTest.Jsm.Translation;
 using DS4MapperTest.Universal.Profiles;
 using Newtonsoft.Json.Linq;
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.Linq;
 
 namespace DS4MapperTest.Jsm.Projection
@@ -19,6 +21,16 @@ namespace DS4MapperTest.Jsm.Projection
             "REAL_WORLD_CALIBRATION", "IN_GAME_SENS", "VIRTUAL_CONTROLLER", "LIGHT_BAR",
         };
 
+        // The projections, in the order the generator writes them. Calibration is one projection
+        // that owns both REAL_WORLD_CALIBRATION and IN_GAME_SENS (they are written together).
+        internal const string VirtualControllerProjection = "VIRTUAL_CONTROLLER";
+        internal const string LightBarProjection = "LIGHT_BAR";
+        internal const string CalibrationProjection = "REAL_WORLD_CALIBRATION";
+
+        internal static readonly string[] Projections = { VirtualControllerProjection, LightBarProjection, CalibrationProjection };
+
+        private static readonly string[] calibrationKeys = { "CalibRwc", "CalibInGameSens", "CalibCounts", "CalibMode", "CalibPreset" };
+
         public static void Merge(UniversalProfile model, JsmScriptState state, JsmMergeReport report,
             List<JsmDiagnostic> diagnostics)
         {
@@ -28,10 +40,57 @@ namespace DS4MapperTest.Jsm.Projection
             ReportChordedCalibration(state, diagnostics);
         }
 
+        // Model to text for the profile settings (JSM_PLAN.md 2.12). Exact means writing the lines back
+        // changes nothing: each read runs the merge's own write on a copy.
+        internal static IReadOnlyList<(string Projection, JsmSettingRead Read)> Read(UniversalProfile model)
+        {
+            JObject settings = model.ProfileSettings ?? new JObject();
+            return new List<(string, JsmSettingRead)>
+            {
+                (VirtualControllerProjection, Guarded(() => ReadVirtualController(settings))),
+                (LightBarProjection, Guarded(() => ReadLightBar(settings))),
+                (CalibrationProjection, Guarded(() => ReadCalibration(settings))),
+            };
+        }
+
+        // The part of ProfileSettings a projection owns, as stored, for the generator's self check.
+        internal static JToken Region(UniversalProfile model, string projection)
+        {
+            JObject settings = model.ProfileSettings ?? new JObject();
+            switch (projection)
+            {
+                case VirtualControllerProjection:
+                    return settings["OutputGamepadSettings"]?.DeepClone() ?? JValue.CreateNull();
+                case LightBarProjection:
+                    return settings["LightbarSettings"]?.DeepClone() ?? JValue.CreateNull();
+                default:
+                    JObject region = new JObject();
+                    foreach (string key in calibrationKeys)
+                    {
+                        region[key] = settings[key]?.DeepClone() ?? JValue.CreateNull();
+                    }
+
+                    return region;
+            }
+        }
+
+        private static JsmSettingRead Guarded(Func<JsmSettingRead> read)
+        {
+            try
+            {
+                return read();
+            }
+            catch (Exception exception) when (exception is FormatException || exception is InvalidCastException ||
+                exception is OverflowException || exception is ArgumentException || exception is InvalidOperationException)
+            {
+                return JsmSettingRead.UiOnly("the stored value cannot be read: " + exception.Message, false);
+            }
+        }
+
+        // ---- calibration --------------------------------------------------------------------------
+
         private static void MergeCalibration(UniversalProfile model, JsmScriptState state, JsmMergeReport report)
         {
-            double rwc = Number(state.Settings.Get("REAL_WORLD_CALIBRATION"), 40.0);
-            double inGameSens = Number(state.Settings.Get("IN_GAME_SENS"), 1.0);
             bool hasRwc = state.Settings.TryGetExplicit("REAL_WORLD_CALIBRATION", JsmButton.NONE, out _);
             bool hasSens = state.Settings.TryGetExplicit("IN_GAME_SENS", JsmButton.NONE, out _);
             if (!hasRwc && !hasSens)
@@ -39,21 +98,85 @@ namespace DS4MapperTest.Jsm.Projection
                 return;
             }
 
-            JObject settings = Settings(model);
-            bool changed = false;
-            changed |= Set(settings, "CalibRwc", rwc);
-            changed |= Set(settings, "CalibInGameSens", inGameSens);
-            changed |= Set(settings, "CalibCounts", inGameSens == 0.0 ? 0.0 : rwc * 360.0 / inGameSens);
-            changed |= Set(settings, "CalibMode", "RwcMode");
-            GameCalibPreset preset = GameCalibPreset.MatchByRwc(rwc) ?? GameCalibPreset.Custom;
-            changed |= Set(settings, "CalibPreset", preset.Name);
-            if (changed)
+            double rwc = JsmNumber.ToModelValue(Number(state.Settings.Get("REAL_WORLD_CALIBRATION"), 40.0));
+            double inGameSens = JsmNumber.ToModelValue(Number(state.Settings.Get("IN_GAME_SENS"), 1.0));
+            if (WriteCalibration(Settings(model), rwc, inGameSens))
             {
                 report.Add(new JsmMergeEntry(JsmMergeEntryKind.Changed, "Calibration", null,
                     "updated profile-wide real-world calibration and in-game sensitivity", 0,
                     LineOf(state, hasRwc ? "REAL_WORLD_CALIBRATION" : "IN_GAME_SENS")));
             }
         }
+
+        // Calibration is written as a whole: the two JSM numbers, the counts derived from them, RwcMode
+        // and the preset that matches the value (the one already chosen while it still matches, as the
+        // calibration panel does). A key that already holds what would be written is left alone.
+        private static bool WriteCalibration(JObject settings, double rwc, double inGameSens)
+        {
+            bool changed = false;
+            changed |= SetNumber(settings, "CalibRwc", rwc);
+            changed |= SetNumber(settings, "CalibInGameSens", inGameSens);
+            changed |= SetNumber(settings, "CalibCounts", Counts(rwc, inGameSens));
+
+            // A profile without CalibMode is in counts mode (ProfileSerializer.ShouldSerializeCalibMode).
+            changed |= SetText(settings, "CalibMode", "RwcMode", "CountsMode");
+
+            // Without CalibPreset the loader picks the first preset matching the value.
+            GameCalibPreset chosen = settings["CalibPreset"]?.Type == JTokenType.String
+                ? GameCalibPreset.FindByName(settings["CalibPreset"].Value<string>())
+                : null;
+            string preset = (GameCalibPreset.MatchByRwc(rwc, chosen) ?? GameCalibPreset.Custom).Name;
+            changed |= SetText(settings, "CalibPreset", preset, (GameCalibPreset.MatchByRwc(rwc) ?? GameCalibPreset.Custom).Name);
+            return changed;
+        }
+
+        private static double Counts(double rwc, double inGameSens)
+        {
+            return inGameSens == 0.0 ? 0.0 : rwc * 360.0 / inGameSens;
+        }
+
+        private static JsmSettingRead ReadCalibration(JObject settings)
+        {
+            if (settings["CalibRwc"] == null && settings["CalibInGameSens"] == null)
+            {
+                return JsmSettingRead.UiOnly("the profile stores no calibration; the app takes it from its gyro, camera turn or flick stick actions", false);
+            }
+
+            if (!TryNumber(settings, "CalibRwc", out double rwc)) return Unreadable("CalibRwc");
+            if (!TryNumber(settings, "CalibInGameSens", out double inGameSens)) return Unreadable("CalibInGameSens");
+            if (rwc == 40.0 && inGameSens == 1.0)
+            {
+                return JsmSettingRead.Default;
+            }
+
+            foreach ((string key, double value) in new[] { ("CalibRwc", rwc), ("CalibInGameSens", inGameSens) })
+            {
+                if (!JsmNumber.IsExactModelValue(value))
+                {
+                    return JsmSettingRead.UiOnly(key + " " + value.ToString("R", CultureInfo.InvariantCulture) +
+                        " is not a JoyShockMapper (single precision) number", true);
+                }
+            }
+
+            string why = Trial(settings, copy => WriteCalibration(copy, rwc, inGameSens));
+            if (why != null)
+            {
+                TryText(settings, "CalibMode", "CountsMode", out string mode);
+                bool countsAgree = TryNumber(settings, "CalibCounts", out double counts) &&
+                    Math.Abs(counts - Counts(rwc, inGameSens)) <= 1e-6 * Math.Max(1.0, Math.Abs(counts));
+                return mode != "RwcMode"
+                    ? JsmSettingRead.UiOnly("the calibration is in " + mode + "; JoyShockMapper only has REAL_WORLD_CALIBRATION and IN_GAME_SENS" +
+                        (countsAgree ? " (the counts agree with them)" : " and the stored counts do not agree with them"), !countsAgree)
+                    : JsmSettingRead.UiOnly(why, !countsAgree);
+            }
+
+            List<JsmSettingLine> lines = new List<JsmSettingLine>();
+            if (rwc != 40.0) lines.Add(new JsmSettingLine("REAL_WORLD_CALIBRATION", Sync.JsmFormat.Number(rwc)));
+            if (inGameSens != 1.0) lines.Add(new JsmSettingLine("IN_GAME_SENS", Sync.JsmFormat.Number(inGameSens)));
+            return JsmSettingRead.Exact(lines);
+        }
+
+        // ---- VIRTUAL_CONTROLLER -------------------------------------------------------------------
 
         private static void MergeVirtualController(UniversalProfile model, JsmScriptState state, JsmMergeReport report)
         {
@@ -63,28 +186,78 @@ namespace DS4MapperTest.Jsm.Projection
                 return;
             }
 
-            JObject settings = Settings(model);
-            JObject output = settings["OutputGamepadSettings"] as JObject ?? new JObject();
             string name = state.VirtualController.ToString();
-            string before = output.ToString(Newtonsoft.Json.Formatting.None);
-            if (name == "NONE")
-            {
-                output["Enabled"] = false;
-            }
-            else
-            {
-                output["Enabled"] = true;
-                output["OutputGamepad"] = name == "DS4" ? "DualShock4" : "Xbox360";
-            }
-            settings.Remove("OutputGamepadSettings");
-            settings.Add("OutputGamepadSettings", output);
-
-            if (before != output.ToString(Newtonsoft.Json.Formatting.None))
+            if (WriteVirtualController(Settings(model), name))
             {
                 report.Add(new JsmMergeEntry(JsmMergeEntryKind.Changed, "VIRTUAL_CONTROLLER", null,
                     name, 0, LineOf(state, "VIRTUAL_CONTROLLER")));
             }
         }
+
+        // NONE turns the output pad off and keeps its type. XBOX and DS4 turn it on with that type and
+        // write both keys; a pad that is already on with that type is left alone. EmulatedControllerSettings
+        // starts enabled as an Xbox 360 pad, which is what a missing key means.
+        private static bool WriteVirtualController(JObject settings, string name)
+        {
+            JObject output = settings["OutputGamepadSettings"] as JObject;
+            if (name == "NONE")
+            {
+                if (output == null)
+                {
+                    settings["OutputGamepadSettings"] = new JObject { ["Enabled"] = false };
+                    return true;
+                }
+
+                return SetBool(output, "Enabled", false, true);
+            }
+
+            string type = name == "DS4" ? "DualShock4" : "Xbox360";
+            if (output == null)
+            {
+                settings["OutputGamepadSettings"] = new JObject { ["Enabled"] = true, ["OutputGamepad"] = type };
+                return true;
+            }
+
+            if (TryBool(output, "Enabled", true, out bool enabled) && enabled &&
+                TryText(output, "OutputGamepad", "Xbox360", out string current) && current == type)
+            {
+                return false;
+            }
+
+            bool changed = Set(output, "Enabled", true);
+            changed |= Set(output, "OutputGamepad", type);
+            return changed;
+        }
+
+        // Disabled (or no output settings, which the button reads also treat as disabled) is JSM's
+        // default NONE.
+        private static JsmSettingRead ReadVirtualController(JObject settings)
+        {
+            if (!(settings["OutputGamepadSettings"] is JObject output))
+            {
+                return JsmSettingRead.Default;
+            }
+
+            if (!TryBool(output, "Enabled", true, out bool enabled)) return Unreadable("OutputGamepadSettings.Enabled");
+            if (!enabled)
+            {
+                return JsmSettingRead.Default;
+            }
+
+            if (!TryText(output, "OutputGamepad", "Xbox360", out string type)) return Unreadable("OutputGamepadSettings.OutputGamepad");
+            string name = type == "Xbox360" ? "XBOX" : type == "DualShock4" ? "DS4" : null;
+            if (name == null)
+            {
+                return JsmSettingRead.UiOnly("the virtual controller is a " + type + "; JoyShockMapper can only make XBOX or DS4", true);
+            }
+
+            string why = Trial(settings, copy => WriteVirtualController(copy, name));
+            return why != null
+                ? JsmSettingRead.UiOnly(why, false)
+                : JsmSettingRead.Exact(new JsmSettingLine("VIRTUAL_CONTROLLER", name));
+        }
+
+        // ---- LIGHT_BAR ----------------------------------------------------------------------------
 
         private static void MergeLightBar(UniversalProfile model, JsmScriptState state, JsmMergeReport report)
         {
@@ -93,23 +266,92 @@ namespace DS4MapperTest.Jsm.Projection
                 return;
             }
 
-            JObject lightbar = Settings(model)["LightbarSettings"] as JObject ?? new JObject();
-            Settings(model)["LightbarSettings"] = lightbar;
-            string before = lightbar.ToString(Newtonsoft.Json.Formatting.None);
-            lightbar["Mode"] = "SolidColor";
-            lightbar["SolidColor"] = new JObject
+            JObject settings = Settings(model);
+            if (!(settings["LightbarSettings"] is JObject lightbar))
             {
-                ["red"] = value.Color.Red,
-                ["green"] = value.Color.Green,
-                ["blue"] = value.Color.Blue,
-            };
+                lightbar = new JObject();
+                settings["LightbarSettings"] = lightbar;
+            }
 
-            if (before != lightbar.ToString(Newtonsoft.Json.Formatting.None))
+            if (WriteLightBar(lightbar, value.Color.Red, value.Color.Green, value.Color.Blue))
             {
                 report.Add(new JsmMergeEntry(JsmMergeEntryKind.Changed, "LIGHT_BAR", null,
                     value.Format(), 0, LineOf(state, "LIGHT_BAR")));
             }
         }
+
+        // A solid colour: Mode and SolidColor, both written once anything differs.
+        private static bool WriteLightBar(JObject lightbar, byte red, byte green, byte blue)
+        {
+            if (TryText(lightbar, "Mode", "SolidColor", out string mode) && mode == "SolidColor" &&
+                TryColor(lightbar, out byte currentRed, out byte currentGreen, out byte currentBlue) &&
+                currentRed == red && currentGreen == green && currentBlue == blue)
+            {
+                return false;
+            }
+
+            bool changed = Set(lightbar, "Mode", "SolidColor");
+            changed |= Set(lightbar, "SolidColor", new JObject { ["red"] = red, ["green"] = green, ["blue"] = blue });
+            return changed;
+        }
+
+        // No light bar settings: nothing of the profile's own to say, JSM's default stands.
+        private static JsmSettingRead ReadLightBar(JObject settings)
+        {
+            if (!(settings["LightbarSettings"] is JObject lightbar))
+            {
+                return JsmSettingRead.Default;
+            }
+
+            if (!TryText(lightbar, "Mode", "SolidColor", out string mode)) return Unreadable("LightbarSettings.Mode");
+            if (mode != "SolidColor")
+            {
+                return JsmSettingRead.UiOnly("the light bar mode is " + mode + "; LIGHT_BAR sets one solid colour", false);
+            }
+
+            if (!TryColor(lightbar, out byte red, out byte green, out byte blue)) return Unreadable("LightbarSettings.SolidColor");
+            string why = Trial(lightbar, copy => WriteLightBar(copy, red, green, blue));
+            if (why != null)
+            {
+                return JsmSettingRead.UiOnly(why, false);
+            }
+
+            return red == 255 && green == 255 && blue == 255
+                ? JsmSettingRead.Default
+                : JsmSettingRead.Exact(new JsmSettingLine("LIGHT_BAR", Sync.JsmFormat.Color(red, green, blue)));
+        }
+
+        // The colour as DS4Color stores it; a missing SolidColor is DS4Color's default, black.
+        private static bool TryColor(JObject lightbar, out byte red, out byte green, out byte blue)
+        {
+            red = green = blue = 0;
+            JToken token = lightbar["SolidColor"];
+            if (token == null || token.Type == JTokenType.Null)
+            {
+                return true;
+            }
+
+            if (!(token is JObject color))
+            {
+                return false;
+            }
+
+            return TryChannel(color, "red", out red) && TryChannel(color, "green", out green) && TryChannel(color, "blue", out blue);
+        }
+
+        private static bool TryChannel(JObject color, string key, out byte value)
+        {
+            value = 0;
+            JToken token = color[key];
+            if (token == null || token.Type == JTokenType.Null) return true;
+            if (token.Type != JTokenType.Integer) return false;
+            long channel = token.Value<long>();
+            if (channel < 0 || channel > 255) return false;
+            value = (byte)channel;
+            return true;
+        }
+
+        // ---- shared -------------------------------------------------------------------------------
 
         private static void ReportChordedCalibration(JsmScriptState state, List<JsmDiagnostic> diagnostics)
         {
@@ -126,6 +368,33 @@ namespace DS4MapperTest.Jsm.Projection
             }
         }
 
+        private static JsmSettingRead Unreadable(string key)
+        {
+            return JsmSettingRead.UiOnly(key + " is stored in a form the text cannot describe", false);
+        }
+
+        // Runs a write on a copy: null when it changes nothing, otherwise why.
+        private static string Trial(JObject settings, Func<JObject, bool> write)
+        {
+            JObject copy = (JObject)settings.DeepClone();
+            write(copy);
+            if (JToken.DeepEquals(copy, settings))
+            {
+                return null;
+            }
+
+            string key = copy.Properties().Select(property => property.Name)
+                .Concat(settings.Properties().Select(property => property.Name))
+                .Distinct()
+                .FirstOrDefault(name => !JToken.DeepEquals(copy[name], settings[name]));
+            return "writing it back would change " + (key ?? "the profile settings") + " (" + Show(settings[key]) + " to " + Show(copy[key]) + ")";
+        }
+
+        private static string Show(JToken token)
+        {
+            return token == null ? "missing" : token.ToString(Newtonsoft.Json.Formatting.None);
+        }
+
         private static JObject Settings(UniversalProfile model)
         {
             if (model.ProfileSettings == null)
@@ -134,6 +403,52 @@ namespace DS4MapperTest.Jsm.Projection
             }
 
             return model.ProfileSettings;
+        }
+
+        private static bool TryNumber(JObject obj, string key, out double value)
+        {
+            JToken token = obj[key];
+            value = 0.0;
+            if (token == null || (token.Type != JTokenType.Integer && token.Type != JTokenType.Float)) return false;
+            value = token.Value<double>();
+            return true;
+        }
+
+        private static bool TryBool(JObject obj, string key, bool fallback, out bool value)
+        {
+            JToken token = obj[key];
+            value = fallback;
+            if (token == null || token.Type == JTokenType.Null) return true;
+            if (token.Type != JTokenType.Boolean) return false;
+            value = token.Value<bool>();
+            return true;
+        }
+
+        private static bool TryText(JObject obj, string key, string fallback, out string value)
+        {
+            JToken token = obj[key];
+            value = fallback;
+            if (token == null || token.Type == JTokenType.Null) return true;
+            if (token.Type != JTokenType.String) return false;
+            value = token.Value<string>();
+            return true;
+        }
+
+        // A number key is written unless it already holds the value (no app default applies: the
+        // loader works missing calibration out from the actions).
+        private static bool SetNumber(JObject obj, string key, double value)
+        {
+            return TryNumber(obj, key, out double current) && current == value ? false : Set(obj, key, value);
+        }
+
+        private static bool SetBool(JObject obj, string key, bool value, bool fallback)
+        {
+            return TryBool(obj, key, fallback, out bool current) && current == value ? false : Set(obj, key, value);
+        }
+
+        private static bool SetText(JObject obj, string key, string value, string fallback)
+        {
+            return TryText(obj, key, fallback, out string current) && current == value ? false : Set(obj, key, value);
         }
 
         private static bool Set(JObject obj, string key, JToken value)

@@ -35,10 +35,14 @@ namespace DS4MapperTest.Jsm.Projection
             SimPressWindowVotes = sim;
             DblPressWindowVotes = dbl;
             JsmTimingSettings defaults = JsmTimingSettings.JsmDefaults;
+            int simWindow = Pick(sim, defaults.SimPressWindowMs);
+
+            // JoyShockMapper rejects a HOLD_PRESS_TIME that is not above SIM_PRESS_WINDOW
+            // (filterHoldPressDelay), so such a time cannot win: its funcs then read UiOnly.
             Settings = new JsmTimingSettings(
-                Pick(hold, defaults.HoldPressTimeMs),
+                Pick(hold.Where(pair => pair.Key > simWindow).ToDictionary(pair => pair.Key, pair => pair.Value), defaults.HoldPressTimeMs),
                 Pick(turbo, defaults.TurboPeriodMs),
-                Pick(sim, defaults.SimPressWindowMs),
+                simWindow,
                 Pick(dbl, defaults.DblPressWindowMs));
         }
 

@@ -1,0 +1,21 @@
+# JoyShockMapper text generated from the profile "Default - XInput".
+# Only what JoyShockMapper can say exactly is written; everything else stays in the app.
+# The generation report lists what was left out and why.
+RESET_MAPPINGS
+
+VIRTUAL_CONTROLLER = XBOX
+LIGHT_BAR = x0000FF
+
+L = X_LB
+ZL = X_LT
+- = X_BACK
+E = X_B
+S = X_A
+N = X_Y
+W = X_X
+R = X_RB
+ZR = X_RT
++ = X_START
+HOME = X_GUIDE
+L3 = X_LS
+R3 = X_RS

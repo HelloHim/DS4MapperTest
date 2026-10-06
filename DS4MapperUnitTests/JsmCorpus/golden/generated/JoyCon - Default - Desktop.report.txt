@@ -1,0 +1,8 @@
+Lines written: 20
+Not written: UI only (2)
+  REAL_WORLD_CALIBRATION [ProfileSettings.CalibRwc, CalibInGameSens, CalibCounts, CalibMode, CalibPreset]: the profile stores no calibration; the app takes it from its gyro, camera turn or flick stick actions
+  Button CAPTURE [set 0, layer 0: Capture and PrimaryTouchSurfaceClick]: its inputs hold different bindings {affects feel in JSM}
+Not written yet: the projection arrives later (2)
+  LEFT_STICK_MODE settings [set 0, layer 0: LeftStick StickPadAction]: the direction bindings are written (JoyShockMapper's default NO_MOUSE); the stick's dead zones, ring and other settings arrive with the stick projection (Step 12) {affects feel in JSM}
+  RIGHT_STICK_MODE [set 0, layer 0: RightStick StickMouseAction]: the stick is a StickMouseAction; without a stick mode line JoyShockMapper reads it as NO_MOUSE with no direction bindings (Step 12) {affects feel in JSM}
+Removed by the self check (0)

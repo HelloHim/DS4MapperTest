@@ -57,6 +57,33 @@ namespace DS4MapperUnitTests.Jsm
             Assert.IsFalse(Same("{\"Id\":1,\"ActionMode\":\"ButtonNoAction\"}", "{\"Id\":1,\"ActionMode\":\"ButtonNoAction\",\"Name\":\"x\"}"));
         }
 
+        // Rule 8: in a GyroMouseAction, an owned settings key that is missing equals the key at the value
+        // the loader then uses; the axis keys follow the legacy reading; the trigger compares by code.
+        private static bool SameGyro(string a, string b) =>
+            Same("{\"Id\":3,\"ActionMode\":\"GyroMouseAction\",\"Settings\":" + a + "}", "{\"Id\":3,\"ActionMode\":\"GyroMouseAction\",\"Settings\":" + b + "}");
+
+        [TestMethod]
+        public void Ignores_GyroKeysAtTheLoadersDefault()
+        {
+            Assert.IsTrue(SameGyro("{}", "{\"AccelCurve\":\"None\",\"Sensitivity\":4.0,\"VerticalSensitivity\":0.6,\"MinAccelXSens\":4,\"MinAccelYSens\":0.6," +
+                "\"MaxAccelXSens\":4,\"MaxAccelYSens\":0.6,\"MinGyroThreshold\":0,\"MaxGyroThreshold\":0,\"GyroSpace\":\"LocalSpace\"," +
+                "\"GyroSpaceInvertX\":false,\"GyroSpaceInvertY\":false,\"TriggerButtons\":\"AlwaysOn\",\"TriggerActivates\":true,\"EvalCond\":\"Or\"," +
+                "\"HorizontalControl\":\"Yaw\",\"HorizontalInvert\":false,\"VerticalControl\":\"Pitch\",\"VerticalInvert\":false}"));
+            Assert.IsTrue(SameGyro("{\"UseForXAxis\":\"Roll\",\"InvertX\":true}", "{\"UseForXAxis\":\"Roll\",\"InvertX\":true,\"HorizontalControl\":\"Roll\",\"HorizontalInvert\":true}"),
+                "a profile from before the axis sources reads its legacy keys");
+            Assert.IsTrue(SameGyro("{\"TriggerButtons\":\"Empty\"}", "{\"TriggerButtons\":\"AlwaysOn\"}"));
+            Assert.IsTrue(SameGyro("{\"TriggerButtons\":[\"BtnSouth\"]}", "{\"TriggerButtons\":\"X360_A\"}"));
+
+            Assert.IsFalse(SameGyro("{}", "{\"Sensitivity\":2.0}"));
+            Assert.IsFalse(SameGyro("{}", "{\"GyroSpace\":\"PlayerTurn\"}"));
+            Assert.IsFalse(SameGyro("{\"UseForXAxis\":\"Roll\"}", "{\"UseForXAxis\":\"Roll\",\"HorizontalControl\":\"Yaw\"}"),
+                "once HorizontalControl is stored the legacy key no longer counts");
+            Assert.IsFalse(SameGyro("{}", "{\"TriggerButtons\":[]}"), "no trigger is not AlwaysOn");
+            Assert.IsFalse(SameGyro("{}", "{\"DeadZone\":0.2}"), "UI only keys are not filled in");
+            Assert.IsFalse(Same("{\"ActionMode\":\"GyroMouseJoystickAction\",\"Settings\":{}}",
+                "{\"ActionMode\":\"GyroMouseJoystickAction\",\"Settings\":{\"Sensitivity\":4.0}}"), "only GyroMouseAction");
+        }
+
         [TestMethod]
         public void FirstLoss_AllowsAddedKeys_ButNotLostOnes()
         {

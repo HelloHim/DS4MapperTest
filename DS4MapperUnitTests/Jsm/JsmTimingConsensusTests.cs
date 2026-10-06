@@ -36,6 +36,18 @@ namespace DS4MapperUnitTests.Jsm
             Assert.AreEqual(JsmTimingSettings.JsmDefaults, consensus.Settings);
         }
 
+        // JoyShockMapper rejects HOLD_PRESS_TIME at or below SIM_PRESS_WINDOW (filterHoldPressDelay), so
+        // such a time never wins, and the funcs that use it read UiOnly.
+        [TestMethod]
+        public void AHoldTimeJsmRejects_NeverWins()
+        {
+            JsmTimingConsensus consensus = JsmTimingConsensus.Compute(new[] { Hold(25), Hold(25), Hold(50), Hold(200) });
+            Assert.AreEqual(200, consensus.Settings.HoldPressTimeMs);
+            Assert.AreEqual(2, consensus.HoldPressTimeVotes[25], "the votes are still counted");
+            Assert.AreEqual(150, JsmTimingConsensus.Compute(new[] { Hold(25) }).Settings.HoldPressTimeMs);
+            Assert.AreEqual(JsmReadKind.UiOnly, JsmButtonSlot.Split(Hold(25), consensus.Settings).Read.Kind);
+        }
+
         [TestMethod]
         public void Majority_Wins_AndTapsVoteForHoldPressTime()
         {

@@ -69,18 +69,673 @@ namespace DS4MapperTest.Jsm.Projection
                 return;
             }
 
+            // An existing action is read before anything is written: a group that reads UiOnly and
+            // has no line is left exactly as it is (JSM_PLAN.md 8.4 step 5). A created action has
+            // nothing of the user's, so every group is written.
+            bool created = false;
+            Dictionary<string, JsmSettingRead> before = null;
             if (action == null || mode == "GyroNoAction")
             {
                 action = layer.ReplaceOrCreateGyroAction(CreateBaselineGyroPayload());
+                created = true;
                 report.Add(new JsmMergeEntry(JsmMergeEntryKind.Created, "Gyroscope", UniversalInputId.Gyroscope.ToString(),
                     "a JSM-faithful GyroMouseAction", 0, FirstLine(state)));
             }
+            else
+            {
+                before = ReadGroups(Layer.Payload(action));
+            }
+
+            bool Writes(string group) => created || HasLine(state, group) || before[group].Kind != JsmReadKind.UiOnly;
 
             JObject payload = Layer.Payload(action);
+            WarnClampedSensitivity(state, diagnostics);
+            if (!Groups.Any(Writes))
+            {
+                return;
+            }
+
             JObject settings = Settings(payload);
-            ApplySensitivity(state, settings, report, diagnostics);
-            ApplySpaceAndAxes(state, settings, report);
-            ApplyGyroButton(state, settings, report, diagnostics);
+            if (Writes(SensitivityGroup))
+            {
+                ApplySensitivity(state, settings, report, created);
+            }
+
+            ApplySpaceAndAxes(state, settings, report, Writes);
+            ApplyGyroButton(state, settings, report, diagnostics, Writes(ButtonGroup));
+        }
+
+        // ---- the projections ----------------------------------------------------------------------
+
+        // The gyro projections (JSM_PLAN.md 2.5, 2.12), in the order the generator writes them. Each
+        // is merged, read and reported on its own: the sensitivity group owns GYRO_SENS, MIN/MAX_GYRO_SENS
+        // and both thresholds; GYRO_ON owns GYRO_ON, GYRO_OFF and NO_GYRO_BUTTON.
+        internal const string SensitivityGroup = "GYRO_SENS";
+        internal const string SpaceGroup = "GYRO_SPACE";
+        internal const string HorizontalSourceGroup = "MOUSE_X_FROM_GYRO_AXIS";
+        internal const string VerticalSourceGroup = "MOUSE_Y_FROM_GYRO_AXIS";
+        internal const string HorizontalAxisGroup = "GYRO_AXIS_X";
+        internal const string VerticalAxisGroup = "GYRO_AXIS_Y";
+        internal const string ButtonGroup = "GYRO_ON";
+
+        internal static readonly string[] Groups =
+        {
+            SensitivityGroup, SpaceGroup, HorizontalSourceGroup, VerticalSourceGroup, HorizontalAxisGroup, VerticalAxisGroup, ButtonGroup,
+        };
+
+        // The script variables of each group.
+        private static readonly Dictionary<string, string[]> groupKeys = new Dictionary<string, string[]>(StringComparer.Ordinal)
+        {
+            [SensitivityGroup] = new[] { "MIN_GYRO_SENS", "MAX_GYRO_SENS", "MIN_GYRO_THRESHOLD", "MAX_GYRO_THRESHOLD" },
+            [SpaceGroup] = new[] { "GYRO_SPACE" },
+            [HorizontalSourceGroup] = new[] { "MOUSE_X_FROM_GYRO_AXIS" },
+            [VerticalSourceGroup] = new[] { "MOUSE_Y_FROM_GYRO_AXIS" },
+            [HorizontalAxisGroup] = new[] { "GYRO_AXIS_X" },
+            [VerticalAxisGroup] = new[] { "GYRO_AXIS_Y" },
+            [ButtonGroup] = new[] { JsmSettingKeys.GyroButton },
+        };
+
+        // The GyroMouseAction settings keys each group writes. Everything else in the action is residue.
+        internal static readonly IReadOnlyDictionary<string, string[]> OwnedKeys = new Dictionary<string, string[]>(StringComparer.Ordinal)
+        {
+            [SensitivityGroup] = new[]
+            {
+                "AccelCurve", "Sensitivity", "VerticalSensitivity", "MinAccelXSens", "MinAccelYSens", "MaxAccelXSens", "MaxAccelYSens",
+                "MinGyroThreshold", "MaxGyroThreshold",
+            },
+            [SpaceGroup] = new[] { "GyroSpace" },
+            [HorizontalSourceGroup] = new[] { "HorizontalControl", "HorizontalInvert" },
+            [VerticalSourceGroup] = new[] { "VerticalControl", "VerticalInvert" },
+            [HorizontalAxisGroup] = new[] { "HorizontalControl", "HorizontalInvert", "GyroSpaceInvertX" },
+            [VerticalAxisGroup] = new[] { "VerticalControl", "VerticalInvert", "GyroSpaceInvertY" },
+            [ButtonGroup] = new[] { "TriggerButtons", "TriggerActivates", "EvalCond" },
+        };
+
+        private static bool HasLine(JsmScriptState state, string group)
+        {
+            return groupKeys[group].Any(key => state.Settings.TryGetExplicit(key, JsmButton.NONE, out _)) ||
+                (group == ButtonGroup && NoGyroButtonLine(state) > 0);
+        }
+
+        // What the base layer's gyro action is, and how each projection reads it.
+        internal sealed class GyroRead
+        {
+            // The action type bound to the gyroscope, or null when there is none (or a GyroNoAction).
+            public string Mode { get; }
+
+            // The action's Settings; null unless Mode is GyroMouseAction.
+            public JObject Settings { get; }
+
+            // Every group, in Groups order.
+            public IReadOnlyList<(string Group, JsmSettingRead Read)> Reads { get; }
+
+            public GyroRead(string mode, JObject settings, IReadOnlyList<(string, JsmSettingRead)> reads)
+            {
+                Mode = mode;
+                Settings = settings;
+                Reads = reads;
+            }
+        }
+
+        // Model to text for every gyro projection (JSM_PLAN.md 2.12). Exact means writing the lines
+        // back changes nothing in the action: each read runs the merge's own write on a copy.
+        internal static GyroRead Read(UniversalProfile model)
+        {
+            Layer layer = Layer.Open(model, create: false);
+            JObject action = layer == null ? null : layer.GyroAction();
+            string mode = action == null ? null : Layer.ModeOf(action);
+            if (action == null || mode == "GyroNoAction")
+            {
+                return new GyroRead(null, null, Groups.Select(group => (group, JsmSettingRead.Default)).ToList());
+            }
+
+            if (mode != "GyroMouseAction")
+            {
+                JsmSettingRead other = JsmSettingRead.UiOnly("the gyroscope holds a " + mode, true);
+                return new GyroRead(mode, null, Groups.Select(group => (group, other)).ToList());
+            }
+
+            Dictionary<string, JsmSettingRead> reads = ReadGroups(Layer.Payload(action));
+            return new GyroRead(mode, Layer.Payload(action)?["Settings"] as JObject, Groups.Select(group => (group, reads[group])).ToList());
+        }
+
+        // The settings keys a group owns, as stored (null for a missing key), for the generator's self
+        // check: a group whose part of the model changed is the one to blame.
+        internal static JToken Region(UniversalProfile model, string group)
+        {
+            Layer layer = Layer.Open(model, create: false);
+            JObject action = layer == null ? null : layer.GyroAction();
+            if (action == null)
+            {
+                return JValue.CreateNull();
+            }
+
+            JObject settings = Layer.Payload(action)?["Settings"] as JObject;
+            JObject region = new JObject { ["ActionMode"] = Layer.ModeOf(action) };
+            foreach (string key in OwnedKeys[group])
+            {
+                region[key] = settings?[key]?.DeepClone() ?? JValue.CreateNull();
+            }
+
+            return region;
+        }
+
+        private static Dictionary<string, JsmSettingRead> ReadGroups(JObject payload)
+        {
+            Dictionary<string, JsmSettingRead> reads = new Dictionary<string, JsmSettingRead>(StringComparer.Ordinal);
+            if (!(payload?["Settings"] is JObject settings))
+            {
+                JsmSettingRead none = JsmSettingRead.UiOnly("the gyro action stores no settings", false);
+                foreach (string group in Groups) reads[group] = none;
+                return reads;
+            }
+
+            reads[SensitivityGroup] = Guarded(() => ReadSensitivity(settings));
+            reads[SpaceGroup] = Guarded(() => ReadSpace(settings));
+            reads[HorizontalSourceGroup] = Guarded(() => ReadAxisSource(settings, horizontal: true));
+            reads[VerticalSourceGroup] = Guarded(() => ReadAxisSource(settings, horizontal: false));
+            reads[HorizontalAxisGroup] = Guarded(() => ReadAxisInvert(settings, horizontal: true));
+            reads[VerticalAxisGroup] = Guarded(() => ReadAxisInvert(settings, horizontal: false));
+            reads[ButtonGroup] = Guarded(() => ReadGyroButton(settings));
+            return reads;
+        }
+
+        // A value the model holds in a shape the read does not expect is UI only, never an exception.
+        private static JsmSettingRead Guarded(Func<JsmSettingRead> read)
+        {
+            try
+            {
+                return read();
+            }
+            catch (Exception exception) when (exception is FormatException || exception is InvalidCastException ||
+                exception is OverflowException || exception is ArgumentException || exception is InvalidOperationException)
+            {
+                return JsmSettingRead.UiOnly("the stored value cannot be read: " + exception.Message, false);
+            }
+        }
+
+        private static JsmSettingRead ReadSensitivity(JObject settings)
+        {
+            if (!TryText(settings, "AccelCurve", AppDefaultCurve, out string curve))
+            {
+                return Unreadable("AccelCurve");
+            }
+
+            if (!TryNumber(settings, "Sensitivity", AppDefaultSensitivity, out double sensitivity)) return Unreadable("Sensitivity");
+            if (!TryNumber(settings, "VerticalSensitivity", AppDefaultVerticalSensitivity, out double vertical)) return Unreadable("VerticalSensitivity");
+            if (!TryNumber(settings, "MinAccelXSens", AppDefaultSensitivity, out double minX)) return Unreadable("MinAccelXSens");
+            if (!TryNumber(settings, "MinAccelYSens", AppDefaultVerticalSensitivity, out double minY)) return Unreadable("MinAccelYSens");
+            if (!TryNumber(settings, "MaxAccelXSens", AppDefaultSensitivity, out double maxX)) return Unreadable("MaxAccelXSens");
+            if (!TryNumber(settings, "MaxAccelYSens", AppDefaultVerticalSensitivity, out double maxY)) return Unreadable("MaxAccelYSens");
+            if (!TryNumber(settings, "MinGyroThreshold", 0.0, out double minThreshold)) return Unreadable("MinGyroThreshold");
+            if (!TryNumber(settings, "MaxGyroThreshold", 0.0, out double maxThreshold)) return Unreadable("MaxGyroThreshold");
+
+            List<JsmSettingLine> lines = new List<JsmSettingLine>();
+            string why;
+            switch (curve)
+            {
+                case "None":
+                    // Without a curve the app uses Sensitivity and VerticalSensitivity only; the
+                    // acceleration values are kept for when a curve is chosen again (residue).
+                    if ((why = SensitivityProblem("Sensitivity", sensitivity) ?? SensitivityProblem("VerticalSensitivity", vertical)) != null)
+                    {
+                        return JsmSettingRead.UiOnly(why, true);
+                    }
+
+                    if (sensitivity != 0.0 || vertical != 0.0)
+                    {
+                        lines.Add(new JsmSettingLine("GYRO_SENS", Sync.JsmFormat.Pair(sensitivity, vertical)));
+                    }
+
+                    why = Trial(settings, copy => WriteSensitivity(copy, sensitivity, vertical, sensitivity, vertical, 0.0, 0.0, created: false));
+                    break;
+                case "Linear":
+                    // A linear curve uses the acceleration values only; Sensitivity and
+                    // VerticalSensitivity are kept (residue).
+                    why = SensitivityProblem("MinAccelXSens", minX) ?? SensitivityProblem("MinAccelYSens", minY) ??
+                        SensitivityProblem("MaxAccelXSens", maxX) ?? SensitivityProblem("MaxAccelYSens", maxY) ??
+                        ThresholdProblem("MinGyroThreshold", minThreshold) ?? ThresholdProblem("MaxGyroThreshold", maxThreshold);
+                    if (why != null)
+                    {
+                        return JsmSettingRead.UiOnly(why, true);
+                    }
+
+                    if (minThreshold > maxThreshold)
+                    {
+                        return JsmSettingRead.UiOnly("MinGyroThreshold is above MaxGyroThreshold; JoyShockMapper does not swap them", true);
+                    }
+
+                    if (Same(minX, maxX) && Same(minY, maxY) && Same(minThreshold, 0.0) && Same(maxThreshold, 0.0))
+                    {
+                        return JsmSettingRead.UiOnly("a linear curve with no range: the same text would turn the curve off", false);
+                    }
+
+                    if (minX != 0.0 || minY != 0.0) lines.Add(new JsmSettingLine("MIN_GYRO_SENS", Sync.JsmFormat.Pair(minX, minY)));
+                    if (maxX != 0.0 || maxY != 0.0) lines.Add(new JsmSettingLine("MAX_GYRO_SENS", Sync.JsmFormat.Pair(maxX, maxY)));
+                    if (minThreshold != 0.0) lines.Add(new JsmSettingLine("MIN_GYRO_THRESHOLD", Sync.JsmFormat.Number(minThreshold)));
+                    if (maxThreshold != 0.0) lines.Add(new JsmSettingLine("MAX_GYRO_THRESHOLD", Sync.JsmFormat.Number(maxThreshold)));
+                    why = Trial(settings, copy => WriteSensitivity(copy, minX, minY, maxX, maxY, minThreshold, maxThreshold, created: false));
+                    break;
+                default:
+                    return JsmSettingRead.UiOnly("the " + curve + " acceleration curve has no official JoyShockMapper name", true);
+            }
+
+            return why != null ? JsmSettingRead.UiOnly(why, true) : JsmSettingRead.Exact(lines);
+        }
+
+        private static JsmSettingRead ReadSpace(JObject settings)
+        {
+            if (!TryText(settings, "GyroSpace", "LocalSpace", out string space))
+            {
+                return Unreadable("GyroSpace");
+            }
+
+            string name = SpaceName(space);
+            if (name == null)
+            {
+                return JsmSettingRead.UiOnly("the gyro space " + space + " has no JoyShockMapper name", true);
+            }
+
+            string why = Trial(settings, copy => WriteSpace(copy, space));
+            if (why != null)
+            {
+                return JsmSettingRead.UiOnly(why, true);
+            }
+
+            return name == "LOCAL" ? JsmSettingRead.Default : JsmSettingRead.Exact(new JsmSettingLine("GYRO_SPACE", name));
+        }
+
+        private static JsmSettingRead ReadAxisSource(JObject settings, bool horizontal)
+        {
+            string command = horizontal ? HorizontalSourceGroup : VerticalSourceGroup;
+            if (!TryAxis(settings, horizontal, out string source, out _))
+            {
+                return Unreadable(horizontal ? "HorizontalControl" : "VerticalControl");
+            }
+
+            if (!TryText(settings, "GyroSpace", "LocalSpace", out string space))
+            {
+                return Unreadable("GyroSpace");
+            }
+
+            string name;
+            switch (source)
+            {
+                case "Yaw": name = "Y"; break;
+                case "Pitch": name = "X"; break;
+                case "Roll": name = "Z"; break;
+                case "None": name = "NONE"; break;
+                default: return JsmSettingRead.UiOnly("the " + source + " source has no JoyShockMapper name", true);
+            }
+
+            string why = Trial(settings, copy => WriteAxisSource(copy, horizontal, source));
+            if (why != null)
+            {
+                return JsmSettingRead.UiOnly(why, true);
+            }
+
+            if (name == (horizontal ? "Y" : "X"))
+            {
+                return JsmSettingRead.Default;
+            }
+
+            if (space != "LocalSpace")
+            {
+                return JsmSettingRead.UiOnly("the axis source applies only in LocalSpace", false);
+            }
+
+            return JsmSettingRead.Exact(new JsmSettingLine(command, name));
+        }
+
+        private static JsmSettingRead ReadAxisInvert(JObject settings, bool horizontal)
+        {
+            string command = horizontal ? HorizontalAxisGroup : VerticalAxisGroup;
+            string spaceKey = horizontal ? "GyroSpaceInvertX" : "GyroSpaceInvertY";
+            if (!TryAxis(settings, horizontal, out _, out bool inverted))
+            {
+                return Unreadable(horizontal ? "HorizontalInvert" : "VerticalInvert");
+            }
+
+            if (!TryBool(settings, spaceKey, false, out bool spaceInverted))
+            {
+                return Unreadable(spaceKey);
+            }
+
+            if (inverted != spaceInverted)
+            {
+                return JsmSettingRead.UiOnly("the local axis and the gyro space axis are inverted differently; " + command +
+                    " inverts both", true);
+            }
+
+            string why = Trial(settings, copy => WriteAxisInvert(copy, horizontal, inverted));
+            if (why != null)
+            {
+                return JsmSettingRead.UiOnly(why, true);
+            }
+
+            return inverted ? JsmSettingRead.Exact(new JsmSettingLine(command, "INVERTED")) : JsmSettingRead.Default;
+        }
+
+        private static JsmSettingRead ReadGyroButton(JObject settings)
+        {
+            List<JoypadActionCodes> triggers = Triggers(settings);
+            if (triggers == null) return Unreadable("TriggerButtons");
+            if (!TryBool(settings, "TriggerActivates", true, out bool activates)) return Unreadable("TriggerActivates");
+            if (!TryText(settings, "EvalCond", "Or", out string evalCond)) return Unreadable("EvalCond");
+            if (!TryBool(settings, "Toggle", false, out bool toggle)) return Unreadable("Toggle");
+            if (!TryNumber(settings, "ActivationHoldMs", 0.0, out double holdMs)) return Unreadable("ActivationHoldMs");
+
+            if (triggers.Count == 0)
+            {
+                return JsmSettingRead.UiOnly("there is no gyro trigger, so the app never turns the gyro on", true);
+            }
+
+            if (triggers.Count > 1)
+            {
+                return JsmSettingRead.UiOnly("several gyro trigger buttons (" + string.Join(", ", triggers) + "); JoyShockMapper has one", true);
+            }
+
+            if (evalCond != "Or")
+            {
+                return JsmSettingRead.UiOnly("the gyro trigger condition is " + evalCond, false);
+            }
+
+            JoypadActionCodes code = triggers[0];
+            if (code == JoypadActionCodes.AlwaysOn)
+            {
+                // The model's "always on" is JoyShockMapper's default: no gyro button.
+                if (!activates)
+                {
+                    return JsmSettingRead.UiOnly("AlwaysOn with TriggerActivates off", true);
+                }
+
+                return Trial(settings, copy => WriteGyroButton(copy, code, true)) is string alwaysOn
+                    ? JsmSettingRead.UiOnly(alwaysOn, true)
+                    : JsmSettingRead.Default;
+            }
+
+            JsmButtonTarget target = JsmButtonMap.Targets.FirstOrDefault(found => found.ActivationCode == code);
+            if (target == null)
+            {
+                return JsmSettingRead.UiOnly("the gyro trigger " + code + " has no JoyShockMapper button", true);
+            }
+
+            if (toggle)
+            {
+                return JsmSettingRead.UiOnly("the gyro trigger toggles; " + (activates ? "GYRO_ON" : "GYRO_OFF") + " only works while held", true);
+            }
+
+            if (holdMs != 0.0)
+            {
+                return JsmSettingRead.UiOnly("the gyro trigger needs a hold of " + holdMs.ToString(CultureInfo.InvariantCulture) + " ms", true);
+            }
+
+            string why = Trial(settings, copy => WriteGyroButton(copy, code, activates));
+            if (why != null)
+            {
+                return JsmSettingRead.UiOnly(why, true);
+            }
+
+            return JsmSettingRead.Exact(new JsmSettingLine(activates ? "GYRO_ON" : "GYRO_OFF", target.Name));
+        }
+
+        private static JsmSettingRead Unreadable(string key)
+        {
+            return JsmSettingRead.UiOnly(key + " is stored in a form the text cannot describe", false);
+        }
+
+        private static string SensitivityProblem(string key, double value)
+        {
+            if (value < 0.0) return key + " is negative";
+            if (value > AppSensitivityMaximum) return key + " is above the app's maximum of " + MaximumText;
+            if (!JsmNumber.IsExactModelValue(value)) return key + " " + value.ToString("R", CultureInfo.InvariantCulture) + " is not a JoyShockMapper (single precision) number";
+            return null;
+        }
+
+        private static string ThresholdProblem(string key, double value)
+        {
+            if (value < 0.0) return key + " is negative";
+            if (!JsmNumber.IsExactModelValue(value)) return key + " " + value.ToString("R", CultureInfo.InvariantCulture) + " is not a JoyShockMapper (single precision) number";
+            return null;
+        }
+
+        // Runs a write on a copy of the settings: null when the copy is still equivalent (JsmModelEquivalence,
+        // which counts a missing key as the app's value), otherwise why.
+        private static string Trial(JObject settings, Func<JObject, bool> write)
+        {
+            JObject copy = (JObject)settings.DeepClone();
+            write(copy);
+            JObject before = new JObject { ["ActionMode"] = "GyroMouseAction", ["Settings"] = settings.DeepClone() };
+            JObject after = new JObject { ["ActionMode"] = "GyroMouseAction", ["Settings"] = copy };
+            string difference = JsmModelEquivalence.FirstDifference(after, before);
+            return difference == null ? null : "writing it back would change " + difference.Replace("$.Settings.", string.Empty);
+        }
+
+        // ---- the writes: shared by the merge and the reads ---------------------------------------
+
+        // Without a curve the app uses Sensitivity and VerticalSensitivity; with a linear curve the
+        // acceleration values and thresholds (GyroMouse's sensitivity code). Only the values the curve
+        // uses are written, so the others stay as the UI left them. A created action gets all of them.
+        private static bool WriteSensitivity(JObject settings, double minX, double minY, double maxX, double maxY,
+            double minThreshold, double maxThreshold, bool created)
+        {
+            bool none = Same(minX, maxX) && Same(minY, maxY) && Same(minThreshold, 0.0) && Same(maxThreshold, 0.0);
+            bool changed = Set(settings, "AccelCurve", none ? "None" : "Linear");
+            if (none || created)
+            {
+                changed |= Set(settings, "Sensitivity", maxX);
+                changed |= Set(settings, "VerticalSensitivity", maxY);
+            }
+
+            if (!none || created)
+            {
+                changed |= Set(settings, "MinAccelXSens", minX);
+                changed |= Set(settings, "MinAccelYSens", minY);
+                changed |= Set(settings, "MaxAccelXSens", maxX);
+                changed |= Set(settings, "MaxAccelYSens", maxY);
+                changed |= Set(settings, "MinGyroThreshold", minThreshold);
+                changed |= Set(settings, "MaxGyroThreshold", maxThreshold);
+            }
+
+            return changed;
+        }
+
+        private static bool WriteSpace(JObject settings, string space)
+        {
+            return Set(settings, "GyroSpace", space);
+        }
+
+        // A profile saved before the axis sources existed has no HorizontalControl: the loader then
+        // takes the source from UseForXAxis and the invert from InvertX (GyroMouseSettings'
+        // MigrateLegacyOrientation), and the same for the vertical axis. A write stores both keys of the
+        // axis, so writing the source never drops a legacy invert and the other way round.
+        private static bool WriteAxisSource(JObject settings, bool horizontal, string source)
+        {
+            TryAxis(settings, horizontal, out _, out bool currentInvert);
+            return WriteAxis(settings, horizontal, source, currentInvert);
+        }
+
+        private static bool WriteAxisInvert(JObject settings, bool horizontal, bool inverted)
+        {
+            TryAxis(settings, horizontal, out string currentSource, out _);
+            bool changed = WriteAxis(settings, horizontal, currentSource, inverted);
+            changed |= Set(settings, horizontal ? "GyroSpaceInvertX" : "GyroSpaceInvertY", inverted);
+            return changed;
+        }
+
+        private static bool WriteAxis(JObject settings, bool horizontal, string source, bool inverted)
+        {
+            bool changed = Set(settings, horizontal ? "HorizontalControl" : "VerticalControl", source);
+            changed |= Set(settings, horizontal ? "HorizontalInvert" : "VerticalInvert", inverted);
+            return changed;
+        }
+
+        // A trigger already stored as this code (in any spelling) is left alone.
+        private static bool WriteGyroButton(JObject settings, JoypadActionCodes code, bool activates)
+        {
+            List<JoypadActionCodes> current = Triggers(settings);
+            bool changed = current != null && current.Count == 1 && current[0] == code
+                ? false
+                : Set(settings, "TriggerButtons", TriggerName(code));
+            changed |= Set(settings, "TriggerActivates", activates);
+            changed |= Set(settings, "EvalCond", "Or");
+            return changed;
+        }
+
+        private static string TriggerName(JoypadActionCodes code)
+        {
+            return code == JoypadActionCodes.AlwaysOn ? OutputJoypadActionCodeHelper.ALWAYS_ON_TEXT : OutputJoypadActionCodeHelper.Convert(code);
+        }
+
+        // JsmModelEquivalence's rule 8: the owned keys of a GyroMouseAction's Settings, with every key the
+        // action does not store filled in with what the loader uses (GyroMouseParams' defaults; for an
+        // axis without its control key, the legacy UseForXAxis/InvertX reading), and the gyro trigger in
+        // one spelling. A key holding a value of the wrong type is left as it is.
+        internal static void NormaliseSettings(JObject settings)
+        {
+            foreach (KeyValuePair<string, JToken> pair in appDefaults)
+            {
+                if (settings[pair.Key] == null || settings[pair.Key].Type == JTokenType.Null)
+                {
+                    settings[pair.Key] = pair.Value.DeepClone();
+                }
+            }
+
+            foreach (bool horizontal in new[] { true, false })
+            {
+                if (TryAxis(settings, horizontal, out string source, out bool inverted))
+                {
+                    settings[horizontal ? "HorizontalControl" : "VerticalControl"] = source;
+                    settings[horizontal ? "HorizontalInvert" : "VerticalInvert"] = inverted;
+                }
+            }
+
+            List<JoypadActionCodes> triggers = Triggers(settings);
+            if (triggers != null)
+            {
+                settings["TriggerButtons"] = triggers.Count == 1
+                    ? (JToken)TriggerName(triggers[0])
+                    : new JArray(triggers.Select(TriggerName));
+            }
+        }
+
+        // What the app uses for an owned key the action does not store (GyroMouseParams' defaults).
+        private static readonly Dictionary<string, JToken> appDefaults = new Dictionary<string, JToken>(StringComparer.Ordinal)
+        {
+            ["AccelCurve"] = AppDefaultCurve,
+            ["Sensitivity"] = AppDefaultSensitivity,
+            ["VerticalSensitivity"] = AppDefaultVerticalSensitivity,
+            ["MinAccelXSens"] = AppDefaultSensitivity,
+            ["MinAccelYSens"] = AppDefaultVerticalSensitivity,
+            ["MaxAccelXSens"] = AppDefaultSensitivity,
+            ["MaxAccelYSens"] = AppDefaultVerticalSensitivity,
+            ["MinGyroThreshold"] = 0.0,
+            ["MaxGyroThreshold"] = 0.0,
+            ["GyroSpace"] = "LocalSpace",
+            ["GyroSpaceInvertX"] = false,
+            ["GyroSpaceInvertY"] = false,
+            ["TriggerActivates"] = true,
+            ["EvalCond"] = "Or",
+        };
+
+        private const string AppDefaultCurve = "None";
+        private const double AppDefaultSensitivity = 4.0;
+        private const double AppDefaultVerticalSensitivity = 0.6;
+
+        // ---- reading stored values -----------------------------------------------------------------
+
+        // The value the app uses: the stored one, or 'fallback' when the key is missing. False when
+        // the key holds something else (a string where a number belongs).
+        private static bool TryNumber(JObject settings, string key, double fallback, out double value)
+        {
+            JToken token = settings[key];
+            value = fallback;
+            if (token == null || token.Type == JTokenType.Null) return true;
+            if (token.Type != JTokenType.Integer && token.Type != JTokenType.Float) return false;
+            value = token.Value<double>();
+            return true;
+        }
+
+        private static bool TryBool(JObject settings, string key, bool fallback, out bool value)
+        {
+            JToken token = settings[key];
+            value = fallback;
+            if (token == null || token.Type == JTokenType.Null) return true;
+            if (token.Type != JTokenType.Boolean) return false;
+            value = token.Value<bool>();
+            return true;
+        }
+
+        private static bool TryText(JObject settings, string key, string fallback, out string value)
+        {
+            JToken token = settings[key];
+            value = fallback;
+            if (token == null || token.Type == JTokenType.Null) return true;
+            if (token.Type != JTokenType.String) return false;
+            value = token.Value<string>();
+            return true;
+        }
+
+        // The source and invert the loader ends up with for one axis (see WriteAxisSource).
+        private static bool TryAxis(JObject settings, bool horizontal, out string source, out bool inverted)
+        {
+            string controlKey = horizontal ? "HorizontalControl" : "VerticalControl";
+            if (settings[controlKey] != null && settings[controlKey].Type != JTokenType.Null)
+            {
+                bool ok = TryText(settings, controlKey, horizontal ? "Yaw" : "Pitch", out source);
+                ok &= TryBool(settings, horizontal ? "HorizontalInvert" : "VerticalInvert", false, out inverted);
+                return ok;
+            }
+
+            if (horizontal)
+            {
+                bool ok = TryText(settings, "UseForXAxis", "Yaw", out string legacy);
+                source = legacy == "Roll" ? "Roll" : "Yaw";
+                ok &= TryBool(settings, "InvertX", false, out inverted);
+                return ok;
+            }
+
+            source = "Pitch";
+            return TryBool(settings, "InvertY", false, out inverted);
+        }
+
+        // The gyro trigger buttons as the loader reads them (TriggerButtonsConverter): one name, or
+        // a list. Missing is the app's default, AlwaysOn. Null when unreadable.
+        private static List<JoypadActionCodes> Triggers(JObject settings)
+        {
+            JToken token = settings["TriggerButtons"];
+            if (token == null || token.Type == JTokenType.Null)
+            {
+                return new List<JoypadActionCodes> { JoypadActionCodes.AlwaysOn };
+            }
+
+            List<JoypadActionCodes> codes = new List<JoypadActionCodes>();
+            IEnumerable<JToken> items = token is JArray array ? array : (IEnumerable<JToken>)new[] { token };
+            foreach (JToken item in items)
+            {
+                if (item.Type != JTokenType.String || !Enum.TryParse(item.Value<string>(), false, out JoypadActionCodes code) ||
+                    !Enum.IsDefined(typeof(JoypadActionCodes), code))
+                {
+                    return null;
+                }
+
+                codes.Add(code);
+            }
+
+            return codes;
+        }
+
+        private static string SpaceName(string space)
+        {
+            switch (space)
+            {
+                case "LocalSpace": return "LOCAL";
+                case "PlayerTurn": return "PLAYER_TURN";
+                case "PlayerLean": return "PLAYER_LEAN";
+                case "WorldTurn": return "WORLD_TURN";
+                case "WorldLean": return "WORLD_LEAN";
+                default: return null;
+            }
         }
 
         public static JObject CreateBaselineGyroPayload()
@@ -126,32 +781,23 @@ namespace DS4MapperTest.Jsm.Projection
             };
         }
 
-        private static void ApplySensitivity(JsmScriptState state, JObject settings, JsmMergeReport report,
-            List<JsmDiagnostic> diagnostics)
+        // Numbers are stored as the shortest decimal of JSM's float (JsmNumber.ToModelValue).
+        // VerticalAccelerationScaleMode is not written: it belongs to the acceleration multiplier
+        // (GyroMouseActionPropViewModel), and the sensitivity code never reads it.
+        private static void ApplySensitivity(JsmScriptState state, JObject settings, JsmMergeReport report, bool created)
         {
             JsmValue min = state.Settings.Get("MIN_GYRO_SENS");
             JsmValue max = state.Settings.Get("MAX_GYRO_SENS");
             JsmValue minThreshold = state.Settings.Get("MIN_GYRO_THRESHOLD");
             JsmValue maxThreshold = state.Settings.Get("MAX_GYRO_THRESHOLD");
-            WarnClampedSensitivity(state, diagnostics);
 
-            double minX = ClampSensitivity(min.X);
-            double minY = ClampSensitivity(min.Y);
-            double maxX = ClampSensitivity(max.X);
-            double maxY = ClampSensitivity(max.Y);
+            double minX = JsmNumber.ToModelValue(ClampSensitivity(min.X));
+            double minY = JsmNumber.ToModelValue(ClampSensitivity(min.Y));
+            double maxX = JsmNumber.ToModelValue(ClampSensitivity(max.X));
+            double maxY = JsmNumber.ToModelValue(ClampSensitivity(max.Y));
 
-            bool changed = false;
-            changed |= Set(settings, "Sensitivity", maxX);
-            changed |= Set(settings, "VerticalSensitivity", maxY);
-            changed |= Set(settings, "MinAccelXSens", minX);
-            changed |= Set(settings, "MinAccelYSens", minY);
-            changed |= Set(settings, "MaxAccelXSens", maxX);
-            changed |= Set(settings, "MaxAccelYSens", maxY);
-            changed |= Set(settings, "MinGyroThreshold", minThreshold.X);
-            changed |= Set(settings, "MaxGyroThreshold", maxThreshold.X);
-            changed |= Set(settings, "VerticalAccelerationScaleMode", false);
-            changed |= Set(settings, "AccelCurve", Same(minX, maxX) && Same(minY, maxY) &&
-                Same(minThreshold.X, 0.0) && Same(maxThreshold.X, 0.0) ? "None" : "Linear");
+            bool changed = WriteSensitivity(settings, minX, minY, maxX, maxY,
+                JsmNumber.ToModelValue(minThreshold.X), JsmNumber.ToModelValue(maxThreshold.X), created);
 
             if (changed && HasAnyExplicit(state, "MIN_GYRO_SENS", "MAX_GYRO_SENS", "MIN_GYRO_THRESHOLD", "MAX_GYRO_THRESHOLD"))
             {
@@ -194,16 +840,14 @@ namespace DS4MapperTest.Jsm.Projection
             return value > AppSensitivityMaximum ? AppSensitivityMaximum : value;
         }
 
-        private static void ApplySpaceAndAxes(JsmScriptState state, JObject settings, JsmMergeReport report)
+        private static void ApplySpaceAndAxes(JsmScriptState state, JObject settings, JsmMergeReport report, Func<string, bool> writes)
         {
             bool changed = false;
-            changed |= ApplySpace(state, settings, report);
-            changed |= ApplyAxisSource(state, settings, "MOUSE_X_FROM_GYRO_AXIS", "HorizontalControl");
-            changed |= ApplyAxisSource(state, settings, "MOUSE_Y_FROM_GYRO_AXIS", "VerticalControl");
-            changed |= Set(settings, "HorizontalInvert", AxisInverted(state.Settings.Get("GYRO_AXIS_X")));
-            changed |= Set(settings, "VerticalInvert", AxisInverted(state.Settings.Get("GYRO_AXIS_Y")));
-            changed |= Set(settings, "GyroSpaceInvertX", AxisInverted(state.Settings.Get("GYRO_AXIS_X")));
-            changed |= Set(settings, "GyroSpaceInvertY", AxisInverted(state.Settings.Get("GYRO_AXIS_Y")));
+            if (writes(SpaceGroup)) changed |= ApplySpace(state, settings, report);
+            if (writes(HorizontalSourceGroup)) changed |= WriteAxisSource(settings, true, AxisSource(state.Settings.Get("MOUSE_X_FROM_GYRO_AXIS")?.Name));
+            if (writes(VerticalSourceGroup)) changed |= WriteAxisSource(settings, false, AxisSource(state.Settings.Get("MOUSE_Y_FROM_GYRO_AXIS")?.Name));
+            if (writes(HorizontalAxisGroup)) changed |= WriteAxisInvert(settings, true, AxisInverted(state.Settings.Get("GYRO_AXIS_X")));
+            if (writes(VerticalAxisGroup)) changed |= WriteAxisInvert(settings, false, AxisInverted(state.Settings.Get("GYRO_AXIS_Y")));
 
             if (changed && HasAnyExplicit(state, "GYRO_SPACE", "MOUSE_X_FROM_GYRO_AXIS", "MOUSE_Y_FROM_GYRO_AXIS", "GYRO_AXIS_X", "GYRO_AXIS_Y"))
             {
@@ -222,7 +866,7 @@ namespace DS4MapperTest.Jsm.Projection
                 return false;
             }
 
-            return Set(settings, "GyroSpace", Space(name));
+            return WriteSpace(settings, Space(name));
         }
 
         private static void ReportYawPlusRoll(JsmScriptState state, JsmMergeReport report)
@@ -236,63 +880,31 @@ namespace DS4MapperTest.Jsm.Projection
         }
 
         // Model to text for MOUSE_X_FROM_GYRO_AXIS and MOUSE_Y_FROM_GYRO_AXIS (JSM_PLAN.md 2.12): exact for
-        // the base GyroMouseAction in LocalSpace whose source is Yaw, Pitch, Roll or None. JSM's own default
-        // (Y for the X axis, X for the Y axis) reads as Default.
+        // the base GyroMouseAction whose source is Yaw, Pitch, Roll or None, in LocalSpace for anything but
+        // JSM's own default (Y for the X axis, X for the Y axis), which reads as Default.
         internal static JsmReadResult ReadAxisSource(UniversalProfile model, string key)
         {
-            bool horizontal = key == "MOUSE_X_FROM_GYRO_AXIS";
-            if (!horizontal && key != "MOUSE_Y_FROM_GYRO_AXIS")
+            bool horizontal = key == HorizontalSourceGroup;
+            if (!horizontal && key != VerticalSourceGroup)
             {
                 throw new ArgumentException("not a gyro axis source command: " + key, nameof(key));
             }
 
-            Layer layer = Layer.Open(model, create: false);
-            JObject action = layer == null ? null : layer.GyroAction();
-            string mode = action == null ? null : Layer.ModeOf(action);
-            if (action == null || mode == "GyroNoAction")
+            JsmSettingRead read = Read(model).Reads.Single(entry => entry.Group == key).Read;
+            switch (read.Kind)
             {
-                return JsmReadResult.Default;
+                case JsmReadKind.Exact:
+                    string name = read.Lines[0].Value;
+                    return JsmReadResult.Exact(JsmValue.FromName(JsmValueKind.Enum, name, name));
+                case JsmReadKind.UiOnly:
+                    return JsmReadResult.UiOnly(read.Reasons);
+                default:
+                    return JsmReadResult.Default;
             }
-
-            if (mode != "GyroMouseAction")
-            {
-                return JsmReadResult.UiOnly("Gyroscope holds a " + mode, true);
-            }
-
-            JObject settings = Layer.Payload(action)?["Settings"] as JObject ?? new JObject();
-            string space = settings["GyroSpace"]?.ToString() ?? "LocalSpace";
-            if (space != "LocalSpace")
-            {
-                return JsmReadResult.UiOnly("the axis source applies only in LocalSpace", false);
-            }
-
-            string source = settings[horizontal ? "HorizontalControl" : "VerticalControl"]?.ToString() ??
-                (horizontal ? (settings["UseForXAxis"]?.ToString() == "Roll" ? "Roll" : "Yaw") : "Pitch");
-            string name;
-            switch (source)
-            {
-                case "Yaw": name = "Y"; break;
-                case "Pitch": name = "X"; break;
-                case "Roll": name = "Z"; break;
-                case "None": name = "NONE"; break;
-                default: return JsmReadResult.UiOnly(source + " has no JSM name", true);
-            }
-
-            if (name == (horizontal ? "Y" : "X"))
-            {
-                return JsmReadResult.Default;
-            }
-
-            return JsmReadResult.Exact(JsmValue.FromName(JsmValueKind.Enum, name, name));
-        }
-
-        private static bool ApplyAxisSource(JsmScriptState state, JObject settings, string key, string property)
-        {
-            return Set(settings, property, AxisSource(state.Settings.Get(key)?.Name));
         }
 
         private static void ApplyGyroButton(JsmScriptState state, JObject settings, JsmMergeReport report,
-            List<JsmDiagnostic> diagnostics)
+            List<JsmDiagnostic> diagnostics, bool write)
         {
             JsmValue value = state.Settings.Get(JsmSettingKeys.GyroButton);
             if (value == null || value.GyroButton == null)
@@ -315,11 +927,14 @@ namespace DS4MapperTest.Jsm.Projection
             string buttonName = value.GyroButton.Button;
             if (buttonName == "NONE")
             {
+                if (!write)
+                {
+                    return;
+                }
+
                 // No gyro button means the gyro is always on, as in JSM. An empty trigger list
                 // would never be active, so the app's own "always on" is written instead.
-                bool changedNone = Set(settings, "TriggerButtons", OutputJoypadActionCodeHelper.ALWAYS_ON_TEXT) |
-                    Set(settings, "TriggerActivates", true) |
-                    Set(settings, "EvalCond", "Or");
+                bool changedNone = WriteGyroButton(settings, JoypadActionCodes.AlwaysOn, true);
                 // "GYRO_ON = NONE\" leaves an explicit value; the NO_GYRO_BUTTON macro only its line.
                 int noneLine = state.Settings.TryGetExplicit(JsmSettingKeys.GyroButton, JsmButton.NONE, out _)
                     ? LineOf(state, JsmSettingKeys.GyroButton)
@@ -345,9 +960,12 @@ namespace DS4MapperTest.Jsm.Projection
                 return;
             }
 
-            bool changed = Set(settings, "TriggerButtons", OutputJoypadActionCodeHelper.Convert(target.ActivationCode.Value)) |
-                Set(settings, "TriggerActivates", value.Name != "GYRO_OFF") |
-                Set(settings, "EvalCond", "Or");
+            if (!write)
+            {
+                return;
+            }
+
+            bool changed = WriteGyroButton(settings, target.ActivationCode.Value, value.Name != "GYRO_OFF");
             if (changed && state.Settings.TryGetExplicit(JsmSettingKeys.GyroButton, JsmButton.NONE, out _))
             {
                 report.Add(new JsmMergeEntry(JsmMergeEntryKind.Changed, value.Name ?? "GYRO_ON", UniversalInputId.Gyroscope.ToString(),

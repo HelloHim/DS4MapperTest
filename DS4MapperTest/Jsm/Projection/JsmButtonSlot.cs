@@ -704,19 +704,35 @@ namespace DS4MapperTest.Jsm.Projection
             // The text must read back, through JSM's own grammar, as this value.
             // It does not always: JSM reads "-\" as the release-only modifier on
             // the key "\", so a '-' key next to other keys has no spelling.
-            JsmBindingParseResult parsedBase = hasBase ? JsmBindingValueParser.Parse(baseText) : null;
-            JsmBindingParseResult parsedDouble = hasDouble ? JsmBindingValueParser.Parse(doubleText) : null;
-            bool parseErrors = (parsedBase?.HasErrors ?? false) || (parsedDouble?.HasErrors ?? false);
-            JsmButtonSlot reread = parseErrors ? null :
-                JsmButtonSlot.FromBinding(parsedBase?.Value, parsedDouble?.Value, out IReadOnlyList<string> problems).Resolve(timing);
-            if (reread == null || !reread.SameAsText(value))
+            if (!ReadsBackAs(hasBase ? baseText : null, hasDouble ? doubleText : null, value, timing,
+                out JsmBindingValue parsedBase, out JsmBindingValue parsedDouble))
             {
                 return JsmReadResult.UiOnly(new[] { new JsmUiOnlyReason("binding", "JoyShockMapper would read '" +
                     (hasBase ? baseText : doubleText) + "' as something else", true) });
             }
 
             string text = hasBase ? baseText : doubleText;
-            return JsmReadResult.Exact(JsmValue.FromBinding(text, hasBase ? parsedBase.Value : parsedDouble.Value));
+            return JsmReadResult.Exact(JsmValue.FromBinding(text, hasBase ? parsedBase : parsedDouble));
+        }
+
+        // True when the "N = ..." text and the "N,N = ..." text (either may be null) read back,
+        // through JSM's grammar and with 'timing', as exactly 'value'. Used by Split and by
+        // JsmBindingFormatter when it tries shorter spellings.
+        internal static bool ReadsBackAs(string baseText, string doubleText, JsmButtonSlot value, JsmTimingSettings timing,
+            out JsmBindingValue parsedBase, out JsmBindingValue parsedDouble)
+        {
+            JsmBindingParseResult baseResult = baseText != null ? JsmBindingValueParser.Parse(baseText) : null;
+            JsmBindingParseResult doubleResult = doubleText != null ? JsmBindingValueParser.Parse(doubleText) : null;
+            parsedBase = baseResult?.Value;
+            parsedDouble = doubleResult?.Value;
+            if ((baseResult?.HasErrors ?? false) || (doubleResult?.HasErrors ?? false))
+            {
+                return false;
+            }
+
+            JsmButtonSlot reread = JsmButtonSlot.FromBinding(parsedBase, parsedDouble, out _)
+                .Resolve(timing ?? JsmTimingSettings.JsmDefaults);
+            return reread.SameAsText(value);
         }
 
     }

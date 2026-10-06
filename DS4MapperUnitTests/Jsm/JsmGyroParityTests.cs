@@ -332,14 +332,17 @@ namespace DS4MapperUnitTests.Jsm
             Assert.AreEqual(0, failures.Count, string.Join(" || ", failures));
         }
 
-        // Filled from the measured table (see the test output); each entry is app minus JSM.
+        // Filled from the measured table (see the test output); each entry is app minus JSM. With RWC
+        // 5.3333 the app stores the decimal 5.3333 (JsmNumber.ToModelValue) while JoyShockMapper keeps
+        // the float 5.33330011, 8e-8 apart; at 250 Hz that moves one count across a truncation (Step 7:
+        // -4 before, -5 since).
         private static Dictionary<string, (int X, int Y)> KnownRemainderGaps()
         {
             return new Dictionary<string, (int X, int Y)>(StringComparer.Ordinal)
             {
                 ["slow 2 deg/s, 1000 Hz, RWC 40, sens 1, offset off"] = (-3, 0),
                 ["steady 90 deg/s, 250 Hz, RWC 40, sens 1, offset off"] = (-4, 0),
-                ["steady 90 deg/s, 250 Hz, RWC 5.3333, sens 1, offset off"] = (-4, 0),
+                ["steady 90 deg/s, 250 Hz, RWC 5.3333, sens 1, offset off"] = (-5, 0),
                 ["steady 90 deg/s, 250 Hz, RWC 40, blend 1-3, offset off"] = (-3, 0),
                 ["steady 90 deg/s, 1000 Hz, RWC 40, sens 1, offset off"] = (-13, 0),
                 ["steady 90 deg/s, 1000 Hz, RWC 5.3333, sens 1, offset off"] = (-19, 0),

@@ -43,6 +43,14 @@ namespace DS4MapperTest.Jsm.Projection
     //     "X360_B"; the serializer writes the latter).
     //  7. A ButtonAction payload with no funcs equals a ButtonNoAction payload:
     //     both bind nothing (Join writes the second, JSM_PLAN.md 8.6(c)).
+    //  8. In a GyroMouseAction payload's Settings, a key the JSM projections own
+    //     that is missing equals that key at the value the loader then uses
+    //     (GyroMouseParams' defaults; for an axis without HorizontalControl or
+    //     VerticalControl, the legacy UseForXAxis/InvertX/InvertY reading), and
+    //     the gyro trigger compares by code ("Empty" is "AlwaysOn"). The app's
+    //     serializer leaves most of these keys out until they are changed
+    //     (GyroMouseSettings.ShouldSerialize*), while a merge writes them out.
+    //     JsmGyroProjection.NormaliseSettings is the rule.
     // Everything else counts: key spellings, names, unknown keys, legacy keys
     // (an Interruptable false on a HoldPress changes behaviour), output codes as
     // written ("Enter" and "Return" differ in the file, though both load as VK_RETURN).
@@ -174,6 +182,11 @@ namespace DS4MapperTest.Jsm.Projection
                 {
                     obj["ActionMode"] = "ButtonNoAction";
                     obj.Remove("Functions");
+                }
+
+                if (obj["ActionMode"]?.ToString() == "GyroMouseAction" && obj["Settings"] is JObject gyroSettings)
+                {
+                    JsmGyroProjection.NormaliseSettings(gyroSettings);
                 }
             }
 

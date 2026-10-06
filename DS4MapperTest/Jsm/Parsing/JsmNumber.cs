@@ -165,6 +165,33 @@ namespace DS4MapperTest.Jsm.Parsing
             return Classify(value, 0, 0).Status == JsmNumberStatus.Ok;
         }
 
+        // The double the model stores for a JSM number (JSM_PLAN.md 2.12, Step 7). JoyShockMapper
+        // keeps 32 bit floats; the model keeps the shortest decimal that names the same float, so
+        // "GYRO_SENS = 1.3" stores 1.3 rather than 1.2999999523162842, and a model value that is
+        // already such a decimal reads back as itself. Values a float cannot hold come back as given.
+        public static double ToModelValue(double value)
+        {
+            if (double.IsNaN(value) || double.IsInfinity(value))
+            {
+                return value;
+            }
+
+            float narrowed = (float)value;
+            if (float.IsInfinity(narrowed))
+            {
+                return value;
+            }
+
+            return double.Parse(narrowed.ToString("R", CultureInfo.InvariantCulture), NumberStyles.Float,
+                CultureInfo.InvariantCulture);
+        }
+
+        // True when a model value can be written as a JSM number and read back as exactly itself.
+        public static bool IsExactModelValue(double value)
+        {
+            return IsNormalOrZero(value) && ToModelValue(value) == value;
+        }
+
         private static JsmNumberResult Classify(double value, int start, int end)
         {
             if (double.IsNaN(value) || double.IsInfinity(value))
