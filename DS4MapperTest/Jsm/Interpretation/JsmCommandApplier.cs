@@ -426,6 +426,8 @@ namespace DS4MapperTest.Jsm.Interpretation
                     // do_NO_GYRO_BUTTON resets the GYRO_ON variable, chords included.
                     state.Defaults.TryGet(JsmSettingKeys.GyroButton, out JsmValue none);
                     ResetSetting(state, JsmSettingKeys.GyroButton, none);
+                    // Remembers the line, so the merge can report what it changed.
+                    state.Occupy(JsmLineMap.MacroSlot(info.Name));
                     break;
                 case "COUNTER_OS_MOUSE_SPEED":
                     state.RecordMacro(info.Name, arguments);

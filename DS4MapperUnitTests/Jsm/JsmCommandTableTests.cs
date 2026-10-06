@@ -96,13 +96,71 @@ namespace DS4MapperUnitTests.Jsm
         }
 
         [TestMethod]
-        public void Registry_NothingIsImplementedYet()
+        public void Registry_HasImplementedProjections()
         {
-            // Step 3 state. Later steps promote commands to Implemented and update this test.
-            Assert.AreEqual(0, Table.All.Count(command => command.Info.Support == JsmSupport.Implemented));
+            string[] implemented = Table.All.Where(command => command.Info.Support == JsmSupport.Implemented)
+                .Select(command => command.Info.Name).OrderBy(name => name).ToArray();
+            CollectionAssert.AreEqual(new[]
+            {
+                "GYRO_AXIS_X", "GYRO_AXIS_Y", "GYRO_OFF", "GYRO_ON", "GYRO_SENS", "GYRO_SPACE",
+                "IN_GAME_SENS", "LIGHT_BAR", "MAX_GYRO_SENS", "MAX_GYRO_THRESHOLD",
+                "MIN_GYRO_SENS", "MIN_GYRO_THRESHOLD", "NO_GYRO_BUTTON", "REAL_WORLD_CALIBRATION", "VIRTUAL_CONTROLLER",
+            }, implemented);
+            Assert.AreEqual(JsmSupport.Pending, Info("MOUSE_X_FROM_GYRO_AXIS").Support, "Part 2a");
+            Assert.AreEqual(JsmSupport.Pending, Info("MOUSE_Y_FROM_GYRO_AXIS").Support, "Part 2a");
             Assert.IsTrue(Table.All.Any(command => command.Info.Support == JsmSupport.Pending));
             Assert.IsTrue(Table.All.Any(command => command.Info.Support == JsmSupport.Preserved));
             Assert.IsTrue(Table.All.Any(command => command.Info.Support == JsmSupport.Ignored));
+        }
+
+        // Each Implemented command is declared by exactly one projection...
+        [TestMethod]
+        public void Registry_EveryImplementedCommandHasExactlyOneConsumer()
+        {
+            string[][] consumers = { JsmGyroProjection.ImplementedCommands, JsmProfileSettingsProjection.ImplementedCommands };
+            string[] declared = consumers.SelectMany(names => names).OrderBy(name => name, StringComparer.Ordinal).ToArray();
+            string[] implemented = Table.All.Where(command => command.Info.Support == JsmSupport.Implemented)
+                .Select(command => command.Info.Name).OrderBy(name => name, StringComparer.Ordinal).ToArray();
+
+            Assert.AreEqual(declared.Length, declared.Distinct(StringComparer.Ordinal).Count(), "a command with two consumers");
+            CollectionAssert.AreEqual(implemented, declared);
+        }
+
+        // ...and that projection really applies it: the line changes the merged model.
+        [TestMethod]
+        public void Registry_EveryImplementedCommandChangesTheMergedModel()
+        {
+            Dictionary<string, (string Before, string Line)> samples = new Dictionary<string, (string, string)>(StringComparer.Ordinal)
+            {
+                ["GYRO_SENS"] = ("", "GYRO_SENS = 2"),
+                ["MIN_GYRO_SENS"] = ("GYRO_SENS = 2", "MIN_GYRO_SENS = 1"),
+                ["MAX_GYRO_SENS"] = ("GYRO_SENS = 2", "MAX_GYRO_SENS = 3"),
+                ["MIN_GYRO_THRESHOLD"] = ("GYRO_SENS = 2", "MIN_GYRO_THRESHOLD = 5"),
+                ["MAX_GYRO_THRESHOLD"] = ("GYRO_SENS = 2", "MAX_GYRO_THRESHOLD = 10"),
+                ["GYRO_SPACE"] = ("GYRO_SENS = 2", "GYRO_SPACE = PLAYER_TURN"),
+                ["GYRO_AXIS_X"] = ("GYRO_SENS = 2", "GYRO_AXIS_X = INVERTED"),
+                ["GYRO_AXIS_Y"] = ("GYRO_SENS = 2", "GYRO_AXIS_Y = INVERTED"),
+                ["GYRO_ON"] = ("GYRO_SENS = 2", "GYRO_ON = ZR"),
+                ["GYRO_OFF"] = ("GYRO_SENS = 2", "GYRO_OFF = ZR"),
+                ["NO_GYRO_BUTTON"] = ("GYRO_SENS = 2\nGYRO_ON = ZR", "NO_GYRO_BUTTON"),
+                ["REAL_WORLD_CALIBRATION"] = ("", "REAL_WORLD_CALIBRATION = 80"),
+                ["IN_GAME_SENS"] = ("", "IN_GAME_SENS = 2"),
+                ["VIRTUAL_CONTROLLER"] = ("", "VIRTUAL_CONTROLLER = DS4"),
+                ["LIGHT_BAR"] = ("", "LIGHT_BAR = x123456"),
+            };
+            string[] implemented = Table.All.Where(command => command.Info.Support == JsmSupport.Implemented)
+                .Select(command => command.Info.Name).OrderBy(name => name, StringComparer.Ordinal).ToArray();
+            CollectionAssert.AreEqual(implemented, samples.Keys.OrderBy(name => name, StringComparer.Ordinal).ToArray(),
+                "every Implemented command needs a sample here");
+
+            foreach (KeyValuePair<string, (string Before, string Line)> sample in samples)
+            {
+                string without = JsmMergeTestKit.Json(JsmMergeTestKit.Merge(JsmMergeTestKit.Baseline(), sample.Value.Before).Model)
+                    .ToString(Newtonsoft.Json.Formatting.None);
+                string with = JsmMergeTestKit.Json(JsmMergeTestKit.Merge(JsmMergeTestKit.Baseline(),
+                    sample.Value.Before + "\n" + sample.Value.Line).Model).ToString(Newtonsoft.Json.Formatting.None);
+                Assert.AreNotEqual(without, with, sample.Key + " did not change the model");
+            }
         }
 
         [TestMethod]
@@ -215,10 +273,10 @@ namespace DS4MapperUnitTests.Jsm
         {
             Assert.AreEqual(5, Info("E").PendingStep);
             Assert.AreEqual(5, Info("HOLD_PRESS_TIME").PendingStep);
-            Assert.AreEqual(6, Info("GYRO_SENS").PendingStep);
-            Assert.AreEqual(6, Info("REAL_WORLD_CALIBRATION").PendingStep);
-            Assert.AreEqual(6, Info("VIRTUAL_CONTROLLER").PendingStep);
-            Assert.AreEqual(6, Info("LIGHT_BAR").PendingStep);
+            Assert.AreEqual(JsmSupport.Implemented, Info("GYRO_SENS").Support);
+            Assert.AreEqual(JsmSupport.Implemented, Info("REAL_WORLD_CALIBRATION").Support);
+            Assert.AreEqual(JsmSupport.Implemented, Info("VIRTUAL_CONTROLLER").Support);
+            Assert.AreEqual(JsmSupport.Implemented, Info("LIGHT_BAR").Support);
             Assert.AreEqual(12, Info("LEFT_STICK_MODE").PendingStep);
             Assert.AreEqual(13, Info("ZL_MODE").PendingStep);
             Assert.AreEqual(14, Info("GYRO_CUTOFF_SPEED").PendingStep);

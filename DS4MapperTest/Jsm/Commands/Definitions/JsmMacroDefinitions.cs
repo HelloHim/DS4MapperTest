@@ -14,7 +14,7 @@ namespace DS4MapperTest.Jsm.Commands
                 category: "Macros",
                 help: "Delete all custom bindings and reset to default, and run script OnReset.txt in JSM_DIRECTORY.",
                 example: "RESET_MAPPINGS");
-            t.Pending("NO_GYRO_BUTTON", 6, kind: JsmCommandKind.Macro,
+            t.Implemented("NO_GYRO_BUTTON", kind: JsmCommandKind.Macro,
                 category: "Macros",
                 help: "Enable gyro at all times, without any GYRO_OFF binding.",
                 example: "NO_GYRO_BUTTON");

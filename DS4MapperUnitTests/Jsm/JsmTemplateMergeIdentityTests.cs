@@ -1,6 +1,7 @@
 using DS4MapperTest.Jsm.Projection;
 using DS4MapperTest.Jsm.Translation;
 using DS4MapperTest.Universal.Profiles;
+using Newtonsoft.Json.Linq;
 using static DS4MapperUnitTests.Jsm.JsmMergeTestKit;
 
 namespace DS4MapperUnitTests.Jsm
@@ -48,6 +49,55 @@ namespace DS4MapperUnitTests.Jsm
             Assert.AreEqual(26, profiles, "templates checked");
             TestContext.WriteLine("templates " + profiles + ": button reads Exact " + totalExact + ", UiOnly " + totalUiOnly + ", Default " + totalDefault);
             Assert.AreEqual(0, failures.Count, string.Join(" || ", failures.Take(5)));
+        }
+
+        // The script now says what the profile's virtual controller is (XBOX, DS4, or nothing when
+        // it is off or a pad JSM cannot name), so the identity is checked for each case separately
+        // and each case must be covered by at least one template.
+        [TestMethod]
+        [DataRow("XBOX")]
+        [DataRow("DS4")]
+        [DataRow("disabled")]
+        [DataRow("other pad")]
+        public void EveryTemplate_ReadsAndWritesBackUnchanged_PerVirtualController(string controller)
+        {
+            List<string> covered = new List<string>();
+            List<string> failures = new List<string>();
+            foreach ((string name, UniversalProfile profile) in Templates())
+            {
+                if (VirtualControllerOf(profile) != controller) continue;
+                covered.Add(name);
+
+                string script = ScriptFromModel(profile, out _, out _, out _);
+                bool saysController = script.Contains("VIRTUAL_CONTROLLER = ");
+                Assert.AreEqual(controller == "XBOX" || controller == "DS4", saysController, name + ": " + controller);
+                if (saysController) StringAssert.Contains(script, "VIRTUAL_CONTROLLER = " + controller, name);
+
+                JsmMergeResult result = JsmMergeCompiler.Merge(profile, State(script));
+                string loss = !result.Succeeded ? string.Join("; ", result.Diagnostics.Select(d => d.Message))
+                    : JsmModelEquivalence.FirstLoss(Json(result.Model), Json(profile)) ??
+                        JsmModelEquivalence.FirstDifference(Json(result.Model), Json(profile));
+                if (loss != null || (result.Succeeded && !result.Report.NoChanges))
+                {
+                    failures.Add(name + ": " + (loss ?? "") + " | " + result.Report.Render().Replace("\n", " / "));
+                }
+            }
+
+            TestContext.WriteLine(controller + " (" + covered.Count + "): " + string.Join(", ", covered));
+            Assert.IsTrue(covered.Count > 0, "no template has a " + controller + " virtual controller");
+            Assert.AreEqual(0, failures.Count, string.Join(" || ", failures.Take(5)));
+        }
+
+        private static string VirtualControllerOf(UniversalProfile profile)
+        {
+            JObject output = profile.ProfileSettings?["OutputGamepadSettings"] as JObject;
+            if (output == null || !(output.Value<bool?>("Enabled") ?? true)) return "disabled";
+            switch (output.Value<string>("OutputGamepad") ?? "Xbox360")
+            {
+                case "Xbox360": return "XBOX";
+                case "DualShock4": return "DS4";
+                default: return "other pad";
+            }
         }
     }
 }

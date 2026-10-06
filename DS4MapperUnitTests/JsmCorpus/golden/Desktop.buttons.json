@@ -406,6 +406,47 @@
           }
         ]
       }
+    },
+    {
+      "id": 13,
+      "type": "GyroMouseAction",
+      "payload": {
+        "Id": 13,
+        "ActionMode": "GyroMouseAction",
+        "Settings": {
+          "DeadZone": 0.0,
+          "VerticalDeadZone": 0.0,
+          "JitterCompensation": false,
+          "SmoothingEnabled": false,
+          "MinThreshold": 1.0,
+          "GyroAngleSnapDegrees": 0.0,
+          "GyroSmoothAngleSnap": false,
+          "AccelCurve": "Linear",
+          "Sensitivity": 16.0,
+          "VerticalSensitivity": 16.0,
+          "MinAccelXSens": 8.0,
+          "MinAccelYSens": 8.0,
+          "MaxAccelXSens": 16.0,
+          "MaxAccelYSens": 16.0,
+          "MinGyroThreshold": 5.0,
+          "MaxGyroThreshold": 75.0,
+          "MultiplierCompensation": false,
+          "AccelerationMultiplier": 1.0,
+          "VerticalAccelerationScaleMode": false,
+          "Toggle": false,
+          "InvertGyroEnabled": false,
+          "TriggerButtons": [],
+          "TriggerActivates": true,
+          "EvalCond": "Or",
+          "GyroSpace": "LocalSpace",
+          "HorizontalControl": "Yaw",
+          "VerticalControl": "Pitch",
+          "HorizontalInvert": false,
+          "VerticalInvert": false,
+          "GyroSpaceInvertX": false,
+          "GyroSpaceInvertY": false
+        }
+      }
     }
   ],
   "bindings": [
@@ -417,6 +458,7 @@
     "FaceButtonNorth -> 0",
     "FaceButtonSouth -> 2",
     "FaceButtonWest -> 3",
+    "Gyroscope -> 13",
     "LeftShoulder -> 4",
     "LeftStickClick -> 9",
     "LeftTrigger -> 11",
@@ -429,8 +471,10 @@
   "report": [
     "Changed + [Menu]: now LALT\\ !TAB\\",
     "Changed - [View]: now CONTROL\\ LWINDOWS\\ O\\",
+    "Changed Calibration: updated profile-wide real-world calibration and in-game sensitivity",
     "Changed DOWN [DPadDown]: now DOWN",
     "Changed E [FaceButtonEast]: now ESC'",
+    "Changed GYRO_SENS [Gyroscope]: updated sensitivity, acceleration range and thresholds",
     "Changed HOME [System]: now LWINDOWS, double press LWINDOWS\\ D\\",
     "Changed L [LeftShoulder]: now BMOUSE",
     "Changed L3 [LeftStickClick]: now MMOUSE",
@@ -446,6 +490,7 @@
     "Created + [Menu]: a ButtonAction bound to Menu",
     "Created - [View]: a ButtonAction bound to View",
     "Created E [FaceButtonEast]: a ButtonAction bound to FaceButtonEast",
+    "Created Gyroscope [Gyroscope]: a JSM-faithful GyroMouseAction",
     "Created HOME [System]: a ButtonAction bound to System",
     "Created L [LeftShoulder]: a ButtonAction bound to LeftShoulder",
     "Created L3 [LeftStickClick]: a ButtonAction bound to LeftStickClick",

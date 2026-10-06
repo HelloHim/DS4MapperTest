@@ -4,10 +4,9 @@ using System;
 
 namespace DS4MapperTest.Jsm.Translation
 {
-    // The starting model of a brand new profile made from JSM text (JSM_PLAN.md 8.8). Step 5b
-    // only needs what the button merge writes into: one action set with one layer and no
-    // actions or bindings. The virtual controller is off, as JoyShockMapper's default
-    // VIRTUAL_CONTROLLER = NONE. Calibration and the gyro baseline come with Step 6.
+    // The starting model of a brand new profile made from JSM text (JSM_PLAN.md 8.8).
+    // It starts at JSM's profile-wide defaults. Gyro action defaults are written only
+    // when the merge has to create a GyroMouseAction.
     public static class JsmBaseline
     {
         public static UniversalProfile CreateProfile(string name)
@@ -18,6 +17,11 @@ namespace DS4MapperTest.Jsm.Translation
                 ProfileSettings = new JObject
                 {
                     ["OutputGamepadSettings"] = new JObject { ["Enabled"] = false },
+                    ["CalibRwc"] = 40.0,
+                    ["CalibInGameSens"] = 1.0,
+                    ["CalibCounts"] = 14400.0,
+                    ["CalibMode"] = "RwcMode",
+                    ["CalibPreset"] = "Custom",
                 },
             };
 

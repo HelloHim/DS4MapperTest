@@ -68,7 +68,7 @@ namespace DS4MapperUnitTests.Jsm
 
             StringAssert.Contains(text, "## Gyro (");
             StringAssert.Contains(text, "## JSM-CC (");
-            StringAssert.Contains(text, "| `GYRO_SENS` | Setting | Pending | Step 6 | 0 |  |");
+            StringAssert.Contains(text, "| `GYRO_SENS` | Setting | Implemented |  | 0 |  |");
             StringAssert.Contains(text, "| `HOLD_PRESS_TIME` | Setting | Pending | Step 5 | 150 | ms |");
             StringAssert.Contains(text, "| **Total** | " + JsmCommandTable.Default.Count + " |");
         }

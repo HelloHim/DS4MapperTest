@@ -110,9 +110,13 @@ namespace DS4MapperUnitTests.Jsm
             JsmTimingSettings timing = JsmMergeCompiler.Consensus(profile);
             StringBuilder text = new StringBuilder();
 
-            // X_* and PS_* outputs need it (JSM rejects them otherwise); the Step 6 projection
-            // will read it from the profile's output settings.
-            text.Append("VIRTUAL_CONTROLLER = XBOX").Append('\n');
+            JObject output = profile.ProfileSettings["OutputGamepadSettings"] as JObject;
+            if (output != null && (output.Value<bool?>("Enabled") ?? true))
+            {
+                string outputType = output.Value<string>("OutputGamepad") ?? "Xbox360";
+                if (outputType == "Xbox360") text.Append("VIRTUAL_CONTROLLER = XBOX").Append('\n');
+                if (outputType == "DualShock4") text.Append("VIRTUAL_CONTROLLER = DS4").Append('\n');
+            }
             text.Append("SIM_PRESS_WINDOW = ").Append(timing.SimPressWindowMs.ToString(CultureInfo.InvariantCulture)).Append('\n');
             text.Append("HOLD_PRESS_TIME = ").Append(timing.HoldPressTimeMs.ToString(CultureInfo.InvariantCulture)).Append('\n');
             text.Append("TURBO_PERIOD = ").Append(timing.TurboPeriodMs.ToString(CultureInfo.InvariantCulture)).Append('\n');

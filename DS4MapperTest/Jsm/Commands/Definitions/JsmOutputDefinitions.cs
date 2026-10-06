@@ -10,7 +10,7 @@ namespace DS4MapperTest.Jsm.Commands
     {
         public static void Register(JsmCommandTableBuilder t)
         {
-            t.Pending("VIRTUAL_CONTROLLER", 6, valueKind: JsmValueKind.Enum,
+            t.Implemented("VIRTUAL_CONTROLLER", valueKind: JsmValueKind.Enum,
                 category: "Output",
                 help: "Sets the vigem virtual controller type. Can be NONE (default), XBOX (360) or DS4 (PS4).",
                 syntax: "NONE | XBOX | DS4",
@@ -18,7 +18,7 @@ namespace DS4MapperTest.Jsm.Commands
                 defaultText: "NONE",
                 enumValues: new[] { "NONE", "XBOX", "DS4" },
                 chordable: false);
-            t.Pending("LIGHT_BAR", 6, valueKind: JsmValueKind.Color,
+            t.Implemented("LIGHT_BAR", valueKind: JsmValueKind.Color,
                 category: "Output",
                 help: "Changes the color bar of the DS4. Either enter as a hex code (xRRGGBB), as three decimal values between 0 and 255 (RRR GGG BBB), or as a common color name in all caps and underscores.",
                 syntax: "xRRGGBB | R G B | NAME",

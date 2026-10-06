@@ -84,7 +84,8 @@ namespace DS4MapperUnitTests.Jsm
                     int id = (int)action["Id"];
                     JObject savedAction = saved["ActionSets"][0]["ActionLayers"][0]["MappedActions"].OfType<JObject>().SingleOrDefault(a => (int)a["Id"] == id);
                     Assert.IsNotNull(savedAction, name + " action " + id);
-                    Assert.IsNull(JsmModelEquivalence.FirstLoss(savedAction, action), name + " action " + id);
+                    string loss = JsmModelEquivalence.FirstLoss(savedAction, action);
+                    Assert.IsNull(loss, name + " action " + id + ": " + loss);
                     checkedActions++;
                 }
 

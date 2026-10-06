@@ -115,6 +115,7 @@ namespace DS4MapperTest.Jsm.Document
             [BindingTooLong] = new Info(JsmSeverity.Error, "A binding value of {0} characters is rejected by JoyShockMapper (the limit is 127)."),
             [Overridden] = new Info(JsmSeverity.Info, "Overridden by {0}."),
             [Inert] = new Info(JsmSeverity.Warning, "{0} has no effect while {1}."),
+            [NotAGyroTrigger] = new Info(JsmSeverity.Warning, "{0} cannot be used as a gyro trigger in the app."),
             [MergedWithDifference] = new Info(JsmSeverity.Info, "{0} is applied, but the app differs from JoyShockMapper: {1}"),
             [ChordedCalibration] = new Info(JsmSeverity.Warning, "{0} is one value for the whole profile; a chord cannot change it."),
             [ChordRemovalOfNothing] = new Info(JsmSeverity.Info, "There is no {0} to remove."),

@@ -47,6 +47,16 @@ namespace DS4MapperTest.Jsm.Commands
             return this;
         }
 
+        // Valid JSM with a working projection into the profile model.
+        public JsmCommandTableBuilder Implemented(string name, JsmCommandKind kind = JsmCommandKind.Setting,
+            JsmValueKind valueKind = JsmValueKind.None, string category = null, string help = null, string syntax = null,
+            string example = null, string defaultText = null, string unit = null, string[] enumValues = null,
+            bool chordable = true, string[] aliases = null, bool legacy = false, bool jsmcc = false)
+        {
+            return Register(name, JsmSupport.Implemented, 0, null, kind, valueKind, category, help, syntax, example,
+                defaultText, unit, enumValues, chordable, aliases, legacy, jsmcc);
+        }
+
         // Valid JSM that a later step will apply.
         public JsmCommandTableBuilder Pending(string name, int step, JsmCommandKind kind = JsmCommandKind.Setting,
             JsmValueKind valueKind = JsmValueKind.None, string category = null, string help = null, string syntax = null,

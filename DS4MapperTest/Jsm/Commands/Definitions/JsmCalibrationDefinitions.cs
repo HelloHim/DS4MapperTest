@@ -10,13 +10,13 @@ namespace DS4MapperTest.Jsm.Commands
     {
         public static void Register(JsmCommandTableBuilder t)
         {
-            t.Pending("REAL_WORLD_CALIBRATION", 6, valueKind: JsmValueKind.Float,
+            t.Implemented("REAL_WORLD_CALIBRATION", valueKind: JsmValueKind.Float,
                 category: "Calibration",
                 help: "Calibration value mapping mouse values to in game degrees. This value is used for FLICK mode, and to make GYRO and stick AIM sensitivities use real world values.",
                 syntax: "x",
                 example: "REAL_WORLD_CALIBRATION = 40",
                 defaultText: "40");
-            t.Pending("IN_GAME_SENS", 6, valueKind: JsmValueKind.Float,
+            t.Implemented("IN_GAME_SENS", valueKind: JsmValueKind.Float,
                 category: "Calibration",
                 help: "Set this value to the sensitivity you use in game. It is used by stick FLICK and AIM modes as well as GYRO aiming.",
                 syntax: "x",

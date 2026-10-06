@@ -30,16 +30,33 @@ namespace DS4MapperUnitTests.Jsm
         [TestMethod]
         public void Status_Pending_NamesTheStep()
         {
-            JsmLine line = Line("GYRO_SENS = 2");
+            JsmLine line = Line("MOUSE_X_FROM_GYRO_AXIS = Y");
 
             Assert.AreEqual(JsmLineStatus.Pending, line.Status);
             Assert.AreEqual("Planned in step 6.", line.StatusReason);
-            Assert.AreEqual("GYRO_SENS", line.Command.Name);
+            Assert.AreEqual("MOUSE_X_FROM_GYRO_AXIS", line.Command.Name);
             Assert.AreSame(line.Command, line.CommandHandler.Info);
-            JsmDiagnostic diagnostic = Single("GYRO_SENS = 2", JsmDiagnosticCodes.Pending);
+            JsmDiagnostic diagnostic = Single("MOUSE_X_FROM_GYRO_AXIS = Y", JsmDiagnosticCodes.Pending);
             Assert.AreEqual(JsmSeverity.Info, diagnostic.Severity);
             StringAssert.Contains(diagnostic.Message, "6");
-            Assert.AreEqual(Line("GYRO_SENS = 2").Name, diagnostic.Span);
+            Assert.AreEqual(Line("MOUSE_X_FROM_GYRO_AXIS = Y").Name, diagnostic.Span);
+        }
+
+        // Step 6 Part 1 projects these; the gyro axis sources stay Pending until Part 2a.
+        [TestMethod]
+        [DataRow("GYRO_SPACE = LOCAL")]
+        [DataRow("GYRO_AXIS_X = INVERTED")]
+        [DataRow("GYRO_AXIS_Y = STANDARD")]
+        [DataRow("GYRO_ON = ZR")]
+        [DataRow("GYRO_OFF = ZL")]
+        [DataRow("NO_GYRO_BUTTON")]
+        public void Status_GyroSettingsOfStep6Part1_AreOk(string text)
+        {
+            JsmLine line = Line(text);
+
+            Assert.AreEqual(JsmLineStatus.Ok, line.Status);
+            CollectionAssert.DoesNotContain(Codes(text), JsmDiagnosticCodes.Pending, text);
+            Assert.AreEqual(JsmLineStatus.Pending, Line("MOUSE_Y_FROM_GYRO_AXIS = X").Status);
         }
 
         [TestMethod]
@@ -68,7 +85,7 @@ namespace DS4MapperUnitTests.Jsm
         public void Status_Macro_FollowsItsSupport()
         {
             Assert.AreEqual(JsmLineStatus.Pending, Line("RESET_MAPPINGS").Status);
-            Assert.AreEqual(JsmLineStatus.Pending, Line("NO_GYRO_BUTTON").Status);
+            Assert.AreEqual(JsmLineStatus.Ok, Line("NO_GYRO_BUTTON").Status);
             Assert.AreEqual(JsmLineStatus.Ignored, Line("RECONNECT_CONTROLLERS SPLIT").Status);
             Assert.AreEqual(JsmLineStatus.Ignored, Line("SLEEP 2").Status);
             Assert.AreEqual("RECONNECT_CONTROLLERS", Line("RECONNECT_CONTROLLERS SPLIT").Command.Name);
@@ -129,7 +146,7 @@ namespace DS4MapperUnitTests.Jsm
             JsmLine line = Line("GYRO_SENS = DEFAULT");
 
             Assert.IsTrue(line.IsReset);
-            Assert.AreEqual(JsmLineStatus.Pending, line.Status);
+            Assert.AreEqual(JsmLineStatus.Ok, line.Status);
         }
 
         [TestMethod]
@@ -154,7 +171,7 @@ namespace DS4MapperUnitTests.Jsm
             JsmDocument document = JsmDocument.Parse("# c\r\nGYRO_SENS = 1\r\n\r\nE = X\r\nFOO = 1\r\nTICK_TIME = 3\r\nMOTION_STICK_MODE = AIM\r\n", Table);
 
             CollectionAssert.AreEqual(
-                new[] { JsmLineStatus.Ok, JsmLineStatus.Pending, JsmLineStatus.Ok, JsmLineStatus.Pending, JsmLineStatus.Error, JsmLineStatus.Ignored, JsmLineStatus.Preserved },
+                new[] { JsmLineStatus.Ok, JsmLineStatus.Ok, JsmLineStatus.Ok, JsmLineStatus.Pending, JsmLineStatus.Error, JsmLineStatus.Ignored, JsmLineStatus.Preserved },
                 document.Lines.Select(line => line.Status).ToArray());
         }
 
@@ -201,7 +218,7 @@ namespace DS4MapperUnitTests.Jsm
             Assert.AreEqual(JsmSeverity.Warning, diagnostic.Severity);
             CollectionAssert.AreEqual(new[] { "GYRO_SENS" }, diagnostic.Suggestions.ToArray());
             Assert.AreEqual("GYRO_SENS", Line("gyro_sens = 2").Command.Name);
-            Assert.AreEqual(JsmLineStatus.Pending, Line("gyro_sens = 2").Status);
+            Assert.AreEqual(JsmLineStatus.Ok, Line("gyro_sens = 2").Status);
             CollectionAssert.DoesNotContain(Codes("gyro_sens = 2"), JsmDiagnosticCodes.UnknownCommand);
             CollectionAssert.Contains(Codes("e = X"), JsmDiagnosticCodes.NameNotUpperCase);
             CollectionAssert.Contains(Codes("l,E = X"), JsmDiagnosticCodes.NameNotUpperCase, "the chord button too");
@@ -344,13 +361,13 @@ namespace DS4MapperUnitTests.Jsm
             JsmTestHelpers.AssertSameInstances(original, 0, edited, 0, 1);
             JsmTestHelpers.AssertSameInstances(original, 2, edited, 2, 2);
             Assert.AreNotSame(original.Lines[1], edited.Lines[1]);
-            Assert.AreEqual(JsmLineStatus.Pending, edited.Lines[1].Status);
+            Assert.AreEqual(JsmLineStatus.Ok, edited.Lines[1].Status);
 
             JsmDocument replaced = original.ReplaceLine(3, "FOO_BAR = 2");
             Assert.AreSame(Table, replaced.Table);
             Assert.AreEqual(JsmLineStatus.Error, replaced.Lines[3].Status);
             Assert.AreEqual(JsmLineStatus.Pending, original.InsertLine(1, "TURBO_PERIOD = 90").Lines[1].Status);
-            Assert.AreEqual(JsmLineStatus.Pending, original.RemoveLine(0).Lines[0].Status);
+            Assert.AreEqual(JsmLineStatus.Ok, original.RemoveLine(0).Lines[0].Status);
             Assert.AreSame(Table, original.RemoveLine(0).Table);
             Assert.AreEqual(JsmLineStatus.Error, original.Lines[3].Status, "the original is unchanged");
         }

@@ -103,6 +103,9 @@ namespace DS4MapperTest.Jsm.Translation
                 merger.MergeButton(target);
             }
 
+            JsmGyroProjection.Merge(model, state, report, diagnostics);
+            JsmProfileSettingsProjection.Merge(model, state, report, diagnostics);
+
             UniversalProfileValidationResult validation = UniversalProfileValidator.Validate(model);
             if (!validation.IsValid)
             {
@@ -155,6 +158,15 @@ namespace DS4MapperTest.Jsm.Translation
                 return new JsmButtonRead(button, JsmReadKind.UiOnly, null, null, "its inputs hold different bindings");
             }
 
+            // Button gamepad outputs and VIRTUAL_CONTROLLER are one exactness decision:
+            // when the profile output pad is disabled or a pad type JSM cannot name, the
+            // output fragments are UI-only and omitted, so writing the script back leaves
+            // them alone instead of resetting them through VIRTUAL_CONTROLLER = NONE.
+            if (splits.Any(split => UsesGamepadOutput(split.Value)) && !ExpressesGamepadOutputs(model, out string outputReason))
+            {
+                return new JsmButtonRead(button, JsmReadKind.UiOnly, null, null, outputReason);
+            }
+
             if (first.Read.Kind != JsmReadKind.Exact)
             {
                 return new JsmButtonRead(button, first.Read.Kind, null, null, first.Read.Reason);
@@ -163,6 +175,33 @@ namespace DS4MapperTest.Jsm.Translation
             string baseText = first.Value.TryFormatBase(out string formatted) ? formatted : null;
             string doubleText = first.Value.TryFormatDoublePress(out string formattedDouble) ? formattedDouble : null;
             return new JsmButtonRead(button, JsmReadKind.Exact, baseText, doubleText, null);
+        }
+
+        private static bool UsesGamepadOutput(JsmButtonSlot value)
+        {
+            string prefix = JsmOutputKind.Gamepad + ":";
+            return value.Items.SelectMany(item => item.Outputs)
+                .Any(output => output.Key.StartsWith(prefix, StringComparison.Ordinal));
+        }
+
+        internal static bool ExpressesGamepadOutputs(UniversalProfile model, out string reason)
+        {
+            JObject output = model.ProfileSettings?["OutputGamepadSettings"] as JObject;
+            if (output == null || !(output.Value<bool?>("Enabled") ?? true))
+            {
+                reason = "virtual controller output is disabled, so gamepad outputs are UI-only";
+                return false;
+            }
+
+            string type = output.Value<string>("OutputGamepad") ?? "Xbox360";
+            if (type == "Xbox360" || type == "DualShock4")
+            {
+                reason = null;
+                return true;
+            }
+
+            reason = "virtual controller output is " + type + ", which JSM cannot express";
+            return false;
         }
 
         private static JsmTimingSettings Consensus(Layer layer)
@@ -336,11 +375,10 @@ namespace DS4MapperTest.Jsm.Translation
                     return;
                 }
 
-                // A button written to several inputs (CAPTURE) is one JSM binding: with no line it
-                // is reset only when it reads Exact as a whole (both inputs equal); otherwise each
-                // input is UI only and left alone.
-                if (!hasLine && target.Inputs.Count > 1 && target.Kind == JsmSlotKind.Button &&
-                    Read(layer.Model, button, consensus).Kind != JsmReadKind.Exact)
+                // With no line, only an Exact model value is reset to JSM default.
+                // Default and UiOnly projections, including unsupported virtual-controller
+                // output types, are residue and must be left alone.
+                if (!hasLine && Read(layer.Model, button, consensus).Kind != JsmReadKind.Exact)
                 {
                     return;
                 }
