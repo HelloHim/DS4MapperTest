@@ -178,51 +178,6 @@ namespace DS4MapperTest.Jsm.Commands
     {
     }
 
-    // What Read says about the model for the properties a command owns
-    // (JSM_PLAN.md 2.12 and 6.1).
-    public enum JsmReadKind
-    {
-        // The JSM default, nothing to write.
-        Default,
-
-        // A value JSM can say exactly; the text for it is Value.Text.
-        Exact,
-
-        // Something JSM cannot say exactly; never written.
-        UiOnly,
-    }
-
-    public sealed class JsmReadResult
-    {
-        public static readonly JsmReadResult Default = new JsmReadResult(JsmReadKind.Default, null, null, false);
-
-        public JsmReadKind Kind { get; }
-        public JsmValue Value { get; }
-        public string Reason { get; }
-
-        // For UiOnly: whether the UI only part changes how the profile feels.
-        public bool AffectsFeel { get; }
-
-        private JsmReadResult(JsmReadKind kind, JsmValue value, string reason, bool affectsFeel)
-        {
-            Kind = kind;
-            Value = value;
-            Reason = reason;
-            AffectsFeel = affectsFeel;
-        }
-
-        public static JsmReadResult Exact(JsmValue value)
-        {
-            if (value == null) throw new ArgumentNullException(nameof(value));
-            return new JsmReadResult(JsmReadKind.Exact, value, null, false);
-        }
-
-        public static JsmReadResult UiOnly(string reason, bool affectsFeel)
-        {
-            return new JsmReadResult(JsmReadKind.UiOnly, null, reason ?? string.Empty, affectsFeel);
-        }
-    }
-
     // One completion candidate. Filled in at Step 16.
     public sealed class JsmCompletionItem
     {

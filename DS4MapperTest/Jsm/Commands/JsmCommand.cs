@@ -1,6 +1,7 @@
 using DS4MapperTest.Jsm.Document;
 using DS4MapperTest.Jsm.Interpretation;
 using DS4MapperTest.Jsm.Parsing;
+using DS4MapperTest.Jsm.Projection;
 using DS4MapperTest.Universal.Profiles;
 using System;
 using System.Collections.Generic;
