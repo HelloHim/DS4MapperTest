@@ -63,8 +63,12 @@ namespace DS4MapperTest.ActionUtil
             throw new NotImplementedException();
         }
 
+        // Copies the outputs and the settings every func kind shares (its name
+        // and Toggle). Each copy constructor copies its own settings after this.
         public void CopyTo(ActionFunc secondFunc)
         {
+            secondFunc.name = name;
+            secondFunc.toggleEnabled = toggleEnabled;
             foreach (OutputActionData actionData in outputActions)
             {
                 OutputActionData tempData = new OutputActionData(actionData);

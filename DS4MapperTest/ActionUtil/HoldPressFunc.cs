@@ -44,6 +44,8 @@ namespace DS4MapperTest.ActionUtil
             canPressInterrupt = true;
             LegacyNonInterruptable = srcFunc.LegacyNonInterruptable;
             durationMs = srcFunc.durationMs;
+            turboEnabled = srcFunc.turboEnabled;
+            turboDurationMs = srcFunc.turboDurationMs;
         }
 
         public override void Prepare(Mapper mapper, bool state, ActionFuncStateData stateData)

@@ -57,6 +57,12 @@ namespace DS4MapperTest.ActionUtil
                         result = temp;
                         break;
                     }
+                case AnalogFunc analogFunc:
+                    {
+                        AnalogFunc temp = new AnalogFunc(analogFunc);
+                        result = temp;
+                        break;
+                    }
                 default: break;
             }
 

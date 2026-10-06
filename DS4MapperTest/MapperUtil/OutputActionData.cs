@@ -298,6 +298,18 @@ namespace DS4MapperTest.MapperUtil
             cameraTurnCounts360 = sourceData.cameraTurnCounts360;
             cameraTurnMultiplierCompensation = sourceData.cameraTurnMultiplierCompensation;
             cameraTurnAccelerationMultiplier = sourceData.cameraTurnAccelerationMultiplier;
+
+            axisCode = sourceData.axisCode;
+            checkTick = sourceData.checkTick;
+            mouseDir = sourceData.mouseDir;
+            cycleStepAct = sourceData.cycleStepAct;
+            extraSettings = new OutputActionDataBindSettings
+            {
+                wheelXTicks = sourceData.extraSettings.wheelXTicks,
+                wheelYTicks = sourceData.extraSettings.wheelYTicks,
+                mouseXSpeed = sourceData.extraSettings.mouseXSpeed,
+                mouseYSpeed = sourceData.extraSettings.mouseYSpeed,
+            };
         }
 
         public void Prepare(ActionType type, int code)

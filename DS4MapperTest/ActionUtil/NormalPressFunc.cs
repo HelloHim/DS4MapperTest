@@ -72,16 +72,11 @@ namespace DS4MapperTest.ActionUtil
 
         public NormalPressFunc(NormalPressFunc secondFunc)
         {
+            secondFunc.CopyTo(this);
             Interruptable = secondFunc.Interruptable;
-
-            foreach(OutputActionData actionData in secondFunc.outputActions)
-            {
-                OutputActionData tempData = new OutputActionData(actionData);
-                outputActions.Add(tempData);
-            }
-
-            outputActionEnumerator =
-                new OutputActionDataEnumerator(this.outputActions);
+            turboEnabled = secondFunc.turboEnabled;
+            turboDurationMs = secondFunc.turboDurationMs;
+            fireDelayMs = secondFunc.fireDelayMs;
         }
 
         public override void Prepare(Mapper mapper, bool state,
