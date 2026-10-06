@@ -119,7 +119,7 @@ namespace DS4MapperTest.Jsm.Interpretation
 
             List<JsmDiagnostic> diagnostics = state.Sink;
             diagnostics.Sort(CompareDiagnostics);
-            return new JsmInterpretResult(state, diagnostics.AsReadOnly());
+            return new JsmInterpretResult(state, diagnostics.AsReadOnly(), execution.ParsedLines);
         }
 
         private static int CompareDiagnostics(JsmDiagnostic a, JsmDiagnostic b)
@@ -136,6 +136,9 @@ namespace DS4MapperTest.Jsm.Interpretation
             private readonly IJsmIncludeResolver resolver;
             private readonly string onResetText;
             private readonly List<string> stack = new List<string>();
+
+            // Every line the run went through, with its status from the parse pass.
+            public List<JsmEffectiveLineStatus> ParsedLines { get; } = new List<JsmEffectiveLineStatus>();
 
             public Execution(JsmInterpreter owner, JsmScriptState state, IJsmIncludeResolver resolver, string onResetText)
             {
@@ -206,6 +209,7 @@ namespace DS4MapperTest.Jsm.Interpretation
                 {
                     JsmLine line = document.Lines[i];
                     state.Current = new JsmOrigin(file, i + 1, OriginSpan(line));
+                    ParsedLines.Add(new JsmEffectiveLineStatus(file, i + 1, line.Status));
                     try
                     {
                         RunLine(line, document, depth);
