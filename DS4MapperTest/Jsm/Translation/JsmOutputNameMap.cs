@@ -109,17 +109,12 @@ namespace DS4MapperTest.Jsm.Translation
     //
     // Which "Code" text is written. The app's loader understands a fixed list of
     // key names (OutputActionDataSerializer.ParseKeyboardCodeString) and any
-    // decimal virtual key number. A key whose app name loads as that same key is
-    // written by name, so it reads like a key picked in the UI; every other key
-    // is written as its virtual key number. The names are not always safe:
-    //  - "Semicolon" (the UI's name for ';') is not in the loader's list (it
-    //    knows "Semicolor"), so it loads as no key at all;
-    //  - "Equal" (the UI's name for '=' / '+', VK_OEM_PLUS) loads as NEC_Equal;
-    //  - "PrintScreen" (the UI's name for Snapshot) loads as VK_PRINT;
-    //  - "Numpad0".."Numpad9" are not in the loader's list.
-    // So ';', '+', SCREENSHOT and the numpad keys are written as numbers. Reading
-    // goes through the same loader rules, so a key the loader drops is never
-    // given a JSM name. JsmOutputNameMapTests pins all of this.
+    // decimal virtual key number. A key whose app name (OutputDataAliasUtil)
+    // loads as that same key is written by name, so it reads like a key picked
+    // in the UI; every other key (CONTROL, ADD, F13, ...) is written as its
+    // virtual key number. Reading goes through the same loader rules, so a key
+    // the loader drops is never given a JSM name. JsmOutputNameMapTests pins
+    // all of this.
     public static class JsmOutputNameMap
     {
         private static readonly List<JsmOutputName> entries = new List<JsmOutputName>();

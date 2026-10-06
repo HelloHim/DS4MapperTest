@@ -110,10 +110,11 @@ namespace DS4MapperUnitTests.Jsm
             Assert.AreEqual("{\"Type\":\"Keyboard\",\"Code\":\"LeftShift\"}", Fragment("LSHIFT"));
             Assert.AreEqual("{\"Type\":\"Keyboard\",\"Code\":\"Enter\"}", Fragment("ENTER"));
             Assert.AreEqual("{\"Type\":\"Keyboard\",\"Code\":\"N1\"}", Fragment("1"));
-            Assert.AreEqual("{\"Type\":\"Keyboard\",\"Code\":\"97\"}", Fragment("N1"), "numpad 1: the loader has no Numpad names");
-            Assert.AreEqual("{\"Type\":\"Keyboard\",\"Code\":\"186\"}", Fragment(";"), "the UI's 'Semicolon' loads as no key");
-            Assert.AreEqual("{\"Type\":\"Keyboard\",\"Code\":\"187\"}", Fragment("+"), "the UI's 'Equal' loads as NEC_Equal");
-            Assert.AreEqual("{\"Type\":\"Keyboard\",\"Code\":\"44\"}", Fragment("SCREENSHOT"), "the UI's 'PrintScreen' loads as VK_PRINT");
+            Assert.AreEqual("{\"Type\":\"Keyboard\",\"Code\":\"Numpad1\"}", Fragment("N1"));
+            Assert.AreEqual("{\"Type\":\"Keyboard\",\"Code\":\"Semicolon\"}", Fragment(";"));
+            Assert.AreEqual("{\"Type\":\"Keyboard\",\"Code\":\"Equal\"}", Fragment("+"));
+            Assert.AreEqual("{\"Type\":\"Keyboard\",\"Code\":\"PrintScreen\"}", Fragment("SCREENSHOT"));
+            Assert.AreEqual("{\"Type\":\"Keyboard\",\"Code\":\"17\"}", Fragment("CONTROL"), "a key without an app name is written as its number");
             Assert.AreEqual("{\"Type\":\"Keyboard\",\"Code\":\"124\"}", Fragment("F13"));
             Assert.AreEqual("{\"Type\":\"MouseButton\",\"Code\":\"XButton1\"}", Fragment("BMOUSE"));
             Assert.AreEqual("{\"Type\":\"MouseWheel\",\"Code\":\"WheelUp\"}", Fragment("SCROLLUP"));
@@ -137,14 +138,17 @@ namespace DS4MapperUnitTests.Jsm
             Assert.AreEqual("A", Read("Keyboard", "0x41"));
             Assert.AreEqual(";", Read("Keyboard", "186"));
             Assert.AreEqual("SUBTRACT", Read("Keyboard", "109"), "SUBSTRACT is the second name of the same key");
-            Assert.IsNull(Read("Keyboard", "Semicolon"), "loads as no key");
-            Assert.IsNull(Read("Keyboard", "Equal"), "loads as NEC_Equal, which JSM has no name for");
-            Assert.IsNull(Read("Keyboard", "PrintScreen"), "loads as VK_PRINT, not SCREENSHOT's VK_SNAPSHOT");
+            Assert.AreEqual(";", Read("Keyboard", "Semicolon"));
+            Assert.AreEqual(";", Read("Keyboard", "Semicolor"));
+            Assert.AreEqual("+", Read("Keyboard", "Equal"));
+            Assert.AreEqual("SCREENSHOT", Read("Keyboard", "PrintScreen"));
+            Assert.AreEqual("N1", Read("Keyboard", "Numpad1"));
+            Assert.IsNull(Read("Keyboard", "OEM1"), "loads as no key");
             Assert.IsNull(Read("Keyboard", "Pause"), "JSM has no PAUSE");
             Assert.AreEqual("LMOUSE", Read("MouseButton", "Left"));
             Assert.AreEqual("X_A", Read("GamepadControl", "BtnSouth"));
-            Assert.AreEqual(0u, JsmOutputNameMap.Identify(JObject.Parse("{\"Type\":\"Keyboard\",\"Code\":\"Semicolon\"}")).Code);
-            Assert.AreNotEqual(JsmOutputNameMap.Identify(JObject.Parse("{\"Type\":\"Keyboard\",\"Code\":\"Semicolon\"}")).Key,
+            Assert.AreEqual(0u, JsmOutputNameMap.Identify(JObject.Parse("{\"Type\":\"Keyboard\",\"Code\":\"OEM2\"}")).Code);
+            Assert.AreNotEqual(JsmOutputNameMap.Identify(JObject.Parse("{\"Type\":\"Keyboard\",\"Code\":\"OEM2\"}")).Key,
                 JsmOutputNameMap.Identify(JObject.Parse("{\"Type\":\"Keyboard\",\"Code\":\"OEM1\"}")).Key,
                 "two names the loader drops are not one output");
             Assert.IsNull(JsmOutputNameMap.Identify(JObject.Parse("{\"Type\":\"Wait\",\"Period\":5}")).Kind);

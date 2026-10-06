@@ -278,7 +278,7 @@ namespace DS4MapperUnitTests.Jsm
         [TestMethod]
         public void Output_TheLoaderDrops_IsUiOnly()
         {
-            AssertUiOnly(P(F("NormalPress", K("Semicolon"))), "'Semicolon' loads as no output at all");
+            AssertUiOnly(P(F("NormalPress", K("OEM1"))), "'OEM1' loads as no output at all");
         }
 
         [TestMethod]

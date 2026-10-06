@@ -13024,11 +13024,42 @@ namespace DS4MapperTest
                 case "N0":
                     result = (uint)VirtualKeys.N0;
                     break;
+                case "Numpad0":
+                    result = (uint)VirtualKeys.Numpad0;
+                    break;
+                case "Numpad1":
+                    result = (uint)VirtualKeys.Numpad1;
+                    break;
+                case "Numpad2":
+                    result = (uint)VirtualKeys.Numpad2;
+                    break;
+                case "Numpad3":
+                    result = (uint)VirtualKeys.Numpad3;
+                    break;
+                case "Numpad4":
+                    result = (uint)VirtualKeys.Numpad4;
+                    break;
+                case "Numpad5":
+                    result = (uint)VirtualKeys.Numpad5;
+                    break;
+                case "Numpad6":
+                    result = (uint)VirtualKeys.Numpad6;
+                    break;
+                case "Numpad7":
+                    result = (uint)VirtualKeys.Numpad7;
+                    break;
+                case "Numpad8":
+                    result = (uint)VirtualKeys.Numpad8;
+                    break;
+                case "Numpad9":
+                    result = (uint)VirtualKeys.Numpad9;
+                    break;
                 case "Minus":
                     result = (uint)VirtualKeys.OEMMinus;
                     break;
                 case "Equal":
-                    result = (uint)VirtualKeys.NEC_Equal;
+                    // The editor and Quick Bind write "Equal" for the US = / + key.
+                    result = (uint)VirtualKeys.OEMPlus;
                     break;
                 case "LeftBracket":
                     result = (uint)VirtualKeys.OEM4;
@@ -13039,6 +13070,7 @@ namespace DS4MapperTest
                 case "Backslash":
                     result = (uint)VirtualKeys.OEM5;
                     break;
+                case "Semicolon":
                 case "Semicolor":
                     result = (uint)VirtualKeys.OEM1;
                     break;
@@ -13167,7 +13199,8 @@ namespace DS4MapperTest
                     result = (uint)VirtualKeys.Next;
                     break;
                 case "PrintScreen":
-                    result = (uint)VirtualKeys.Print;
+                    // The editor and Quick Bind write "PrintScreen" for the Print Screen key (Snapshot).
+                    result = (uint)VirtualKeys.Snapshot;
                     break;
                 case "ScrollLock":
                     result = (uint)VirtualKeys.ScrollLock;

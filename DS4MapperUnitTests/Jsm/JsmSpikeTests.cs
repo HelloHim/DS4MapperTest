@@ -151,12 +151,11 @@ namespace DS4MapperUnitTests.Jsm
         //    and dropped (inverted ShouldSerialize); "OutputAxis" is added.
         //  - SimultaneousPress "Trigger" is written by the enum's first name
         //    ("BtnEast" is saved as "X360_B": the same value).
-        //  - Keyboard codes are kept as written, but the loader only knows
-        //    ParseKeyboardCodeString's list: "Semicolon" (the UI's own name for
-        //    ';') loads as no key (the loader knows "Semicolor"), "Equal" (the
-        //    UI's '=') loads as NEC_Equal instead of OEMPlus, "PrintScreen"
-        //    (the UI's Snapshot) loads as VK_PRINT, "Numpad1" and "OEM1" load
-        //    as no key. JsmOutputNameMap writes numbers for those keys.
+        //  - Keyboard codes are kept as written and loaded through
+        //    ParseKeyboardCodeString's list. Fixed after Step 5a: the names the
+        //    UI writes ("Semicolon", "Equal", "PrintScreen", "Numpad1") now
+        //    load as the keys it writes them for (KeyboardCodeNameTests); a
+        //    name outside the list, such as "OEM1", still loads as no key.
         [TestMethod]
         public void Spike2_SerializerLosses()
         {
@@ -170,10 +169,10 @@ namespace DS4MapperUnitTests.Jsm
                 "{\"Id\":0,\"ActionMode\":\"ButtonAction\",\"Functions\":[{\"Type\":\"Analog\",\"OutputActions\":[],\"Settings\":{\"MinOutput\":0.2,\"OutputAxis\":\"AlwaysOn\"}},{\"Type\":\"SimultaneousPress\",\"OutputActions\":[],\"Settings\":{\"Trigger\":\"X360_B\"}},{\"Type\":\"NormalPress\",\"OutputActions\":[{\"Type\":\"CameraTurn\",\"Angle\":90.0,\"Duration\":50.0}]}]}",
                 Saved("{\"Id\":0,\"ActionMode\":\"ButtonAction\",\"Functions\":[{\"Type\":\"Analog\",\"OutputActions\":[],\"Settings\":{\"MinOutput\":0.2,\"MaxOutput\":0.8}},{\"Type\":\"SimultaneousPress\",\"OutputActions\":[],\"Settings\":{\"Trigger\":\"BtnEast\"}},{\"Type\":\"NormalPress\",\"OutputActions\":[{\"Type\":\"CameraTurn\",\"Angle\":90,\"Duration\":50,\"Counts360\":1000}]}]}"));
 
-            Assert.AreEqual(0, LoadedKey("Semicolon"));
-            Assert.AreEqual((int)VirtualKeys.NEC_Equal, LoadedKey("Equal"));
-            Assert.AreEqual((int)VirtualKeys.Print, LoadedKey("PrintScreen"));
-            Assert.AreEqual(0, LoadedKey("Numpad1"));
+            Assert.AreEqual((int)VirtualKeys.OEM1, LoadedKey("Semicolon"));
+            Assert.AreEqual((int)VirtualKeys.OEMPlus, LoadedKey("Equal"));
+            Assert.AreEqual((int)VirtualKeys.Snapshot, LoadedKey("PrintScreen"));
+            Assert.AreEqual((int)VirtualKeys.Numpad1, LoadedKey("Numpad1"));
             Assert.AreEqual(0, LoadedKey("OEM1"));
             Assert.AreEqual((int)VirtualKeys.OEM1, LoadedKey("186"));
             Assert.AreEqual("Semicolon", DS4MapperTest.OutputDataAliasUtil.KeyboardStringAliasDict[VirtualKeys.OEM1], "what the UI writes for ';'");
