@@ -58,6 +58,12 @@ namespace DS4MapperTest.Jsm.Document
         public const string FileLoadSnapshot = "JSM0410";
         public const string SyncConflict = "JSM0420";
 
+        // A text line merged into the profile where the app's func is known to
+        // behave differently from JoyShockMapper (Step 5a spikes): simultaneous
+        // press, turbo, a double press next to a regular press, a full pull
+        // binding, a side button the app cannot drive yet.
+        public const string MergedWithDifference = "JSM0411";
+
         // Support status (Step 3)
         public const string Pending = "JSM0501";
         public const string Preserved = "JSM0502";
@@ -109,6 +115,7 @@ namespace DS4MapperTest.Jsm.Document
             [BindingTooLong] = new Info(JsmSeverity.Error, "A binding value of {0} characters is rejected by JoyShockMapper (the limit is 127)."),
             [Overridden] = new Info(JsmSeverity.Info, "Overridden by {0}."),
             [Inert] = new Info(JsmSeverity.Warning, "{0} has no effect while {1}."),
+            [MergedWithDifference] = new Info(JsmSeverity.Info, "{0} is applied, but the app differs from JoyShockMapper: {1}"),
             [ChordedCalibration] = new Info(JsmSeverity.Warning, "{0} is one value for the whole profile; a chord cannot change it."),
             [ChordRemovalOfNothing] = new Info(JsmSeverity.Info, "There is no {0} to remove."),
             [NeedsVirtualController] = new Info(JsmSeverity.Error, "JoyShockMapper would reject this: {0}"),

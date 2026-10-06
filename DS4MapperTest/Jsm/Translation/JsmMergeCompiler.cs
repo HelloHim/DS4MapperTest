@@ -1,0 +1,904 @@
+using DS4MapperTest.Jsm.Commands;
+using DS4MapperTest.Jsm.Document;
+using DS4MapperTest.Jsm.Interpretation;
+using DS4MapperTest.Jsm.Parsing;
+using DS4MapperTest.Jsm.Projection;
+using DS4MapperTest.MapperUtil;
+using DS4MapperTest.Universal;
+using DS4MapperTest.Universal.Mapping;
+using DS4MapperTest.Universal.Profiles;
+using Newtonsoft.Json.Linq;
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.Linq;
+
+namespace DS4MapperTest.Jsm.Translation
+{
+    public sealed class JsmMergeResult
+    {
+        // The merged profile, or null when the merge failed validation (a compiler bug,
+        // reported as JSM0700).
+        public UniversalProfile Model { get; }
+        public JsmMergeReport Report { get; }
+        public IReadOnlyList<JsmDiagnostic> Diagnostics { get; }
+
+        public bool Succeeded => Model != null;
+
+        internal JsmMergeResult(UniversalProfile model, JsmMergeReport report, IReadOnlyList<JsmDiagnostic> diagnostics)
+        {
+            Model = model;
+            Report = report;
+            Diagnostics = diagnostics;
+        }
+    }
+
+    // How the model reads one JSM button (Exact with its JSM text, Default, or UiOnly with why).
+    public sealed class JsmButtonRead
+    {
+        public JsmButton Button { get; }
+        public JsmReadKind Kind { get; }
+
+        // The "N = ..." value and the "N,N = ..." value, each null when there is none.
+        public string BaseText { get; }
+        public string DoubleText { get; }
+        public string Reason { get; }
+
+        internal JsmButtonRead(JsmButton button, JsmReadKind kind, string baseText, string doubleText, string reason)
+        {
+            Button = button;
+            Kind = kind;
+            BaseText = baseText;
+            DoubleText = doubleText;
+            Reason = reason ?? string.Empty;
+        }
+
+        public override string ToString() => JsmButtons.NameOf(Button) + " " + Kind + " " + (BaseText ?? Reason);
+    }
+
+    // Merges the button bindings of a JSM script into a UniversalProfile (JSM_PLAN.md 7.1, 8.4
+    // step 5 and 8.6, buttons only, Step 5b). Base layer only: action set 0, layer 0. Pure: the
+    // input model is cloned and never changed.
+    //
+    // For every button of JsmButtonMap, vText is the script's binding (unbound when no line)
+    // and vModel is JsmButtonSlot.Split of the slot, read against the layer's timing consensus:
+    //   Exact and equal to vText       the action is left untouched (not rewritten);
+    //   Exact or Default and different  the text value is joined in, keeping the residue;
+    //   Exact and no line               reset to JSM's default (8.6(c)): the JSM funcs go, the
+    //                                   residue stays, ButtonNoAction when nothing is left;
+    //   UiOnly and no line              left alone;
+    //   UiOnly and a line               the JSM part is written, the residue kept and reported.
+    // Everything else in the profile is residue and is never touched: other sets and layers,
+    // gyro, stick and trigger settings, ProfileSettings, ExtensionData, inputs JSM has no name for.
+    //
+    // Model facts this relies on (checked in Step 5b, JsmButtonMergeTests):
+    //  - an action is { "id", "type", "payload" }; a binding is (set, layer, input) -> id, one per
+    //    input; ids are unique per layer. A new action gets the layer's highest id plus one.
+    //  - the validator lets two inputs share an action, but the legacy loader then gives one
+    //    MapAction to both inputs and overwrites its MappingId, so CAPTURE writes one identical
+    //    action per input, and a button action shared with another input is copied before it is
+    //    written.
+    //  - the four D-pad inputs share one DPadAction (legacy binding "DPad").
+    public static class JsmMergeCompiler
+    {
+        private const int BaseSet = 0;
+        private const int BaseLayer = 0;
+
+        public static JsmMergeResult Merge(UniversalProfile baseModel, JsmScriptState state)
+        {
+            if (baseModel == null) throw new ArgumentNullException(nameof(baseModel));
+            state = state ?? new JsmScriptState();
+
+            UniversalProfile model = baseModel.Clone();
+            JsmMergeReport report = new JsmMergeReport();
+            List<JsmDiagnostic> diagnostics = new List<JsmDiagnostic>();
+            Layer layer = Layer.Open(model, create: true);
+            JsmTimingSettings consensus = Consensus(layer);
+            JsmTimingSettings timing = JsmBindingTranslator.TimingOf(state);
+            Merger merger = new Merger(layer, state, consensus, timing, report, diagnostics);
+
+            merger.ReportWhatIsNotMerged();
+            foreach (JsmButtonTarget target in JsmButtonMap.Targets)
+            {
+                merger.MergeButton(target);
+            }
+
+            UniversalProfileValidationResult validation = UniversalProfileValidator.Validate(model);
+            if (!validation.IsValid)
+            {
+                string issues = string.Join("; ", validation.Issues.Select(issue => issue.Location + ": " + issue.Message));
+                diagnostics.Add(JsmDiagnosticCodes.CreateWithMessage(JsmDiagnosticCodes.InternalError, new JsmSpan(0, 0),
+                    "Internal error: the merged profile does not validate: " + issues));
+                return new JsmMergeResult(null, report, Sorted(diagnostics));
+            }
+
+            return new JsmMergeResult(model, report, Sorted(diagnostics));
+        }
+
+        // The timing consensus of the profile's base layer (JSM_PLAN.md 8.6(a)).
+        public static JsmTimingSettings Consensus(UniversalProfile model)
+        {
+            Layer layer = Layer.Open(model, create: false);
+            return layer == null ? JsmTimingSettings.JsmDefaults : Consensus(layer);
+        }
+
+        // How the model reads a button against 'timing' (normally Consensus(model)). Stick
+        // directions are read as JSM's default NO_MOUSE stick mode sees them.
+        public static JsmButtonRead Read(UniversalProfile model, JsmButton button, JsmTimingSettings timing = null)
+        {
+            if (!JsmButtonMap.TryGet(button, out JsmButtonTarget target))
+            {
+                return new JsmButtonRead(button, JsmReadKind.UiOnly, null, null, JsmButtonMap.Unmapped(button));
+            }
+
+            Layer layer = Layer.Open(model, create: false);
+            if (layer == null)
+            {
+                return new JsmButtonRead(button, JsmReadKind.Default, null, null, null);
+            }
+
+            timing = timing ?? Consensus(layer);
+            List<JsmButtonSplit> splits = new List<JsmButtonSplit>();
+            foreach (Slot slot in Slot.All(layer, target))
+            {
+                if (slot.Blocked != null)
+                {
+                    return new JsmButtonRead(button, JsmReadKind.UiOnly, null, null, slot.Blocked);
+                }
+
+                splits.Add(JsmButtonSlot.Split(slot.Current ?? slot.Empty, timing));
+            }
+
+            JsmButtonSplit first = splits[0];
+            if (splits.Any(split => split.Read.Kind != first.Read.Kind || !split.Value.SameAsText(first.Value)))
+            {
+                return new JsmButtonRead(button, JsmReadKind.UiOnly, null, null, "its inputs hold different bindings");
+            }
+
+            if (first.Read.Kind != JsmReadKind.Exact)
+            {
+                return new JsmButtonRead(button, first.Read.Kind, null, null, first.Read.Reason);
+            }
+
+            string baseText = first.Value.TryFormatBase(out string formatted) ? formatted : null;
+            string doubleText = first.Value.TryFormatDoublePress(out string formattedDouble) ? formattedDouble : null;
+            return new JsmButtonRead(button, JsmReadKind.Exact, baseText, doubleText, null);
+        }
+
+        private static JsmTimingSettings Consensus(Layer layer)
+        {
+            return JsmTimingConsensus.Compute(layer.Actions
+                .Select(action => action["payload"] as JObject)
+                .Where(payload => payload != null)
+                .SelectMany(payload => payload.DescendantsAndSelf().OfType<JObject>())
+                .Where(obj => obj["Functions"] is JArray || obj["ActionMode"]?.ToString() == "ButtonNoAction")
+                .ToList()).Settings;
+        }
+
+        private static IReadOnlyList<JsmDiagnostic> Sorted(List<JsmDiagnostic> diagnostics)
+        {
+            return diagnostics
+                .OrderBy(diagnostic => diagnostic.File ?? string.Empty, StringComparer.Ordinal)
+                .ThenBy(diagnostic => diagnostic.Line)
+                .ThenBy(diagnostic => diagnostic.Code, StringComparer.Ordinal)
+                .ThenBy(diagnostic => diagnostic.Message, StringComparer.Ordinal)
+                .ToList();
+        }
+
+        // ---- the merge of one script ------------------------------------------------------
+
+        private sealed class Merger
+        {
+            private readonly Layer layer;
+            private readonly JsmScriptState state;
+            private readonly JsmTimingSettings consensus;
+            private readonly JsmTimingSettings timing;
+            private readonly JsmMergeReport report;
+            private readonly List<JsmDiagnostic> diagnostics;
+
+            public Merger(Layer layer, JsmScriptState state, JsmTimingSettings consensus, JsmTimingSettings timing,
+                JsmMergeReport report, List<JsmDiagnostic> diagnostics)
+            {
+                this.layer = layer;
+                this.state = state;
+                this.consensus = consensus;
+                this.timing = timing;
+                this.report = report;
+                this.diagnostics = diagnostics;
+            }
+
+            // Chords, setting modeshifts, diagonals and buttons without a slot.
+            public void ReportWhatIsNotMerged()
+            {
+                foreach (KeyValuePair<JsmButton, JsmButtonBindings> pair in state.Buttons.OrderBy(pair => pair.Key))
+                {
+                    JsmButton button = pair.Key;
+                    string name = JsmButtons.NameOf(button);
+                    string unmapped = JsmButtonMap.Unmapped(button);
+                    if (unmapped != null)
+                    {
+                        if (pair.Value.Base != null)
+                        {
+                            report.Add(new JsmMergeEntry(JsmMergeEntryKind.NotMerged, name, null, "no model slot yet: " + unmapped,
+                                StepOf(name), LineOf(button, JsmChordKind.None, JsmButton.NONE)));
+                        }
+                    }
+
+                    foreach (JsmButton chord in pair.Value.Chords.Keys.Where(chord => chord != button))
+                    {
+                        string subject = JsmButtons.NameOf(chord) + "," + name;
+                        report.Add(new JsmMergeEntry(JsmMergeEntryKind.NotMerged, subject, null, "chords and modeshifts arrive in Step 11", 11,
+                            LineOf(button, JsmChordKind.Chord, chord)));
+                        Diagnose(button, JsmChordKind.Chord, chord, JsmDiagnosticCodes.Create(JsmDiagnosticCodes.Pending, default(JsmSpan), null, null, subject, 11));
+                    }
+
+                    // A diagonal is stored under both buttons: report it once.
+                    foreach (JsmButton partner in pair.Value.Diagonals.Keys.Where(partner => button < partner))
+                    {
+                        string subject = name + "*" + JsmButtons.NameOf(partner);
+                        report.Add(new JsmMergeEntry(JsmMergeEntryKind.NotMerged, subject, null, "a diagonal press needs a new func (Step 15)", 15,
+                            LineOf(button, JsmChordKind.Diagonal, partner)));
+                        Diagnose(button, JsmChordKind.Diagonal, partner, JsmDiagnosticCodes.Create(JsmDiagnosticCodes.Pending, default(JsmSpan), null, null, subject, 15));
+                    }
+
+                    if (unmapped != null)
+                    {
+                        foreach (JsmButton partner in pair.Value.Simultaneous.Keys)
+                        {
+                            report.Add(new JsmMergeEntry(JsmMergeEntryKind.NotMerged, name + "+" + JsmButtons.NameOf(partner), null,
+                                "no model slot yet for " + name + ": " + unmapped, StepOf(name), LineOf(button, JsmChordKind.Simultaneous, partner)));
+                        }
+                    }
+                }
+
+                foreach (string key in state.Settings.Keys.OrderBy(key => key, StringComparer.Ordinal))
+                {
+                    foreach (JsmButton chord in state.Settings.ChordsOf(key).Where(chord => chord != JsmButton.NONE).OrderBy(chord => chord))
+                    {
+                        string subject = JsmButtons.NameOf(chord) + "," + key;
+                        int line = state.Origins.TryGetSetting(key, chord, out JsmOrigin origin) ? origin.Line : 0;
+                        report.Add(new JsmMergeEntry(JsmMergeEntryKind.NotMerged, subject, null, "chords and modeshifts arrive in Step 11", 11, line));
+                        if (line > 0)
+                        {
+                            diagnostics.Add(JsmDiagnosticCodes.Create(JsmDiagnosticCodes.Pending, origin.Span, null, null, subject, 11)
+                                .WithLine(origin.Line).WithFile(origin.File));
+                        }
+                    }
+                }
+            }
+
+            public void MergeButton(JsmButtonTarget target)
+            {
+                JsmButton button = target.Button;
+                JsmButtonBindings bindings = state.ButtonOrNull(button);
+                JsmBindingValue baseBinding = bindings?.Base;
+                JsmBindingValue doublePress = bindings != null && bindings.Chords.TryGetValue(button, out JsmBindingValue dbl) ? dbl : null;
+                bool hasLine = baseBinding != null || doublePress != null || (bindings?.Simultaneous.Count ?? 0) > 0;
+
+                if (target.Kind == JsmSlotKind.StickDirection)
+                {
+                    string modeKey = target.Inputs[0] == UniversalInputId.LeftStick ? "LEFT_STICK_MODE" : "RIGHT_STICK_MODE";
+                    string mode = state.Settings.Get(modeKey)?.Name ?? "NO_MOUSE";
+                    if (mode != "NO_MOUSE")
+                    {
+                        // JoyShockMapper ignores stick directions in this mode (the interpreter
+                        // reports JSM0402); the model's stick is left exactly as it is.
+                        if (hasLine)
+                        {
+                            report.Add(new JsmMergeEntry(JsmMergeEntryKind.NotMerged, target.Name, target.Inputs[0].ToString(),
+                                "inert while " + modeKey + " is " + mode + "; stick modes arrive in Step 12", 12, LineOf(button, JsmChordKind.None, JsmButton.NONE)));
+                        }
+
+                        return;
+                    }
+                }
+
+                List<JsmSimultaneousSource> simultaneous = new List<JsmSimultaneousSource>();
+                foreach (KeyValuePair<JsmButton, JsmBindingValue> pair in bindings?.Simultaneous ?? new SortedDictionary<JsmButton, JsmBindingValue>())
+                {
+                    JoypadActionCodesOrNull partnerCode = PartnerCode(pair.Key);
+                    if (target.ActivationCode == null || partnerCode.Code == null)
+                    {
+                        string why = target.ActivationCode == null
+                            ? "the app cannot watch " + target.Name + " for a simultaneous press"
+                            : partnerCode.Reason;
+                        string subject = target.Name + "+" + JsmButtons.NameOf(pair.Key);
+                        report.Add(new JsmMergeEntry(JsmMergeEntryKind.NotMerged, subject, null, why, 0, LineOf(button, JsmChordKind.Simultaneous, pair.Key)));
+                        Diagnose(button, JsmChordKind.Simultaneous, pair.Key,
+                            JsmDiagnosticCodes.CreateWithMessage(JsmDiagnosticCodes.Inert, default(JsmSpan), subject + " has no effect in the app: " + why + "."));
+                        continue;
+                    }
+
+                    simultaneous.Add(new JsmSimultaneousSource(pair.Key, pair.Value, (uint)partnerCode.Code.Value));
+                }
+
+                JsmTranslation translation = JsmBindingTranslator.Translate(baseBinding, doublePress, simultaneous, timing,
+                    state.VirtualController != JsmVirtualController.NONE);
+                foreach (JsmTranslationProblem problem in translation.Problems)
+                {
+                    // A simultaneous press binding is stored under both buttons: report it once.
+                    if (problem.Kind == JsmChordKind.Simultaneous && problem.Partner < button && JsmButtonMap.TryGet(problem.Partner, out _))
+                    {
+                        continue;
+                    }
+
+                    string subject = problem.Kind == JsmChordKind.Chord ? target.Name + "," + target.Name
+                        : problem.Kind == JsmChordKind.Simultaneous ? target.Name + "+" + JsmButtons.NameOf(problem.Partner)
+                        : target.Name;
+                    JsmButton key = problem.Kind == JsmChordKind.Chord ? button : problem.Partner;
+                    report.Add(new JsmMergeEntry(JsmMergeEntryKind.NotMerged, subject, null, problem.Message, 0, LineOf(button, problem.Kind, key)));
+                    Diagnose(button, problem.Kind, key, JsmDiagnosticCodes.CreateWithMessage(JsmDiagnosticCodes.Preserved, default(JsmSpan),
+                        subject + ": " + problem.Message + "; this part is not applied."));
+                }
+
+                if (hasLine && !translation.Mergeable)
+                {
+                    return;
+                }
+
+                // A button written to several inputs (CAPTURE) is one JSM binding: with no line it
+                // is reset only when it reads Exact as a whole (both inputs equal); otherwise each
+                // input is UI only and left alone.
+                if (!hasLine && target.Inputs.Count > 1 && target.Kind == JsmSlotKind.Button &&
+                    Read(layer.Model, button, consensus).Kind != JsmReadKind.Exact)
+                {
+                    return;
+                }
+
+                bool wrote = false;
+                foreach (Slot slot in Slot.All(layer, target))
+                {
+                    wrote |= MergeSlot(target, slot, translation.Value, hasLine);
+                }
+
+                if (wrote && hasLine)
+                {
+                    NoteDifferences(target, translation.Value);
+                }
+            }
+
+            private bool MergeSlot(JsmButtonTarget target, Slot slot, JsmButtonSlot text, bool hasLine)
+            {
+                string input = slot.Input.ToString();
+                int line = LineOf(target.Button, JsmChordKind.None, JsmButton.NONE);
+                if (slot.Blocked != null)
+                {
+                    if (hasLine)
+                    {
+                        report.Add(new JsmMergeEntry(JsmMergeEntryKind.NotMerged, target.Name, input,
+                            "the line is valid but " + slot.Blocked, slot.BlockedStep, line));
+                        Diagnose(target.Button, JsmChordKind.None, JsmButton.NONE, JsmDiagnosticCodes.CreateWithMessage(JsmDiagnosticCodes.Inert,
+                            default(JsmSpan), target.Name + " has no effect while " + slot.Blocked + "."));
+                    }
+
+                    return false;
+                }
+
+                JsmButtonSplit split = JsmButtonSlot.Split(slot.Current ?? slot.Empty, consensus);
+                JsmButtonSlot value;
+                JsmMergeEntryKind kind;
+                switch (split.Read.Kind)
+                {
+                    case JsmReadKind.Exact:
+                        if (!hasLine)
+                        {
+                            value = JsmButtonSlot.Empty;
+                            kind = JsmMergeEntryKind.Reset;
+                        }
+                        else if (split.Value.SameAsText(text))
+                        {
+                            return false;
+                        }
+                        else
+                        {
+                            value = text;
+                            kind = JsmMergeEntryKind.Changed;
+                        }
+
+                        break;
+                    case JsmReadKind.Default:
+                        if (!hasLine || text.IsEmpty)
+                        {
+                            return false;
+                        }
+
+                        value = text;
+                        kind = JsmMergeEntryKind.Changed;
+                        break;
+                    default:
+                        if (!hasLine)
+                        {
+                            return false;
+                        }
+
+                        value = text;
+                        kind = JsmMergeEntryKind.Changed;
+                        break;
+                }
+
+                JObject joined = JsmButtonSlot.Join(value, split.Residue, timing);
+                if (slot.Current != null && JToken.DeepEquals(joined, slot.Current))
+                {
+                    return false;
+                }
+
+                string created = slot.Write(joined);
+                if (created != null)
+                {
+                    report.Add(new JsmMergeEntry(JsmMergeEntryKind.Created, target.Name, input, created, 0, line));
+                }
+
+                string detail = kind == JsmMergeEntryKind.Reset
+                    ? "its line is gone: back to JoyShockMapper's default (unbound)"
+                    : "now " + Describe(value);
+                report.Add(new JsmMergeEntry(kind, target.Name, input, detail, 0, kind == JsmMergeEntryKind.Reset ? 0 : line));
+                if (split.Read.Kind == JsmReadKind.UiOnly)
+                {
+                    report.Add(new JsmMergeEntry(JsmMergeEntryKind.KeptUiOnly, target.Name, input,
+                        "UI only content kept next to the line: " + split.Read.Reason, 0, line));
+                }
+                else if (split.ResidueNotes.Count > 0)
+                {
+                    report.Add(new JsmMergeEntry(JsmMergeEntryKind.KeptUiOnly, target.Name, input,
+                        "UI only content kept next to the line: " + string.Join("; ", split.ResidueNotes.Select(note => note.ToString())), 0, line));
+                }
+
+                return true;
+            }
+
+            // The known differences from JoyShockMapper of what was just merged (Step 5a spikes).
+            private void NoteDifferences(JsmButtonTarget target, JsmButtonSlot value)
+            {
+                List<(JsmChordKind Kind, JsmButton Key, string Subject, string Why)> notes = new List<(JsmChordKind, JsmButton, string, string)>();
+                foreach (JsmSlotItem item in value.Items)
+                {
+                    if (item.Role.Kind == JsmFuncKind.Simultaneous)
+                    {
+                        JsmButton partner = state.ButtonOrNull(target.Button).Simultaneous.Keys
+                            .First(key => PartnerCode(key).Code is JoypadActionCodes code && (uint)code == item.Role.Trigger);
+                        notes.Add((JsmChordKind.Simultaneous, partner, target.Name + "+" + JsmButtons.NameOf(partner),
+                            "the app fires the combination whenever the partner is held during this button's window; JoyShockMapper only when both presses fall inside SIM_PRESS_WINDOW"));
+                    }
+
+                    if (item.Role.Kind == JsmFuncKind.Hold && item.Turbo)
+                    {
+                        notes.Add((JsmChordKind.None, JsmButton.NONE, target.Name,
+                            "app turbo starts with the key down and flips every TURBO_PERIOD (twice the period); JoyShockMapper lifts the key for 40 ms every TURBO_PERIOD"));
+                    }
+
+                    if (item.Role.Kind == JsmFuncKind.Double && value.BaseItems.Any())
+                    {
+                        notes.Add((JsmChordKind.Chord, target.Button, target.Name + "," + target.Name,
+                            "next to a regular binding the app also fires the regular binding on the second press, or delays the first"));
+                    }
+                }
+
+                if (target.Kind == JsmSlotKind.TriggerFullPull)
+                {
+                    string modeKey = target.Button == JsmButton.ZLF ? "ZL_MODE" : "ZR_MODE";
+                    string mode = state.Settings.Get(modeKey)?.Name ?? "NO_FULL";
+                    if (mode == "NO_FULL")
+                    {
+                        notes.Add((JsmChordKind.None, JsmButton.NONE, target.Name,
+                            "with " + modeKey + " = NO_FULL JoyShockMapper never fires " + target.Name + "; the app fires the full pull on its own (trigger modes arrive in Step 13)"));
+                    }
+                }
+
+                foreach (UniversalInputId input in target.Inputs.Where(input => !JsmButtonMap.HasRuntimeBinding(input)))
+                {
+                    notes.Add((JsmChordKind.None, JsmButton.NONE, target.Name,
+                        "the app cannot drive " + input + " yet, so the binding is kept but does nothing"));
+                }
+
+                foreach ((JsmChordKind kind, JsmButton key, string subject, string why) in notes)
+                {
+                    report.Add(new JsmMergeEntry(JsmMergeEntryKind.Note, subject, null, why, 0, LineOf(target.Button, kind, key)));
+                    Diagnose(target.Button, kind, key, JsmDiagnosticCodes.Create(JsmDiagnosticCodes.MergedWithDifference, default(JsmSpan), null, null, subject, why));
+                }
+            }
+
+            private static string Describe(JsmButtonSlot value)
+            {
+                List<string> parts = new List<string>();
+                if (value.TryFormatBase(out string baseText)) parts.Add(baseText);
+                if (value.TryFormatDoublePress(out string doubleText)) parts.Add("double press " + doubleText);
+                parts.AddRange(value.Items.Where(item => item.Role.Kind == JsmFuncKind.Simultaneous)
+                    .Select(item => "simultaneous press " + string.Join(" ", item.Outputs.Select(output => output.ToString()))));
+                return parts.Count == 0 ? "unbound" : string.Join(", ", parts);
+            }
+
+            private JoypadActionCodesOrNull PartnerCode(JsmButton partner)
+            {
+                if (!JsmButtonMap.TryGet(partner, out JsmButtonTarget partnerTarget))
+                {
+                    return new JoypadActionCodesOrNull(null, JsmButtons.NameOf(partner) + " has no model slot yet");
+                }
+
+                return partnerTarget.ActivationCode == null
+                    ? new JoypadActionCodesOrNull(null, "the app cannot watch " + partnerTarget.Name + " for a simultaneous press (not an activation candidate)")
+                    : new JoypadActionCodesOrNull(partnerTarget.ActivationCode, null);
+            }
+
+            private int LineOf(JsmButton button, JsmChordKind kind, JsmButton chord)
+            {
+                return state.Origins.TryGetButton(button, kind, chord, out JsmOrigin origin) ? origin.Line : 0;
+            }
+
+            private void Diagnose(JsmButton button, JsmChordKind kind, JsmButton chord, JsmDiagnostic diagnostic)
+            {
+                if (state.Origins.TryGetButton(button, kind, chord, out JsmOrigin origin))
+                {
+                    diagnostics.Add(new JsmDiagnostic(diagnostic.Code, diagnostic.Severity, origin.Line, origin.Span,
+                        diagnostic.Message, diagnostic.Detail, diagnostic.Suggestions).WithFile(origin.File));
+                }
+                else
+                {
+                    diagnostics.Add(diagnostic);
+                }
+            }
+
+            private int StepOf(string commandName)
+            {
+                return state.Table.TryGet(commandName, out JsmCommand command) && command.Info.Support == JsmSupport.Pending
+                    ? command.Info.PendingStep
+                    : 0;
+            }
+        }
+
+        private readonly struct JoypadActionCodesOrNull
+        {
+            public JoypadActionCodes? Code { get; }
+            public string Reason { get; }
+
+            public JoypadActionCodesOrNull(JoypadActionCodes? code, string reason)
+            {
+                Code = code;
+                Reason = reason;
+            }
+        }
+
+        // ---- the base layer and its slots ---------------------------------------------------
+
+        private sealed class Layer
+        {
+            public UniversalProfile Model { get; }
+            public UniversalProfileActionLayer Value { get; }
+
+            public List<JObject> Actions => Value.Actions;
+
+            private Layer(UniversalProfile model, UniversalProfileActionLayer layer)
+            {
+                Model = model;
+                Value = layer;
+            }
+
+            public static Layer Open(UniversalProfile model, bool create)
+            {
+                UniversalProfileActionSet set = model.ActionSets.FirstOrDefault(item => item.Index == BaseSet);
+                if (set == null)
+                {
+                    if (!create) return null;
+                    set = new UniversalProfileActionSet { Index = BaseSet, Name = "Set 1" };
+                    model.ActionSets.Insert(0, set);
+                }
+
+                UniversalProfileActionLayer layer = set.Layers.FirstOrDefault(item => item.Index == BaseLayer);
+                if (layer == null)
+                {
+                    if (!create) return null;
+                    layer = new UniversalProfileActionLayer { Index = BaseLayer, Name = "Default" };
+                    set.Layers.Insert(0, layer);
+                }
+
+                return new Layer(model, layer);
+            }
+
+            public UniversalProfileBinding Binding(UniversalInputId input)
+            {
+                return Model.Bindings.FirstOrDefault(binding => binding.ActionSet == BaseSet && binding.ActionLayer == BaseLayer && binding.Input == input);
+            }
+
+            public JObject Action(int id)
+            {
+                return Actions.FirstOrDefault(action => ActionId(action) == id);
+            }
+
+            public static int ActionId(JObject action)
+            {
+                return (action["id"] ?? action["Id"])?.Value<int?>() ?? -1;
+            }
+
+            public static JObject Payload(JObject action)
+            {
+                return action["payload"] as JObject;
+            }
+
+            public static string ModeOf(JObject action)
+            {
+                return Payload(action)?["ActionMode"]?.ToString() ?? action["type"]?.ToString() ?? string.Empty;
+            }
+
+            public int NewId()
+            {
+                return Actions.Count == 0 ? 0 : Actions.Max(ActionId) + 1;
+            }
+
+            // Adds an action with this payload (its Id is set) and returns the action.
+            public JObject AddAction(JObject payload)
+            {
+                int id = NewId();
+                payload["Id"] = id;
+                JObject action = new JObject
+                {
+                    ["id"] = id,
+                    ["type"] = payload["ActionMode"]?.ToString(),
+                    ["payload"] = payload,
+                };
+                Actions.Add(action);
+                return action;
+            }
+
+            public void Bind(UniversalInputId input, int actionId)
+            {
+                UniversalProfileBinding existing = Binding(input);
+                if (existing != null)
+                {
+                    existing.Action = actionId;
+                    return;
+                }
+
+                Model.Bindings.Add(new UniversalProfileBinding
+                {
+                    ActionSet = BaseSet,
+                    ActionLayer = BaseLayer,
+                    Input = input,
+                    ValueKind = UniversalInputCatalog.GetMetadata(input).ValueKind,
+                    Action = actionId,
+                    LegacyInput = UniversalLegacyBindingMap.TryGetBinding(input, out UniversalRuntimeBinding runtime) ? runtime.LegacyBindingId : string.Empty,
+                });
+            }
+
+            // True when another input of the base layer is bound to the action.
+            public bool Shared(int actionId, UniversalInputId input)
+            {
+                return Model.Bindings.Any(binding => binding.ActionSet == BaseSet && binding.ActionLayer == BaseLayer &&
+                    binding.Action == actionId && binding.Input != input);
+            }
+
+            public static void SetPayload(JObject action, JObject payload)
+            {
+                payload["Id"] = ActionId(action);
+                action["payload"] = payload;
+                action["type"] = payload["ActionMode"]?.ToString();
+            }
+        }
+
+        // One model slot of a JSM button: the JSON JsmButtonSlot.Split reads, and how to write a
+        // joined slot back, creating the action, binding or direction entry when they are missing.
+        private sealed class Slot
+        {
+            public UniversalInputId Input { get; private set; }
+
+            // Why the line cannot land here (the input holds an action of another kind), or null.
+            public string Blocked { get; private set; }
+            public int BlockedStep { get; private set; }
+
+            // The slot JSON, or null when it does not exist yet.
+            public JObject Current { get; private set; }
+
+            // What Split reads when the slot does not exist.
+            public JObject Empty { get; private set; }
+
+            // Writes a joined slot; returns what had to be created, or null.
+            public Func<JObject, string> Write { get; private set; }
+
+            public static IEnumerable<Slot> All(Layer layer, JsmButtonTarget target)
+            {
+                switch (target.Kind)
+                {
+                    case JsmSlotKind.Button:
+                        return target.Inputs.Select(input => ButtonSlot(layer, input, target)).ToArray();
+                    case JsmSlotKind.DPadDirection:
+                        return new[] { DirectionSlot(layer, target, isDPad: true) };
+                    case JsmSlotKind.StickDirection:
+                        return new[] { DirectionSlot(layer, target, isDPad: false) };
+                    case JsmSlotKind.TriggerSoftPull:
+                        return new[] { TriggerSlot(layer, target, fullPull: false) };
+                    default:
+                        return new[] { TriggerSlot(layer, target, fullPull: true) };
+                }
+            }
+
+            private static Slot Blocking(UniversalInputId input, string why, int step)
+            {
+                return new Slot { Input = input, Blocked = why, BlockedStep = step };
+            }
+
+            // A ButtonAction or ButtonNoAction bound to the input.
+            private static Slot ButtonSlot(Layer layer, UniversalInputId input, JsmButtonTarget target)
+            {
+                UniversalProfileBinding binding = layer.Binding(input);
+                JObject action = binding == null ? null : layer.Action(binding.Action);
+                if (action != null)
+                {
+                    string mode = Layer.ModeOf(action);
+                    if (mode != "ButtonAction" && mode != "ButtonNoAction")
+                    {
+                        return Blocking(input, input + " holds a " + mode, 0);
+                    }
+                }
+
+                return new Slot
+                {
+                    Input = input,
+                    Current = action == null ? null : Layer.Payload(action),
+                    Empty = new JObject { ["Id"] = 0, ["ActionMode"] = "ButtonNoAction" },
+                    Write = joined =>
+                    {
+                        if (action == null)
+                        {
+                            JObject created = layer.AddAction(joined);
+                            layer.Bind(input, Layer.ActionId(created));
+                            return "a " + joined["ActionMode"] + " bound to " + input;
+                        }
+
+                        if (layer.Shared(Layer.ActionId(action), input))
+                        {
+                            JObject copy = layer.AddAction(joined);
+                            layer.Bind(input, Layer.ActionId(copy));
+                            return "a copy of the action " + input + " shared with another input";
+                        }
+
+                        Layer.SetPayload(action, joined);
+                        return null;
+                    },
+                };
+            }
+
+            // One direction of the D-pad's DPadAction or a stick's StickPadAction.
+            private static Slot DirectionSlot(Layer layer, JsmButtonTarget target, bool isDPad)
+            {
+                UniversalInputId[] inputs = isDPad
+                    ? new[] { UniversalInputId.DPadUp, UniversalInputId.DPadDown, UniversalInputId.DPadLeft, UniversalInputId.DPadRight }
+                    : new[] { target.Inputs[0] };
+                UniversalInputId input = target.Inputs[0];
+                string containerMode = isDPad ? "DPadAction" : "StickPadAction";
+                string noActionMode = isDPad ? "DPadNoAction" : "StickNoAction";
+                string what = isDPad ? "the D-pad" : (input == UniversalInputId.LeftStick ? "the left stick" : "the right stick");
+
+                JObject action = inputs.Select(layer.Binding).Where(binding => binding != null)
+                    .Select(binding => layer.Action(binding.Action)).FirstOrDefault(found => found != null);
+                string mode = action == null ? null : Layer.ModeOf(action);
+                if (mode != null && mode != containerMode && mode != noActionMode)
+                {
+                    return Blocking(input, what + " is a " + mode + " in the profile", isDPad ? 0 : 12);
+                }
+
+                JObject payload = mode == containerMode ? Layer.Payload(action) : null;
+                if (payload != null && isDPad && payload["Settings"]?["PadMode"]?.ToString() == "FourWayDiagonal")
+                {
+                    return Blocking(input, what + " is in its four way diagonal mode", 0);
+                }
+
+                JObject current = payload?["Bindings"]?[target.Direction] as JObject;
+                return new Slot
+                {
+                    Input = input,
+                    Current = current,
+                    Empty = new JObject { ["Functions"] = new JArray() },
+                    Write = joined =>
+                    {
+                        string created = null;
+                        JObject container = payload;
+                        if (container == null)
+                        {
+                            container = new JObject { ["ActionMode"] = containerMode, ["Bindings"] = new JObject() };
+                            if (isDPad) container["Settings"] = new JObject { ["PadMode"] = "Standard" };
+                            if (action != null)
+                            {
+                                Layer.SetPayload(action, container);
+                                created = "a " + containerMode + " in place of the " + noActionMode + " (app defaults)";
+                            }
+                            else
+                            {
+                                JObject added = layer.AddAction(container);
+                                foreach (UniversalInputId bound in inputs)
+                                {
+                                    if (layer.Binding(bound) == null) layer.Bind(bound, Layer.ActionId(added));
+                                }
+
+                                created = "a " + containerMode + " for " + what + " (app defaults)";
+                            }
+                        }
+
+                        if (!(container["Bindings"] is JObject directions))
+                        {
+                            directions = new JObject();
+                            container["Bindings"] = directions;
+                        }
+
+                        directions[target.Direction] = joined;
+                        return created;
+                    },
+                };
+            }
+
+            // The soft pull or full pull of a trigger.
+            private static Slot TriggerSlot(Layer layer, JsmButtonTarget target, bool fullPull)
+            {
+                UniversalInputId trigger = target.Inputs[0];
+                UniversalProfileBinding binding = layer.Binding(trigger);
+                JObject action = binding == null ? null : layer.Action(binding.Action);
+                string mode = action == null ? null : Layer.ModeOf(action);
+                string what = trigger == UniversalInputId.LeftTrigger ? "the left trigger" : "the right trigger";
+
+                if (mode == "TriggerDualStageAction")
+                {
+                    JObject payload = Layer.Payload(action);
+                    string key = fullPull ? "FullPull" : "SoftPull";
+                    return new Slot
+                    {
+                        Input = trigger,
+                        Current = payload[key] as JObject,
+                        Empty = new JObject { ["Functions"] = new JArray() },
+                        Write = joined =>
+                        {
+                            payload[key] = joined;
+                            return null;
+                        },
+                    };
+                }
+
+                if (fullPull)
+                {
+                    // Not a dual stage trigger: the full pull is its own button input.
+                    return ButtonSlot(layer, target.Inputs[1], target);
+                }
+
+                if (mode == "ButtonAction" || mode == "ButtonNoAction")
+                {
+                    return ButtonSlot(layer, trigger, target);
+                }
+
+                if (mode == "TriggerButtonAction")
+                {
+                    return new Slot
+                    {
+                        Input = trigger,
+                        Current = Layer.Payload(action),
+                        Empty = null,
+                        Write = joined =>
+                        {
+                            Layer.SetPayload(action, joined);
+                            return null;
+                        },
+                    };
+                }
+
+                if (mode != null && mode != "TriggerNoAction")
+                {
+                    return Blocking(trigger, what + " is a " + mode + " in the profile", 13);
+                }
+
+                return new Slot
+                {
+                    Input = trigger,
+                    Current = null,
+                    Empty = new JObject { ["Id"] = 0, ["ActionMode"] = "TriggerButtonAction", ["Functions"] = new JArray() },
+                    Write = joined =>
+                    {
+                        if (action != null)
+                        {
+                            Layer.SetPayload(action, joined);
+                            return "a TriggerButtonAction in place of the TriggerNoAction (app default threshold; TRIGGER_THRESHOLD arrives in Step 13)";
+                        }
+
+                        JObject added = layer.AddAction(joined);
+                        layer.Bind(trigger, Layer.ActionId(added));
+                        return "a TriggerButtonAction for " + what + " (app default threshold; TRIGGER_THRESHOLD arrives in Step 13)";
+                    },
+                };
+            }
+        }
+    }
+}

@@ -197,6 +197,17 @@ namespace DS4MapperTest.Jsm.Projection
         }
 
         public bool Equals(JsmButtonSlot other) => other != null && Items.SequenceEqual(other.Items);
+
+        // Equal as JSM text says it: like Equals, except that a toggled release
+        // press does not say its pulse length (^K/ is the same line whatever its
+        // DelayDuration). Both slots must have their times resolved.
+        public bool SameAsText(JsmButtonSlot other)
+        {
+            return other != null && Items.Count == other.Items.Count && Items.Zip(other.Items, (a, b) =>
+                a.Role.Equals(b.Role) && a.Toggle == b.Toggle && a.Turbo == b.Turbo && a.TimeMs == b.TimeMs &&
+                (a.DelayMs == b.DelayMs || (a.Role.Kind == JsmFuncKind.Release && a.Toggle)) &&
+                a.Outputs.SequenceEqual(b.Outputs)).All(same => same);
+        }
         public override bool Equals(object obj) => Equals(obj as JsmButtonSlot);
         public override int GetHashCode() => Items.Aggregate(17, (hash, item) => hash * 31 + item.GetHashCode());
         public override string ToString() => string.Join(" | ", Items.Select(item => item.ToString()));
@@ -698,7 +709,7 @@ namespace DS4MapperTest.Jsm.Projection
             bool parseErrors = (parsedBase?.HasErrors ?? false) || (parsedDouble?.HasErrors ?? false);
             JsmButtonSlot reread = parseErrors ? null :
                 JsmButtonSlot.FromBinding(parsedBase?.Value, parsedDouble?.Value, out IReadOnlyList<string> problems).Resolve(timing);
-            if (reread == null || !SameAsText(reread, value))
+            if (reread == null || !reread.SameAsText(value))
             {
                 return JsmReadResult.UiOnly(new[] { new JsmUiOnlyReason("binding", "JoyShockMapper would read '" +
                     (hasBase ? baseText : doubleText) + "' as something else", true) });
@@ -708,14 +719,6 @@ namespace DS4MapperTest.Jsm.Projection
             return JsmReadResult.Exact(JsmValue.FromBinding(text, hasBase ? parsedBase.Value : parsedDouble.Value));
         }
 
-        // Equal as JSM text: a toggled release press does not say its pulse length.
-        private static bool SameAsText(JsmButtonSlot reread, JsmButtonSlot value)
-        {
-            return reread.Items.Count == value.Items.Count && reread.Items.Zip(value.Items, (a, b) =>
-                a.Role.Equals(b.Role) && a.Toggle == b.Toggle && a.Turbo == b.Turbo && a.TimeMs == b.TimeMs &&
-                (a.DelayMs == b.DelayMs || (a.Role.Kind == JsmFuncKind.Release && a.Toggle)) &&
-                a.Outputs.SequenceEqual(b.Outputs)).All(same => same);
-        }
     }
 
     // Everything of a slot its value does not own (JSM_PLAN.md 8.6(b)): the
@@ -1276,12 +1279,19 @@ namespace DS4MapperTest.Jsm.Projection
                     {
                         bool sameCode = triggerText != null && Enum.TryParse(triggerText.ToString(), out JoypadActionCodes written) &&
                             (uint)written == item.Role.Trigger;
-                        settings["Trigger"] = sameCode ? triggerText.DeepClone() : (JToken)((JoypadActionCodes)item.Role.Trigger).ToString();
+                        settings["Trigger"] = sameCode ? triggerText.DeepClone() : (JToken)TriggerName((JoypadActionCodes)item.Role.Trigger);
                     }
 
                     Int("SimultaneousPressTimeMs", item.TimeMs.Value, JsmFuncRoles.SimWindowDefault);
                     break;
             }
+        }
+
+        // The name the app's serializer writes for a code (StringEnumConverter): several names
+        // share a value, and Enum.ToString does not promise which one it returns.
+        private static string TriggerName(JoypadActionCodes code)
+        {
+            return Newtonsoft.Json.JsonConvert.SerializeObject(code, new Newtonsoft.Json.Converters.StringEnumConverter()).Trim('"');
         }
 
         public JObject ToJson()

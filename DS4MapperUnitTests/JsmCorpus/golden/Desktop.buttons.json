@@ -1,0 +1,468 @@
+{
+  "actions": [
+    {
+      "id": 0,
+      "type": "ButtonAction",
+      "payload": {
+        "Id": 0,
+        "ActionMode": "ButtonAction",
+        "Functions": [
+          {
+            "Type": "NormalPress",
+            "OutputActions": [
+              {
+                "Type": "Keyboard",
+                "Code": "8"
+              }
+            ],
+            "Settings": {
+              "Interruptable": false
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": 1,
+      "type": "ButtonAction",
+      "payload": {
+        "Id": 1,
+        "ActionMode": "ButtonAction",
+        "Functions": [
+          {
+            "Type": "Release",
+            "OutputActions": [
+              {
+                "Type": "Keyboard",
+                "Code": "Escape"
+              }
+            ],
+            "Settings": {
+              "MaxHoldTimeEnabled": true,
+              "MaxHoldTimeMs": 150,
+              "DelayDuration": 40
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": 2,
+      "type": "ButtonAction",
+      "payload": {
+        "Id": 2,
+        "ActionMode": "ButtonAction",
+        "Functions": [
+          {
+            "Type": "NormalPress",
+            "OutputActions": [
+              {
+                "Type": "Keyboard",
+                "Code": "Enter"
+              }
+            ],
+            "Settings": {
+              "Interruptable": false
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": 3,
+      "type": "ButtonAction",
+      "payload": {
+        "Id": 3,
+        "ActionMode": "ButtonAction",
+        "Functions": [
+          {
+            "Type": "NormalPress",
+            "OutputActions": [
+              {
+                "Type": "Keyboard",
+                "Code": "Space"
+              }
+            ],
+            "Settings": {
+              "Interruptable": false
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": 4,
+      "type": "ButtonAction",
+      "payload": {
+        "Id": 4,
+        "ActionMode": "ButtonAction",
+        "Functions": [
+          {
+            "Type": "NormalPress",
+            "OutputActions": [
+              {
+                "Type": "MouseButton",
+                "Code": "XButton1"
+              }
+            ],
+            "Settings": {
+              "Interruptable": false
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": 5,
+      "type": "ButtonAction",
+      "payload": {
+        "Id": 5,
+        "ActionMode": "ButtonAction",
+        "Functions": [
+          {
+            "Type": "NormalPress",
+            "OutputActions": [
+              {
+                "Type": "MouseButton",
+                "Code": "XButton2"
+              }
+            ],
+            "Settings": {
+              "Interruptable": false
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": 6,
+      "type": "ButtonAction",
+      "payload": {
+        "Id": 6,
+        "ActionMode": "ButtonAction",
+        "Functions": [
+          {
+            "Type": "NormalPress",
+            "OutputActions": [
+              {
+                "Type": "Keyboard",
+                "Code": "17"
+              },
+              {
+                "Type": "Keyboard",
+                "Code": "LeftWindows"
+              },
+              {
+                "Type": "Keyboard",
+                "Code": "O"
+              }
+            ],
+            "Settings": {
+              "Interruptable": false
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": 7,
+      "type": "ButtonAction",
+      "payload": {
+        "Id": 7,
+        "ActionMode": "ButtonAction",
+        "Functions": [
+          {
+            "Type": "NormalPress",
+            "OutputActions": [
+              {
+                "Type": "Keyboard",
+                "Code": "LeftAlt"
+              }
+            ],
+            "Settings": {
+              "Interruptable": false
+            }
+          },
+          {
+            "Type": "StartPress",
+            "OutputActions": [
+              {
+                "Type": "Keyboard",
+                "Code": "Tab"
+              }
+            ],
+            "Settings": {
+              "DurationMs": 40
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": 8,
+      "type": "ButtonAction",
+      "payload": {
+        "Id": 8,
+        "ActionMode": "ButtonAction",
+        "Functions": [
+          {
+            "Type": "NormalPress",
+            "OutputActions": [
+              {
+                "Type": "Keyboard",
+                "Code": "LeftWindows"
+              }
+            ],
+            "Settings": {
+              "Interruptable": false
+            }
+          },
+          {
+            "Type": "DoublePress",
+            "OutputActions": [
+              {
+                "Type": "Keyboard",
+                "Code": "LeftWindows"
+              },
+              {
+                "Type": "Keyboard",
+                "Code": "D"
+              }
+            ],
+            "Settings": {
+              "DurationMs": 150
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": 9,
+      "type": "ButtonAction",
+      "payload": {
+        "Id": 9,
+        "ActionMode": "ButtonAction",
+        "Functions": [
+          {
+            "Type": "NormalPress",
+            "OutputActions": [
+              {
+                "Type": "MouseButton",
+                "Code": "MiddleButton"
+              }
+            ],
+            "Settings": {
+              "Interruptable": false
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": 10,
+      "type": "DPadAction",
+      "payload": {
+        "ActionMode": "DPadAction",
+        "Bindings": {
+          "Up": {
+            "Functions": [
+              {
+                "Type": "NormalPress",
+                "OutputActions": [
+                  {
+                    "Type": "Keyboard",
+                    "Code": "Up"
+                  }
+                ],
+                "Settings": {
+                  "Interruptable": false
+                }
+              }
+            ]
+          },
+          "Down": {
+            "Functions": [
+              {
+                "Type": "NormalPress",
+                "OutputActions": [
+                  {
+                    "Type": "Keyboard",
+                    "Code": "Down"
+                  }
+                ],
+                "Settings": {
+                  "Interruptable": false
+                }
+              }
+            ]
+          },
+          "Left": {
+            "Functions": [
+              {
+                "Type": "NormalPress",
+                "OutputActions": [
+                  {
+                    "Type": "Keyboard",
+                    "Code": "Left"
+                  }
+                ],
+                "Settings": {
+                  "Interruptable": false
+                }
+              }
+            ]
+          },
+          "Right": {
+            "Functions": [
+              {
+                "Type": "NormalPress",
+                "OutputActions": [
+                  {
+                    "Type": "Keyboard",
+                    "Code": "Right"
+                  }
+                ],
+                "Settings": {
+                  "Interruptable": false
+                }
+              }
+            ]
+          }
+        },
+        "Settings": {
+          "PadMode": "Standard"
+        },
+        "Id": 10
+      }
+    },
+    {
+      "id": 11,
+      "type": "TriggerButtonAction",
+      "payload": {
+        "Id": 11,
+        "ActionMode": "TriggerButtonAction",
+        "Functions": [
+          {
+            "Type": "Release",
+            "OutputActions": [
+              {
+                "Type": "MouseButton",
+                "Code": "RightButton"
+              }
+            ],
+            "Settings": {
+              "MaxHoldTimeEnabled": true,
+              "MaxHoldTimeMs": 150,
+              "DelayDuration": 40
+            }
+          },
+          {
+            "Type": "HoldPress",
+            "OutputActions": [
+              {
+                "Type": "MouseButton",
+                "Code": "RightButton"
+              }
+            ],
+            "Settings": {
+              "HoldTime": 150
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": 12,
+      "type": "TriggerButtonAction",
+      "payload": {
+        "Id": 12,
+        "ActionMode": "TriggerButtonAction",
+        "Functions": [
+          {
+            "Type": "Release",
+            "OutputActions": [
+              {
+                "Type": "MouseButton",
+                "Code": "LeftButton"
+              }
+            ],
+            "Settings": {
+              "MaxHoldTimeEnabled": true,
+              "MaxHoldTimeMs": 150,
+              "DelayDuration": 40
+            }
+          },
+          {
+            "Type": "HoldPress",
+            "OutputActions": [
+              {
+                "Type": "MouseButton",
+                "Code": "LeftButton"
+              }
+            ],
+            "Settings": {
+              "HoldTime": 150
+            }
+          }
+        ]
+      }
+    }
+  ],
+  "bindings": [
+    "DPadDown -> 10",
+    "DPadLeft -> 10",
+    "DPadRight -> 10",
+    "DPadUp -> 10",
+    "FaceButtonEast -> 1",
+    "FaceButtonNorth -> 0",
+    "FaceButtonSouth -> 2",
+    "FaceButtonWest -> 3",
+    "LeftShoulder -> 4",
+    "LeftStickClick -> 9",
+    "LeftTrigger -> 11",
+    "Menu -> 7",
+    "RightShoulder -> 5",
+    "RightTrigger -> 12",
+    "System -> 8",
+    "View -> 6"
+  ],
+  "report": [
+    "Changed + [Menu]: now LALT\\ !TAB\\",
+    "Changed - [View]: now CONTROL\\ LWINDOWS\\ O\\",
+    "Changed DOWN [DPadDown]: now DOWN",
+    "Changed E [FaceButtonEast]: now ESC'",
+    "Changed HOME [System]: now LWINDOWS, double press LWINDOWS\\ D\\",
+    "Changed L [LeftShoulder]: now BMOUSE",
+    "Changed L3 [LeftStickClick]: now MMOUSE",
+    "Changed LEFT [DPadLeft]: now LEFT",
+    "Changed N [FaceButtonNorth]: now BACKSPACE",
+    "Changed R [RightShoulder]: now FMOUSE",
+    "Changed RIGHT [DPadRight]: now RIGHT",
+    "Changed S [FaceButtonSouth]: now ENTER",
+    "Changed UP [DPadUp]: now UP",
+    "Changed W [FaceButtonWest]: now SPACE",
+    "Changed ZL [LeftTrigger]: now RMOUSE' RMOUSE_",
+    "Changed ZR [RightTrigger]: now LMOUSE' LMOUSE_",
+    "Created + [Menu]: a ButtonAction bound to Menu",
+    "Created - [View]: a ButtonAction bound to View",
+    "Created E [FaceButtonEast]: a ButtonAction bound to FaceButtonEast",
+    "Created HOME [System]: a ButtonAction bound to System",
+    "Created L [LeftShoulder]: a ButtonAction bound to LeftShoulder",
+    "Created L3 [LeftStickClick]: a ButtonAction bound to LeftStickClick",
+    "Created N [FaceButtonNorth]: a ButtonAction bound to FaceButtonNorth",
+    "Created R [RightShoulder]: a ButtonAction bound to RightShoulder",
+    "Created S [FaceButtonSouth]: a ButtonAction bound to FaceButtonSouth",
+    "Created UP [DPadUp]: a DPadAction for the D-pad (app defaults)",
+    "Created W [FaceButtonWest]: a ButtonAction bound to FaceButtonWest",
+    "Created ZL [LeftTrigger]: a TriggerButtonAction for the left trigger (app default threshold; TRIGGER_THRESHOLD arrives in Step 13)",
+    "Created ZR [RightTrigger]: a TriggerButtonAction for the right trigger (app default threshold; TRIGGER_THRESHOLD arrives in Step 13)",
+    "NotMerged E: 'GYRO_OFF' has no app output",
+    "NotMerged LLEFT [LeftStick]: inert while LEFT_STICK_MODE is SCROLL_WHEEL; stick modes arrive in Step 12 (Step 12)",
+    "NotMerged LRIGHT [LeftStick]: inert while LEFT_STICK_MODE is SCROLL_WHEEL; stick modes arrive in Step 12 (Step 12)",
+    "Note HOME,HOME: next to a regular binding the app also fires the regular binding on the second press, or delays the first"
+  ],
+  "diagnostics": [
+    "JSM0502 line 31: E: 'GYRO_OFF' has no app output; this part is not applied.",
+    "JSM0411 line 36: HOME,HOME is applied, but the app differs from JoyShockMapper: next to a regular binding the app also fires the regular binding on the second press, or delays the first"
+  ]
+}

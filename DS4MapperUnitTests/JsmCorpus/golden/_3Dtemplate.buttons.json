@@ -1,0 +1,378 @@
+{
+  "actions": [
+    {
+      "id": 0,
+      "type": "ButtonAction",
+      "payload": {
+        "Id": 0,
+        "ActionMode": "ButtonAction",
+        "Functions": [
+          {
+            "Type": "NormalPress",
+            "OutputActions": [
+              {
+                "Type": "Keyboard",
+                "Code": "Q"
+              }
+            ],
+            "Settings": {
+              "Interruptable": false
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": 1,
+      "type": "ButtonAction",
+      "payload": {
+        "Id": 1,
+        "ActionMode": "ButtonAction",
+        "Functions": [
+          {
+            "Type": "NormalPress",
+            "OutputActions": [
+              {
+                "Type": "Keyboard",
+                "Code": "C"
+              }
+            ],
+            "Settings": {
+              "Interruptable": false
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": 2,
+      "type": "ButtonAction",
+      "payload": {
+        "Id": 2,
+        "ActionMode": "ButtonAction",
+        "Functions": [
+          {
+            "Type": "NormalPress",
+            "OutputActions": [
+              {
+                "Type": "Keyboard",
+                "Code": "Space"
+              }
+            ],
+            "Settings": {
+              "Interruptable": false
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": 3,
+      "type": "ButtonAction",
+      "payload": {
+        "Id": 3,
+        "ActionMode": "ButtonAction",
+        "Functions": [
+          {
+            "Type": "Release",
+            "OutputActions": [
+              {
+                "Type": "Keyboard",
+                "Code": "R"
+              }
+            ],
+            "Settings": {
+              "MaxHoldTimeEnabled": true,
+              "MaxHoldTimeMs": 150,
+              "DelayDuration": 40
+            }
+          },
+          {
+            "Type": "HoldPress",
+            "OutputActions": [
+              {
+                "Type": "Keyboard",
+                "Code": "E"
+              }
+            ],
+            "Settings": {
+              "HoldTime": 150
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": 4,
+      "type": "ButtonAction",
+      "payload": {
+        "Id": 4,
+        "ActionMode": "ButtonAction",
+        "Functions": [
+          {
+            "Type": "NormalPress",
+            "OutputActions": [
+              {
+                "Type": "MouseButton",
+                "Code": "RightButton"
+              }
+            ],
+            "Settings": {
+              "Interruptable": false
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": 5,
+      "type": "ButtonAction",
+      "payload": {
+        "Id": 5,
+        "ActionMode": "ButtonAction",
+        "Functions": [
+          {
+            "Type": "NormalPress",
+            "OutputActions": [
+              {
+                "Type": "MouseButton",
+                "Code": "LeftButton"
+              }
+            ],
+            "Settings": {
+              "Interruptable": false
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": 6,
+      "type": "ButtonAction",
+      "payload": {
+        "Id": 6,
+        "ActionMode": "ButtonAction",
+        "Functions": [
+          {
+            "Type": "NormalPress",
+            "OutputActions": [
+              {
+                "Type": "Keyboard",
+                "Code": "Tab"
+              }
+            ],
+            "Settings": {
+              "Interruptable": false
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": 7,
+      "type": "ButtonAction",
+      "payload": {
+        "Id": 7,
+        "ActionMode": "ButtonAction",
+        "Functions": [
+          {
+            "Type": "NormalPress",
+            "OutputActions": [
+              {
+                "Type": "Keyboard",
+                "Code": "Escape"
+              }
+            ],
+            "Settings": {
+              "Interruptable": false
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": 8,
+      "type": "ButtonAction",
+      "payload": {
+        "Id": 8,
+        "ActionMode": "ButtonAction",
+        "Functions": [
+          {
+            "Type": "NormalPress",
+            "OutputActions": [
+              {
+                "Type": "Keyboard",
+                "Code": "LeftControl"
+              }
+            ],
+            "Settings": {
+              "Interruptable": false
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": 9,
+      "type": "ButtonAction",
+      "payload": {
+        "Id": 9,
+        "ActionMode": "ButtonAction",
+        "Functions": [
+          {
+            "Type": "NormalPress",
+            "OutputActions": [
+              {
+                "Type": "Keyboard",
+                "Code": "V"
+              }
+            ],
+            "Settings": {
+              "Interruptable": false
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": 10,
+      "type": "TriggerButtonAction",
+      "payload": {
+        "Id": 10,
+        "ActionMode": "TriggerButtonAction",
+        "Functions": [
+          {
+            "Type": "NormalPress",
+            "OutputActions": [
+              {
+                "Type": "Keyboard",
+                "Code": "LeftShift"
+              }
+            ],
+            "Settings": {
+              "Interruptable": false
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": 11,
+      "type": "StickPadAction",
+      "payload": {
+        "ActionMode": "StickPadAction",
+        "Bindings": {
+          "Up": {
+            "Functions": [
+              {
+                "Type": "NormalPress",
+                "OutputActions": [
+                  {
+                    "Type": "Keyboard",
+                    "Code": "W"
+                  }
+                ],
+                "Settings": {
+                  "Interruptable": false
+                }
+              }
+            ]
+          },
+          "Down": {
+            "Functions": [
+              {
+                "Type": "NormalPress",
+                "OutputActions": [
+                  {
+                    "Type": "Keyboard",
+                    "Code": "S"
+                  }
+                ],
+                "Settings": {
+                  "Interruptable": false
+                }
+              }
+            ]
+          },
+          "Left": {
+            "Functions": [
+              {
+                "Type": "NormalPress",
+                "OutputActions": [
+                  {
+                    "Type": "Keyboard",
+                    "Code": "A"
+                  }
+                ],
+                "Settings": {
+                  "Interruptable": false
+                }
+              }
+            ]
+          },
+          "Right": {
+            "Functions": [
+              {
+                "Type": "NormalPress",
+                "OutputActions": [
+                  {
+                    "Type": "Keyboard",
+                    "Code": "D"
+                  }
+                ],
+                "Settings": {
+                  "Interruptable": false
+                }
+              }
+            ]
+          }
+        },
+        "Id": 11
+      }
+    }
+  ],
+  "bindings": [
+    "FaceButtonEast -> 1",
+    "FaceButtonNorth -> 0",
+    "FaceButtonSouth -> 2",
+    "FaceButtonWest -> 3",
+    "LeftShoulder -> 4",
+    "LeftStick -> 11",
+    "LeftStickClick -> 8",
+    "LeftTrigger -> 10",
+    "Menu -> 7",
+    "RightShoulder -> 5",
+    "RightStickClick -> 9",
+    "View -> 6"
+  ],
+  "report": [
+    "Changed + [Menu]: now ESC",
+    "Changed - [View]: now TAB",
+    "Changed E [FaceButtonEast]: now C",
+    "Changed L [LeftShoulder]: now RMOUSE",
+    "Changed L3 [LeftStickClick]: now LCONTROL",
+    "Changed LDOWN [LeftStick]: now S",
+    "Changed LLEFT [LeftStick]: now A",
+    "Changed LRIGHT [LeftStick]: now D",
+    "Changed LUP [LeftStick]: now W",
+    "Changed N [FaceButtonNorth]: now Q",
+    "Changed R [RightShoulder]: now LMOUSE",
+    "Changed R3 [RightStickClick]: now V",
+    "Changed S [FaceButtonSouth]: now SPACE",
+    "Changed W [FaceButtonWest]: now R' E_",
+    "Changed ZL [LeftTrigger]: now LSHIFT",
+    "Created + [Menu]: a ButtonAction bound to Menu",
+    "Created - [View]: a ButtonAction bound to View",
+    "Created E [FaceButtonEast]: a ButtonAction bound to FaceButtonEast",
+    "Created L [LeftShoulder]: a ButtonAction bound to LeftShoulder",
+    "Created L3 [LeftStickClick]: a ButtonAction bound to LeftStickClick",
+    "Created LUP [LeftStick]: a StickPadAction for the left stick (app defaults)",
+    "Created N [FaceButtonNorth]: a ButtonAction bound to FaceButtonNorth",
+    "Created R [RightShoulder]: a ButtonAction bound to RightShoulder",
+    "Created R3 [RightStickClick]: a ButtonAction bound to RightStickClick",
+    "Created S [FaceButtonSouth]: a ButtonAction bound to FaceButtonSouth",
+    "Created W [FaceButtonWest]: a ButtonAction bound to FaceButtonWest",
+    "Created ZL [LeftTrigger]: a TriggerButtonAction for the left trigger (app default threshold; TRIGGER_THRESHOLD arrives in Step 13)"
+  ],
+  "diagnostics": []
+}
