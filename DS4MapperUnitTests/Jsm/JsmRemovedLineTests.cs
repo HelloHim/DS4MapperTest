@@ -33,11 +33,11 @@ namespace DS4MapperUnitTests.Jsm
         }
 
         // The UI only gyro settings an unsaved UI edit typically leaves (residue of the gyro action).
-        private const string GyroResidue =
+        internal const string GyroResidue =
             "\"DeadZone\":0.2,\"JitterCompensation\":true,\"UseMouseOffset\":true,\"SmoothingEnabled\":true,\"MinThreshold\":0.5," +
             "\"ButtonSensitivityOverrideEnabled\":true,\"Unknown\":{\"kept\":1}";
 
-        private static readonly string[] GyroResidueKeys =
+        internal static readonly string[] GyroResidueKeys =
         {
             "DeadZone", "JitterCompensation", "UseMouseOffset", "SmoothingEnabled", "MinThreshold", "ButtonSensitivityOverrideEnabled", "Unknown",
         };
@@ -317,7 +317,7 @@ namespace DS4MapperUnitTests.Jsm
         // ---- empty text -----------------------------------------------------------------------------
 
         // A profile with something in every projection, Exact and UiOnly, plus UI only content.
-        private static UniversalProfile Rich(UniversalProfile start)
+        internal static UniversalProfile Rich(UniversalProfile start)
         {
             UniversalProfile profile = Merge(start, "VIRTUAL_CONTROLLER = XBOX\nLIGHT_BAR = x112233\nREAL_WORLD_CALIBRATION = 5.3333\n" +
                 "GYRO_SENS = 2\nGYRO_SPACE = PLAYER_TURN\nGYRO_ON = R\nHOLD_PRESS_TIME = 200\nE = R E\nS = X_A\nUP = SCROLLUP\nZL = RMOUSE\nZRF = LMOUSE\nLUP = W\nN,N = Q").Model;
