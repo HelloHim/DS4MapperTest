@@ -16,14 +16,7 @@ namespace DS4MapperTest.Views.Jsm
 {
     public partial class JsmEditorControl : UserControl
     {
-        private sealed class EditorState
-        {
-            public int CaretOffset;
-            public double VerticalOffset;
-            public double HorizontalOffset;
-        }
-
-        private static readonly Dictionary<JsmEditorViewModel, EditorState> editorStates = new Dictionary<JsmEditorViewModel, EditorState>();
+        private static readonly JsmEditorViewStates editorStates = new JsmEditorViewStates();
 
         private bool updatingText;
         private readonly JsmEditorColorizer colorizer;
@@ -201,17 +194,13 @@ namespace DS4MapperTest.Views.Jsm
 
         private void SaveEditorState(JsmEditorViewModel vm)
         {
-            editorStates[vm] = new EditorState
-            {
-                CaretOffset = textEditor.CaretOffset,
-                VerticalOffset = textEditor.VerticalOffset,
-                HorizontalOffset = textEditor.HorizontalOffset,
-            };
+            editorStates.Remember(vm.ViewStateKey,
+                new JsmEditorViewState(textEditor.CaretOffset, textEditor.VerticalOffset, textEditor.HorizontalOffset));
         }
 
         private void RestoreEditorState(JsmEditorViewModel vm)
         {
-            if (!editorStates.TryGetValue(vm, out EditorState state)) return;
+            if (!editorStates.TryRecall(vm.ViewStateKey, out JsmEditorViewState state)) return;
             textEditor.CaretOffset = System.Math.Max(0, System.Math.Min(state.CaretOffset, textEditor.Document.TextLength));
             textEditor.ScrollToVerticalOffset(state.VerticalOffset);
             textEditor.ScrollToHorizontalOffset(state.HorizontalOffset);

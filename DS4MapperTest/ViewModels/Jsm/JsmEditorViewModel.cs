@@ -101,6 +101,9 @@ namespace DS4MapperTest.ViewModels.Jsm
 
         public JsmProfileSession Session => session;
 
+        // Identifies the profile for the editor's remembered caret and scroll position.
+        public string ViewStateKey => session.Baseline?.ProfileId.ToString();
+
         // ---- the draft -------------------------------------------------------------------------------
 
         // What the editor shows. Setting it is typing: the draft changes, diagnostics follow after
