@@ -818,6 +818,73 @@ namespace DS4MapperUnitTests.Jsm
             Assert.AreEqual(0, rig.Vm.ErrorCount);
         }
 
+        [TestMethod]
+        public void Dispose_StopsListeningToTheSession()
+        {
+            Rig rig = new Rig(UiProfile());
+            int properties = 0;
+            rig.Vm.PropertyChanged += (sender, args) => properties++;
+            int states = rig.StateChanges;
+            rig.Vm.Dispose();
+            rig.Vm.Dispose();
+
+            rig.Session.SetDraft(rig.Session.DraftText + "# after\r\n");
+            rig.Session.StampInto(UiProfile());
+            Assert.AreEqual(0, properties, "a disposed view model does not hear the session");
+            Assert.AreEqual(states, rig.StateChanges);
+            Assert.IsFalse(rig.Vm.CanApply);
+            Assert.IsNull(rig.Vm.Apply(JsmApplyPolicy.Strict));
+            Assert.AreEqual(0, rig.Runtime.Switches.Count);
+        }
+
+        // Opening the view is looking: for every template and the UI profile, the profile, the
+        // runtime and the dirty state are untouched until something is typed or applied.
+        [TestMethod]
+        public void OpeningTheView_NeverChangesTheProfile_OrMarksItDirty()
+        {
+            foreach (UniversalProfile profile in new[] { UiProfile() }.Concat(JsmMergeTestKit.Templates().Select(t => t.Profile)))
+            {
+                string before = Text(profile);
+                FakeRuntime runtime = new FakeRuntime(profile);
+                string running = Text(runtime.Running);
+                JsmProfileSession session = JsmProfileSession.Open(profile, runtime, runtime);
+                using JsmEditorViewModel vm = new JsmEditorViewModel(session, new ManualScheduler(), new FakeDialogs(), new FakeSettings());
+                vm.IsReportExpanded = true;
+                _ = vm.ReportText;
+                _ = vm.Banner;
+                _ = vm.StatusText;
+
+                Assert.AreEqual(before, Text(profile), profile.DisplayName);
+                Assert.AreEqual(running, Text(runtime.Running), profile.DisplayName);
+                Assert.AreEqual(0, runtime.Switches.Count, profile.DisplayName);
+                Assert.IsFalse(vm.HasUnsavedChanges, profile.DisplayName);
+                Assert.IsFalse(vm.HasPendingChanges, profile.DisplayName);
+                Assert.IsNull(profile.ExtensionData["jsm"], profile.DisplayName);
+            }
+        }
+
+        [TestMethod]
+        public void DiagnosticRow_CarriesTheSpanLengthAndDetail()
+        {
+            JsmDiagnostic diagnostic = new JsmDiagnostic("JSM0101", JsmSeverity.Warning, 3, new JsmSpan(4, 7),
+                "message", "the longer explanation", null, "inc.txt");
+            JsmDiagnosticRow row = new JsmDiagnosticRow(diagnostic);
+            Assert.AreEqual(3, row.Line);
+            Assert.AreEqual(5, row.Column);
+            Assert.AreEqual(7, row.SpanLength);
+            Assert.AreEqual("the longer explanation", row.Detail);
+            Assert.AreEqual("inc.txt 3:5", row.Location);
+            Assert.IsTrue(row.IsWarning);
+
+            Rig rig = new Rig(UiProfile());
+            rig.Type(rig.Vm.DraftText + "GYRO_SENS = banana\r\n");
+            JsmDiagnosticRow error = rig.Vm.AllDiagnostics.First(r => r.IsError);
+            int line = rig.Vm.DraftText.Split('\n').Length - 1;
+            Assert.AreEqual(line, error.Line);
+            Assert.IsTrue(error.SpanLength > 0, "a squiggle has something to underline");
+            Assert.IsNotNull(error.Detail);
+        }
+
         internal sealed class TempDir : IDisposable
         {
             public string Path { get; } = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "jsm-editor-" + Guid.NewGuid().ToString("N"));
