@@ -919,7 +919,9 @@
                     </WrapPanel>
                 </Border>
 
+                <Grid>
                 <ScrollViewer x:Name="mainContentScrollViewer"
+                              Visibility="{Binding IsChecked, ElementName=navJsm, Converter={StaticResource InvertBoolToVis}}"
                               VerticalScrollBarVisibility="Auto"
                               HorizontalScrollBarVisibility="Disabled">
                     <Grid Margin="{StaticResource JsmccShellPadding}">
@@ -1405,13 +1407,17 @@
                                 </ScrollViewer>
                             </StackPanel>
                         </Border>
-
-                        <Border Visibility="{Binding IsChecked, ElementName=navJsm, Converter={StaticResource BoolToVis}}"
-                                Style="{StaticResource JsmccPanelBorder}">
-                            <jsmviews:JsmEditorControl x:Name="jsmEditorControl"/>
-                        </Border>
                     </Grid>
                 </ScrollViewer>
+
+                <!-- The JSM editor fills the height and scrolls inside itself, so it sits
+                     next to the page ScrollViewer rather than in it (JSM_PLAN.md 9.1). -->
+                <Border Visibility="{Binding IsChecked, ElementName=navJsm, Converter={StaticResource BoolToVis}}"
+                        Margin="{StaticResource JsmccShellPadding}"
+                        Style="{StaticResource JsmccPanelBorder}">
+                    <jsmviews:JsmEditorControl x:Name="jsmEditorControl"/>
+                </Border>
+                </Grid>
             </DockPanel>
         </Grid>
 
