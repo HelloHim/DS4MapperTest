@@ -5,6 +5,7 @@ using ICSharpCode.AvalonEdit;
 using ICSharpCode.AvalonEdit.Document;
 using ICSharpCode.AvalonEdit.Rendering;
 using ICSharpCode.AvalonEdit.Search;
+using System;
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.Linq;
@@ -100,6 +101,19 @@ namespace DS4MapperTest.Views.Jsm
                 vm.ApplyCommand.Execute(null);
                 e.Handled = true;
             }
+        }
+
+        // Double clicking a diagnostic puts the caret on its span (JSM_PLAN.md 9.3).
+        private void DiagnosticsList_MouseDoubleClick(object sender, MouseButtonEventArgs e)
+        {
+            if (sender is not ListView list || list.SelectedItem is not JsmDiagnosticRow row || row.File != null) return;
+            if (row.Line < 1 || row.Line > textMap.Document.Lines.Count) return;
+
+            int offset = Math.Min(textMap.OffsetOf(row.Line, row.Column), textEditor.Document.TextLength);
+            textEditor.CaretOffset = offset;
+            textEditor.ScrollTo(textEditor.TextArea.Caret.Line, textEditor.TextArea.Caret.Column);
+            textEditor.TextArea.Focus();
+            e.Handled = true;
         }
 
         private void SetEditorText(string text)
