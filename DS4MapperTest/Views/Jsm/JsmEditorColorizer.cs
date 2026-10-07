@@ -1,70 +1,67 @@
 using DS4MapperTest.Jsm.Document;
+using DS4MapperTest.ViewModels.Jsm;
 using ICSharpCode.AvalonEdit.Document;
 using ICSharpCode.AvalonEdit.Rendering;
 using System.Windows.Media;
 
 namespace DS4MapperTest.Views.Jsm
 {
+    // Colours the editor text from the parsed document's spans (JSM_PLAN.md 9.2), so what is
+    // coloured is what the parser understood. Runs are placed by offset (JsmTextMap) and clipped
+    // to the editor line being drawn, so a lone '\r' (a line break to the editor, not to JSM)
+    // can never put a run outside the line.
     internal sealed class JsmEditorColorizer : DocumentColorizingTransformer
     {
         private readonly JsmEditorColors colors;
-        private JsmDocument jsmDocument = JsmDocument.Parse(string.Empty);
+        private JsmTextMap map = new JsmTextMap(JsmDocument.Parse(string.Empty));
 
         public JsmEditorColorizer(JsmEditorColors colors)
         {
             this.colors = colors;
         }
 
-        public void SetDocument(JsmDocument document)
+        public void SetMap(JsmTextMap textMap)
         {
-            jsmDocument = document ?? JsmDocument.Parse(string.Empty);
+            map = textMap ?? new JsmTextMap(JsmDocument.Parse(string.Empty));
         }
 
         protected override void ColorizeLine(DocumentLine line)
         {
-            if (line.LineNumber < 1 || line.LineNumber > jsmDocument.Lines.Count) return;
-
-            JsmLine jsmLine = jsmDocument.Lines[line.LineNumber - 1];
-            int offset = line.Offset;
-
-            if (jsmLine.Kind == JsmLineKind.Comment)
+            foreach (JsmTextRun run in map.RunsIn(line.Offset, line.EndOffset))
             {
-                Paint(offset, 0, jsmLine.Raw.Length, colors.Muted, italic: true);
-                return;
+                switch (run.Part)
+                {
+                    case JsmTextPart.CommentLine:
+                    case JsmTextPart.Comment:
+                        Paint(run, colors.Comment, italic: true);
+                        break;
+                    case JsmTextPart.Combo:
+                        Paint(run, colors.Chord, bold: true);
+                        break;
+                    case JsmTextPart.Name:
+                        Paint(run, CommandBrush(run.Line), bold: true);
+                        break;
+                    case JsmTextPart.Assign:
+                        Paint(run, colors.Operator);
+                        break;
+                    case JsmTextPart.Value:
+                        Paint(run, run.Line.IsReset ? colors.Reset : colors.Value);
+                        break;
+                }
             }
-
-            if (jsmLine.Kind == JsmLineKind.Blank) return;
-
-            PaintSpan(offset, jsmLine.Combo, colors.Accent, bold: true);
-            PaintSpan(offset, jsmLine.Name, CommandBrush(jsmLine), bold: true);
-            PaintSpan(offset, jsmLine.Assign, colors.Muted);
-            PaintSpan(offset, jsmLine.Value, ValueBrush(jsmLine));
-            PaintSpan(offset, jsmLine.Comment, colors.Muted, italic: true);
         }
 
         private Brush CommandBrush(JsmLine line)
         {
-            return line.Status == JsmLineStatus.Error ? colors.Danger :
-                line.Status == JsmLineStatus.Pending ? colors.Warning :
-                line.Status == JsmLineStatus.Preserved || line.Status == JsmLineStatus.Ignored ? colors.Muted :
-                colors.Accent;
+            return line.Status == JsmLineStatus.Error ? colors.ErrorCommand :
+                line.Status == JsmLineStatus.Pending ? colors.PendingCommand :
+                line.Status == JsmLineStatus.Preserved || line.Status == JsmLineStatus.Ignored ? colors.InactiveCommand :
+                colors.Command;
         }
 
-        private Brush ValueBrush(JsmLine line)
+        private void Paint(JsmTextRun run, Brush brush, bool bold = false, bool italic = false)
         {
-            return line.IsReset ? colors.Warning : colors.Text;
-        }
-
-        private void PaintSpan(int lineOffset, JsmSpan span, Brush brush, bool bold = false, bool italic = false)
-        {
-            Paint(lineOffset, span.Start, span.Length, brush, bold, italic);
-        }
-
-        private void Paint(int lineOffset, int start, int length, Brush brush, bool bold = false, bool italic = false)
-        {
-            if (length <= 0) return;
-
-            ChangeLinePart(lineOffset + start, lineOffset + start + length, element =>
+            ChangeLinePart(run.Start, run.End, element =>
             {
                 element.TextRunProperties.SetForegroundBrush(brush);
                 if (bold)

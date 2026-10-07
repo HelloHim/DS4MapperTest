@@ -23,6 +23,17 @@ namespace DS4MapperTest.Views.Jsm
         public Brush Background => Brush("JsmccBgInputBrush", Brushes.White);
         public Brush CurrentLine => Brush("JsmccBgButtonHoverBrush", Brushes.LightSteelBlue);
 
+        // What the colouriser paints with.
+        public Brush Comment => Muted;
+        public Brush Chord => Accent;
+        public Brush Operator => Muted;
+        public Brush Value => Text;
+        public Brush Reset => Warning;
+        public Brush Command => Accent;
+        public Brush ErrorCommand => Danger;
+        public Brush PendingCommand => Warning;
+        public Brush InactiveCommand => Muted;
+
         public Brush Severity(JsmSeverity severity)
         {
             return severity == JsmSeverity.Error ? Danger :

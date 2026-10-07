@@ -26,7 +26,8 @@ namespace DS4MapperTest.Views.Jsm
         public void SetMarkers(IEnumerable<JsmEditorMarker> markers)
         {
             lineSeverities = markers
-                .GroupBy(marker => marker.Line)
+                .Where(marker => marker.EditorLine > 0)
+                .GroupBy(marker => marker.EditorLine)
                 .ToDictionary(group => group.Key, group => group.Any(marker => marker.Severity == JsmSeverity.Error)
                     ? JsmSeverity.Error
                     : group.Any(marker => marker.Severity == JsmSeverity.Warning) ? JsmSeverity.Warning : JsmSeverity.Info);

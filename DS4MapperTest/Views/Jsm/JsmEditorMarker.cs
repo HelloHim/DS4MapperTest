@@ -6,35 +6,35 @@ using System.Globalization;
 
 namespace DS4MapperTest.Views.Jsm
 {
+    // One diagnostic placed in the editor. The diagnostic's line is a JSM line; it is placed by
+    // offset (JsmTextMap) because the editor's line numbers differ after a lone '\r'. EditorLine
+    // is the editor line the span starts on, for the gutter.
     internal sealed class JsmEditorMarker
     {
-        public int Line { get; }
+        public int EditorLine { get; }
         public int Offset { get; }
         public int Length { get; }
         public JsmSeverity Severity { get; }
         public string ToolTip { get; }
 
-        public JsmEditorMarker(TextDocument document, JsmDiagnosticRow row)
+        public JsmEditorMarker(JsmTextMap map, TextDocument document, JsmDiagnosticRow row)
         {
+            if (map == null) throw new ArgumentNullException(nameof(map));
             if (document == null) throw new ArgumentNullException(nameof(document));
             if (row == null) throw new ArgumentNullException(nameof(row));
 
-            Line = row.Line;
             Severity = row.Severity;
             ToolTip = BuildToolTip(row);
 
-            if (row.Line < 1 || row.Line > document.LineCount)
+            if (row.Line < 1 || row.Line > map.Document.Lines.Count || map.TextLength != document.TextLength)
             {
-                Offset = 0;
-                Length = 0;
                 return;
             }
 
-            DocumentLine line = document.GetLineByNumber(row.Line);
-            int column = Math.Max(0, row.Column - 1);
-            column = Math.Min(column, line.Length);
-            Offset = line.Offset + column;
-            Length = Math.Max(1, Math.Min(Math.Max(1, row.SpanLength), line.Length - column));
+            Offset = map.OffsetOf(row.Line, row.Column);
+            Length = map.LengthAt(row.Line, Offset, row.SpanLength);
+            Length = Math.Max(0, Math.Min(Length, document.TextLength - Offset));
+            EditorLine = document.GetLineByOffset(Offset).LineNumber;
         }
 
         public bool Contains(int offset)

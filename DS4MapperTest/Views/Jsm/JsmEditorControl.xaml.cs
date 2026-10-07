@@ -31,7 +31,7 @@ namespace DS4MapperTest.Views.Jsm
         private readonly JsmStatusMargin statusMargin;
         private readonly ToolTip hoverToolTip = new ToolTip();
         private readonly List<JsmEditorMarker> markers = new List<JsmEditorMarker>();
-        private JsmDocument parsedDocument = JsmDocument.Parse(string.Empty, JsmCommandTable.Default);
+        private JsmTextMap textMap = new JsmTextMap(JsmDocument.Parse(string.Empty, JsmCommandTable.Default));
 
         public JsmEditorControl()
         {
@@ -94,8 +94,8 @@ namespace DS4MapperTest.Views.Jsm
         private void TextEditor_TextChanged(object sender, System.EventArgs e)
         {
             if (updatingText || DataContext is not JsmEditorViewModel vm) return;
-            vm.DraftText = textEditor.Text;
             ReparseForColouring();
+            vm.DraftText = textEditor.Text;
         }
 
         private void TextEditor_PreviewKeyDown(object sender, KeyEventArgs e)
@@ -133,8 +133,8 @@ namespace DS4MapperTest.Views.Jsm
 
         private void ReparseForColouring()
         {
-            parsedDocument = JsmDocument.Parse(textEditor.Text, JsmCommandTable.Default);
-            colorizer.SetDocument(parsedDocument);
+            textMap = new JsmTextMap(JsmDocument.Parse(textEditor.Text, JsmCommandTable.Default));
+            colorizer.SetMap(textMap);
             textEditor.TextArea.TextView.Redraw();
         }
 
@@ -143,7 +143,7 @@ namespace DS4MapperTest.Views.Jsm
             markers.Clear();
             foreach (JsmDiagnosticRow row in vm.AllDiagnostics.Where(row => row.File == null))
             {
-                markers.Add(new JsmEditorMarker(textEditor.Document, row));
+                markers.Add(new JsmEditorMarker(textMap, textEditor.Document, row));
             }
 
             diagnosticsRenderer.SetMarkers(markers);
@@ -175,8 +175,9 @@ namespace DS4MapperTest.Views.Jsm
             JsmEditorMarker marker = markers.FirstOrDefault(item => item.Contains(offset));
             if (marker != null) return marker.ToolTip;
 
-            if (position.Value.Line < 1 || position.Value.Line > parsedDocument.Lines.Count) return null;
-            JsmLine line = parsedDocument.Lines[position.Value.Line - 1];
+            int index = textMap.LineIndexAt(offset);
+            if (index < 0) return null;
+            JsmLine line = textMap.Document.Lines[index];
             if (line.Command == null) return line.StatusReason;
 
             string text = line.Command.Name;
