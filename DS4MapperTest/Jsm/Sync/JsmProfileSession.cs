@@ -141,7 +141,7 @@ namespace DS4MapperTest.Jsm.Sync
             JsmStoredText stored = JsmProfileTextStore.Read(model);
             if (stored.HasText)
             {
-                bool unapplied = stored.TextDiffersFromApplied && !HasErrorLines(stored.Text);
+                bool unapplied = HasUnappliedText(stored);
                 return new JsmProfileSession(coordinator, stored, stored.Text, stored.Text, stored.AppliedTextHash, model, null,
                     isGeneratedUnsaved: false, hasUnappliedChanges: unapplied, isNewProfile: false, generationFailed: false);
             }
@@ -164,6 +164,13 @@ namespace DS4MapperTest.Jsm.Sync
             UniversalProfile model = JsmBaseline.CreateProfile(name);
             return new JsmProfileSession(coordinator, JsmProfileTextStore.Read(model), text ?? NewProfileTemplate, string.Empty, null, model, null,
                 isGeneratedUnsaved: false, hasUnappliedChanges: false, isNewProfile: true, generationFailed: false);
+        }
+
+        // Stored text that was never applied (its hash differs from the applied one) and has no Error
+        // lines: what a loaded session reports as HasUnappliedChanges, without making one.
+        public static bool HasUnappliedText(JsmStoredText stored)
+        {
+            return stored != null && stored.TextDiffersFromApplied && !HasErrorLines(stored.Text);
         }
 
         private static bool HasErrorLines(string text)

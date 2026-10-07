@@ -39,6 +39,8 @@ namespace DS4MapperTest
         private ControllerListViewModel controlListVM;
         private ProfileEditorTestViewModel editorTestVM;
         private JsmEditorViewModel jsmEditorVM;
+        // What the loaded profile file holds, for the nav marker before the JSM view is opened.
+        private JsmStoredText loadedJsmText;
         private AppGlobalData appGlobal;
 
         private DeviceListItem currentDeviceItem;
@@ -786,9 +788,11 @@ namespace DS4MapperTest
             if (item.ProfileIndex >= profileList.Count) return false;
 
             ProfileEntity profileEnt = profileList[item.ProfileIndex];
+            loadedJsmText = null;
             if (item.IsUniversal)
             {
                 UniversalProfile selectedProfile = universalProfileStore.LoadFromPath(profileEnt.ProfilePath);
+                loadedJsmText = JsmProfileTextStore.Read(selectedProfile);
                 if (item.UniversalSession.ActiveProfile == null ||
                     item.UniversalSession.ActiveProfile.ProfileId != selectedProfile.ProfileId)
                 {
@@ -828,6 +832,13 @@ namespace DS4MapperTest
             RefreshProfileList();
             RefreshActionSetCombo();
             RefreshActionLayerCombo();
+
+            // The JSM view belongs to the profile it was opened for; open it again for this one.
+            UpdateJsmNavMarker();
+            if (navJsm.IsChecked == true)
+            {
+                EnsureJsmEditor();
+            }
 
             return true;
         }
@@ -898,6 +909,7 @@ namespace DS4MapperTest
             jsmEditorVM.ModelChanged += JsmEditorVM_ModelChanged;
             jsmEditorVM.StateChanged += JsmEditorVM_StateChanged;
             jsmEditorControl.DataContext = jsmEditorVM;
+            UpdateJsmScope();
             UpdateJsmExternalDirty();
             UpdateJsmNavMarker();
         }
@@ -938,7 +950,17 @@ namespace DS4MapperTest
         private void UpdateJsmNavMarker()
         {
             if (navJsm == null) return;
-            navJsm.Content = jsmEditorVM?.HasPendingChanges == true ? "JSM Text *" : "JSM Text";
+            bool hasText = jsmEditorVM?.HasText ?? loadedJsmText?.HasText == true;
+            bool pending = jsmEditorVM?.HasPendingChanges ?? JsmProfileSession.HasUnappliedText(loadedJsmText);
+            navJsm.Content = JsmNavMarker.Label(hasText, pending);
+            navJsm.ToolTip = JsmNavMarker.ToolTip(hasText, pending);
+        }
+
+        // The text describes Set 1, layer 0 (8.6(d)); say so when the classic editor shows another.
+        private void UpdateJsmScope()
+        {
+            if (jsmEditorVM == null || editorTestVM == null) return;
+            jsmEditorVM.SetOpenScope(editorTestVM.SelectedActionSetIndex, editorTestVM.SelectedActionLayerIndex);
         }
 
         private void RefreshDeviceCombo()
@@ -1170,6 +1192,7 @@ namespace DS4MapperTest
             removeLayerButton.ToolTip = removeLayerButton.IsEnabled
                 ? "Remove Action Layer"
                 : "The default Action Layer cannot be removed.";
+            UpdateJsmScope();
         }
 
         private async void ActionSetComboBox_SelectionChanged(object sender, SelectionChangedEventArgs e)

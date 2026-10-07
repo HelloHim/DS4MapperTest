@@ -522,6 +522,39 @@ namespace DS4MapperUnitTests.Jsm
             Assert.AreEqual(generated + "NOT_A_COMMAND = 1\r\n", JsmProfileTextStore.Read(saved).Text);
         }
 
+        // The nav entry before and after the view opens: the host uses HasUnappliedText on the loaded
+        // file until there is a view model, so both must agree.
+        [TestMethod]
+        public void NavMarker_AgreesBeforeAndAfterTheViewOpens()
+        {
+            const string valid = "GYRO_SENS = 3\r\n";
+            const string invalid = "NOT_A_COMMAND = 1\r\n";
+            var cases = new[]
+            {
+                (Profile: UiProfile(), HasText: false, Pending: false),
+                (Profile: WithStoredText(valid, JsmProfileTextStore.Hash(valid)), HasText: true, Pending: false),
+                (Profile: WithStoredText(valid, "sha256:old"), HasText: true, Pending: true),
+                (Profile: WithStoredText(invalid, "sha256:old"), HasText: true, Pending: false),
+            };
+
+            foreach (var c in cases)
+            {
+                JsmStoredText stored = JsmProfileTextStore.Read(c.Profile);
+                Assert.AreEqual(c.Pending, JsmProfileSession.HasUnappliedText(stored), stored.ToString());
+                Rig rig = new Rig(c.Profile);
+                Assert.AreEqual(c.HasText, rig.Vm.HasText);
+                Assert.AreEqual(c.Pending, rig.Vm.HasPendingChanges, stored.ToString());
+                Assert.AreEqual(rig.Session.HasUnappliedChanges, JsmProfileSession.HasUnappliedText(stored));
+            }
+
+            Assert.IsFalse(JsmProfileSession.HasUnappliedText(null));
+            Assert.AreEqual("JSM Text", JsmNavMarker.Label(false, false));
+            Assert.AreEqual("JSM Text •", JsmNavMarker.Label(true, false));
+            Assert.AreEqual("JSM Text • *", JsmNavMarker.Label(true, true));
+            Assert.AreEqual("JSM Text *", JsmNavMarker.Label(false, true));
+            StringAssert.Contains(JsmNavMarker.ToolTip(true, true), "not applied");
+        }
+
         // What the host sets ExternalDirty from: a typed draft or a model the text changed, never
         // the generated text on its own.
         [TestMethod]
