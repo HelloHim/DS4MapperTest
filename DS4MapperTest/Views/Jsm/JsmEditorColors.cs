@@ -24,15 +24,15 @@ namespace DS4MapperTest.Views.Jsm
         public Brush CurrentLine => Brush("JsmccBgButtonHoverBrush", Brushes.LightSteelBlue);
 
         // What the colouriser paints with.
-        public Brush Comment => Muted;
-        public Brush Chord => Accent;
-        public Brush Operator => Muted;
-        public Brush Value => Text;
-        public Brush Reset => Warning;
-        public Brush Command => Accent;
-        public Brush ErrorCommand => Danger;
-        public Brush PendingCommand => Warning;
-        public Brush InactiveCommand => Muted;
+        public Brush Comment => Brush("JsmEditorCommentBrush", Muted);
+        public Brush Chord => Brush("JsmEditorChordBrush", Accent);
+        public Brush Operator => Brush("JsmEditorOperatorBrush", Muted);
+        public Brush Value => Brush("JsmEditorValueBrush", Text);
+        public Brush Reset => Brush("JsmEditorResetBrush", Warning);
+        public Brush Command => Brush("JsmEditorCommandBrush", Accent);
+        public Brush ErrorCommand => Brush("JsmEditorErrorBrush", Danger);
+        public Brush PendingCommand => Brush("JsmEditorPendingBrush", Warning);
+        public Brush InactiveCommand => Brush("JsmEditorInactiveBrush", Muted);
 
         public Brush Severity(JsmSeverity severity)
         {

@@ -118,4 +118,15 @@
     <SolidColorBrush x:Key="SecondaryRegionBrush" Color="{StaticResource JsmccBgInputColor}"/>
     <SolidColorBrush x:Key="ThirdlyRegionBrush" Color="{StaticResource JsmccBgButtonHoverColor}"/>
     <SolidColorBrush x:Key="AccentBrush" Color="{StaticResource JsmccAccentColor}"/>
+
+    <!-- JSM text editor (Views/Jsm/JsmEditorColors) -->
+    <SolidColorBrush x:Key="JsmEditorCommandBrush" Color="{StaticResource JsmccAccentColor}"/>
+    <SolidColorBrush x:Key="JsmEditorChordBrush" Color="#7A3EC8"/>
+    <SolidColorBrush x:Key="JsmEditorOperatorBrush" Color="{StaticResource JsmccTextMutedColor}"/>
+    <SolidColorBrush x:Key="JsmEditorValueBrush" Color="{StaticResource JsmccTextStrongColor}"/>
+    <SolidColorBrush x:Key="JsmEditorCommentBrush" Color="{StaticResource JsmccTextMutedColor}"/>
+    <SolidColorBrush x:Key="JsmEditorResetBrush" Color="{StaticResource JsmccWarningTextColor}"/>
+    <SolidColorBrush x:Key="JsmEditorErrorBrush" Color="{StaticResource JsmccDangerTextColor}"/>
+    <SolidColorBrush x:Key="JsmEditorPendingBrush" Color="{StaticResource JsmccWarningTextColor}"/>
+    <SolidColorBrush x:Key="JsmEditorInactiveBrush" Color="{StaticResource JsmccTextMutedColor}"/>
 </ResourceDictionary>

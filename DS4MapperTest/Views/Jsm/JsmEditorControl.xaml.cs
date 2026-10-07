@@ -43,6 +43,22 @@ namespace DS4MapperTest.Views.Jsm
             textEditor.TextArea.TextView.MouseHoverStopped += TextView_MouseHoverStopped;
 
             DataContextChanged += JsmEditorControl_DataContextChanged;
+            Loaded += (sender, args) =>
+            {
+                ThemeService.ThemeChanged -= ThemeService_ThemeChanged;
+                ThemeService.ThemeChanged += ThemeService_ThemeChanged;
+            };
+            Unloaded += (sender, args) => ThemeService.ThemeChanged -= ThemeService_ThemeChanged;
+        }
+
+        // The colours are looked up as they are drawn; draw again once the new theme is in place.
+        private void ThemeService_ThemeChanged(object sender, ThemeMode mode)
+        {
+            Dispatcher.BeginInvoke(new Action(() =>
+            {
+                textEditor.TextArea.TextView.Redraw();
+                statusMargin.InvalidateVisual();
+            }));
         }
 
         private void JsmEditorControl_DataContextChanged(object sender, System.Windows.DependencyPropertyChangedEventArgs e)
