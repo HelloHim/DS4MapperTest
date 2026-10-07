@@ -1985,9 +1985,10 @@ namespace DS4MapperTest
 
             try
             {
-                UniversalProfile profile = overlayNewProfileVM.CreateFromJsmText
-                    ? CreateJsmUniversalProfile(profileName, overlayNewProfileVM.JsmText)
-                    : CreateBlankUniversalProfile(profileName);
+                JsmNewTextProfile textProfile = overlayNewProfileVM.CreateFromJsmText
+                    ? JsmNewTextProfile.Create(profileName, overlayNewProfileVM.JsmText)
+                    : null;
+                UniversalProfile profile = textProfile?.Profile ?? CreateBlankUniversalProfile(profileName);
                 UniversalProfileEditorSaveCoordinator coordinator = new UniversalProfileEditorSaveCoordinator(
                     universalProfileStore,
                     (logicalControllerId, savedProfile) =>
@@ -2027,6 +2028,20 @@ namespace DS4MapperTest
 
                 RefreshProfileCombo();
                 RefreshProfileList();
+
+                // Text that could not be applied was stored as it is: open it with its diagnostics.
+                if (textProfile != null && !textProfile.Applied)
+                {
+                    if (newEnt != null)
+                    {
+                        navJsm.IsChecked = true;
+                    }
+
+                    if (textProfile.ErrorCount == 0)
+                    {
+                        MessageBox.Show(textProfile.Message, "Create Profile", MessageBoxButton.OK, MessageBoxImage.Warning);
+                    }
+                }
             }
             catch (Exception ex)
             {
@@ -2046,23 +2061,6 @@ namespace DS4MapperTest
             UniversalProfileActionSet set = new UniversalProfileActionSet { Index = 0, Name = "Main" };
             set.Layers.Add(new UniversalProfileActionLayer { Index = 0, Name = "Default" });
             profile.ActionSets.Add(set);
-            return profile;
-        }
-
-        private static UniversalProfile CreateJsmUniversalProfile(string profileName, string text)
-        {
-            string draft = string.IsNullOrWhiteSpace(text) ? JsmProfileSession.NewProfileTemplate : text;
-            JsmProfileSession session = JsmProfileSession.CreateNew(profileName, draft, new JsmApplyCoordinator(null, null));
-            JsmApplyOutcome outcome = session.Apply(JsmApplyPolicy.Strict, confirmResets: true);
-            if (outcome.Status != JsmApplyStatus.Applied)
-            {
-                throw new InvalidOperationException(outcome.Message);
-            }
-
-            UniversalProfile profile = outcome.Model ?? session.Baseline.Clone();
-            profile.DisplayName = profileName;
-            profile.Description = profileName;
-            session.StampInto(profile);
             return profile;
         }
 

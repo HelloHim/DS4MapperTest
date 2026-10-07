@@ -69,7 +69,8 @@ namespace DS4MapperTest.Jsm.Sync
         public bool IsGeneratedUnsaved { get; private set; }
 
         // True when the stored text was not the text last applied (its hash differs) and it has no
-        // Error lines. Nothing is applied automatically; the next successful Apply clears it.
+        // Error lines, or when no text was ever applied (no applied hash). Nothing is applied
+        // automatically; the next successful Apply clears it.
         public bool HasUnappliedChanges { get; private set; }
 
         // True for a session from CreateNew: the model is JsmBaseline's and nothing is applied yet.
@@ -170,10 +171,13 @@ namespace DS4MapperTest.Jsm.Sync
         }
 
         // Stored text that was never applied (its hash differs from the applied one) and has no Error
-        // lines: what a loaded session reports as HasUnappliedChanges, without making one.
+        // lines, or text with no applied hash at all (a new text profile created from text with
+        // errors, JsmNewTextProfile): what a loaded session reports as HasUnappliedChanges, without
+        // making one.
         public static bool HasUnappliedText(JsmStoredText stored)
         {
-            return stored != null && stored.TextDiffersFromApplied && !HasErrorLines(stored.Text);
+            return stored != null && stored.TextDiffersFromApplied &&
+                (stored.AppliedTextHash == null || !HasErrorLines(stored.Text));
         }
 
         private static bool HasErrorLines(string text)
