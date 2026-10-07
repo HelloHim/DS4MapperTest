@@ -103,6 +103,68 @@ namespace DS4MapperUnitTests
             StringAssert.Contains(roundTrip, "\"value\": 5");
         }
 
+        // The JSM text lives in ExtensionData["jsm"] (JSM_PLAN.md 8.1): it must survive the store and
+        // the classic editor's save, which rebuilds the profile from the live legacy Profile but
+        // clones ExtensionData from the latest universal profile.
+        [TestMethod]
+        public void ExtensionData_SurvivesStoreRoundTripAndClassicProjection()
+        {
+            UniversalProfile profile = CreateProfile("Extension data");
+            profile.ExtensionData["jsm"] = new JObject
+            {
+                ["version"] = 1,
+                ["text"] = "RESET_MAPPINGS\r\nGYRO_SENS = 2 # aim  \nS = SPACE\r\r\n\uFEFF# end",
+                ["includes"] = new JArray(new JObject { ["name"] = "xbox", ["text"] = "A = S" }),
+                ["chordLayers"] = new JArray(new JObject { ["set"] = 0, ["layer"] = 3, ["name"] = "JSM chord L", ["chord"] = "L" }),
+                ["applied"] = new JObject { ["textHash"] = "sha256:00", ["compilerVersion"] = 1, ["future"] = true },
+                ["autoLoad"] = new JArray("eldenring.exe"),
+                ["unknown"] = new JObject { ["nested"] = new JArray(1, "2", null, 3.5) },
+            };
+            profile.ExtensionData["otherTool"] = new JObject { ["kept"] = "2026-01-02T03:04:05Z" };
+            JObject expected = (JObject)profile.ExtensionData.DeepClone();
+
+            using (TempProfileDirectory temp = new TempProfileDirectory())
+            {
+                UniversalProfileStore store = new UniversalProfileStore(temp.Path);
+                store.Save(profile);
+                UniversalProfile loaded = store.LoadFromPath(store.GetProfilePath(profile.ProfileId));
+                Assert.IsTrue(JToken.DeepEquals(expected, loaded.ExtensionData), loaded.ExtensionData.ToString());
+                Assert.AreEqual(expected["jsm"]["text"].Value<string>(), loaded.ExtensionData["jsm"]["text"].Value<string>());
+                Assert.AreEqual(JTokenType.String, loaded.ExtensionData["otherTool"]["kept"].Type, "a date-like string stays a string");
+
+                ProfileSerializer.EventInputMapper = new SendInputMapping();
+                DS4MapperTest.Universal.Mapping.UniversalMapper mapper = MapperFor(loaded);
+                try
+                {
+                    UniversalProfile projected = UniversalClassicProfileProjector.BuildUpdatedProfile(mapper, mapper.ActionProfile, loaded);
+                    Assert.IsTrue(JToken.DeepEquals(expected, projected.ExtensionData), projected.ExtensionData.ToString());
+
+                    store.Save(projected);
+                    UniversalProfile reloaded = store.LoadFromPath(store.GetProfilePath(profile.ProfileId));
+                    Assert.IsTrue(JToken.DeepEquals(expected, reloaded.ExtensionData), reloaded.ExtensionData.ToString());
+                    Assert.AreEqual(expected["jsm"]["text"].Value<string>(), reloaded.ExtensionData["jsm"]["text"].Value<string>());
+                }
+                finally
+                {
+                    mapper.Stop(finalSync: false);
+                }
+            }
+        }
+
+        private static DS4MapperTest.Universal.Mapping.UniversalMapper MapperFor(UniversalProfile profile)
+        {
+            ControllerCapabilities allInputsSupported = new ControllerCapabilities(
+                ControllerDisplayInfo.Unknown(),
+                UniversalInputCatalog.All.Select(metadata =>
+                    new ControllerInputDescriptor(metadata.Id, metadata.ValueKind, isSupported: true)));
+            UniversalDeviceIdentity deviceIdentity = new UniversalDeviceIdentity("offline-extension-test", Guid.NewGuid().ToString("N"));
+            UniversalControllerIdentity identity = new UniversalControllerIdentity(
+                Guid.NewGuid(), "offline-extension-test", deviceIdentity.BackendSessionId, deviceIdentity, DateTimeOffset.UtcNow);
+            UniversalController controller = new UniversalController(
+                identity, allInputsSupported, UniversalControllerStateSnapshot.Disconnected());
+            return new DS4MapperTest.Universal.Mapping.UniversalMapper(controller, profile.Clone());
+        }
+
         [TestMethod]
         public void MissingSchemaVersionFailsClearly()
         {
