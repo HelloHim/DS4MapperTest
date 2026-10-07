@@ -1,6 +1,7 @@
 using DS4MapperTest.Common;
 using DS4MapperTest.Jsm.Files;
 using DS4MapperTest.Jsm.Sync;
+using DS4MapperTest.Universal.Profiles;
 using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
@@ -135,6 +136,13 @@ namespace DS4MapperTest.ViewModels.Jsm
         // IsDraftDirty, is what the unsaved changes prompts use: a saved draft that was never
         // applied is not unsaved, and generated text that nobody edited is not a change.
         public bool HasUnsavedDraft => !string.Equals(session.DraftText, savedText, StringComparison.Ordinal);
+
+        // An Apply or Undo apply changed the model since the profile was last saved (or opened).
+        public bool HasUnsavedModelChange { get; private set; }
+
+        // What makes the profile dirty for the Save and Discard prompts. IsGeneratedUnsaved alone
+        // is not a change.
+        public bool HasUnsavedChanges => HasUnsavedDraft || HasUnsavedModelChange;
 
         // The profile has JSM text stored in it (it was saved with text, or loaded with it).
         public bool HasText => session.StoredText.HasText || savedAtLeastOnce;
@@ -382,6 +390,7 @@ namespace DS4MapperTest.ViewModels.Jsm
                     if (outcome.ModelChanged)
                     {
                         runningSince = scheduler.Now;
+                        HasUnsavedModelChange = true;
                     }
 
                     break;
@@ -417,6 +426,7 @@ namespace DS4MapperTest.ViewModels.Jsm
                 if (outcome.ModelChanged)
                 {
                     runningSince = scheduler.Now;
+                    HasUnsavedModelChange = true;
                 }
             }
             else if (outcome.Status == JsmApplyStatus.Failed)
@@ -519,11 +529,41 @@ namespace DS4MapperTest.ViewModels.Jsm
 
         // ---- saving --------------------------------------------------------------------------------
 
+        // The profile Save writes (JSM_PLAN.md 8.4 "Save"), with ExtensionData["jsm"] stamped into it.
+        // When the text changed the model since the last save and nothing was edited in the classic
+        // editor since, it is the model as of that Apply, exact, with no legacy round trip (which
+        // drops some content, Step 8 known difference 7). Otherwise it is the classic editor's
+        // projection, which holds the applied model plus the classic edits. Stamping stores the
+        // draft only: an invalid or unapplied draft never replaces the model or the applied hash.
+        // displayName is the profile's current name (a rename since the Apply is kept); null keeps
+        // the applied model's.
+        public UniversalProfile BuildProfileToSave(bool classicEditsSinceApply, string displayName, Func<UniversalProfile> projectClassicEditor)
+        {
+            if (projectClassicEditor == null) throw new ArgumentNullException(nameof(projectClassicEditor));
+            UniversalProfile profile;
+            if (HasUnsavedModelChange && !classicEditsSinceApply)
+            {
+                profile = session.Baseline.Clone();
+                if (!string.IsNullOrEmpty(displayName))
+                {
+                    profile.DisplayName = displayName;
+                }
+            }
+            else
+            {
+                profile = projectClassicEditor();
+            }
+
+            session.StampInto(profile);
+            return profile;
+        }
+
         // The host saved the profile with this draft stamped into it.
         public void MarkSaved(string savedDraft)
         {
             savedText = savedDraft ?? string.Empty;
             savedAtLeastOnce = true;
+            HasUnsavedModelChange = false;
             RefreshAll();
         }
 

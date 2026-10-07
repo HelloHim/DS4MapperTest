@@ -39,7 +39,6 @@ namespace DS4MapperTest
         private ControllerListViewModel controlListVM;
         private ProfileEditorTestViewModel editorTestVM;
         private JsmEditorViewModel jsmEditorVM;
-        private bool jsmAppliedDirty;
         private AppGlobalData appGlobal;
 
         private DeviceListItem currentDeviceItem;
@@ -910,7 +909,6 @@ namespace DS4MapperTest
             jsmEditorVM.StateChanged -= JsmEditorVM_StateChanged;
             jsmEditorVM.Dispose();
             jsmEditorVM = null;
-            jsmAppliedDirty = false;
             if (jsmEditorControl != null)
             {
                 jsmEditorControl.DataContext = null;
@@ -921,7 +919,6 @@ namespace DS4MapperTest
 
         private void JsmEditorVM_ModelChanged(object sender, JsmApplyOutcome e)
         {
-            jsmAppliedDirty = true;
             RebindEditorToLiveProfile();
             UpdateJsmExternalDirty();
         }
@@ -935,7 +932,7 @@ namespace DS4MapperTest
         private void UpdateJsmExternalDirty()
         {
             if (editorTestVM == null) return;
-            editorTestVM.ExternalDirty = jsmAppliedDirty || (jsmEditorVM?.HasUnsavedDraft == true);
+            editorTestVM.ExternalDirty = jsmEditorVM?.HasUnsavedChanges == true;
         }
 
         private void UpdateJsmNavMarker()
@@ -2963,7 +2960,8 @@ namespace DS4MapperTest
             {
                 if (activeVM.DeviceMapper is UniversalMapper universalMapper)
                 {
-                    universalSaveUpdate = await Task.Run(() => SaveUniversalProfileFromClassicEditor(activeVM, universalMapper));
+                    bool classicEdits = activeVM.HasClassicEdits;
+                    universalSaveUpdate = await Task.Run(() => SaveUniversalProfileFromClassicEditor(activeVM, universalMapper, classicEdits));
                 }
                 else
                 {
@@ -3002,7 +3000,6 @@ namespace DS4MapperTest
                 if (jsmEditorVM != null)
                 {
                     jsmEditorVM.MarkSaved(jsmEditorVM.DraftText);
-                    jsmAppliedDirty = false;
                 }
 
                 (editorTestVM ?? activeVM).MarkProfileClean();
@@ -3030,7 +3027,45 @@ namespace DS4MapperTest
             }
         }
 
-        private UniversalProfileSaveUiUpdate SaveUniversalProfileFromClassicEditor(ProfileEditorTestViewModel activeVM, UniversalMapper universalMapper)
+        private UniversalProfileSaveUiUpdate SaveUniversalProfileFromClassicEditor(ProfileEditorTestViewModel activeVM, UniversalMapper universalMapper,
+            bool classicEditsSinceApply)
+        {
+            JsmEditorViewModel jsmEditor = jsmEditorVM;
+            UniversalProfile updated = jsmEditor == null
+                ? ProjectClassicEditor(activeVM, universalMapper)
+                : jsmEditor.BuildProfileToSave(classicEditsSinceApply, activeVM.ProfileEnt.Name,
+                    () => ProjectClassicEditor(activeVM, universalMapper));
+
+            string oldPath = activeVM.ProfileEnt.ProfilePath;
+            UniversalProfileEditorSaveCoordinator coordinator = new UniversalProfileEditorSaveCoordinator(
+                universalProfileStore,
+                (logicalControllerId, savedProfile) =>
+                {
+                    BackendManager manager = (App.Current as App).Manager;
+                    manager.UniversalMappingRuntime?.SwitchProfile(logicalControllerId, savedProfile);
+                });
+
+            UniversalProfileEditorSaveResult result = coordinator.SaveProfile(
+                updated,
+                currentDeviceItem?.UniversalSession?.LogicalControllerId,
+                oldPath);
+            if (!result.Success)
+            {
+                throw new InvalidOperationException(string.Join(Environment.NewLine,
+                    result.Issues.Select(issue => $"{issue.Location}: {issue.Message}")));
+            }
+
+            string newPath = universalProfileStore.FindProfilePath(updated.ProfileId) ??
+                universalProfileStore.GetNamedProfilePath(updated.DisplayName);
+            return new UniversalProfileSaveUiUpdate
+            {
+                ProfilePath = newPath,
+                DisplayName = updated.DisplayName,
+            };
+        }
+
+        // The classic editor's live profile projected back into the stored universal format.
+        private UniversalProfile ProjectClassicEditor(ProfileEditorTestViewModel activeVM, UniversalMapper universalMapper)
         {
             UniversalProfile latest = universalProfileStore.LoadFromPath(activeVM.ProfileEnt.ProfilePath);
 
@@ -3059,34 +3094,7 @@ namespace DS4MapperTest
                     latest);
             }
 
-            jsmEditorVM?.Session.StampInto(updated);
-
-            string oldPath = activeVM.ProfileEnt.ProfilePath;
-            UniversalProfileEditorSaveCoordinator coordinator = new UniversalProfileEditorSaveCoordinator(
-                universalProfileStore,
-                (logicalControllerId, savedProfile) =>
-                {
-                    BackendManager manager = (App.Current as App).Manager;
-                    manager.UniversalMappingRuntime?.SwitchProfile(logicalControllerId, savedProfile);
-                });
-
-            UniversalProfileEditorSaveResult result = coordinator.SaveProfile(
-                updated,
-                currentDeviceItem?.UniversalSession?.LogicalControllerId,
-                oldPath);
-            if (!result.Success)
-            {
-                throw new InvalidOperationException(string.Join(Environment.NewLine,
-                    result.Issues.Select(issue => $"{issue.Location}: {issue.Message}")));
-            }
-
-            string newPath = universalProfileStore.FindProfilePath(updated.ProfileId) ??
-                universalProfileStore.GetNamedProfilePath(updated.DisplayName);
-            return new UniversalProfileSaveUiUpdate
-            {
-                ProfilePath = newPath,
-                DisplayName = updated.DisplayName,
-            };
+            return updated;
         }
 
         private async Task<bool> DiscardCurrentProfileChangesAsync()
@@ -3386,7 +3394,7 @@ namespace DS4MapperTest
                 if (activeVM.DeviceMapper is UniversalMapper universalMapper)
                 {
                     UniversalProfileSaveUiUpdate universalSaveUpdate =
-                        SaveUniversalProfileFromClassicEditor(activeVM, universalMapper);
+                        SaveUniversalProfileFromClassicEditor(activeVM, universalMapper, activeVM.HasClassicEdits);
                     activeVM.ProfileEnt.UpdatePath(universalSaveUpdate.ProfilePath);
                     activeVM.ProfileEnt.Name = universalSaveUpdate.DisplayName;
                 }

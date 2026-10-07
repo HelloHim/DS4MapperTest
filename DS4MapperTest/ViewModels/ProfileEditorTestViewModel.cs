@@ -61,8 +61,11 @@ namespace DS4MapperTest.ViewModels
         private bool externalDirty;
         private string savedProfileFingerprint;
 
-        public bool IsProfileDirty => tempProfile != null && (externalDirty || !string.Equals(
-            savedProfileFingerprint, CreateProfileFingerprint(), StringComparison.Ordinal));
+        public bool IsProfileDirty => tempProfile != null && (externalDirty || HasClassicEdits);
+
+        // Edited in this editor since it was opened or last saved; ExternalDirty is not counted.
+        public bool HasClassicEdits => tempProfile != null && !string.Equals(
+            savedProfileFingerprint, CreateProfileFingerprint(), StringComparison.Ordinal);
 
         public bool ExternalDirty
         {

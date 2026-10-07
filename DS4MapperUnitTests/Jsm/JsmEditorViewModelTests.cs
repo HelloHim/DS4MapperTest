@@ -522,6 +522,95 @@ namespace DS4MapperUnitTests.Jsm
             Assert.AreEqual(generated + "NOT_A_COMMAND = 1\r\n", JsmProfileTextStore.Read(saved).Text);
         }
 
+        // What the host sets ExternalDirty from: a typed draft or a model the text changed, never
+        // the generated text on its own.
+        [TestMethod]
+        public void UnsavedChanges_CountAModelTheTextChanged_UntilTheNextSave()
+        {
+            Rig rig = new Rig(UiProfile());
+            string generated = rig.Vm.DraftText;
+            Assert.IsTrue(rig.Vm.IsGeneratedUnsaved);
+            Assert.IsFalse(rig.Vm.HasUnsavedChanges, "generated text alone is not a change");
+
+            rig.Vm.Apply(JsmApplyPolicy.Strict);
+            Assert.IsFalse(rig.Vm.HasUnsavedModelChange, "an Apply that changes nothing is not a change");
+            Assert.IsFalse(rig.Vm.HasUnsavedChanges);
+
+            rig.Type(Edit(generated, "GYRO_SENS = 2", "GYRO_SENS = 3"));
+            Assert.IsTrue(rig.Vm.HasUnsavedChanges, "the typed draft");
+            Assert.AreEqual(JsmApplyStatus.Applied, rig.Vm.Apply(JsmApplyPolicy.Strict).Status);
+            Assert.IsTrue(rig.Vm.HasUnsavedModelChange);
+            rig.Vm.MarkSaved(rig.Vm.DraftText);
+            Assert.IsFalse(rig.Vm.HasUnsavedModelChange);
+            Assert.IsFalse(rig.Vm.HasUnsavedChanges);
+
+            Assert.AreEqual(JsmApplyStatus.Undone, rig.Vm.UndoApply().Status);
+            Assert.IsTrue(rig.Vm.HasUnsavedModelChange, "Undo apply changed the model again");
+            Assert.IsTrue(rig.Vm.HasUnsavedChanges);
+        }
+
+        [TestMethod]
+        public void Save_WithNothingApplied_IsTheClassicProjection_PlusOnlyTheJsmNode()
+        {
+            Rig rig = new Rig(UiProfile());
+            UniversalProfile projected = UiProfile();
+            string projectedText = Text(projected);
+            int projections = 0;
+
+            UniversalProfile saved = rig.Vm.BuildProfileToSave(false, "renamed", () => { projections++; return projected; });
+            Assert.AreEqual(1, projections);
+            Assert.AreSame(projected, saved);
+            Assert.AreEqual(rig.Vm.DraftText, JsmProfileTextStore.Read(saved).Text);
+            Assert.AreEqual(JsmProfileTextStore.Hash(rig.Vm.DraftText), JsmProfileTextStore.Read(saved).AppliedTextHash);
+            saved.ExtensionData.Remove("jsm");
+            Assert.AreEqual(projectedText, Text(saved), "nothing but ExtensionData[\"jsm\"] differs from the classic save");
+            Assert.IsFalse(rig.Vm.IsGeneratedUnsaved);
+        }
+
+        [TestMethod]
+        public void Save_AfterAnApply_WithoutClassicEdits_WritesTheAppliedModelExactly()
+        {
+            Rig rig = new Rig(UiProfile());
+            rig.Type(Edit(rig.Vm.DraftText, "GYRO_SENS = 2", "GYRO_SENS = 3"));
+            Assert.IsTrue(rig.Vm.Apply(JsmApplyPolicy.Strict).ModelChanged);
+
+            UniversalProfile saved = rig.Vm.BuildProfileToSave(false, "renamed", () => throw new AssertFailedException("the projector is not used"));
+            Assert.AreNotSame(rig.Session.Baseline, saved, "the session keeps its own model");
+            Assert.AreEqual("renamed", saved.DisplayName, "a rename since the Apply is kept");
+            saved.DisplayName = rig.Session.Baseline.DisplayName;
+            UniversalProfile stamped = rig.Session.Baseline.Clone();
+            rig.Session.StampInto(stamped);
+            Assert.AreEqual(Text(stamped), Text(saved));
+            UniversalProfile model = saved.Clone();
+            model.ExtensionData.Remove("jsm");
+            Assert.IsTrue(Equivalent(rig.Runtime.Running, model), "what is saved is what is running");
+            Assert.AreEqual(rig.Session.AppliedTextHash, JsmProfileTextStore.Read(saved).AppliedTextHash);
+
+            UniversalProfile projected = UiProfile();
+            Assert.AreSame(projected, rig.Vm.BuildProfileToSave(true, null, () => projected), "classic edits since: the projection");
+
+            rig.Vm.MarkSaved(rig.Vm.DraftText);
+            Assert.AreSame(projected, rig.Vm.BuildProfileToSave(false, null, () => projected), "once saved: the projection");
+        }
+
+        [TestMethod]
+        public void Save_WithAnInvalidOrUnappliedDraft_StoresTheDraftOnly()
+        {
+            Rig rig = new Rig(UiProfile());
+            string appliedHash = rig.Session.AppliedTextHash;
+            string bad = rig.Vm.DraftText + "NOT_A_COMMAND = 1\r\n";
+            rig.Type(bad);
+            Assert.AreEqual(JsmApplyStatus.Rejected, rig.Vm.Apply(JsmApplyPolicy.Strict).Status);
+
+            UniversalProfile projected = UiProfile();
+            string projectedText = Text(projected);
+            UniversalProfile saved = rig.Vm.BuildProfileToSave(false, null, () => projected);
+            Assert.AreEqual(bad, JsmProfileTextStore.Read(saved).Text);
+            Assert.AreEqual(appliedHash, JsmProfileTextStore.Read(saved).AppliedTextHash, "the applied hash is not replaced");
+            saved.ExtensionData.Remove("jsm");
+            Assert.AreEqual(projectedText, Text(saved), "the model is not replaced");
+        }
+
         // ---- import and export -------------------------------------------------------------------
 
         private const string Mixed = "# café “quoted” €\r\nGYRO_SENS = 2\nE = R E   \r\n\tS = X_A\r";
