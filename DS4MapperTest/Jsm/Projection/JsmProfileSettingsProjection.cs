@@ -95,6 +95,8 @@ namespace DS4MapperTest.Jsm.Projection
             bool hasSens = state.Settings.TryGetExplicit("IN_GAME_SENS", JsmButton.NONE, out _);
             if (!hasRwc && !hasSens)
             {
+                ResetIfLineGone(model, CalibrationProjection, report, settings => WriteCalibration(settings, 40.0, 1.0),
+                    "REAL_WORLD_CALIBRATION = 40, IN_GAME_SENS = 1");
                 return;
             }
 
@@ -183,6 +185,8 @@ namespace DS4MapperTest.Jsm.Projection
             bool hasLine = state.Origins.TryGetSetting("VIRTUAL_CONTROLLER", JsmButton.NONE, out _);
             if (!hasLine)
             {
+                ResetIfLineGone(model, VirtualControllerProjection, report, settings => WriteVirtualController(settings, "NONE"),
+                    "VIRTUAL_CONTROLLER = NONE, the virtual pad is off");
                 return;
             }
 
@@ -263,21 +267,27 @@ namespace DS4MapperTest.Jsm.Projection
         {
             if (!state.Settings.TryGetExplicit("LIGHT_BAR", JsmButton.NONE, out JsmValue value))
             {
+                ResetIfLineGone(model, LightBarProjection, report, settings => WriteLightBar(LightBar(settings), 255, 255, 255),
+                    "LIGHT_BAR = xFFFFFF");
                 return;
             }
 
-            JObject settings = Settings(model);
+            if (WriteLightBar(LightBar(Settings(model)), value.Color.Red, value.Color.Green, value.Color.Blue))
+            {
+                report.Add(new JsmMergeEntry(JsmMergeEntryKind.Changed, "LIGHT_BAR", null,
+                    value.Format(), 0, LineOf(state, "LIGHT_BAR")));
+            }
+        }
+
+        private static JObject LightBar(JObject settings)
+        {
             if (!(settings["LightbarSettings"] is JObject lightbar))
             {
                 lightbar = new JObject();
                 settings["LightbarSettings"] = lightbar;
             }
 
-            if (WriteLightBar(lightbar, value.Color.Red, value.Color.Green, value.Color.Blue))
-            {
-                report.Add(new JsmMergeEntry(JsmMergeEntryKind.Changed, "LIGHT_BAR", null,
-                    value.Format(), 0, LineOf(state, "LIGHT_BAR")));
-            }
+            return lightbar;
         }
 
         // A solid colour: Mode and SolidColor, both written once anything differs.
@@ -352,6 +362,24 @@ namespace DS4MapperTest.Jsm.Projection
         }
 
         // ---- shared -------------------------------------------------------------------------------
+
+        // A projection with no line that reads Exact goes back to JSM's default (JSM_PLAN.md 8.6(c)),
+        // reported as a Reset. Default and UiOnly projections with no line are left alone.
+        private static void ResetIfLineGone(UniversalProfile model, string projection, JsmMergeReport report,
+            Func<JObject, bool> writeDefault, string defaultText)
+        {
+            JsmSettingRead read = Read(model).Single(entry => entry.Projection == projection).Read;
+            if (read.Kind != JsmReadKind.Exact)
+            {
+                return;
+            }
+
+            if (writeDefault(Settings(model)))
+            {
+                report.Add(new JsmMergeEntry(JsmMergeEntryKind.Reset, projection, null,
+                    "its line is gone: back to JoyShockMapper's default (" + defaultText + ")"));
+            }
+        }
 
         private static void ReportChordedCalibration(JsmScriptState state, List<JsmDiagnostic> diagnostics)
         {

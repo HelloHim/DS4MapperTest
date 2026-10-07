@@ -139,6 +139,27 @@ namespace DS4MapperUnitTests.Jsm
             return templates.Select(item => (item.Name, item.Profile.Clone()));
         }
 
+        // The lines of every profile setting and gyro projection that reads Exact, as the generator
+        // writes them. Since 8.6(c) a projection that reads Exact and has no line is reset, so a
+        // script that must change nothing says these too.
+        public static string ExactSettingLines(UniversalProfile profile, bool includeVirtualController = true)
+        {
+            StringBuilder text = new StringBuilder();
+            IEnumerable<JsmSettingRead> reads = JsmProfileSettingsProjection.Read(profile)
+                .Where(read => includeVirtualController || read.Projection != JsmProfileSettingsProjection.VirtualControllerProjection)
+                .Select(read => read.Read)
+                .Concat(JsmGyroProjection.Read(profile).Reads.Select(read => read.Read));
+            foreach (JsmSettingRead read in reads.Where(read => read.Kind == JsmReadKind.Exact))
+            {
+                foreach (JsmSettingLine line in read.Lines)
+                {
+                    text.Append(line.Command).Append(" = ").Append(line.Value).Append('\n');
+                }
+            }
+
+            return text.ToString();
+        }
+
         // A JSM script that says what the model's buttons say: the timing consensus, then one
         // line per button that reads Exact ("N = ..." and "N,N = ..."). Default and UiOnly
         // buttons get no line.
@@ -154,6 +175,7 @@ namespace DS4MapperUnitTests.Jsm
                 if (outputType == "Xbox360") text.Append("VIRTUAL_CONTROLLER = XBOX").Append('\n');
                 if (outputType == "DualShock4") text.Append("VIRTUAL_CONTROLLER = DS4").Append('\n');
             }
+            text.Append(ExactSettingLines(profile, includeVirtualController: false));
             text.Append("SIM_PRESS_WINDOW = ").Append(timing.SimPressWindowMs.ToString(CultureInfo.InvariantCulture)).Append('\n');
             text.Append("HOLD_PRESS_TIME = ").Append(timing.HoldPressTimeMs.ToString(CultureInfo.InvariantCulture)).Append('\n');
             text.Append("TURBO_PERIOD = ").Append(timing.TurboPeriodMs.ToString(CultureInfo.InvariantCulture)).Append('\n');

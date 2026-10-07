@@ -11,8 +11,10 @@ namespace DS4MapperTest.Jsm.Translation
         // A slot was written from its text line.
         Changed,
 
-        // A slot read as exact but its line is gone: its JSM part went back to the JSM default
-        // (JSM_PLAN.md 8.6(c)); its UI only part was kept.
+        // A projection (a button slot, a gyro group, a profile setting, a timing setting) read as
+        // exact but its line is gone: its JSM part went back to the JSM default (JSM_PLAN.md
+        // 8.6(c)); its UI only part was kept. Used for nothing else, so the Apply summary can list
+        // these as "reset because their lines are gone".
         Reset,
 
         // An action or a direction slot was created for a line.
@@ -80,6 +82,11 @@ namespace DS4MapperTest.Jsm.Translation
                 .ToList();
 
         public IEnumerable<JsmMergeEntry> Of(JsmMergeEntryKind kind) => Entries.Where(entry => entry.Kind == kind);
+
+        // The projections reset only because their lines are gone (JSM_PLAN.md 8.6(c)): one name per
+        // projection (a button, a gyro group, a profile setting, a timing setting), in report order.
+        public IReadOnlyList<string> ResetBecauseLineGone =>
+            Of(JsmMergeEntryKind.Reset).Select(entry => entry.Subject).Distinct(StringComparer.Ordinal).ToList();
 
         // True when the merge changed nothing in the model.
         public bool NoChanges => !entries.Any(entry => entry.Kind == JsmMergeEntryKind.Changed ||

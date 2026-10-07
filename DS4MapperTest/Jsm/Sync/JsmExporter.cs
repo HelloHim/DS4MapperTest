@@ -116,8 +116,6 @@ namespace DS4MapperTest.Jsm.Sync
 
         private const string NewLine = "\r\n";
 
-        private static readonly string[] timingCommands = { "HOLD_PRESS_TIME", "TURBO_PERIOD", "SIM_PRESS_WINDOW", "DBL_PRESS_WINDOW" };
-
         public static (string Text, JsmGenerationReport Report) Generate(UniversalProfile model)
         {
             return Generate(model, null);
@@ -321,7 +319,7 @@ namespace DS4MapperTest.Jsm.Sync
             }
 
             // The timing lines follow from the written bindings (Compose); they own no model part.
-            foreach (string command in timingCommands)
+            foreach (string command in JsmTimingSettings.Commands)
             {
                 yield return new JsmExportProjection(command, command, "the time of every exact binding func",
                     JsmExportSection.Timing, model => new JsmExportRead(JsmReadKind.Default, null, null), null);
@@ -457,22 +455,17 @@ namespace DS4MapperTest.Jsm.Sync
 
         private static Dictionary<string, JsmSettingLine> TimingLines(JsmTimingSettings consensus, List<JsmButtonSlot> written)
         {
-            JsmTimingSettings defaults = JsmTimingSettings.JsmDefaults;
-            IEnumerable<JsmSlotItem> items = written.SelectMany(value => value.Items).ToList();
+            List<JsmSlotItem> items = written.SelectMany(value => value.Items).ToList();
             Dictionary<string, JsmSettingLine> lines = new Dictionary<string, JsmSettingLine>(StringComparer.Ordinal);
-            void Add(string command, int value, int jsmDefault, Func<JsmSlotItem, bool> uses)
+            foreach (string command in JsmTimingSettings.Commands)
             {
-                if (value != jsmDefault && items.Any(uses))
+                int value = consensus.ValueOf(command);
+                if (value != JsmTimingSettings.JsmDefaults.ValueOf(command) && items.Any(item => JsmTimingSettings.Uses(command, item)))
                 {
                     lines[command] = new JsmSettingLine(command, JsmFormat.Integer(value));
                 }
             }
 
-            Add("HOLD_PRESS_TIME", consensus.HoldPressTimeMs, defaults.HoldPressTimeMs,
-                item => !item.Turbo && (item.Role.Kind == JsmFuncKind.Hold || item.Role.Kind == JsmFuncKind.Tap));
-            Add("TURBO_PERIOD", consensus.TurboPeriodMs, defaults.TurboPeriodMs, item => item.Turbo);
-            Add("SIM_PRESS_WINDOW", consensus.SimPressWindowMs, defaults.SimPressWindowMs, item => item.Role.Kind == JsmFuncKind.Simultaneous);
-            Add("DBL_PRESS_WINDOW", consensus.DblPressWindowMs, defaults.DblPressWindowMs, item => item.Role.Kind == JsmFuncKind.Double);
             return lines;
         }
 

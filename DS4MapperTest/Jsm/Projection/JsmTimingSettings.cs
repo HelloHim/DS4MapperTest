@@ -31,6 +31,36 @@ namespace DS4MapperTest.Jsm.Projection
             DblPressWindowMs = dblPressWindowMs;
         }
 
+        // The four commands, in the order the generator writes them.
+        public static readonly string[] Commands = { "HOLD_PRESS_TIME", "TURBO_PERIOD", "SIM_PRESS_WINDOW", "DBL_PRESS_WINDOW" };
+
+        // The value of one of the four commands.
+        public int ValueOf(string command)
+        {
+            switch (command)
+            {
+                case "HOLD_PRESS_TIME": return HoldPressTimeMs;
+                case "TURBO_PERIOD": return TurboPeriodMs;
+                case "SIM_PRESS_WINDOW": return SimPressWindowMs;
+                case "DBL_PRESS_WINDOW": return DblPressWindowMs;
+                default: throw new ArgumentException("not a timing command: " + command, nameof(command));
+            }
+        }
+
+        // True when a binding item takes its time from the command: holds and taps from
+        // HOLD_PRESS_TIME, turbo from TURBO_PERIOD, simultaneous and double presses from their windows.
+        public static bool Uses(string command, JsmSlotItem item)
+        {
+            switch (command)
+            {
+                case "HOLD_PRESS_TIME": return !item.Turbo && (item.Role.Kind == JsmFuncKind.Hold || item.Role.Kind == JsmFuncKind.Tap);
+                case "TURBO_PERIOD": return item.Turbo;
+                case "SIM_PRESS_WINDOW": return item.Role.Kind == JsmFuncKind.Simultaneous;
+                case "DBL_PRESS_WINDOW": return item.Role.Kind == JsmFuncKind.Double;
+                default: throw new ArgumentException("not a timing command: " + command, nameof(command));
+            }
+        }
+
         public JsmTimingSettings WithHoldPressTime(int value) => new JsmTimingSettings(value, TurboPeriodMs, SimPressWindowMs, DblPressWindowMs);
         public JsmTimingSettings WithTurboPeriod(int value) => new JsmTimingSettings(HoldPressTimeMs, value, SimPressWindowMs, DblPressWindowMs);
         public JsmTimingSettings WithSimPressWindow(int value) => new JsmTimingSettings(HoldPressTimeMs, TurboPeriodMs, value, DblPressWindowMs);

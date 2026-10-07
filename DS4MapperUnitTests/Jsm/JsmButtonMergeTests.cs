@@ -321,7 +321,8 @@ namespace DS4MapperUnitTests.Jsm
             foreach ((string name, UniversalProfile profile) in Templates())
             {
                 profile.ExtensionData["mine"] = new JObject { ["kept"] = true };
-                JsmMergeResult result = Merge(profile, "E = A\nUP = B");
+                // The profile settings the text can say are said, so only the two lines change anything.
+                JsmMergeResult result = Merge(profile, ExactSettingLines(profile) + "E = A\nUP = B");
                 JObject before = Json(profile);
                 JObject after = Json(result.Model);
                 Assert.IsTrue(JToken.DeepEquals(before["profileSettings"], after["profileSettings"]), name);

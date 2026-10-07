@@ -121,6 +121,8 @@ namespace DS4MapperTest.Jsm.Translation
                 merger.MergeButton(target);
             }
 
+            merger.ReportTimingResets();
+
             JsmGyroProjection.Merge(model, state, report, diagnostics);
             JsmProfileSettingsProjection.Merge(model, state, report, diagnostics);
 
@@ -284,6 +286,9 @@ namespace DS4MapperTest.Jsm.Translation
             private readonly JsmTimingSettings timing;
             private readonly JsmMergeReport report;
             private readonly List<JsmDiagnostic> diagnostics;
+
+            // The model values of the exact slots that have a line, for the timing resets.
+            private readonly List<JsmButtonSlot> exactWithLine = new List<JsmButtonSlot>();
 
             public Merger(Layer layer, JsmScriptState state, JsmTimingSettings consensus, JsmTimingSettings timing,
                 JsmMergeReport report, List<JsmDiagnostic> diagnostics)
@@ -468,6 +473,11 @@ namespace DS4MapperTest.Jsm.Translation
                 switch (split.Read.Kind)
                 {
                     case JsmReadKind.Exact:
+                        if (hasLine)
+                        {
+                            exactWithLine.Add(split.Value);
+                        }
+
                         if (!hasLine)
                         {
                             value = JsmButtonSlot.Empty;
@@ -532,6 +542,28 @@ namespace DS4MapperTest.Jsm.Translation
                 }
 
                 return true;
+            }
+
+            // A timing setting whose line is gone (JSM_PLAN.md 8.6(c)): the bindings that have lines
+            // took JSM's default time instead of the model's consensus. Reported when the generator
+            // would have written the line: the consensus differs from JSM's default and an exact
+            // binding with a line used it.
+            public void ReportTimingResets()
+            {
+                List<JsmSlotItem> items = exactWithLine.SelectMany(value => value.Items).ToList();
+                foreach (string command in JsmTimingSettings.Commands)
+                {
+                    int jsmDefault = JsmTimingSettings.JsmDefaults.ValueOf(command);
+                    if (state.Settings.TryGetExplicit(command, JsmButton.NONE, out _) || consensus.ValueOf(command) == jsmDefault ||
+                        timing.ValueOf(command) != jsmDefault || !items.Any(item => JsmTimingSettings.Uses(command, item)))
+                    {
+                        continue;
+                    }
+
+                    report.Add(new JsmMergeEntry(JsmMergeEntryKind.Reset, command, null,
+                        "its line is gone: the bindings that have lines use JoyShockMapper's default (" + command + " = " +
+                        jsmDefault.ToString(CultureInfo.InvariantCulture) + "); bindings without lines keep their own times"));
+                }
             }
 
             // The known differences from JoyShockMapper of what was just merged (Step 5a spikes).

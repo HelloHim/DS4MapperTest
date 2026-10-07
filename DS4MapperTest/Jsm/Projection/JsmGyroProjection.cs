@@ -95,14 +95,35 @@ namespace DS4MapperTest.Jsm.Projection
                 return;
             }
 
+            // A group of an existing action that read Exact and has no line went back to JSM's default
+            // because its line is gone (JSM_PLAN.md 8.6(c)): reported as a Reset. A group that read
+            // Default is written too, but that only fills in keys with the values the loader already
+            // uses (equivalent), so it is not a reset.
+            void ResetIfLineGone(string group, bool changed)
+            {
+                if (changed && !created && before[group].Kind == JsmReadKind.Exact && !HasLine(state, group))
+                {
+                    report.Add(new JsmMergeEntry(JsmMergeEntryKind.Reset, group, UniversalInputId.Gyroscope.ToString(),
+                        "its line is gone: back to JoyShockMapper's default (" + DefaultText(state, group) + ")"));
+                }
+            }
+
             JObject settings = Settings(payload);
             if (Writes(SensitivityGroup))
             {
-                ApplySensitivity(state, settings, report, created);
+                ResetIfLineGone(SensitivityGroup, ApplySensitivity(state, settings, report, created));
             }
 
-            ApplySpaceAndAxes(state, settings, report, Writes);
-            ApplyGyroButton(state, settings, report, diagnostics, Writes(ButtonGroup));
+            ApplySpaceAndAxes(state, settings, report, Writes, ResetIfLineGone);
+            ResetIfLineGone(ButtonGroup, ApplyGyroButton(state, settings, report, diagnostics, Writes(ButtonGroup)));
+        }
+
+        private static string DefaultText(JsmScriptState state, string group)
+        {
+            if (group == SensitivityGroup) return "GYRO_SENS = 0";
+            if (group == ButtonGroup) return "no gyro button, always on";
+            string key = groupKeys[group][0];
+            return key + " = " + (state.Defaults.TryGet(key, out JsmValue value) ? value.Format() : "default");
         }
 
         // ---- the projections ----------------------------------------------------------------------
@@ -784,7 +805,7 @@ namespace DS4MapperTest.Jsm.Projection
         // Numbers are stored as the shortest decimal of JSM's float (JsmNumber.ToModelValue).
         // VerticalAccelerationScaleMode is not written: it belongs to the acceleration multiplier
         // (GyroMouseActionPropViewModel), and the sensitivity code never reads it.
-        private static void ApplySensitivity(JsmScriptState state, JObject settings, JsmMergeReport report, bool created)
+        private static bool ApplySensitivity(JsmScriptState state, JObject settings, JsmMergeReport report, bool created)
         {
             JsmValue min = state.Settings.Get("MIN_GYRO_SENS");
             JsmValue max = state.Settings.Get("MAX_GYRO_SENS");
@@ -804,6 +825,8 @@ namespace DS4MapperTest.Jsm.Projection
                 report.Add(new JsmMergeEntry(JsmMergeEntryKind.Changed, "GYRO_SENS", UniversalInputId.Gyroscope.ToString(),
                     "updated sensitivity, acceleration range and thresholds", 0, FirstLine(state)));
             }
+
+            return changed;
         }
 
         private static void WarnClampedSensitivity(JsmScriptState state, List<JsmDiagnostic> diagnostics)
@@ -840,14 +863,27 @@ namespace DS4MapperTest.Jsm.Projection
             return value > AppSensitivityMaximum ? AppSensitivityMaximum : value;
         }
 
-        private static void ApplySpaceAndAxes(JsmScriptState state, JObject settings, JsmMergeReport report, Func<string, bool> writes)
+        private static void ApplySpaceAndAxes(JsmScriptState state, JObject settings, JsmMergeReport report, Func<string, bool> writes,
+            Action<string, bool> written)
         {
             bool changed = false;
-            if (writes(SpaceGroup)) changed |= ApplySpace(state, settings, report);
-            if (writes(HorizontalSourceGroup)) changed |= WriteAxisSource(settings, true, AxisSource(state.Settings.Get("MOUSE_X_FROM_GYRO_AXIS")?.Name));
-            if (writes(VerticalSourceGroup)) changed |= WriteAxisSource(settings, false, AxisSource(state.Settings.Get("MOUSE_Y_FROM_GYRO_AXIS")?.Name));
-            if (writes(HorizontalAxisGroup)) changed |= WriteAxisInvert(settings, true, AxisInverted(state.Settings.Get("GYRO_AXIS_X")));
-            if (writes(VerticalAxisGroup)) changed |= WriteAxisInvert(settings, false, AxisInverted(state.Settings.Get("GYRO_AXIS_Y")));
+            void Apply(string group, Func<bool> write)
+            {
+                if (!writes(group))
+                {
+                    return;
+                }
+
+                bool groupChanged = write();
+                written(group, groupChanged);
+                changed |= groupChanged;
+            }
+
+            Apply(SpaceGroup, () => ApplySpace(state, settings, report));
+            Apply(HorizontalSourceGroup, () => WriteAxisSource(settings, true, AxisSource(state.Settings.Get("MOUSE_X_FROM_GYRO_AXIS")?.Name)));
+            Apply(VerticalSourceGroup, () => WriteAxisSource(settings, false, AxisSource(state.Settings.Get("MOUSE_Y_FROM_GYRO_AXIS")?.Name)));
+            Apply(HorizontalAxisGroup, () => WriteAxisInvert(settings, true, AxisInverted(state.Settings.Get("GYRO_AXIS_X"))));
+            Apply(VerticalAxisGroup, () => WriteAxisInvert(settings, false, AxisInverted(state.Settings.Get("GYRO_AXIS_Y"))));
 
             if (changed && HasAnyExplicit(state, "GYRO_SPACE", "MOUSE_X_FROM_GYRO_AXIS", "MOUSE_Y_FROM_GYRO_AXIS", "GYRO_AXIS_X", "GYRO_AXIS_Y"))
             {
@@ -903,13 +939,13 @@ namespace DS4MapperTest.Jsm.Projection
             }
         }
 
-        private static void ApplyGyroButton(JsmScriptState state, JObject settings, JsmMergeReport report,
+        private static bool ApplyGyroButton(JsmScriptState state, JObject settings, JsmMergeReport report,
             List<JsmDiagnostic> diagnostics, bool write)
         {
             JsmValue value = state.Settings.Get(JsmSettingKeys.GyroButton);
             if (value == null || value.GyroButton == null)
             {
-                return;
+                return false;
             }
 
             if (value.GyroButton.Kind == JsmGyroButtonKind.LeftStick ||
@@ -921,7 +957,7 @@ namespace DS4MapperTest.Jsm.Projection
                         "LEFT_STICK and RIGHT_STICK gyro gates need a new model field", 14, LineOf(state, JsmSettingKeys.GyroButton)));
                 }
 
-                return;
+                return false;
             }
 
             string buttonName = value.GyroButton.Button;
@@ -929,7 +965,7 @@ namespace DS4MapperTest.Jsm.Projection
             {
                 if (!write)
                 {
-                    return;
+                    return false;
                 }
 
                 // No gyro button means the gyro is always on, as in JSM. An empty trigger list
@@ -945,7 +981,7 @@ namespace DS4MapperTest.Jsm.Projection
                         "removed gyro trigger button", 0, noneLine));
                 }
 
-                return;
+                return changedNone;
             }
 
             if (!JsmButtons.TryParse(buttonName, out JsmButton button) ||
@@ -957,12 +993,12 @@ namespace DS4MapperTest.Jsm.Projection
                 diagnostics.Add(JsmDiagnosticCodes.CreateWithMessage(JsmDiagnosticCodes.NotAGyroTrigger,
                     SpanOf(state, JsmSettingKeys.GyroButton), buttonName + " cannot be used as a gyro trigger in the app.")
                     .WithLine(LineOf(state, JsmSettingKeys.GyroButton)));
-                return;
+                return false;
             }
 
             if (!write)
             {
-                return;
+                return false;
             }
 
             bool changed = WriteGyroButton(settings, target.ActivationCode.Value, value.Name != "GYRO_OFF");
@@ -971,6 +1007,8 @@ namespace DS4MapperTest.Jsm.Projection
                 report.Add(new JsmMergeEntry(JsmMergeEntryKind.Changed, value.Name ?? "GYRO_ON", UniversalInputId.Gyroscope.ToString(),
                     buttonName, 0, LineOf(state, JsmSettingKeys.GyroButton)));
             }
+
+            return changed;
         }
 
         // The lines of every base gyro value the script wrote, and of NO_GYRO_BUTTON, in order.
