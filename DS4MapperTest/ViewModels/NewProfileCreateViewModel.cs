@@ -138,6 +138,18 @@ namespace DS4MapperTest.ViewModels
             }
         }
 
+        // Text read from a .txt file becomes the new profile's text; the file name names the
+        // profile unless a name was already typed.
+        public void UseImportedJsmText(string text, string suggestedName)
+        {
+            CreateFromJsmText = true;
+            JsmText = text;
+            if (string.IsNullOrWhiteSpace(ProfileName) && !string.IsNullOrWhiteSpace(suggestedName))
+            {
+                ProfileName = suggestedName;
+            }
+        }
+
         private List<OutputContTypeAssoc> outputContList = new List<OutputContTypeAssoc>()
         {
             new OutputContTypeAssoc() {Name="None", Type=OutputContType.None },

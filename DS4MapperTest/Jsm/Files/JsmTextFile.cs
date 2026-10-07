@@ -1,4 +1,5 @@
 using System;
+using System.IO;
 using System.Text;
 
 namespace DS4MapperTest.Jsm.Files
@@ -56,6 +57,17 @@ namespace DS4MapperTest.Jsm.Files
                 encodingName = "Windows-1252";
                 return Windows1252.GetString(bytes);
             }
+        }
+
+        // The profile name an imported file suggests (JSM_PLAN.md 11.1): the file name only, with the
+        // directories and a ".txt" extension dropped.
+        public static string ProfileNameFor(string path)
+        {
+            if (string.IsNullOrEmpty(path)) return string.Empty;
+            string name = Path.GetFileName(path);
+            return string.Equals(Path.GetExtension(name), ".txt", StringComparison.OrdinalIgnoreCase)
+                ? Path.GetFileNameWithoutExtension(name)
+                : name;
         }
 
         public static byte[] Encode(string text)

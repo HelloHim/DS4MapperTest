@@ -1532,9 +1532,16 @@
                                 </StackPanel>
 
                                 <StackPanel Margin="0,0,0,10">
-                                    <CheckBox Content="Create as JSM text profile"
-                                              IsChecked="{Binding CreateFromJsmText, Mode=TwoWay}"
-                                              Style="{StaticResource JsmccToggleStyle}"/>
+                                    <DockPanel>
+                                        <Button DockPanel.Dock="Right"
+                                                Content="Import .txt..."
+                                                AutomationProperties.Name="Import JSM text for the new profile"
+                                                Click="NewProfileImportJsmBtn_Click"
+                                                Style="{StaticResource JsmccButtonStyle}"/>
+                                        <CheckBox Content="Create as JSM text profile"
+                                                  IsChecked="{Binding CreateFromJsmText, Mode=TwoWay}"
+                                                  Style="{StaticResource JsmccToggleStyle}"/>
+                                    </DockPanel>
                                     <TextBox Text="{Binding JsmText, UpdateSourceTrigger=PropertyChanged}"
                                              Visibility="{Binding CreateFromJsmText, Converter={StaticResource BoolToVis}}"
                                              AcceptsReturn="True"

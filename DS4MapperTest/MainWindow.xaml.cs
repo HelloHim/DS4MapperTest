@@ -24,6 +24,7 @@ using DS4MapperTest.Views.Jsm;
 using DS4MapperTest.ViewModels;
 using DS4MapperTest.ViewModels.Jsm;
 using DS4MapperTest.Behaviors;
+using DS4MapperTest.Jsm.Files;
 using DS4MapperTest.Jsm.Sync;
 using NLog;
 using DS4MapperTest.PhysicalMouse;
@@ -2078,6 +2079,31 @@ namespace DS4MapperTest
 
             overlayNewProfileVM.ProfileFolder = folderDialog.FolderName;
             overlayNewProfileVM.ClearOldErrors();
+        }
+
+        // "JSM text profile > Import file" (JSM_PLAN.md 9.1, 11.1): the file's text becomes the new
+        // profile's text, decoded by the same rules as the editor's Import.
+        private void NewProfileImportJsmBtn_Click(object sender, RoutedEventArgs e)
+        {
+            if (overlayNewProfileVM == null) return;
+
+            OpenFileDialog dialog = new OpenFileDialog
+            {
+                Filter = "JoyShockMapper text (*.txt)|*.txt|All files (*.*)|*.*",
+                Title = "Import JSM text",
+            };
+            if (dialog.ShowDialog(this) != true) return;
+
+            try
+            {
+                string text = JsmTextFile.Decode(File.ReadAllBytes(dialog.FileName));
+                overlayNewProfileVM.UseImportedJsmText(text, JsmTextFile.ProfileNameFor(dialog.FileName));
+            }
+            catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException)
+            {
+                MessageBox.Show($"The file could not be read:\n{ex.Message}", "Import JSM text",
+                    MessageBoxButton.OK, MessageBoxImage.Error);
+            }
         }
 
         private void CreateFolderBtn_Click(object sender, RoutedEventArgs e)
