@@ -114,6 +114,30 @@ namespace DS4MapperTest.ViewModels
             }
         }
 
+        private bool createFromJsmText;
+        public bool CreateFromJsmText
+        {
+            get => createFromJsmText;
+            set
+            {
+                if (createFromJsmText == value) return;
+                createFromJsmText = value;
+                RaisePropertyChanged(nameof(CreateFromJsmText));
+            }
+        }
+
+        private string jsmText = string.Empty;
+        public string JsmText
+        {
+            get => jsmText;
+            set
+            {
+                if (jsmText == value) return;
+                jsmText = value ?? string.Empty;
+                RaisePropertyChanged(nameof(JsmText));
+            }
+        }
+
         private List<OutputContTypeAssoc> outputContList = new List<OutputContTypeAssoc>()
         {
             new OutputContTypeAssoc() {Name="None", Type=OutputContType.None },

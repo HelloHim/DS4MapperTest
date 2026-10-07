@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.ComponentModel;
@@ -58,10 +58,22 @@ namespace DS4MapperTest.ViewModels
 
         private bool suppressDirtyTracking;
         private bool refreshingDirtyState;
+        private bool externalDirty;
         private string savedProfileFingerprint;
 
-        public bool IsProfileDirty => tempProfile != null && !string.Equals(
-            savedProfileFingerprint, CreateProfileFingerprint(), StringComparison.Ordinal);
+        public bool IsProfileDirty => tempProfile != null && (externalDirty || !string.Equals(
+            savedProfileFingerprint, CreateProfileFingerprint(), StringComparison.Ordinal));
+
+        public bool ExternalDirty
+        {
+            get => externalDirty;
+            set
+            {
+                if (externalDirty == value) return;
+                externalDirty = value;
+                RefreshProfileDirtyState();
+            }
+        }
 
         public bool SupportsLightbar =>
             mapper?.DeviceType == InputDeviceType.DS4 ||
@@ -96,6 +108,7 @@ namespace DS4MapperTest.ViewModels
         {
             if (tempProfile == null) return;
             savedProfileFingerprint = CreateProfileFingerprint();
+            externalDirty = false;
             RefreshProfileDirtyState();
         }
 

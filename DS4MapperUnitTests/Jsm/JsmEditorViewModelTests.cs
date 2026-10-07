@@ -1,0 +1,714 @@
+using DS4MapperTest;
+using DS4MapperTest.Jsm.Document;
+using DS4MapperTest.Jsm.Files;
+using DS4MapperTest.Jsm.Sync;
+using DS4MapperTest.Universal.Profiles;
+using DS4MapperTest.ViewModels.Jsm;
+using Newtonsoft.Json;
+using System.Text;
+using static DS4MapperUnitTests.Jsm.JsmSessionTestKit;
+
+namespace DS4MapperUnitTests.Jsm
+{
+    // JsmEditorViewModel (JSM_PLAN.md 9.3, 9.4): the session as bindable state. Time and threads
+    // come from a manual scheduler, so the 150 ms debounce and the 800 ms auto apply are stepped.
+    [TestClass]
+    public class JsmEditorViewModelTests
+    {
+        private static readonly DateTime Start = new DateTime(2026, 10, 7, 9, 30, 0);
+
+        // ---- fakes -----------------------------------------------------------------------------------
+
+        internal sealed class ManualScheduler : IJsmEditorScheduler
+        {
+            private sealed class Timer : IDisposable
+            {
+                public DateTime Due;
+                public Action Action;
+                public bool Cancelled;
+                public void Dispose() => Cancelled = true;
+            }
+
+            private readonly List<Timer> timers = new List<Timer>();
+            private readonly Queue<Action> background = new Queue<Action>();
+
+            public DateTime Now { get; private set; } = Start;
+
+            // False: background work waits for RunBackground, so a test can interleave keystrokes.
+            public bool RunBackgroundAtOnce { get; set; } = true;
+
+            public int PendingBackground => background.Count;
+
+            public IDisposable Schedule(TimeSpan delay, Action action)
+            {
+                Timer timer = new Timer { Due = Now + delay, Action = action };
+                timers.Add(timer);
+                return timer;
+            }
+
+            public void RunInBackground<T>(Func<T> work, Action<T> done)
+            {
+                Action run = () => done(work());
+                if (RunBackgroundAtOnce) run(); else background.Enqueue(run);
+            }
+
+            public void Post(Action action) => action();
+
+            public void Advance(TimeSpan by)
+            {
+                DateTime target = Now + by;
+                while (true)
+                {
+                    Timer next = timers.Where(t => !t.Cancelled && t.Due <= target).OrderBy(t => t.Due).FirstOrDefault();
+                    if (next == null) break;
+                    timers.Remove(next);
+                    Now = next.Due;
+                    next.Action();
+                }
+
+                timers.RemoveAll(t => t.Cancelled);
+                Now = target;
+            }
+
+            public void Advance(int milliseconds) => Advance(TimeSpan.FromMilliseconds(milliseconds));
+
+            public void RunBackground()
+            {
+                while (background.Count > 0) background.Dequeue()();
+            }
+        }
+
+        internal sealed class FakeDialogs : IJsmEditorDialogs
+        {
+            public bool ConfirmResetsAnswer { get; set; }
+            public bool ReplaceDraftAnswer { get; set; } = true;
+            public string ImportPath { get; set; }
+            public string ExportPath { get; set; }
+            public List<IReadOnlyList<string>> ResetQuestions { get; } = new List<IReadOnlyList<string>>();
+            public int ReplaceQuestions { get; private set; }
+            public List<string> Errors { get; } = new List<string>();
+            public string SuggestedExportName { get; private set; }
+
+            public bool ConfirmResets(string message, IReadOnlyList<string> resets)
+            {
+                ResetQuestions.Add(resets.ToList());
+                return ConfirmResetsAnswer;
+            }
+
+            public bool ConfirmReplaceDraft()
+            {
+                ReplaceQuestions++;
+                return ReplaceDraftAnswer;
+            }
+
+            public string PickImportFile() => ImportPath;
+
+            public string PickExportFile(string suggestedFileName)
+            {
+                SuggestedExportName = suggestedFileName;
+                return ExportPath;
+            }
+
+            public void ShowError(string title, string message) => Errors.Add(title + ": " + message);
+        }
+
+        internal sealed class FakeSettings : IJsmEditorSettings
+        {
+            public bool AutoApply { get; set; }
+            public int Writes { get; private set; }
+
+            bool IJsmEditorSettings.AutoApply
+            {
+                get => AutoApply;
+                set { AutoApply = value; Writes++; }
+            }
+        }
+
+        private sealed class Rig
+        {
+            public FakeRuntime Runtime;
+            public JsmProfileSession Session;
+            public ManualScheduler Scheduler = new ManualScheduler();
+            public FakeDialogs Dialogs = new FakeDialogs();
+            public FakeSettings Settings = new FakeSettings();
+            public JsmEditorViewModel Vm;
+            public List<JsmApplyOutcome> ModelChanges = new List<JsmApplyOutcome>();
+            public int StateChanges;
+
+            public Rig(UniversalProfile profile, bool autoApply = false)
+            {
+                Runtime = new FakeRuntime(profile);
+                Session = JsmSessionTestKit.Session(profile, Runtime);
+                Settings.AutoApply = autoApply;
+                Vm = new JsmEditorViewModel(Session, Scheduler, Dialogs, Settings);
+                Vm.ModelChanged += (sender, outcome) => ModelChanges.Add(outcome);
+                Vm.StateChanged += (sender, args) => StateChanges++;
+            }
+
+            // Types the text and lets the debounced analysis finish.
+            public void Type(string text)
+            {
+                Vm.DraftText = text;
+                Scheduler.Advance(JsmEditorViewModel.AnalysisDelay);
+                Scheduler.RunBackground();
+            }
+        }
+
+        private static UniversalProfile UiProfile()
+        {
+            UniversalProfile profile = JsmMergeTestKit.Merge(JsmMergeTestKit.Baseline(),
+                "VIRTUAL_CONTROLLER = XBOX\nGYRO_SENS = 2\nGYRO_ON = R\nE = R E\nS = X_A\nUP = SCROLLUP").Model;
+            AddUiGyroResidue(profile);
+            return profile;
+        }
+
+        private static UniversalProfile WithStoredText(string text, string appliedHash)
+        {
+            UniversalProfile profile = UiProfile();
+            JsmProfileTextStore.Write(profile, text, appliedHash);
+            return profile;
+        }
+
+        private static string Edit(string text, string from, string to)
+        {
+            Assert.IsTrue(text.Contains(from), "the generated text has '" + from + "':\n" + text);
+            return text.Replace(from, to);
+        }
+
+        // ---- first open ------------------------------------------------------------------------------
+
+        [TestMethod]
+        public void FirstOpen_ShowsGeneratedTextAndTheReport_AndIsNotAChange()
+        {
+            UniversalProfile profile = UiProfile();
+            string before = Text(profile);
+            Rig rig = new Rig(profile);
+
+            Assert.AreEqual(JsmExporter.Generate(profile).Text, rig.Vm.DraftText);
+            Assert.IsTrue(rig.Vm.IsGeneratedUnsaved);
+            Assert.IsFalse(rig.Vm.IsDraftDirty);
+            Assert.IsFalse(rig.Vm.HasUnsavedDraft, "just opening the view is not an unsaved change");
+            Assert.IsFalse(rig.Vm.HasPendingChanges);
+            Assert.IsFalse(rig.Vm.HasText, "nothing is stored until a save");
+            Assert.IsTrue(rig.Vm.IsReportExpanded, "first open shows the report");
+            Assert.AreEqual(rig.Session.Report.Render(), rig.Vm.ReportText);
+            Assert.AreEqual(JsmBannerKind.None, rig.Vm.Banner.Kind);
+            Assert.AreEqual(0, rig.Vm.ErrorCount);
+            Assert.IsTrue(rig.Vm.CanApply);
+            Assert.IsFalse(rig.Vm.CanUndoApply);
+            Assert.IsFalse(rig.Vm.CanRevert);
+            Assert.AreEqual(0, rig.Runtime.Switches.Count);
+            Assert.AreEqual(0, rig.ModelChanges.Count);
+            Assert.AreEqual(before, Text(profile));
+        }
+
+        [TestMethod]
+        public void StoredText_ReportIsBuiltOnlyWhenThePanelOpens()
+        {
+            string text = "GYRO_SENS = 2\r\n";
+            Rig rig = new Rig(WithStoredText(text, JsmProfileTextStore.Hash(text)));
+            Assert.IsFalse(rig.Vm.IsReportExpanded);
+            Assert.AreEqual(string.Empty, rig.Vm.ReportText);
+            Assert.IsTrue(rig.Vm.HasText);
+
+            rig.Vm.IsReportExpanded = true;
+            Assert.AreEqual(rig.Session.Report.Render(), rig.Vm.ReportText);
+        }
+
+        // ---- continuous diagnostics ------------------------------------------------------------------
+
+        [TestMethod]
+        public void Typing_UpdatesDiagnosticsAfterTheDebounce_AndNeverTouchesTheRuntime()
+        {
+            UniversalProfile profile = UiProfile();
+            Rig rig = new Rig(profile);
+            string running = Text(rig.Runtime.Running);
+            string bad = rig.Vm.DraftText + "NOT_A_COMMAND = 1\r\n";
+
+            rig.Vm.DraftText = bad;
+            Assert.AreEqual(bad, rig.Session.DraftText, "typing changes the draft at once");
+            Assert.AreEqual(0, rig.Vm.ErrorCount, "diagnostics wait for the debounce");
+            Assert.IsFalse(rig.Vm.IsAnalysisCurrent);
+
+            rig.Scheduler.Advance(100);
+            Assert.AreEqual(0, rig.Vm.ErrorCount);
+
+            // Another keystroke restarts the 150 ms.
+            bad += "#";
+            rig.Vm.DraftText = bad;
+            rig.Scheduler.Advance(100);
+            Assert.AreEqual(0, rig.Vm.ErrorCount);
+            rig.Scheduler.Advance(49);
+            Assert.AreEqual(0, rig.Vm.ErrorCount);
+            rig.Scheduler.Advance(1);
+
+            Assert.IsTrue(rig.Vm.IsAnalysisCurrent);
+            Assert.AreEqual(1, rig.Vm.ErrorCount);
+            Assert.AreEqual(1, rig.Vm.ErrorLineCount);
+            JsmDiagnosticRow row = rig.Vm.Diagnostics.Single(d => d.IsError);
+            Assert.AreEqual(bad.Split('\n').Length - 1, row.Line);
+            Assert.AreEqual(1, row.Column);
+            Assert.AreEqual(row.Line + ":1", row.Location);
+            Assert.AreEqual("✖", row.SeverityGlyph);
+            Assert.IsFalse(rig.Vm.CanApply);
+            Assert.AreEqual(JsmBannerKind.Errors, rig.Vm.Banner.Kind);
+
+            Assert.AreEqual(0, rig.Runtime.Switches.Count, "diagnostics never switch the runtime");
+            Assert.AreEqual(running, Text(rig.Runtime.Running));
+            Assert.AreEqual(0, rig.Runtime.LiveReads, "diagnostics never even read the live model");
+        }
+
+        [TestMethod]
+        public void AnAnalysisOvertakenByALaterKeystroke_IsDropped()
+        {
+            Rig rig = new Rig(UiProfile());
+            rig.Scheduler.RunBackgroundAtOnce = false;
+            string first = rig.Vm.DraftText + "NOT_A_COMMAND = 1\r\n";
+            string second = rig.Vm.DraftText;
+
+            rig.Vm.DraftText = first;
+            rig.Scheduler.Advance(150);
+            Assert.AreEqual(1, rig.Scheduler.PendingBackground);
+            rig.Vm.DraftText = second + "# typing\r\n";
+            rig.Scheduler.Advance(150);
+            Assert.AreEqual(2, rig.Scheduler.PendingBackground);
+
+            rig.Scheduler.RunBackground();
+            Assert.AreEqual(second + "# typing\r\n", rig.Vm.Analysis.Text);
+            Assert.AreEqual(0, rig.Vm.ErrorCount, "the stale analysis of the bad text never shows");
+        }
+
+        [TestMethod]
+        public void StatusText_CountsErrorsWarningsAndPendingLines()
+        {
+            Rig rig = new Rig(UiProfile());
+            rig.Type("NOT_A_COMMAND = 1\r\nS = R e\r\nGYRO_SENS = 2\r\n");
+            JsmEditorAnalysis direct = JsmEditorAnalysis.Analyze(rig.Vm.DraftText);
+            Assert.AreEqual(1, rig.Vm.ErrorCount);
+            Assert.AreEqual(1, rig.Vm.WarningCount);
+            Assert.AreEqual(direct.PendingLineCount, rig.Vm.PendingCount);
+            Assert.AreEqual("1 error, 1 warning, " + direct.PendingLineCount + " pending", rig.Vm.StatusText);
+
+            rig.Vm.ShowWarnings = false;
+            Assert.IsFalse(rig.Vm.Diagnostics.Any(d => d.IsWarning));
+            Assert.IsTrue(rig.Vm.Diagnostics.Any(d => d.IsError));
+            rig.Vm.ShowErrors = false;
+            Assert.IsFalse(rig.Vm.Diagnostics.Any(d => d.IsError));
+            rig.Vm.ShowWarnings = true;
+            Assert.AreEqual("⚠", rig.Vm.Diagnostics.First(d => d.IsWarning).SeverityGlyph);
+        }
+
+        // ---- apply policy ------------------------------------------------------------------------------
+
+        [TestMethod]
+        public void Apply_Strict_RefusesErrors_AndChangesNothing()
+        {
+            Rig rig = new Rig(UiProfile());
+            Snapshot before = null;
+            rig.Type(Edit(rig.Vm.DraftText, "GYRO_SENS = 2", "GYRO_SENS = 3") + "NOT_A_COMMAND = 1\r\n");
+            before = new Snapshot(rig.Session, rig.Runtime);
+
+            JsmApplyOutcome outcome = rig.Vm.Apply(JsmApplyPolicy.Strict);
+            Assert.AreEqual(JsmApplyStatus.Rejected, outcome.Status);
+            before.AssertUnchanged(rig.Session, rig.Runtime, "strict apply with an error");
+            Assert.AreEqual(0, rig.ModelChanges.Count);
+            Assert.AreEqual(JsmBannerKind.Errors, rig.Vm.Banner.Kind);
+            Assert.AreEqual("1 error, running config is from 09:30", rig.Vm.Banner.Text);
+            StringAssert.StartsWith(rig.Vm.StatusMessage, "1 error");
+
+            // Ctrl+Enter straight after a keystroke: Apply parses the draft itself, stale diagnostics or not.
+            rig.Vm.DraftText = rig.Vm.DraftText + "ALSO_BAD = 2\r\n";
+            Assert.AreEqual(JsmApplyStatus.Rejected, rig.Vm.Apply(JsmApplyPolicy.Strict).Status);
+            Assert.AreEqual(0, rig.Runtime.Switches.Count);
+        }
+
+        [TestMethod]
+        public void Apply_SkippingInvalidLines_AppliesTheRest()
+        {
+            Rig rig = new Rig(UiProfile());
+            rig.Type(Edit(rig.Vm.DraftText, "GYRO_SENS = 2", "GYRO_SENS = 3") + "NOT_A_COMMAND = 1\r\n");
+            Assert.IsTrue(rig.Vm.CanApplySkippingInvalid);
+            Assert.AreEqual("Apply, skipping 1 invalid line", rig.Vm.ApplySkippingInvalidLabel);
+
+            JsmApplyOutcome outcome = rig.Vm.Apply(JsmApplyPolicy.SkipInvalidLines);
+            Assert.AreEqual(JsmApplyStatus.Applied, outcome.Status, outcome.Message);
+            Assert.IsTrue(outcome.ModelChanged);
+            Assert.AreEqual(1, rig.Runtime.Switches.Count);
+            Assert.AreEqual(1, rig.ModelChanges.Count);
+            Assert.AreEqual(JsmBannerKind.Errors, rig.Vm.Banner.Kind, "the error line is still there");
+            StringAssert.Contains(rig.Vm.ApplySummaryText, "Lines skipped (invalid): 1");
+
+            rig.Vm.DismissBanner();
+            Assert.AreEqual(JsmBannerKind.Errors, rig.Vm.Banner.Kind, "an error banner cannot be dismissed");
+        }
+
+        [TestMethod]
+        public void Apply_ValidChange_SwitchesOnce_ShowsTheSummary_AndUndoRestoresEverything()
+        {
+            UniversalProfile profile = UiProfile();
+            Rig rig = new Rig(profile);
+            string generated = rig.Vm.DraftText;
+            string running = Text(rig.Runtime.Running);
+            rig.Type(Edit(generated, "GYRO_SENS = 2", "GYRO_SENS = 3"));
+            Assert.AreEqual(JsmBannerKind.Unapplied, rig.Vm.Banner.Kind);
+            Assert.IsTrue(rig.Vm.CanRevert);
+
+            rig.Scheduler.Advance(TimeSpan.FromMinutes(5));
+            JsmApplyOutcome outcome = rig.Vm.Apply(JsmApplyPolicy.Strict);
+            Assert.AreEqual(JsmApplyStatus.Applied, outcome.Status, outcome.Message);
+            Assert.AreEqual(1, rig.Runtime.Switches.Count);
+            CollectionAssert.AreEqual(new[] { outcome }, rig.ModelChanges);
+            Assert.AreEqual(JsmBannerKind.Applied, rig.Vm.Banner.Kind);
+            Assert.AreEqual("Applied: " + JsmEditorAnalysis.Count(outcome.Summary.Changed.Count, "change", "changes") +
+                ", 0 reset because their lines are gone.", rig.Vm.Banner.Text);
+            Assert.IsTrue(rig.Vm.Banner.ShowsUndoApply && rig.Vm.Banner.CanDismiss && rig.Vm.Banner.IsSuccess);
+            Assert.IsTrue(rig.Vm.HasApplySummary);
+            Assert.AreEqual(outcome.Summary.Render() + JsmEditorViewModel.OverwriteNote + "\r\n", rig.Vm.ApplySummaryText);
+            StringAssert.Contains(JsmEditorViewModel.ApplyToolTip, "replaces the profile's value");
+            Assert.IsTrue(rig.Vm.CanUndoApply);
+            Assert.IsFalse(rig.Vm.IsDraftDirty);
+            Assert.AreEqual("09:35", rig.Vm.RunningSinceText, "the running config dates from the Apply");
+
+            JsmApplyOutcome undo = rig.Vm.UndoApply();
+            Assert.AreEqual(JsmApplyStatus.Undone, undo.Status);
+            Assert.AreEqual(2, rig.ModelChanges.Count);
+            Assert.AreEqual(generated, rig.Vm.DraftText);
+            Assert.AreEqual(running, Text(rig.Runtime.Running));
+            Assert.IsFalse(rig.Vm.HasApplySummary);
+            Assert.AreEqual(JsmBannerKind.None, rig.Vm.Banner.Kind);
+            Assert.IsFalse(rig.Vm.CanUndoApply);
+        }
+
+        [TestMethod]
+        public void Apply_ThatChangesNothing_DoesNotSwitchOrRaiseModelChanged()
+        {
+            Rig rig = new Rig(UiProfile());
+            JsmApplyOutcome outcome = rig.Vm.Apply(JsmApplyPolicy.Strict);
+            Assert.AreEqual(JsmApplyStatus.Applied, outcome.Status, outcome.Message);
+            Assert.IsFalse(outcome.ModelChanged);
+            Assert.AreEqual(0, rig.Runtime.Switches.Count);
+            Assert.AreEqual(0, rig.ModelChanges.Count);
+            Assert.AreEqual("Applied: nothing changed.", rig.Vm.Banner.Text);
+            Assert.AreEqual("09:30", rig.Vm.RunningSinceText);
+        }
+
+        [TestMethod]
+        public void Apply_NeedingConfirmation_AsksWithTheResets_AndOnlyAppliesWhenConfirmed()
+        {
+            UniversalProfile profile = JsmRemovedLineTests.Rich(JsmMergeTestKit.Baseline());
+            Rig rig = new Rig(profile);
+            rig.Type(string.Empty);
+            Snapshot before = new Snapshot(rig.Session, rig.Runtime);
+
+            rig.Dialogs.ConfirmResetsAnswer = false;
+            JsmApplyOutcome declined = rig.Vm.Apply(JsmApplyPolicy.Strict);
+            Assert.AreEqual(JsmApplyStatus.NeedsConfirmation, declined.Status);
+            Assert.AreEqual(1, rig.Dialogs.ResetQuestions.Count);
+            CollectionAssert.AreEqual(declined.Summary.ResetBecauseLineGone.ToList(), rig.Dialogs.ResetQuestions[0].ToList());
+            Assert.IsTrue(rig.Dialogs.ResetQuestions[0].Count > JsmApplyCoordinator.ConfirmResetsAbove);
+            before.AssertUnchanged(rig.Session, rig.Runtime, "declined");
+            Assert.AreEqual(0, rig.ModelChanges.Count);
+            Assert.AreEqual("Apply cancelled; nothing changed.", rig.Vm.StatusMessage);
+
+            rig.Dialogs.ConfirmResetsAnswer = true;
+            JsmApplyOutcome confirmed = rig.Vm.Apply(JsmApplyPolicy.Strict);
+            Assert.AreEqual(JsmApplyStatus.Applied, confirmed.Status, confirmed.Message);
+            Assert.AreEqual(2, rig.Dialogs.ResetQuestions.Count);
+            Assert.AreEqual(1, rig.Runtime.Switches.Count);
+            Assert.AreEqual(1, rig.ModelChanges.Count);
+            StringAssert.Contains(rig.Vm.Banner.Text, confirmed.Summary.ResetBecauseLineGone.Count + " reset because their lines are gone");
+            Assert.IsTrue(rig.Vm.IsSummaryExpanded, "resets open the summary");
+        }
+
+        [TestMethod]
+        public void Apply_ThatFails_ShowsADismissibleFailure_AndChangesNothing()
+        {
+            Rig rig = new Rig(UiProfile());
+            rig.Type(Edit(rig.Vm.DraftText, "GYRO_SENS = 2", "GYRO_SENS = 3"));
+            rig.Runtime.Throw = new InvalidOperationException("controller gone");
+            Snapshot before = new Snapshot(rig.Session, rig.Runtime);
+
+            JsmApplyOutcome outcome = rig.Vm.Apply(JsmApplyPolicy.Strict);
+            Assert.AreEqual(JsmApplyStatus.Failed, outcome.Status);
+            before.AssertUnchanged(rig.Session, rig.Runtime, "failed switch");
+            Assert.AreEqual(JsmBannerKind.ApplyFailed, rig.Vm.Banner.Kind);
+            Assert.IsTrue(rig.Vm.Banner.IsDanger && rig.Vm.Banner.CanDismiss);
+            rig.Vm.DismissBanner();
+            Assert.AreEqual(JsmBannerKind.Unapplied, rig.Vm.Banner.Kind);
+        }
+
+        // ---- banners -------------------------------------------------------------------------------
+
+        [TestMethod]
+        public void Banners_ShowOneAtATime_InPriorityOrder()
+        {
+            string stored = "GYRO_SENS = 2\r\nE = R E\r\n";
+            Rig rig = new Rig(WithStoredText(stored, JsmProfileTextStore.Hash("an older text")));
+            Assert.AreEqual(JsmBannerKind.UnappliedAfterLoad, rig.Vm.Banner.Kind);
+            Assert.IsTrue(rig.Vm.Banner.IsInfo);
+
+            rig.Type(stored + "S = SPACE\r\n");
+            Assert.AreEqual(JsmBannerKind.Unapplied, rig.Vm.Banner.Kind, "unapplied beats unapplied after load");
+
+            rig.Type(stored + "S = SPACE\r\nNOT_A_COMMAND = 1\r\n");
+            Assert.AreEqual(JsmBannerKind.Errors, rig.Vm.Banner.Kind, "errors beat everything");
+            Assert.IsTrue(rig.Vm.Banner.IsDanger);
+
+            rig.Vm.Revert();
+            Assert.AreEqual(stored, rig.Vm.DraftText);
+            Assert.AreEqual(JsmBannerKind.UnappliedAfterLoad, rig.Vm.Banner.Kind, "revert reanalyses at once");
+
+            rig.Type(stored + "S = SPACE\r\n");
+            Assert.AreEqual(JsmApplyStatus.Applied, rig.Vm.Apply(JsmApplyPolicy.Strict).Status);
+            Assert.AreEqual(JsmBannerKind.Applied, rig.Vm.Banner.Kind, "apply clears the unapplied flag");
+
+            rig.Type(stored);
+            Assert.AreEqual(JsmBannerKind.Unapplied, rig.Vm.Banner.Kind, "unapplied beats applied");
+            rig.Vm.Revert();
+            Assert.AreEqual(JsmBannerKind.Applied, rig.Vm.Banner.Kind);
+
+            rig.Vm.DismissBanner();
+            Assert.AreEqual(JsmBannerKind.None, rig.Vm.Banner.Kind);
+        }
+
+        [TestMethod]
+        public void UnappliedAfterLoad_IsShown_ButIsNotAnUnsavedChange()
+        {
+            string stored = "GYRO_SENS = 2\r\n";
+            Rig rig = new Rig(WithStoredText(stored, JsmProfileTextStore.Hash("GYRO_SENS = 1\r\n")));
+            Assert.IsTrue(rig.Vm.HasUnappliedChanges);
+            Assert.IsTrue(rig.Vm.HasPendingChanges);
+            Assert.IsFalse(rig.Vm.HasUnsavedDraft);
+            Assert.IsFalse(rig.Vm.IsDraftDirty);
+            Assert.AreEqual(0, rig.Runtime.Switches.Count, "nothing is applied automatically");
+        }
+
+        [TestMethod]
+        public void ScopeNotice_WhenTheClassicEditorShowsAnotherSetOrLayer()
+        {
+            Rig rig = new Rig(UiProfile());
+            Assert.IsFalse(rig.Vm.HasScopeNotice);
+            rig.Vm.SetOpenScope(1, 0);
+            Assert.AreEqual("The text describes Set 1, layer 0.", rig.Vm.ScopeNotice);
+            rig.Vm.SetOpenScope(0, 2);
+            Assert.IsTrue(rig.Vm.HasScopeNotice);
+            rig.Vm.SetOpenScope(0, 0);
+            Assert.IsFalse(rig.Vm.HasScopeNotice);
+        }
+
+        // ---- dirty integration ---------------------------------------------------------------------
+
+        [TestMethod]
+        public void UnsavedDraft_FollowsTheTextLastSaved()
+        {
+            Rig rig = new Rig(UiProfile());
+            string generated = rig.Vm.DraftText;
+            int states = rig.StateChanges;
+
+            rig.Vm.DraftText = generated + "# note\r\n";
+            Assert.IsTrue(rig.Vm.HasUnsavedDraft);
+            Assert.IsTrue(rig.StateChanges > states, "the host hears about it");
+            rig.Vm.DraftText = generated;
+            Assert.IsFalse(rig.Vm.HasUnsavedDraft, "typing it back is not a change");
+
+            rig.Vm.DraftText = generated + "NOT_A_COMMAND = 1\r\n";
+            UniversalProfile saved = UiProfile();
+            rig.Session.StampInto(saved);
+            rig.Vm.MarkSaved(rig.Session.DraftText);
+            Assert.IsFalse(rig.Vm.HasUnsavedDraft, "a saved draft is not unsaved");
+            Assert.IsTrue(rig.Vm.IsDraftDirty, "but it is still not applied");
+            Assert.IsTrue(rig.Vm.HasText);
+            Assert.IsFalse(rig.Vm.IsGeneratedUnsaved);
+            Assert.AreEqual(generated + "NOT_A_COMMAND = 1\r\n", JsmProfileTextStore.Read(saved).Text);
+        }
+
+        // ---- import and export -------------------------------------------------------------------
+
+        private const string Mixed = "# café “quoted” €\r\nGYRO_SENS = 2\nE = R E   \r\n\tS = X_A\r";
+
+        private static IEnumerable<(string Name, byte[] Bytes)> EncodedFiles()
+        {
+            yield return ("UTF-8", new UTF8Encoding(false).GetBytes(Mixed));
+            yield return ("UTF-8 BOM", new byte[] { 0xEF, 0xBB, 0xBF }.Concat(new UTF8Encoding(false).GetBytes(Mixed)).ToArray());
+            yield return ("UTF-16 LE BOM", new byte[] { 0xFF, 0xFE }.Concat(new UnicodeEncoding(false, false).GetBytes(Mixed)).ToArray());
+            yield return ("UTF-16 BE BOM", new byte[] { 0xFE, 0xFF }.Concat(new UnicodeEncoding(true, false).GetBytes(Mixed)).ToArray());
+            yield return ("Windows-1252", CodePagesEncodingProvider.Instance.GetEncoding(1252).GetBytes(Mixed));
+        }
+
+        [TestMethod]
+        public void Import_DecodesEveryEncoding_KeepsTheTextExactly_AndAppliesNothing()
+        {
+            byte[] cp1252 = CodePagesEncodingProvider.Instance.GetEncoding(1252).GetBytes(Mixed);
+            Assert.IsTrue(cp1252.Contains((byte)0x80) && cp1252.Contains((byte)0x93) && cp1252.Contains((byte)0xE9), "the case covers real 1252 bytes");
+
+            using TempDir temp = new TempDir();
+            foreach ((string name, byte[] bytes) in EncodedFiles())
+            {
+                Rig rig = new Rig(UiProfile());
+                string path = Path.Combine(temp.Path, name + ".txt");
+                File.WriteAllBytes(path, bytes);
+                rig.Dialogs.ImportPath = path;
+
+                Assert.IsTrue(rig.Vm.Import(), name);
+                Assert.AreEqual(Mixed, rig.Vm.DraftText, name);
+                Assert.AreEqual(0, rig.Dialogs.ReplaceQuestions, name + ": a clean draft is replaced without asking");
+                Assert.AreEqual(0, rig.Runtime.Switches.Count, name + ": import never applies");
+                Assert.IsTrue(rig.Vm.IsDraftDirty, name);
+                StringAssert.Contains(rig.Vm.StatusMessage, name.Replace(" BOM", " (BOM)").Replace("UTF-16 LE (BOM)", "UTF-16 LE (BOM)"), name);
+                Assert.AreEqual(Mixed, JsmTextFile.Decode(bytes), name);
+            }
+
+            Assert.AreEqual(string.Empty, JsmTextFile.Decode(new byte[0]));
+            Assert.AreEqual(string.Empty, JsmTextFile.Decode(new byte[] { 0xEF, 0xBB, 0xBF }));
+            Assert.AreEqual("﻿A", JsmTextFile.Decode(new byte[] { 0xEF, 0xBB, 0xBF, 0xEF, 0xBB, 0xBF, (byte)'A' }), "only the first BOM is dropped");
+        }
+
+        [TestMethod]
+        public void Import_OverAnUnappliedDraft_AsksFirst()
+        {
+            using TempDir temp = new TempDir();
+            string path = Path.Combine(temp.Path, "in.txt");
+            File.WriteAllText(path, "GYRO_SENS = 4\r\n");
+            Rig rig = new Rig(UiProfile());
+            string typed = rig.Vm.DraftText + "# mine\r\n";
+            rig.Vm.DraftText = typed;
+            rig.Dialogs.ImportPath = path;
+
+            rig.Dialogs.ReplaceDraftAnswer = false;
+            Assert.IsFalse(rig.Vm.Import());
+            Assert.AreEqual(typed, rig.Vm.DraftText);
+            Assert.AreEqual(1, rig.Dialogs.ReplaceQuestions);
+
+            rig.Dialogs.ReplaceDraftAnswer = true;
+            Assert.IsTrue(rig.Vm.Import());
+            Assert.AreEqual("GYRO_SENS = 4\r\n", rig.Vm.DraftText);
+            Assert.AreEqual(0, rig.Runtime.Switches.Count);
+
+            rig.Dialogs.ImportPath = null;
+            Assert.IsFalse(rig.Vm.Import(), "cancelled");
+            rig.Dialogs.ImportPath = Path.Combine(temp.Path, "missing.txt");
+            Assert.IsFalse(rig.Vm.Import());
+            Assert.AreEqual(1, rig.Dialogs.Errors.Count);
+        }
+
+        [TestMethod]
+        public void Export_WritesTheDraftByteForByte_WithoutABom_AndLeavesTheProfileAlone()
+        {
+            using TempDir temp = new TempDir();
+            string stored = "GYRO_SENS = 2\r\n";
+            UniversalProfile profile = WithStoredText(stored, JsmProfileTextStore.Hash(stored));
+            Rig rig = new Rig(profile);
+            rig.Vm.ExportFileName = "My profile.txt";
+            rig.Vm.DraftText = Mixed;
+
+            string path = Path.Combine(temp.Path, "out.txt");
+            rig.Dialogs.ExportPath = path;
+            Assert.IsTrue(rig.Vm.Export());
+            Assert.AreEqual("My profile.txt", rig.Dialogs.SuggestedExportName);
+            CollectionAssert.AreEqual(new UTF8Encoding(false).GetBytes(Mixed), File.ReadAllBytes(path));
+            Assert.AreEqual(Mixed, JsmTextFile.Decode(File.ReadAllBytes(path)), "export then import is the identity");
+            Assert.AreEqual(stored, JsmProfileTextStore.Read(profile).Text, "the stored text is not touched");
+            Assert.AreEqual(stored, rig.Session.AppliedText);
+            Assert.AreEqual(0, rig.Runtime.Switches.Count);
+        }
+
+        // ---- auto apply ------------------------------------------------------------------------------
+
+        [TestMethod]
+        public void AutoApply_IsOffByDefault_InTheAppSettings()
+        {
+            AppSettingsStore store = new AppSettingsStore();
+            Assert.IsFalse(store.JsmAutoApply);
+            string json = JsonConvert.SerializeObject(new AppSettingsSerializer(store));
+            StringAssert.Contains(json, "\"JsmAutoApply\":false");
+
+            AppSettingsStore loaded = new AppSettingsStore();
+            JsonConvert.PopulateObject(json.Replace("\"JsmAutoApply\":false", "\"JsmAutoApply\":true"), new AppSettingsSerializer(loaded));
+            Assert.IsTrue(loaded.JsmAutoApply, "the setting is persisted");
+
+            AppSettingsStore old = new AppSettingsStore();
+            JsonConvert.PopulateObject("{\"ConfigVersion\":1}", new AppSettingsSerializer(old));
+            Assert.IsFalse(old.JsmAutoApply, "a config written before the setting existed keeps it off");
+        }
+
+        [TestMethod]
+        public void AutoApply_Off_NeverApplies()
+        {
+            Rig rig = new Rig(UiProfile());
+            Assert.IsFalse(rig.Vm.AutoApply);
+            rig.Type(Edit(rig.Vm.DraftText, "GYRO_SENS = 2", "GYRO_SENS = 3"));
+            rig.Scheduler.Advance(TimeSpan.FromSeconds(10));
+            Assert.AreEqual(0, rig.Runtime.Switches.Count);
+            Assert.IsTrue(rig.Vm.IsDraftDirty);
+        }
+
+        [TestMethod]
+        public void AutoApply_On_AppliesOnlyValidText_800msAfterTheLastKeystroke()
+        {
+            Rig rig = new Rig(UiProfile());
+            rig.Vm.AutoApply = true;
+            Assert.IsTrue(rig.Settings.AutoApply);
+            Assert.AreEqual(1, rig.Settings.Writes, "the toggle is stored");
+            string valid = Edit(rig.Vm.DraftText, "GYRO_SENS = 2", "GYRO_SENS = 3");
+
+            rig.Vm.DraftText = valid + "NOT_A_COMMAND = 1\r\n";
+            rig.Scheduler.Advance(TimeSpan.FromSeconds(5));
+            Assert.AreEqual(0, rig.Runtime.Switches.Count, "never with an Error line");
+            Assert.AreEqual(0, rig.Runtime.LiveReads);
+
+            rig.Vm.DraftText = valid;
+            rig.Scheduler.Advance(500);
+            rig.Vm.DraftText = valid + "# more\r\n";
+            rig.Scheduler.Advance(799);
+            Assert.AreEqual(0, rig.Runtime.Switches.Count, "the delay restarts on every keystroke");
+            rig.Scheduler.Advance(1);
+            Assert.AreEqual(1, rig.Runtime.Switches.Count);
+            Assert.IsFalse(rig.Vm.IsDraftDirty);
+            Assert.AreEqual(1, rig.ModelChanges.Count);
+
+            rig.Vm.AutoApply = false;
+            rig.Vm.DraftText = Edit(rig.Vm.DraftText, "GYRO_SENS = 3", "GYRO_SENS = 4");
+            rig.Scheduler.Advance(TimeSpan.FromSeconds(5));
+            Assert.AreEqual(1, rig.Runtime.Switches.Count, "turned off again");
+        }
+
+        [TestMethod]
+        public void AutoApply_NeverAnswersAConfirmation()
+        {
+            Rig rig = new Rig(JsmRemovedLineTests.Rich(JsmMergeTestKit.Baseline()), autoApply: true);
+            rig.Vm.DraftText = string.Empty;
+            rig.Scheduler.Advance(TimeSpan.FromSeconds(2));
+            Assert.AreEqual(0, rig.Dialogs.ResetQuestions.Count);
+            Assert.AreEqual(0, rig.Runtime.Switches.Count);
+            StringAssert.StartsWith(rig.Vm.StatusMessage, "Auto apply stopped: ");
+        }
+
+        // ---- disposal ------------------------------------------------------------------------------
+
+        [TestMethod]
+        public void Dispose_StopsPendingWork()
+        {
+            Rig rig = new Rig(UiProfile(), autoApply: true);
+            rig.Vm.DraftText = Edit(rig.Vm.DraftText, "GYRO_SENS = 2", "GYRO_SENS = 3");
+            rig.Vm.Dispose();
+            rig.Scheduler.Advance(TimeSpan.FromSeconds(5));
+            Assert.AreEqual(0, rig.Runtime.Switches.Count);
+            Assert.AreEqual(0, rig.Vm.ErrorCount);
+        }
+
+        internal sealed class TempDir : IDisposable
+        {
+            public string Path { get; } = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "jsm-editor-" + Guid.NewGuid().ToString("N"));
+
+            public TempDir()
+            {
+                Directory.CreateDirectory(Path);
+            }
+
+            public void Dispose()
+            {
+                try { Directory.Delete(Path, true); } catch (IOException) { }
+            }
+        }
+    }
+}

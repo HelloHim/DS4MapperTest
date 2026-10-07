@@ -1,0 +1,192 @@
+<UserControl x:Class="DS4MapperTest.Views.Jsm.JsmEditorControl"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:avalon="http://icsharpcode.net/sharpdevelop/avalonedit"
+             xmlns:converters="clr-namespace:DS4MapperTest.Converters"
+             xmlns:jsmvm="clr-namespace:DS4MapperTest.ViewModels.Jsm"
+             MinHeight="520">
+    <UserControl.Resources>
+        <BooleanToVisibilityConverter x:Key="BoolToVis"/>
+        <converters:InvertBoolToVisibilityConverter x:Key="InvertBoolToVis"/>
+    </UserControl.Resources>
+
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+
+        <StackPanel Grid.Row="0">
+            <DockPanel Margin="0,0,0,10">
+                <StackPanel DockPanel.Dock="Right"
+                            Orientation="Horizontal"
+                            HorizontalAlignment="Right">
+                    <Button Content="Import"
+                            Command="{Binding ImportCommand}"
+                            Style="{StaticResource JsmccButtonStyle}"
+                            Margin="0,0,6,0"/>
+                    <Button Content="Export"
+                            Command="{Binding ExportCommand}"
+                            Style="{StaticResource JsmccButtonStyle}"
+                            Margin="0,0,6,0"/>
+                    <Button Content="Revert"
+                            Command="{Binding RevertCommand}"
+                            IsEnabled="{Binding CanRevert}"
+                            Style="{StaticResource JsmccButtonStyle}"
+                            Margin="0,0,6,0"/>
+                    <Button Content="Undo Apply"
+                            Command="{Binding UndoApplyCommand}"
+                            IsEnabled="{Binding CanUndoApply}"
+                            Style="{StaticResource JsmccButtonStyle}"
+                            Margin="0,0,6,0"/>
+                    <Button Content="Apply"
+                            Command="{Binding ApplyCommand}"
+                            IsEnabled="{Binding CanApply}"
+                            ToolTip="{Binding Source={x:Static Member=jsmvm:JsmEditorViewModel.ApplyToolTip}}"
+                            Style="{StaticResource JsmccPrimaryButtonStyle}"/>
+                </StackPanel>
+                <StackPanel>
+                    <TextBlock Text="JSM Text"
+                               Style="{StaticResource JsmccPageTitle}"/>
+                    <TextBlock Text="{Binding StatusText}"
+                               Style="{StaticResource JsmccMutedText}"
+                               Margin="0,2,12,0"/>
+                </StackPanel>
+            </DockPanel>
+
+            <Border Visibility="{Binding Banner.IsVisible, Converter={StaticResource BoolToVis}}"
+                    Style="{StaticResource JsmccCardBorder}"
+                    Margin="0,0,0,10">
+                <DockPanel>
+                    <StackPanel DockPanel.Dock="Right"
+                                Orientation="Horizontal"
+                                Margin="10,0,0,0">
+                        <Button Content="Undo"
+                                Command="{Binding UndoApplyCommand}"
+                                Visibility="{Binding Banner.ShowsUndoApply, Converter={StaticResource BoolToVis}}"
+                                Style="{StaticResource JsmccButtonStyle}"
+                                Margin="0,0,6,0"/>
+                        <Button Content="X"
+                                Command="{Binding DismissBannerCommand}"
+                                Visibility="{Binding Banner.CanDismiss, Converter={StaticResource BoolToVis}}"
+                                Style="{StaticResource JsmccButtonStyle}"
+                                Width="28"
+                                Padding="0"/>
+                    </StackPanel>
+                    <TextBlock Text="{Binding Banner.Text}"
+                               Style="{StaticResource JsmccBodyText}"
+                               TextWrapping="Wrap"/>
+                </DockPanel>
+            </Border>
+
+            <TextBlock Text="{Binding ScopeNotice}"
+                       Visibility="{Binding HasScopeNotice, Converter={StaticResource BoolToVis}}"
+                       Style="{StaticResource JsmccMutedText}"
+                       TextWrapping="Wrap"
+                       Margin="0,0,0,10"/>
+        </StackPanel>
+
+        <Grid Grid.Row="1">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="2*"/>
+                <ColumnDefinition Width="12"/>
+                <ColumnDefinition Width="*"/>
+            </Grid.ColumnDefinitions>
+
+            <Border Grid.Column="0"
+                    BorderBrush="{DynamicResource JsmccBorderBrush}"
+                    BorderThickness="1"
+                    Background="{DynamicResource JsmccBgInputBrush}">
+                <avalon:TextEditor x:Name="textEditor"
+                                   FontFamily="Consolas"
+                                   FontSize="14"
+                                   ShowLineNumbers="True"
+                                   WordWrap="False"
+                                   HorizontalScrollBarVisibility="Auto"
+                                   VerticalScrollBarVisibility="Auto"
+                                   Background="{DynamicResource JsmccBgInputBrush}"
+                                   Foreground="{DynamicResource JsmccTextStrongBrush}"
+                                   PreviewKeyDown="TextEditor_PreviewKeyDown"
+                                   TextChanged="TextEditor_TextChanged"/>
+            </Border>
+
+            <Grid Grid.Column="2">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="*"/>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                </Grid.RowDefinitions>
+
+                <Border Grid.Row="0"
+                        Style="{StaticResource JsmccCardBorder}">
+                    <DockPanel>
+                        <StackPanel DockPanel.Dock="Top"
+                                    Orientation="Horizontal"
+                                    Margin="0,0,0,8">
+                            <CheckBox Content="Errors"
+                                      IsChecked="{Binding ShowErrors}"
+                                      Style="{StaticResource JsmccToggleStyle}"
+                                      Margin="0,0,8,0"/>
+                            <CheckBox Content="Warnings"
+                                      IsChecked="{Binding ShowWarnings}"
+                                      Style="{StaticResource JsmccToggleStyle}"
+                                      Margin="0,0,8,0"/>
+                            <CheckBox Content="Info"
+                                      IsChecked="{Binding ShowInfo}"
+                                      Style="{StaticResource JsmccToggleStyle}"/>
+                        </StackPanel>
+                        <ListView ItemsSource="{Binding Diagnostics}"
+                                  BorderThickness="0"
+                                  Background="Transparent">
+                            <ListView.View>
+                                <GridView>
+                                    <GridViewColumn Header="" DisplayMemberBinding="{Binding SeverityGlyph}" Width="28"/>
+                                    <GridViewColumn Header="Where" DisplayMemberBinding="{Binding Location}" Width="70"/>
+                                    <GridViewColumn Header="Code" DisplayMemberBinding="{Binding Code}" Width="82"/>
+                                    <GridViewColumn Header="Message" DisplayMemberBinding="{Binding Message}" Width="260"/>
+                                </GridView>
+                            </ListView.View>
+                        </ListView>
+                    </DockPanel>
+                </Border>
+
+                <Expander Grid.Row="1"
+                          Header="Apply summary"
+                          IsExpanded="{Binding IsSummaryExpanded}"
+                          Visibility="{Binding HasApplySummary, Converter={StaticResource BoolToVis}}"
+                          Margin="0,10,0,0">
+                    <TextBox Text="{Binding ApplySummaryText}"
+                             IsReadOnly="True"
+                             TextWrapping="Wrap"
+                             AcceptsReturn="True"
+                             Style="{StaticResource JsmccTextBoxStyle}"
+                             MinHeight="80"/>
+                </Expander>
+
+                <Expander Grid.Row="2"
+                          Header="Report"
+                          IsExpanded="{Binding IsReportExpanded}"
+                          Margin="0,10,0,0">
+                    <TextBox Text="{Binding ReportText}"
+                             IsReadOnly="True"
+                             TextWrapping="Wrap"
+                             AcceptsReturn="True"
+                             Style="{StaticResource JsmccTextBoxStyle}"
+                             MinHeight="110"/>
+                </Expander>
+            </Grid>
+        </Grid>
+
+        <DockPanel Grid.Row="2"
+                   Margin="0,10,0,0">
+            <CheckBox DockPanel.Dock="Right"
+                      Content="Auto apply when valid"
+                      IsChecked="{Binding AutoApply}"
+                      Style="{StaticResource JsmccToggleStyle}"/>
+            <TextBlock Text="{Binding StatusMessage}"
+                       Style="{StaticResource JsmccMutedText}"
+                       TextWrapping="Wrap"/>
+        </DockPanel>
+    </Grid>
+</UserControl>

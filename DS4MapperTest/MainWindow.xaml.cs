@@ -20,8 +20,11 @@ using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
 using HidLibrary;
 using DS4MapperTest.Views;
+using DS4MapperTest.Views.Jsm;
 using DS4MapperTest.ViewModels;
+using DS4MapperTest.ViewModels.Jsm;
 using DS4MapperTest.Behaviors;
+using DS4MapperTest.Jsm.Sync;
 using NLog;
 using DS4MapperTest.PhysicalMouse;
 using DS4MapperTest.Universal;
@@ -35,6 +38,8 @@ namespace DS4MapperTest
     {
         private ControllerListViewModel controlListVM;
         private ProfileEditorTestViewModel editorTestVM;
+        private JsmEditorViewModel jsmEditorVM;
+        private bool jsmAppliedDirty;
         private AppGlobalData appGlobal;
 
         private DeviceListItem currentDeviceItem;
@@ -214,6 +219,11 @@ namespace DS4MapperTest
             if (navPopup != null)
             {
                 navPopup.IsOpen = false;
+            }
+
+            if (ReferenceEquals(sender, navJsm))
+            {
+                EnsureJsmEditor();
             }
 
             mainContentScrollViewer?.ScrollToTop();
@@ -804,6 +814,7 @@ namespace DS4MapperTest
             DataContext = null;
             Dispatcher.Invoke(() => { }, DispatcherPriority.Background);
             editorTestVM?.UnregisterEvents();
+            DisposeJsmEditor();
             editorTestVM = new ProfileEditorTestViewModel(mapper, profileEnt, mapper.ActionProfile);
             DataContext = editorTestVM;
             editorTestVM.Test();
@@ -857,11 +868,70 @@ namespace DS4MapperTest
 
             RefreshActionSetCombo();
             RefreshActionLayerCombo();
+            UpdateJsmExternalDirty();
 
             // The rebuilt editor starts scrolled to the top on its first tab, with any inline
             // editor closed. Reopen that editor and put the view back where the user was.
             viewState.RestoreWhenReady(this, Dispatcher,
                 () => InlineBindingEditorService.ReopenQuickBindEditor(this, reopenInlineEditorIndex));
+        }
+
+        private void EnsureJsmEditor()
+        {
+            if (jsmEditorVM != null || editorTestVM?.DeviceMapper is not UniversalMapper || editorTestVM.ProfileEnt == null)
+            {
+                return;
+            }
+
+            UniversalProfile profile = universalProfileStore.LoadFromPath(editorTestVM.ProfileEnt.ProfilePath);
+            var live = new JsmLiveModelSource(
+                () => editorTestVM,
+                () => currentDeviceItem?.UniversalSession,
+                universalProfileStore);
+            var runtime = new JsmRuntimeSwitch(() => (App.Current as App)?.Manager?.UniversalMappingRuntime);
+            JsmProfileSession session = JsmProfileSession.FromProfile(profile, live, runtime);
+            jsmEditorVM = new JsmEditorViewModel(
+                session,
+                new DispatcherJsmEditorScheduler(Dispatcher),
+                new JsmEditorDialogs(() => this),
+                new AppSettingsJsmEditorSettings(appGlobal));
+            jsmEditorVM.ExportFileName = (profile.DisplayName ?? "profile") + ".txt";
+            jsmEditorVM.ModelChanged += JsmEditorVM_ModelChanged;
+            jsmEditorVM.StateChanged += JsmEditorVM_StateChanged;
+            jsmEditorControl.DataContext = jsmEditorVM;
+            UpdateJsmExternalDirty();
+        }
+
+        private void DisposeJsmEditor()
+        {
+            if (jsmEditorVM == null) return;
+            jsmEditorVM.ModelChanged -= JsmEditorVM_ModelChanged;
+            jsmEditorVM.StateChanged -= JsmEditorVM_StateChanged;
+            jsmEditorVM.Dispose();
+            jsmEditorVM = null;
+            jsmAppliedDirty = false;
+            if (jsmEditorControl != null)
+            {
+                jsmEditorControl.DataContext = null;
+            }
+        }
+
+        private void JsmEditorVM_ModelChanged(object sender, JsmApplyOutcome e)
+        {
+            jsmAppliedDirty = true;
+            RebindEditorToLiveProfile();
+            UpdateJsmExternalDirty();
+        }
+
+        private void JsmEditorVM_StateChanged(object sender, EventArgs e)
+        {
+            UpdateJsmExternalDirty();
+        }
+
+        private void UpdateJsmExternalDirty()
+        {
+            if (editorTestVM == null) return;
+            editorTestVM.ExternalDirty = jsmAppliedDirty || (jsmEditorVM?.HasUnsavedDraft == true);
         }
 
         private void RefreshDeviceCombo()
@@ -1884,7 +1954,9 @@ namespace DS4MapperTest
 
             try
             {
-                UniversalProfile profile = CreateBlankUniversalProfile(profileName);
+                UniversalProfile profile = overlayNewProfileVM.CreateFromJsmText
+                    ? CreateJsmUniversalProfile(profileName, overlayNewProfileVM.JsmText)
+                    : CreateBlankUniversalProfile(profileName);
                 UniversalProfileEditorSaveCoordinator coordinator = new UniversalProfileEditorSaveCoordinator(
                     universalProfileStore,
                     (logicalControllerId, savedProfile) =>
@@ -1943,6 +2015,23 @@ namespace DS4MapperTest
             UniversalProfileActionSet set = new UniversalProfileActionSet { Index = 0, Name = "Main" };
             set.Layers.Add(new UniversalProfileActionLayer { Index = 0, Name = "Default" });
             profile.ActionSets.Add(set);
+            return profile;
+        }
+
+        private static UniversalProfile CreateJsmUniversalProfile(string profileName, string text)
+        {
+            string draft = string.IsNullOrWhiteSpace(text) ? JsmProfileSession.NewProfileTemplate : text;
+            JsmProfileSession session = JsmProfileSession.CreateNew(profileName, draft, new JsmApplyCoordinator(null, null));
+            JsmApplyOutcome outcome = session.Apply(JsmApplyPolicy.Strict, confirmResets: true);
+            if (outcome.Status != JsmApplyStatus.Applied)
+            {
+                throw new InvalidOperationException(outcome.Message);
+            }
+
+            UniversalProfile profile = outcome.Model ?? session.Baseline.Clone();
+            profile.DisplayName = profileName;
+            profile.Description = profileName;
+            session.StampInto(profile);
             return profile;
         }
 
@@ -2900,6 +2989,12 @@ namespace DS4MapperTest
                     }
                 }
 
+                if (jsmEditorVM != null)
+                {
+                    jsmEditorVM.MarkSaved(jsmEditorVM.DraftText);
+                    jsmAppliedDirty = false;
+                }
+
                 (editorTestVM ?? activeVM).MarkProfileClean();
                 saveProfileButton.Content = "Saved ✓";
                 ShowSaveStatusPill(success: true);
@@ -2953,6 +3048,8 @@ namespace DS4MapperTest
                     activeVM.DeviceMapper.ActionProfile,
                     latest);
             }
+
+            jsmEditorVM?.Session.StampInto(updated);
 
             string oldPath = activeVM.ProfileEnt.ProfilePath;
             UniversalProfileEditorSaveCoordinator coordinator = new UniversalProfileEditorSaveCoordinator(

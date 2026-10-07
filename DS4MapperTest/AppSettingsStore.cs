@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
@@ -38,6 +38,10 @@ namespace DS4MapperTest
         // rate could not be honoured with two controllers on two profiles.
         private bool pollRateOverrideEnabled = false;
         private int pollRateCapHz = DEFAULT_POLL_RATE_CAP_HZ;
+
+        // The JSM text editor applies the text by itself once it is valid. Off by
+        // default: changing live aim settings while someone is mid line is wrong.
+        private bool jsmAutoApply = false;
 
         public const int DEFAULT_POLL_RATE_CAP_HZ = 1000;
 
@@ -150,6 +154,12 @@ namespace DS4MapperTest
         {
             get => pollRateCapHz;
             set => pollRateCapHz = ClampPollRateCap(value);
+        }
+
+        public bool JsmAutoApply
+        {
+            get => jsmAutoApply;
+            set => jsmAutoApply = value;
         }
 
         public static int ClampPollRateCap(int value)
@@ -353,6 +363,12 @@ namespace DS4MapperTest
         {
             get => settings.PollRateCapHz;
             set => settings.PollRateCapHz = value;
+        }
+
+        public bool JsmAutoApply
+        {
+            get => settings.JsmAutoApply;
+            set => settings.JsmAutoApply = value;
         }
 
         public AppSettingsSerializer(AppSettingsStore appStore)
