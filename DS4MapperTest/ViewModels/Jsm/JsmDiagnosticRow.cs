@@ -11,9 +11,11 @@ namespace DS4MapperTest.ViewModels.Jsm
         // One based; Column is the first column of the diagnostic's span.
         public int Line { get; }
         public int Column { get; }
+        public int SpanLength { get; }
 
         public string Code { get; }
         public string Message { get; }
+        public string Detail { get; }
 
         // The included file the line belongs to, or null for the text being edited.
         public string File { get; }
@@ -23,8 +25,10 @@ namespace DS4MapperTest.ViewModels.Jsm
             Severity = diagnostic.Severity;
             Line = diagnostic.Line;
             Column = diagnostic.Span.Start + 1;
+            SpanLength = diagnostic.Span.Length;
             Code = diagnostic.Code;
             Message = diagnostic.Message;
+            Detail = diagnostic.Detail;
             File = diagnostic.File;
         }
 

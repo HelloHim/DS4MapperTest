@@ -900,6 +900,7 @@ namespace DS4MapperTest
             jsmEditorVM.StateChanged += JsmEditorVM_StateChanged;
             jsmEditorControl.DataContext = jsmEditorVM;
             UpdateJsmExternalDirty();
+            UpdateJsmNavMarker();
         }
 
         private void DisposeJsmEditor()
@@ -914,6 +915,8 @@ namespace DS4MapperTest
             {
                 jsmEditorControl.DataContext = null;
             }
+
+            UpdateJsmNavMarker();
         }
 
         private void JsmEditorVM_ModelChanged(object sender, JsmApplyOutcome e)
@@ -926,12 +929,19 @@ namespace DS4MapperTest
         private void JsmEditorVM_StateChanged(object sender, EventArgs e)
         {
             UpdateJsmExternalDirty();
+            UpdateJsmNavMarker();
         }
 
         private void UpdateJsmExternalDirty()
         {
             if (editorTestVM == null) return;
             editorTestVM.ExternalDirty = jsmAppliedDirty || (jsmEditorVM?.HasUnsavedDraft == true);
+        }
+
+        private void UpdateJsmNavMarker()
+        {
+            if (navJsm == null) return;
+            navJsm.Content = jsmEditorVM?.HasPendingChanges == true ? "JSM Text *" : "JSM Text";
         }
 
         private void RefreshDeviceCombo()
