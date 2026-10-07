@@ -561,11 +561,12 @@ namespace DS4MapperTest.ViewModels.Jsm
             return profile;
         }
 
-        // The host saved the profile with this draft stamped into it.
+        // The host saved the profile with this draft stamped into it. Generated text the save could
+        // not generate again was not stored (the session is still IsGeneratedUnsaved).
         public void MarkSaved(string savedDraft)
         {
             savedText = savedDraft ?? string.Empty;
-            savedAtLeastOnce = true;
+            savedAtLeastOnce = savedAtLeastOnce || !session.IsGeneratedUnsaved;
             HasUnsavedModelChange = false;
             RefreshAll();
         }

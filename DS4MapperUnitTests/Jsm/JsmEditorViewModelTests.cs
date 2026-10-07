@@ -626,6 +626,45 @@ namespace DS4MapperUnitTests.Jsm
             Assert.AreSame(projected, rig.Vm.BuildProfileToSave(false, null, () => projected), "once saved: the projection");
         }
 
+        // Untouched generated text is generated again from the model being saved (classic edits made
+        // after the view opened included), and the editor shows it with nothing left unsaved.
+        [TestMethod]
+        public void Save_OfUntouchedGeneratedText_ShowsTheTextOfTheSavedModel()
+        {
+            Rig rig = new Rig(UiProfile());
+            StringAssert.Contains(rig.Vm.DraftText, "GYRO_SENS = 2\r\n");
+            UniversalProfile projected = UiProfile();
+            Newtonsoft.Json.Linq.JToken settings = JsmMergeTestKit.PayloadOf(projected, DS4MapperTest.Universal.UniversalInputId.Gyroscope)["Settings"];
+            settings["Sensitivity"] = 3.5;
+            settings["VerticalSensitivity"] = 3.5;
+
+            UniversalProfile saved = rig.Vm.BuildProfileToSave(true, null, () => projected);
+            rig.Vm.MarkSaved(rig.Vm.DraftText);
+            StringAssert.Contains(JsmProfileTextStore.Read(saved).Text, "GYRO_SENS = 3.5\r\n");
+            Assert.AreEqual(JsmProfileTextStore.Read(saved).Text, rig.Vm.DraftText);
+            Assert.IsTrue(rig.Vm.IsAnalysisCurrent);
+            Assert.IsFalse(rig.Vm.HasUnsavedChanges);
+            Assert.IsFalse(rig.Vm.HasPendingChanges);
+            Assert.IsTrue(rig.Vm.HasText);
+
+            Rig broken = new Rig(UiProfile());
+            string generated = broken.Vm.DraftText;
+            UniversalProfile unreadable = UiProfile();
+            unreadable.Bindings.Add(new UniversalProfileBinding
+            {
+                Input = DS4MapperTest.Universal.UniversalInputId.FaceButtonWest,
+                ValueKind = DS4MapperTest.Universal.UniversalInputValueKind.DigitalButton,
+                Action = 999,
+            });
+            UniversalProfile notStored = broken.Vm.BuildProfileToSave(true, null, () => unreadable);
+            broken.Vm.MarkSaved(broken.Vm.DraftText);
+            Assert.IsFalse(JsmProfileTextStore.Read(notStored).HasText);
+            Assert.AreEqual(generated, broken.Vm.DraftText);
+            StringAssert.Contains(broken.Vm.ReportText, "was not stored");
+            Assert.IsFalse(broken.Vm.HasUnsavedChanges);
+            Assert.IsFalse(broken.Vm.HasText);
+        }
+
         [TestMethod]
         public void Save_WithAnInvalidOrUnappliedDraft_StoresTheDraftOnly()
         {

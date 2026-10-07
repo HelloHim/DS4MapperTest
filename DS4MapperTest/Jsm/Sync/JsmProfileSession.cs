@@ -5,6 +5,7 @@ using DS4MapperTest.Jsm.Translation;
 using DS4MapperTest.Universal.Profiles;
 using Newtonsoft.Json.Linq;
 using System;
+using System.Linq;
 
 namespace DS4MapperTest.Jsm.Sync
 {
@@ -32,6 +33,8 @@ namespace DS4MapperTest.Jsm.Sync
         private string appliedTextHash;
         private string undoTextHash;
         private bool undoHadUnappliedChanges;
+        private bool draftEdited;
+        private bool appliedOnce;
 
         // What the editor shows.
         public string DraftText { get; private set; }
@@ -189,6 +192,7 @@ namespace DS4MapperTest.Jsm.Sync
                 return;
             }
 
+            draftEdited = true;
             DraftText = text;
             document = null;
             OnChanged();
@@ -222,6 +226,7 @@ namespace DS4MapperTest.Jsm.Sync
             undoTextHash = appliedTextHash;
             undoHadUnappliedChanges = HasUnappliedChanges;
 
+            appliedOnce = true;
             AppliedText = appliedDraft;
             appliedTextHash = JsmProfileTextStore.Hash(appliedDraft);
             Baseline = model;
@@ -261,15 +266,65 @@ namespace DS4MapperTest.Jsm.Sync
         // Writes ExtensionData["jsm"] into a profile being saved: the draft exactly as typed and the hash
         // of the text last applied. Only ExtensionData["jsm"] is touched, so saving an invalid or
         // unapplied draft stores the draft but never replaces the model or the applied hash.
+        //
+        // Text that first open generated and nobody touched (not typed, not applied) describes the
+        // model as it was when the view opened, and the classic editor may have changed it since; a
+        // later Apply of that text would undo those edits. So it is generated again from 'target',
+        // the model being saved, and the session moves on to it. If that generation fails nothing is
+        // stored (stale text is worse than none), the report says why and the next save tries again.
         public void StampInto(UniversalProfile target)
         {
             if (target == null) throw new ArgumentNullException(nameof(target));
+            if (IsUntouchedGeneratedText)
+            {
+                StampRegenerated(target);
+                return;
+            }
+
             JsmProfileTextStore.Write(target, DraftText, appliedTextHash);
             if (IsGeneratedUnsaved)
             {
                 IsGeneratedUnsaved = false;
                 OnChanged();
             }
+        }
+
+        // Generated on first open, never stored, typed into or applied.
+        private bool IsUntouchedGeneratedText => IsGeneratedUnsaved && !draftEdited && !appliedOnce &&
+            string.Equals(DraftText, AppliedText, StringComparison.Ordinal);
+
+        private void StampRegenerated(UniversalProfile target)
+        {
+            UniversalProfile model = target.Clone();
+            model.ExtensionData?.Remove(JsmProfileTextStore.ExtensionKey);
+            (string text, JsmGenerationReport generated) = JsmExporter.Generate(model);
+            if (!generated.Succeeded)
+            {
+                report = NotStored(generated);
+                OnChanged();
+                return;
+            }
+
+            string hash = JsmProfileTextStore.Hash(text);
+            JsmProfileTextStore.Write(target, text, hash);
+            DraftText = text;
+            AppliedText = text;
+            appliedTextHash = hash;
+            Baseline = model;
+            document = null;
+            report = generated;
+            IsGeneratedUnsaved = false;
+            OnChanged();
+        }
+
+        private static JsmGenerationReport NotStored(JsmGenerationReport failed)
+        {
+            JsmDiagnostic[] failures = failed.Failures
+                .Select(failure => JsmDiagnosticCodes.CreateWithMessage(failure.Code, failure.Span,
+                    "the text was not stored with the profile: " + failure.Message))
+                .ToArray();
+            return new JsmGenerationReport(failed.LinesWritten, failed.UiOnly, failed.Demoted, failed.NotExportedYet, failures,
+                failed.SelfCheckPasses);
         }
 
         private void OnChanged()
