@@ -3,6 +3,7 @@ using DS4MapperTest.Jsm.Document;
 using DS4MapperTest.Jsm.Interpretation;
 using DS4MapperTest.Jsm.Translation;
 using DS4MapperTest.Universal.Profiles;
+using Newtonsoft.Json.Linq;
 using System;
 
 namespace DS4MapperTest.Jsm.Sync
@@ -104,6 +105,31 @@ namespace DS4MapperTest.Jsm.Sync
         public static JsmProfileSession FromProfile(UniversalProfile profile, IJsmLiveModelSource live, IJsmRuntimeSwitch runtime)
         {
             return FromProfile(profile, new JsmApplyCoordinator(live, runtime));
+        }
+
+        // What the editor opens (8.3 step 1): the live model, unsaved classic edits included, so the
+        // generated text describes what is running and its first Apply changes nothing. The stored
+        // text always comes from the profile file. With no live model, the file is the model.
+        public static JsmProfileSession Open(UniversalProfile storedProfile, IJsmLiveModelSource live, IJsmRuntimeSwitch runtime)
+        {
+            if (storedProfile == null) throw new ArgumentNullException(nameof(storedProfile));
+            UniversalProfile model = live?.GetLiveModel();
+            if (model == null)
+            {
+                return FromProfile(storedProfile, live, runtime);
+            }
+
+            model.ExtensionData ??= new JObject();
+            if (storedProfile.ExtensionData?[JsmProfileTextStore.ExtensionKey] is JToken node)
+            {
+                model.ExtensionData[JsmProfileTextStore.ExtensionKey] = node.DeepClone();
+            }
+            else
+            {
+                model.ExtensionData.Remove(JsmProfileTextStore.ExtensionKey);
+            }
+
+            return FromProfile(model, live, runtime);
         }
 
         // A profile with stored text loads it as it is; one without (or with a "jsm" node this version

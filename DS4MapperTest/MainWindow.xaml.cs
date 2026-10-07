@@ -889,7 +889,7 @@ namespace DS4MapperTest
                 () => currentDeviceItem?.UniversalSession,
                 universalProfileStore);
             var runtime = new JsmRuntimeSwitch(() => (App.Current as App)?.Manager?.UniversalMappingRuntime);
-            JsmProfileSession session = JsmProfileSession.FromProfile(profile, live, runtime);
+            JsmProfileSession session = JsmProfileSession.Open(profile, live, runtime);
             jsmEditorVM = new JsmEditorViewModel(
                 session,
                 new DispatcherJsmEditorScheduler(Dispatcher),

@@ -71,6 +71,58 @@ namespace DS4MapperUnitTests.Jsm
             Assert.AreEqual("[\"x\"]", saved.ExtensionData["jsm"]["includes"].ToString(Newtonsoft.Json.Formatting.None));
         }
 
+        // The editor opens on the profile file, but the classic editor may hold unsaved edits. Text
+        // generated from the file would undo them on the first Apply of untouched text (8.3 step 1).
+        [TestMethod]
+        public void Open_GeneratesFromTheLiveModel_SoUnsavedClassicEditsSurviveTheFirstApply()
+        {
+            UniversalProfile stored = UiProfile();
+            UniversalProfile live = JsmMergeTestKit.Merge(stored,
+                "VIRTUAL_CONTROLLER = XBOX\nGYRO_SENS = 3\nGYRO_ON = R\nE = R E\nS = X_A\nUP = SCROLLUP").Model;
+            string storedBefore = Text(stored);
+            FakeRuntime runtime = new FakeRuntime(live);
+
+            JsmProfileSession session = JsmProfileSession.Open(stored, runtime, runtime);
+            Assert.AreEqual(JsmExporter.Generate(live).Text, session.DraftText);
+            StringAssert.Contains(session.DraftText, "GYRO_SENS = 3");
+            Assert.IsTrue(session.IsGeneratedUnsaved);
+            Assert.AreEqual(storedBefore, Text(stored), "opening changes nothing");
+
+            JsmApplyOutcome outcome = session.Apply();
+            Assert.AreEqual(JsmApplyStatus.Applied, outcome.Status, outcome.Message);
+            Assert.IsFalse(outcome.ModelChanged, "the first Apply of untouched text is a no op");
+            Assert.AreEqual(0, runtime.Switches.Count);
+            Assert.IsTrue(Equivalent(live, runtime.Running), "the unsaved edit is still running");
+        }
+
+        [TestMethod]
+        public void Open_ReadsTheStoredText_FromTheProfileFile()
+        {
+            const string text = "GYRO_SENS = 2 # stored\r\n";
+            UniversalProfile stored = UiProfile();
+            JsmProfileTextStore.Write(stored, text, JsmProfileTextStore.Hash(text));
+            UniversalProfile live = stored.Clone();
+            live.ExtensionData = new Newtonsoft.Json.Linq.JObject();
+            FakeRuntime runtime = new FakeRuntime(live);
+
+            JsmProfileSession session = JsmProfileSession.Open(stored, runtime, runtime);
+            Assert.AreEqual(JsmStoredTextStatus.Present, session.StoredText.Status);
+            Assert.AreEqual(text, session.DraftText);
+            Assert.IsFalse(session.IsGeneratedUnsaved);
+        }
+
+        [TestMethod]
+        public void Open_WithoutALiveModel_UsesTheProfileFile()
+        {
+            UniversalProfile stored = UiProfile();
+            FakeRuntime runtime = new FakeRuntime(null, connected: false);
+            JsmProfileSession session = JsmProfileSession.Open(stored, runtime, runtime);
+            Assert.AreEqual(JsmExporter.Generate(stored).Text, session.DraftText);
+
+            JsmProfileSession noSource = JsmProfileSession.Open(stored, null, null);
+            Assert.AreEqual(JsmExporter.Generate(stored).Text, noSource.DraftText);
+        }
+
         // ---- stored text ----------------------------------------------------------------------------
 
         [TestMethod]
