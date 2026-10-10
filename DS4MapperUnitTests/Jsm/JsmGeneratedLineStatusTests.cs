@@ -1,0 +1,95 @@
+using DS4MapperTest.Jsm.Commands;
+using DS4MapperTest.Jsm.Document;
+using DS4MapperTest.Jsm.Interpretation;
+using DS4MapperTest.Jsm.Sync;
+using DS4MapperTest.Jsm.Translation;
+using DS4MapperTest.Universal.Profiles;
+using static DS4MapperUnitTests.Jsm.JsmExportTestKit;
+
+namespace DS4MapperUnitTests.Jsm
+{
+    // Every line the generator writes is a line the app runs: its status is Ok (never Pending,
+    // Preserved or Ignored) and neither the parser, the interpreter nor the merge back onto the same
+    // profile says anything about it, not even an Info note. A generated profile therefore opens in
+    // the editor with nothing marked.
+    [TestClass]
+    public class JsmGeneratedLineStatusTests
+    {
+        public TestContext TestContext { get; set; }
+
+        // What is wrong with the generated text of a profile, one entry per finding; empty when clean.
+        private static List<string> Findings(UniversalProfile profile, out int lines)
+        {
+            (string text, JsmGenerationReport report) = JsmExporter.Generate(profile);
+            List<string> findings = new List<string>();
+            lines = 0;
+            if (!report.Succeeded)
+            {
+                findings.Add("generation failed: " + string.Join("; ", report.Failures.Select(failure => failure.Message)));
+                return findings;
+            }
+
+            JsmDocument document = JsmDocument.Parse(text, JsmCommandTable.Default);
+            JsmInterpretResult run = JsmInterpreter.Run(document, null, null);
+            JsmMergeResult merged = JsmMergeCompiler.Merge(profile, run.State);
+            for (int index = 0; index < document.Lines.Count; index++)
+            {
+                JsmLine line = document.Lines[index];
+                if (line.Kind == JsmLineKind.Blank || line.Kind == JsmLineKind.Comment) continue;
+
+                lines++;
+                JsmLineStatus status = run.StatusOf(index + 1);
+                if (status != JsmLineStatus.Ok)
+                {
+                    findings.Add("line " + (index + 1) + " '" + line.Raw + "' is " + status);
+                }
+            }
+
+            foreach (JsmDiagnostic diagnostic in document.Diagnostics.Concat(run.Diagnostics).Concat(merged.Diagnostics))
+            {
+                string raw = diagnostic.Line > 0 && diagnostic.Line <= document.Lines.Count ? document.Lines[diagnostic.Line - 1].Raw : string.Empty;
+                findings.Add(diagnostic.Severity + " " + diagnostic.Code + " line " + diagnostic.Line + " '" + raw + "': " + diagnostic.Message);
+            }
+
+            return findings;
+        }
+
+        [TestMethod]
+        public void EveryTemplate_GeneratedLinesAreOkAndSilent()
+        {
+            List<string> failures = new List<string>();
+            int templates = 0, lines = 0;
+            foreach ((string name, UniversalProfile profile) in JsmMergeTestKit.Templates())
+            {
+                templates++;
+                List<string> findings = Findings(profile, out int written);
+                lines += written;
+                failures.AddRange(findings.Select(finding => name + ": " + finding));
+            }
+
+            TestContext.WriteLine(templates + " templates, " + lines + " command lines");
+            Assert.AreEqual(26, templates, "templates checked");
+            Assert.AreEqual(0, failures.Count, string.Join(" || ", failures.Take(10)));
+        }
+
+        [TestMethod]
+        public void GeneratedProfiles_GeneratedLinesAreOkAndSilent()
+        {
+            Random random = new Random(GeneratedSeed + 7);
+            List<(string Name, UniversalProfile Profile)> templates = JsmMergeTestKit.Templates().ToList();
+            List<JsmSlotCorpus.Slot> slots = JsmSlotCorpus.Generated(500, GeneratedSeed + 7);
+            List<string> failures = new List<string>();
+            int lines = 0;
+            for (int i = 0; i < 2000; i++)
+            {
+                List<string> findings = Findings(RandomProfile(random, templates, slots), out int written);
+                lines += written;
+                failures.AddRange(findings.Select(finding => "#" + i + ": " + finding));
+            }
+
+            TestContext.WriteLine("2000 generated profiles, " + lines + " command lines");
+            Assert.IsTrue(lines > 10000, "enough lines are checked: " + lines);
+            Assert.AreEqual(0, failures.Count, failures.Count + " findings: " + string.Join(" || ", failures.Take(10)));
+        }
+    }
+}

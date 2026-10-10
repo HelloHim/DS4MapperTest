@@ -102,6 +102,16 @@ namespace DS4MapperTest.Jsm.Translation
         private const int BaseSet = 0;
         private const int BaseLayer = 0;
 
+        // The Implemented commands this merge applies (each Implemented command has one consumer):
+        // every button with a model slot (SL and SR stand for two side buttons each), the timing
+        // settings the bindings are joined with, and RESET_MAPPINGS, whose cleared script state
+        // resets every exact binding and setting that no later line states again (8.6(c)).
+        internal static readonly string[] ImplementedCommands = JsmButtonMap.Targets.Select(target => target.Name)
+            .Concat(new[] { "SL", "SR" })
+            .Concat(JsmTimingSettings.Commands)
+            .Concat(new[] { "RESET_MAPPINGS" })
+            .ToArray();
+
         public static JsmMergeResult Merge(UniversalProfile baseModel, JsmScriptState state)
         {
             if (baseModel == null) throw new ArgumentNullException(nameof(baseModel));

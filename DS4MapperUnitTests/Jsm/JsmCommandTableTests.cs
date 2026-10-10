@@ -3,6 +3,7 @@ using DS4MapperTest.Jsm.Document;
 using DS4MapperTest.Jsm.Interpretation;
 using DS4MapperTest.Jsm.Parsing;
 using DS4MapperTest.Jsm.Projection;
+using DS4MapperTest.Jsm.Translation;
 
 namespace DS4MapperUnitTests.Jsm
 {
@@ -100,13 +101,21 @@ namespace DS4MapperUnitTests.Jsm
         {
             string[] implemented = Table.All.Where(command => command.Info.Support == JsmSupport.Implemented)
                 .Select(command => command.Info.Name).OrderBy(name => name).ToArray();
-            CollectionAssert.AreEqual(new[]
+            string[] expected =
             {
+                // Buttons with a model slot (JsmButtonMap) and the SL and SR shorthands.
+                "+", "-", "CAPTURE", "DOWN", "E", "HOME", "L", "L3", "LDOWN", "LEFT", "LLEFT", "LRIGHT", "LSL", "LSR", "LUP",
+                "MIC", "N", "R", "R3", "RDOWN", "RIGHT", "RLEFT", "RRIGHT", "RSL", "RSR", "RUP", "S", "SL", "SR", "TOUCH",
+                "UP", "W", "ZL", "ZLF", "ZR", "ZRF",
+                // Timing, macros, gyro, calibration and output.
+                "DBL_PRESS_WINDOW", "HOLD_PRESS_TIME", "SIM_PRESS_WINDOW", "TURBO_PERIOD", "NO_GYRO_BUTTON", "RESET_MAPPINGS",
                 "GYRO_AXIS_X", "GYRO_AXIS_Y", "GYRO_OFF", "GYRO_ON", "GYRO_SENS", "GYRO_SPACE",
                 "IN_GAME_SENS", "LIGHT_BAR", "MAX_GYRO_SENS", "MAX_GYRO_THRESHOLD",
                 "MIN_GYRO_SENS", "MIN_GYRO_THRESHOLD", "MOUSE_X_FROM_GYRO_AXIS", "MOUSE_Y_FROM_GYRO_AXIS",
-                "NO_GYRO_BUTTON", "REAL_WORLD_CALIBRATION", "VIRTUAL_CONTROLLER",
-            }, implemented);
+                "REAL_WORLD_CALIBRATION", "VIRTUAL_CONTROLLER",
+            };
+            CollectionAssert.AreEqual(expected.OrderBy(name => name).ToArray(), implemented);
+            Assert.AreEqual(58, implemented.Length);
             Assert.AreEqual(JsmSupport.Implemented, Info("MOUSE_X_FROM_GYRO_AXIS").Support, "Part 2 (G6)");
             Assert.AreEqual(JsmSupport.Implemented, Info("MOUSE_Y_FROM_GYRO_AXIS").Support, "Part 2 (G6)");
             Assert.IsTrue(Table.All.Any(command => command.Info.Support == JsmSupport.Pending));
@@ -118,7 +127,10 @@ namespace DS4MapperUnitTests.Jsm
         [TestMethod]
         public void Registry_EveryImplementedCommandHasExactlyOneConsumer()
         {
-            string[][] consumers = { JsmGyroProjection.ImplementedCommands, JsmProfileSettingsProjection.ImplementedCommands };
+            string[][] consumers =
+            {
+                JsmMergeCompiler.ImplementedCommands, JsmGyroProjection.ImplementedCommands, JsmProfileSettingsProjection.ImplementedCommands,
+            };
             string[] declared = consumers.SelectMany(names => names).OrderBy(name => name, StringComparer.Ordinal).ToArray();
             string[] implemented = Table.All.Where(command => command.Info.Support == JsmSupport.Implemented)
                 .Select(command => command.Info.Name).OrderBy(name => name, StringComparer.Ordinal).ToArray();
@@ -150,7 +162,17 @@ namespace DS4MapperUnitTests.Jsm
                 ["IN_GAME_SENS"] = ("", "IN_GAME_SENS = 2"),
                 ["VIRTUAL_CONTROLLER"] = ("", "VIRTUAL_CONTROLLER = DS4"),
                 ["LIGHT_BAR"] = ("", "LIGHT_BAR = x123456"),
+                ["HOLD_PRESS_TIME"] = ("E = Q R", "HOLD_PRESS_TIME = 200"),
+                ["TURBO_PERIOD"] = ("E = Q+", "TURBO_PERIOD = 100"),
+                ["SIM_PRESS_WINDOW"] = ("L+R = Q", "SIM_PRESS_WINDOW = 60"),
+                ["DBL_PRESS_WINDOW"] = ("E,E = Q", "DBL_PRESS_WINDOW = 200"),
+                ["RESET_MAPPINGS"] = ("E = Q\nGYRO_SENS = 2", "RESET_MAPPINGS"),
             };
+            foreach (string button in JsmMergeCompiler.ImplementedCommands.Where(name => Info(name).Kind == JsmCommandKind.Button))
+            {
+                samples.Add(button, ("", button + " = Q"));
+            }
+
             string[] implemented = Table.All.Where(command => command.Info.Support == JsmSupport.Implemented)
                 .Select(command => command.Info.Name).OrderBy(name => name, StringComparer.Ordinal).ToArray();
             CollectionAssert.AreEqual(implemented, samples.Keys.OrderBy(name => name, StringComparer.Ordinal).ToArray(),
@@ -169,7 +191,7 @@ namespace DS4MapperUnitTests.Jsm
         [TestMethod]
         public void Registry_EveryEntryIsComplete()
         {
-            int[] steps = { 4, 5, 6, 11, 12, 13, 14, 15, 17 };
+            int[] steps = { 11, 12, 13, 14, 15 };
             foreach (JsmCommand command in Table.All)
             {
                 JsmCommandInfo info = command.Info;
@@ -274,8 +296,15 @@ namespace DS4MapperUnitTests.Jsm
         [TestMethod]
         public void Registry_SupportFollowsTheMappingTables()
         {
-            Assert.AreEqual(5, Info("E").PendingStep);
-            Assert.AreEqual(5, Info("HOLD_PRESS_TIME").PendingStep);
+            Assert.AreEqual(JsmSupport.Implemented, Info("E").Support);
+            Assert.AreEqual(JsmSupport.Implemented, Info("HOLD_PRESS_TIME").Support);
+            Assert.AreEqual(JsmSupport.Implemented, Info("RESET_MAPPINGS").Support);
+            Assert.AreEqual(0, Info("E").PendingStep);
+            Assert.AreEqual(12, Info("LRING").PendingStep);
+            Assert.AreEqual(12, Info("STICK_POWER").PendingStep);
+            Assert.AreEqual(14, Info("MUP").PendingStep);
+            Assert.AreEqual(15, Info("COUNTER_OS_MOUSE_SPEED").PendingStep);
+            Assert.AreEqual(15, Info("RUMBLE").PendingStep);
             Assert.AreEqual(JsmSupport.Implemented, Info("GYRO_SENS").Support);
             Assert.AreEqual(JsmSupport.Implemented, Info("REAL_WORLD_CALIBRATION").Support);
             Assert.AreEqual(JsmSupport.Implemented, Info("VIRTUAL_CONTROLLER").Support);
@@ -283,7 +312,6 @@ namespace DS4MapperUnitTests.Jsm
             Assert.AreEqual(12, Info("LEFT_STICK_MODE").PendingStep);
             Assert.AreEqual(13, Info("ZL_MODE").PendingStep);
             Assert.AreEqual(14, Info("GYRO_CUTOFF_SPEED").PendingStep);
-            Assert.AreEqual(15, Info("STICK_POWER").PendingStep);
             Assert.AreEqual(15, Info("T3").PendingStep);
             Assert.AreEqual(15, Info("TOUCHPAD_MODE").PendingStep);
 

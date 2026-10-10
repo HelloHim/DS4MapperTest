@@ -52,7 +52,7 @@ namespace DS4MapperTest.Jsm.Commands
                 example: "MOTION_RING_MODE = OUTER",
                 defaultText: "OUTER",
                 enumValues: new[] { "OUTER", "INNER" });
-            t.Pending("STICK_POWER", 15, valueKind: JsmValueKind.Float,
+            t.Pending("STICK_POWER", 12, valueKind: JsmValueKind.Float,
                 category: "Sticks",
                 help: "Power curve for stick input when in AIM mode. 1 for linear, 0 for no curve (full strength once out of deadzone). Higher numbers make more of the stick's range appear like a very slight tilt.",
                 syntax: "x",

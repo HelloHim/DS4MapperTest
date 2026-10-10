@@ -85,7 +85,9 @@ namespace DS4MapperUnitTests.Jsm
             }
 
             Assert.IsFalse(counts.ContainsKey(JsmLineStatus.Error));
-            Assert.IsTrue(counts[JsmLineStatus.Pending] > 100, "most shipped lines are valid and waiting for a later step");
+            Assert.IsTrue(counts[JsmLineStatus.Ok] > 100, "most shipped lines are valid and run: " + counts[JsmLineStatus.Ok]);
+            Assert.IsTrue(counts[JsmLineStatus.Ok] > counts[JsmLineStatus.Pending], "more shipped lines run than wait for a later step: " + counts[JsmLineStatus.Pending]);
+            Assert.IsTrue(counts[JsmLineStatus.Pending] > 0, "stick and trigger settings still wait for Steps 12 and 13");
             Assert.IsTrue(counts.ContainsKey(JsmLineStatus.Ignored), "OnStartup, xbox_joycons and the like use console commands");
         }
 

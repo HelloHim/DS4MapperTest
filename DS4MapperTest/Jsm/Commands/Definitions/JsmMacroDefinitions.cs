@@ -10,7 +10,7 @@ namespace DS4MapperTest.Jsm.Commands
     {
         public static void Register(JsmCommandTableBuilder t)
         {
-            t.Pending("RESET_MAPPINGS", 4, kind: JsmCommandKind.Macro,
+            t.Implemented("RESET_MAPPINGS", kind: JsmCommandKind.Macro,
                 category: "Macros",
                 help: "Delete all custom bindings and reset to default, and run script OnReset.txt in JSM_DIRECTORY.",
                 example: "RESET_MAPPINGS");

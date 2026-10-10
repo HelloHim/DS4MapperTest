@@ -33,12 +33,12 @@ namespace DS4MapperUnitTests.Jsm
             JsmLine line = Line("RUMBLE = ON");
 
             Assert.AreEqual(JsmLineStatus.Pending, line.Status);
-            Assert.AreEqual("Planned in step 6.", line.StatusReason);
+            Assert.AreEqual("Planned in step 15.", line.StatusReason);
             Assert.AreEqual("RUMBLE", line.Command.Name);
             Assert.AreSame(line.Command, line.CommandHandler.Info);
             JsmDiagnostic diagnostic = Single("RUMBLE = ON", JsmDiagnosticCodes.Pending);
             Assert.AreEqual(JsmSeverity.Info, diagnostic.Severity);
-            StringAssert.Contains(diagnostic.Message, "6");
+            StringAssert.Contains(diagnostic.Message, "15");
             Assert.AreEqual(Line("RUMBLE = ON").Name, diagnostic.Span);
         }
 
@@ -86,7 +86,8 @@ namespace DS4MapperUnitTests.Jsm
         [TestMethod]
         public void Status_Macro_FollowsItsSupport()
         {
-            Assert.AreEqual(JsmLineStatus.Pending, Line("RESET_MAPPINGS").Status);
+            Assert.AreEqual(JsmLineStatus.Ok, Line("RESET_MAPPINGS").Status);
+            Assert.AreEqual(0, Line("RESET_MAPPINGS").Diagnostics.Count);
             Assert.AreEqual(JsmLineStatus.Ok, Line("NO_GYRO_BUTTON").Status);
             Assert.AreEqual(JsmLineStatus.Ignored, Line("RECONNECT_CONTROLLERS SPLIT").Status);
             Assert.AreEqual(JsmLineStatus.Ignored, Line("SLEEP 2").Status);
@@ -100,7 +101,8 @@ namespace DS4MapperUnitTests.Jsm
             JsmLine line = Line("E = R E");
 
             Assert.AreEqual(JsmCommandKind.Button, line.Command.Kind);
-            Assert.AreEqual(JsmLineStatus.Pending, line.Status);
+            Assert.AreEqual(JsmLineStatus.Ok, line.Status);
+            Assert.AreEqual(0, line.Diagnostics.Count);
             Assert.IsNotNull(line.Binding);
 
             Assert.AreEqual("-", Line("- = X").Command.Name);
@@ -108,6 +110,8 @@ namespace DS4MapperUnitTests.Jsm
             Assert.AreEqual("SL", Line("SL = X").Command.Name);
             Assert.AreEqual(JsmLineStatus.Preserved, Line("TUP = X").Status);
             Assert.AreEqual(JsmLineStatus.Pending, Line("T7 = X").Status);
+            Assert.AreEqual(JsmLineStatus.Pending, Line("LRING = X").Status);
+            Assert.AreEqual(JsmLineStatus.Ok, Line("SL = X").Status);
         }
 
         [TestMethod]
@@ -127,10 +131,11 @@ namespace DS4MapperUnitTests.Jsm
             JsmLine line = Line("E = R e");
 
             CollectionAssert.DoesNotContain(JsmTestHelpers.Codes(line.Diagnostics), JsmDiagnosticCodes.NameNotUpperCase);
-            Assert.AreEqual(JsmLineStatus.Pending, Line("e = X").Status, "a lower case name still resolves");
+            Assert.AreEqual(JsmLineStatus.Ok, Line("e = X").Status, "a lower case name still resolves");
+            Assert.AreEqual(JsmLineStatus.Pending, Line("t7 = X").Status, "and keeps the support of the command");
             CollectionAssert.Contains(Codes("e = X"), JsmDiagnosticCodes.NameNotUpperCase);
             CollectionAssert.Contains(JsmTestHelpers.Codes(line.Diagnostics), JsmDiagnosticCodes.TrailingTextIgnored);
-            Assert.AreEqual(JsmLineStatus.Pending, line.Status);
+            Assert.AreEqual(JsmLineStatus.Ok, line.Status);
         }
 
         [TestMethod]
@@ -170,10 +175,10 @@ namespace DS4MapperUnitTests.Jsm
         [TestMethod]
         public void Status_EveryLineOfADocumentHasAStatus()
         {
-            JsmDocument document = JsmDocument.Parse("# c\r\nGYRO_SENS = 1\r\n\r\nE = X\r\nFOO = 1\r\nTICK_TIME = 3\r\nMOTION_STICK_MODE = AIM\r\n", Table);
+            JsmDocument document = JsmDocument.Parse("# c\r\nGYRO_SENS = 1\r\n\r\nE = X\r\nFOO = 1\r\nTICK_TIME = 3\r\nMOTION_STICK_MODE = AIM\r\nT7 = X\r\n", Table);
 
             CollectionAssert.AreEqual(
-                new[] { JsmLineStatus.Ok, JsmLineStatus.Ok, JsmLineStatus.Ok, JsmLineStatus.Pending, JsmLineStatus.Error, JsmLineStatus.Ignored, JsmLineStatus.Preserved },
+                new[] { JsmLineStatus.Ok, JsmLineStatus.Ok, JsmLineStatus.Ok, JsmLineStatus.Ok, JsmLineStatus.Error, JsmLineStatus.Ignored, JsmLineStatus.Preserved, JsmLineStatus.Pending },
                 document.Lines.Select(line => line.Status).ToArray());
         }
 
@@ -368,7 +373,8 @@ namespace DS4MapperUnitTests.Jsm
             JsmDocument replaced = original.ReplaceLine(3, "FOO_BAR = 2");
             Assert.AreSame(Table, replaced.Table);
             Assert.AreEqual(JsmLineStatus.Error, replaced.Lines[3].Status);
-            Assert.AreEqual(JsmLineStatus.Pending, original.InsertLine(1, "TURBO_PERIOD = 90").Lines[1].Status);
+            Assert.AreEqual(JsmLineStatus.Ok, original.InsertLine(1, "TURBO_PERIOD = 90").Lines[1].Status);
+            Assert.AreEqual(JsmLineStatus.Pending, original.InsertLine(1, "STICK_SENS = 360").Lines[1].Status);
             Assert.AreEqual(JsmLineStatus.Ok, original.RemoveLine(0).Lines[0].Status);
             Assert.AreSame(Table, original.RemoveLine(0).Table);
             Assert.AreEqual(JsmLineStatus.Error, original.Lines[3].Status, "the original is unchanged");

@@ -10,21 +10,21 @@ namespace DS4MapperTest.Jsm.Commands
     {
         public static void Register(JsmCommandTableBuilder t)
         {
-            t.Pending("HOLD_PRESS_TIME", 5, valueKind: JsmValueKind.Float,
+            t.Implemented("HOLD_PRESS_TIME", valueKind: JsmValueKind.Float,
                 category: "Timing",
                 help: "Sets the amount of time in milliseconds to hold a button before the hold press is enabled. Releasing the button before this time will trigger the tap press. Turbo press only starts after this delay.",
                 syntax: "x",
                 example: "HOLD_PRESS_TIME = 150",
                 defaultText: "150",
                 unit: "ms");
-            t.Pending("TURBO_PERIOD", 5, valueKind: JsmValueKind.Float,
+            t.Implemented("TURBO_PERIOD", valueKind: JsmValueKind.Float,
                 category: "Timing",
                 help: "Sets the time in milliseconds to wait between each turbo activation.",
                 syntax: "x",
                 example: "TURBO_PERIOD = 80",
                 defaultText: "80",
                 unit: "ms");
-            t.Pending("SIM_PRESS_WINDOW", 5, valueKind: JsmValueKind.Float,
+            t.Implemented("SIM_PRESS_WINDOW", valueKind: JsmValueKind.Float,
                 category: "Timing",
                 help: "Sets the amount of time in milliseconds within which both buttons of a simultaneous press needs to be pressed before enabling the sim press mappings. This setting does not support modeshift.",
                 syntax: "x",
@@ -32,7 +32,7 @@ namespace DS4MapperTest.Jsm.Commands
                 defaultText: "50",
                 unit: "ms",
                 chordable: false);
-            t.Pending("DBL_PRESS_WINDOW", 5, valueKind: JsmValueKind.Float,
+            t.Implemented("DBL_PRESS_WINDOW", valueKind: JsmValueKind.Float,
                 category: "Timing",
                 help: "Sets the amount of time in milliseconds within which the user needs to press a button twice before enabling the double press mappings. This setting does not support modeshift.",
                 syntax: "x",

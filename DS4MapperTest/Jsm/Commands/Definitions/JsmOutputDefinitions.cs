@@ -24,7 +24,7 @@ namespace DS4MapperTest.Jsm.Commands
                 syntax: "xRRGGBB | R G B | NAME",
                 example: "LIGHT_BAR = xFFFFFF",
                 defaultText: "xFFFFFF");
-            t.Pending("RUMBLE", 6, valueKind: JsmValueKind.Switch,
+            t.Pending("RUMBLE", 15, valueKind: JsmValueKind.Switch,
                 category: "Output",
                 help: "Disable the rumbling feature from vigem. Valid values are ON and OFF.",
                 syntax: "ON | OFF",

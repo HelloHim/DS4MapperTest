@@ -187,7 +187,7 @@ namespace DS4MapperUnitTests.Jsm
             JsmDocument document = JsmDocument.Parse(JsmCorpus.Get("readme-snippets/16_s1.7.txt").Text, Table);
             JsmLine line = document.Lines.First(item => item.Raw.StartsWith("SL + SR"));
 
-            Assert.AreEqual(JsmLineStatus.Pending, line.Status);
+            Assert.AreEqual(JsmLineStatus.Ok, line.Status);
             Assert.AreEqual(0, line.Diagnostics.Count(item => item.Severity == JsmSeverity.Error));
             Assert.AreEqual("SL+SR", line.CommandKey);
 
