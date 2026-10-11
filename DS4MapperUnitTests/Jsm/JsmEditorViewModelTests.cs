@@ -194,7 +194,7 @@ namespace DS4MapperUnitTests.Jsm
             Assert.AreEqual(rig.Session.Report.Render(), rig.Vm.ReportText);
             Assert.AreEqual(JsmBannerKind.None, rig.Vm.Banner.Kind);
             Assert.AreEqual(0, rig.Vm.ErrorCount);
-            Assert.IsTrue(rig.Vm.CanApply);
+            Assert.IsFalse(rig.Vm.CanApply);
             Assert.IsFalse(rig.Vm.CanUndoApply);
             Assert.IsFalse(rig.Vm.CanRevert);
             Assert.AreEqual(0, rig.Runtime.Switches.Count);
@@ -842,6 +842,230 @@ namespace DS4MapperUnitTests.Jsm
             Assert.AreEqual(0, rig.Dialogs.ResetQuestions.Count);
             Assert.AreEqual(0, rig.Runtime.Switches.Count);
             StringAssert.StartsWith(rig.Vm.StatusMessage, "Auto apply stopped: ");
+        }
+
+        // ---- button states ---------------------------------------------------------------------------
+
+        // The four buttons as one string, from the properties and from the commands, which must agree.
+        private static string Buttons(JsmEditorViewModel vm)
+        {
+            string states = "apply " + On(vm.CanApply) + ", skip " + On(vm.CanApplySkippingInvalid) +
+                ", undo " + On(vm.CanUndoApply) + ", revert " + On(vm.CanRevert);
+            string commands = "apply " + On(vm.ApplyCommand.CanExecute(null)) + ", skip " + On(vm.ApplySkippingInvalidCommand.CanExecute(null)) +
+                ", undo " + On(vm.UndoApplyCommand.CanExecute(null)) + ", revert " + On(vm.RevertCommand.CanExecute(null));
+            Assert.AreEqual(states, commands, "the commands follow the properties");
+            return states;
+        }
+
+        private static string On(bool value) => value ? "on" : "off";
+
+        private const string AllOff = "apply off, skip off, undo off, revert off";
+
+        [TestMethod]
+        public void Buttons_AfterOpeningGeneratedOrStoredText_AreAllOff()
+        {
+            Assert.AreEqual(AllOff, Buttons(new Rig(UiProfile()).Vm), "generated text");
+            string stored = "GYRO_SENS = 2\r\n";
+            Assert.AreEqual(AllOff, Buttons(new Rig(WithStoredText(stored, JsmProfileTextStore.Hash(stored))).Vm), "stored and applied");
+        }
+
+        [TestMethod]
+        public void Buttons_UnappliedChangesAfterLoad_EnableApply_UntilApplied()
+        {
+            string stored = "GYRO_SENS = 3\r\n";
+            Rig rig = new Rig(WithStoredText(stored, JsmProfileTextStore.Hash("GYRO_SENS = 1\r\n")));
+            Assert.AreEqual("apply on, skip off, undo off, revert off", Buttons(rig.Vm));
+
+            rig.Vm.ApplyCommand.Execute(null);
+            Assert.AreEqual(1, rig.Runtime.Switches.Count);
+            Assert.AreEqual("apply off, skip off, undo on, revert off", Buttons(rig.Vm));
+        }
+
+        [TestMethod]
+        public void Buttons_FollowTheDraft_AndAnInFlightAnalysisNeverLeavesApplyOn()
+        {
+            Rig rig = new Rig(UiProfile());
+            string generated = rig.Vm.DraftText;
+            string valid = Edit(generated, "GYRO_SENS = 2", "GYRO_SENS = 3");
+
+            rig.Vm.DraftText = valid;
+            Assert.AreEqual("apply off, skip off, undo off, revert on", Buttons(rig.Vm), "the analysis is not back yet");
+            rig.Scheduler.Advance(JsmEditorViewModel.AnalysisDelay);
+            Assert.AreEqual("apply on, skip off, undo off, revert on", Buttons(rig.Vm), "a valid change");
+
+            rig.Vm.DraftText = valid + "NOT_A_COMMAND = 1\r\n";
+            Assert.AreEqual("apply off, skip off, undo off, revert on", Buttons(rig.Vm), "the error is not analysed yet: Apply is off at once");
+            rig.Scheduler.Advance(JsmEditorViewModel.AnalysisDelay);
+            Assert.AreEqual("apply off, skip on, undo off, revert on", Buttons(rig.Vm), "a change with an error");
+
+            rig.Type(generated);
+            Assert.AreEqual(AllOff, Buttons(rig.Vm), "typed back to the applied text");
+        }
+
+        [TestMethod]
+        public void Buttons_AnErrorInTheAppliedText_DoesNotEnableSkipping()
+        {
+            string stored = "GYRO_SENS = 2\r\nNOT_A_COMMAND = 1\r\n";
+            Rig rig = new Rig(WithStoredText(stored, JsmProfileTextStore.Hash(stored)));
+            Assert.IsTrue(rig.Vm.ErrorCount > 0);
+            Assert.AreEqual(AllOff, Buttons(rig.Vm), "nothing differs from the applied text");
+        }
+
+        [TestMethod]
+        public void Buttons_ApplyThenUndo()
+        {
+            Rig rig = new Rig(UiProfile());
+            string generated = rig.Vm.DraftText;
+            rig.Type(Edit(generated, "GYRO_SENS = 2", "GYRO_SENS = 3"));
+
+            rig.Vm.ApplyCommand.Execute(null);
+            Assert.AreEqual(1, rig.ModelChanges.Count);
+            Assert.AreEqual("apply off, skip off, undo on, revert off", Buttons(rig.Vm), "after an Apply that changed the model");
+
+            rig.Vm.UndoApplyCommand.Execute(null);
+            Assert.AreEqual(generated, rig.Vm.DraftText, "the text from before the Apply");
+            Assert.AreEqual(AllOff, Buttons(rig.Vm), "right after Undo");
+        }
+
+        [TestMethod]
+        public void Buttons_ApplySkippingInvalidLines_ThenNothingIsLeftToApply()
+        {
+            Rig rig = new Rig(UiProfile());
+            rig.Type(Edit(rig.Vm.DraftText, "GYRO_SENS = 2", "GYRO_SENS = 3") + "NOT_A_COMMAND = 1\r\n");
+            rig.Vm.ApplySkippingInvalidCommand.Execute(null);
+            Assert.AreEqual(1, rig.ModelChanges.Count);
+            Assert.AreEqual("apply off, skip off, undo on, revert off", Buttons(rig.Vm));
+        }
+
+        [TestMethod]
+        public void Buttons_AWhitespaceOrCommentChange_CanBeApplied_ButChangesNothingAndLeavesNothingToUndo()
+        {
+            Rig rig = new Rig(UiProfile());
+            foreach (string edit in new[] { "\r\n", "# a note\r\n", "   \r\n" })
+            {
+                rig.Type(rig.Vm.DraftText + edit);
+                Assert.AreEqual("apply on, skip off, undo off, revert on", Buttons(rig.Vm), "'" + edit + "' is a change");
+
+                rig.Vm.ApplyCommand.Execute(null);
+                Assert.AreEqual(0, rig.ModelChanges.Count, "the model is the same");
+                Assert.AreEqual(0, rig.Runtime.Switches.Count);
+                Assert.AreEqual(AllOff, Buttons(rig.Vm), "'" + edit + "' applied");
+            }
+        }
+
+        [TestMethod]
+        public void Buttons_AnApplyThatChangesNothing_LeavesNothingToUndo_EvenAfterAChange()
+        {
+            Rig rig = new Rig(UiProfile());
+            rig.Type(Edit(rig.Vm.DraftText, "GYRO_SENS = 2", "GYRO_SENS = 3"));
+            rig.Vm.ApplyCommand.Execute(null);
+            Assert.IsTrue(rig.Vm.CanUndoApply);
+
+            rig.Type(rig.Vm.DraftText + "# only a comment\r\n");
+            rig.Vm.ApplyCommand.Execute(null);
+            Assert.AreEqual(1, rig.ModelChanges.Count);
+            Assert.AreEqual(AllOff, Buttons(rig.Vm));
+        }
+
+        [TestMethod]
+        public void Buttons_RevertTurnsEverythingOff()
+        {
+            Rig rig = new Rig(UiProfile());
+            rig.Type(rig.Vm.DraftText + "NOT_A_COMMAND = 1\r\n");
+            rig.Vm.RevertCommand.Execute(null);
+            Assert.AreEqual(AllOff, Buttons(rig.Vm));
+        }
+
+        // Ctrl+Enter runs the Apply command. It follows the same rule, on the text as it is now, even
+        // when the diagnostics are a keystroke behind.
+        [TestMethod]
+        public void CtrlEnter_FollowsTheSameRule()
+        {
+            Rig rig = new Rig(UiProfile());
+            string generated = rig.Vm.DraftText;
+
+            rig.Vm.ApplyCommand.Execute(null);
+            Assert.AreEqual("", rig.Vm.StatusMessage, "nothing to apply: nothing happens");
+            Assert.IsNull(rig.Vm.LastSummary);
+
+            rig.Vm.DraftText = generated + "NOT_A_COMMAND = 1\r\n";
+            rig.Vm.ApplyCommand.Execute(null);
+            Assert.AreEqual(0, rig.Runtime.Switches.Count);
+            Assert.AreEqual(1, rig.Vm.ErrorCount, "the shortcut analysed the draft first");
+            Assert.AreEqual("apply off, skip on, undo off, revert on", Buttons(rig.Vm));
+
+            string valid = Edit(generated, "GYRO_SENS = 2", "GYRO_SENS = 3");
+            rig.Vm.DraftText = valid;
+            rig.Vm.ApplyCommand.Execute(null);
+            Assert.AreEqual(1, rig.Runtime.Switches.Count, "a valid change typed a moment ago is applied");
+            Assert.AreEqual(valid, rig.Session.AppliedText);
+        }
+
+        [TestMethod]
+        public void Commands_RaiseCanExecuteChanged_WheneverAnInputChanges()
+        {
+            Rig rig = new Rig(UiProfile());
+            Dictionary<string, int> raised = new Dictionary<string, int>();
+            void Watch(string name, System.Windows.Input.ICommand command) =>
+                command.CanExecuteChanged += (sender, args) => raised[name] = raised.TryGetValue(name, out int n) ? n + 1 : 1;
+            Watch("apply", rig.Vm.ApplyCommand);
+            Watch("skip", rig.Vm.ApplySkippingInvalidCommand);
+            Watch("undo", rig.Vm.UndoApplyCommand);
+            Watch("revert", rig.Vm.RevertCommand);
+
+            void Expect(string step, Action action)
+            {
+                raised.Clear();
+                action();
+                foreach (string name in new[] { "apply", "skip", "undo", "revert" })
+                {
+                    Assert.IsTrue(raised.ContainsKey(name), name + " after " + step);
+                }
+            }
+
+            string generated = rig.Vm.DraftText;
+            Expect("a keystroke", () => rig.Vm.DraftText = Edit(generated, "GYRO_SENS = 2", "GYRO_SENS = 3"));
+            Expect("the debounced analysis", () => rig.Scheduler.Advance(JsmEditorViewModel.AnalysisDelay));
+            Expect("Apply", () => rig.Vm.ApplyCommand.Execute(null));
+            Expect("Undo", () => rig.Vm.UndoApplyCommand.Execute(null));
+            Expect("another keystroke", () => rig.Vm.DraftText = generated + "# x\r\n");
+            Expect("Revert", () => rig.Vm.RevertCommand.Execute(null));
+            rig.Vm.AutoApply = true;
+            rig.Vm.DraftText = Edit(generated, "GYRO_SENS = 2", "GYRO_SENS = 4");
+            Expect("an auto apply", () => rig.Scheduler.Advance(JsmEditorViewModel.AutoApplyDelay));
+        }
+
+        [TestMethod]
+        public void AutoApply_SettlesTheButtonsLikeAnApply()
+        {
+            Rig rig = new Rig(UiProfile(), autoApply: true);
+            rig.Vm.DraftText = Edit(rig.Vm.DraftText, "GYRO_SENS = 2", "GYRO_SENS = 3");
+            rig.Scheduler.Advance(JsmEditorViewModel.AutoApplyDelay);
+            Assert.AreEqual(1, rig.Runtime.Switches.Count);
+            Assert.AreEqual("apply off, skip off, undo on, revert off", Buttons(rig.Vm));
+        }
+
+        [TestMethod]
+        public void StatusMessage_ClearsWhenTheDraftChanges_OrANewApplyHappens()
+        {
+            Rig rig = new Rig(UiProfile());
+            string generated = rig.Vm.DraftText;
+            rig.Type(Edit(generated, "GYRO_SENS = 2", "GYRO_SENS = 3"));
+            rig.Vm.ApplyCommand.Execute(null);
+            rig.Vm.UndoApplyCommand.Execute(null);
+            Assert.AreNotEqual("", rig.Vm.StatusMessage, "Undo says so");
+
+            rig.Vm.DraftText = generated + "# typing\r\n";
+            Assert.AreEqual("", rig.Vm.StatusMessage, "typing clears it");
+
+            rig.Type(Edit(generated, "GYRO_SENS = 2", "GYRO_SENS = 3"));
+            rig.Vm.ApplyCommand.Execute(null);
+            rig.Vm.UndoApplyCommand.Execute(null);
+            string undone = rig.Vm.StatusMessage;
+            rig.Dialogs.ConfirmResetsAnswer = true;
+            rig.Type(Edit(generated, "GYRO_SENS = 2", "GYRO_SENS = 5"));
+            rig.Vm.ApplyCommand.Execute(null);
+            Assert.AreNotEqual(undone, rig.Vm.StatusMessage, "a new Apply replaces it");
         }
 
         // ---- disposal ------------------------------------------------------------------------------

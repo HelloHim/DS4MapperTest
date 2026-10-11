@@ -88,10 +88,10 @@ namespace DS4MapperTest.ViewModels.Jsm
             analysis = JsmEditorAnalysis.Analyze(session.DraftText);
             RebuildVisibleDiagnostics();
 
-            ApplyCommand = new BasicActionCommand(_ => Apply(JsmApplyPolicy.Strict));
-            ApplySkippingInvalidCommand = new BasicActionCommand(_ => Apply(JsmApplyPolicy.SkipInvalidLines));
-            UndoApplyCommand = new BasicActionCommand(_ => UndoApply());
-            RevertCommand = new BasicActionCommand(_ => Revert());
+            ApplyCommand = new JsmEditorCommand(() => CanApply, () => Apply(JsmApplyPolicy.Strict), AnalyzeNow);
+            ApplySkippingInvalidCommand = new JsmEditorCommand(() => CanApplySkippingInvalid, () => Apply(JsmApplyPolicy.SkipInvalidLines), AnalyzeNow);
+            UndoApplyCommand = new JsmEditorCommand(() => CanUndoApply, () => UndoApply());
+            RevertCommand = new JsmEditorCommand(() => CanRevert, Revert);
             ImportCommand = new BasicActionCommand(_ => Import());
             ExportCommand = new BasicActionCommand(_ => Export());
             DismissBannerCommand = new BasicActionCommand(_ => DismissBanner());
@@ -116,6 +116,8 @@ namespace DS4MapperTest.ViewModels.Jsm
                 value = value ?? string.Empty;
                 if (disposed || string.Equals(value, session.DraftText, StringComparison.Ordinal)) return;
 
+                // What the last action said no longer describes the text.
+                statusMessage = string.Empty;
                 typing = true;
                 try
                 {
@@ -311,25 +313,32 @@ namespace DS4MapperTest.ViewModels.Jsm
 
         // ---- commands -----------------------------------------------------------------------------
 
-        public BasicActionCommand ApplyCommand { get; }
-        public BasicActionCommand ApplySkippingInvalidCommand { get; }
-        public BasicActionCommand UndoApplyCommand { get; }
-        public BasicActionCommand RevertCommand { get; }
+        public JsmEditorCommand ApplyCommand { get; }
+        public JsmEditorCommand ApplySkippingInvalidCommand { get; }
+        public JsmEditorCommand UndoApplyCommand { get; }
+        public JsmEditorCommand RevertCommand { get; }
         public BasicActionCommand ImportCommand { get; }
         public BasicActionCommand ExportCommand { get; }
         public BasicActionCommand DismissBannerCommand { get; }
 
-        // Strict Apply is possible: the draft has no Error lines (as far as the diagnostics know;
-        // Apply checks again) and there is text to apply.
-        public bool CanApply => !disposed && !analysis.HasErrors && !(session.GenerationFailed && !session.IsDraftDirty);
+        // Something in the text is not running: the draft differs from the text last applied, or the
+        // saved text was never applied. A change of whitespace or comments counts.
+        public bool HasSomethingToApply => session.IsDraftDirty || session.HasUnappliedChanges;
 
-        public bool CanApplySkippingInvalid => !disposed && analysis.ErrorLineCount > 0;
+        // Strict Apply is possible: there is something to apply and the diagnostics, which describe
+        // the draft as it is now, found no Error. While an analysis is in flight Apply is off, so it
+        // is never on for a text with errors; the Apply command analyses first, so Ctrl+Enter straight
+        // after a keystroke still works.
+        public bool CanApply => !disposed && IsAnalysisCurrent && HasSomethingToApply && !analysis.HasErrors;
+
+        public bool CanApplySkippingInvalid => !disposed && IsAnalysisCurrent && HasSomethingToApply && analysis.HasErrors;
 
         public string ApplySkippingInvalidLabel => "Apply, skipping " + JsmEditorAnalysis.Count(analysis.ErrorLineCount, "invalid line", "invalid lines");
 
-        public bool CanUndoApply => session.CanUndo;
+        // Only an Apply that changed the model leaves something to undo.
+        public bool CanUndoApply => !disposed && session.CanUndo;
 
-        public bool CanRevert => session.IsDraftDirty;
+        public bool CanRevert => !disposed && session.IsDraftDirty;
 
         public bool AutoApply
         {
@@ -362,6 +371,7 @@ namespace DS4MapperTest.ViewModels.Jsm
             CancelAutoApply();
             if (disposed) return null;
 
+            statusMessage = string.Empty;
             JsmApplyOutcome outcome = session.Apply(policy);
             if (outcome.Status == JsmApplyStatus.NeedsConfirmation)
             {
@@ -689,6 +699,10 @@ namespace DS4MapperTest.ViewModels.Jsm
             // An empty name refreshes every binding of this view model.
             PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(string.Empty));
             StateChanged?.Invoke(this, EventArgs.Empty);
+            ApplyCommand.RaiseCanExecuteChanged();
+            ApplySkippingInvalidCommand.RaiseCanExecuteChanged();
+            UndoApplyCommand.RaiseCanExecuteChanged();
+            RevertCommand.RaiseCanExecuteChanged();
         }
 
         private void Raise(string propertyName)

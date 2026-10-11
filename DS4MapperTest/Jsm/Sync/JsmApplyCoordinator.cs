@@ -140,7 +140,7 @@ namespace DS4MapperTest.Jsm.Sync
             }
 
             UniversalProfile applied = noChanges ? baseModel : merged.Model;
-            session.CommitApply(draft, applied, baseModel);
+            session.CommitApply(draft, applied, noChanges ? null : baseModel);
             string message = noChanges ? "Applied: nothing changed." :
                 summary.ResetBecauseLineGone.Count > 0 ? "Applied. Reset to defaults because their lines are gone: " + string.Join(", ", summary.ResetBecauseLineGone) + "."
                 : "Applied.";

@@ -223,10 +223,12 @@ namespace DS4MapperTest.Jsm.Sync
             return coordinator.Undo(this);
         }
 
+        // 'before' is the model the Apply replaced, or null when the Apply changed nothing: then there
+        // is nothing to undo (a text that differs only in whitespace or comments, for example).
         internal void CommitApply(string appliedDraft, UniversalProfile model, UniversalProfile before)
         {
             UndoModel = before;
-            UndoText = AppliedText;
+            UndoText = before == null ? null : AppliedText;
             undoTextHash = appliedTextHash;
             undoHadUnappliedChanges = HasUnappliedChanges;
 
