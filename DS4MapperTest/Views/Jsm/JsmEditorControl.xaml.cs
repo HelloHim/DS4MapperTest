@@ -29,6 +29,7 @@ namespace DS4MapperTest.Views.Jsm
         private readonly List<JsmEditorMarker> markers = new List<JsmEditorMarker>();
         private JsmTextMap textMap = new JsmTextMap(JsmDocument.Parse(string.Empty, JsmCommandTable.Default));
         private bool bannerShown;
+        private int hoveredMarginLine;
 
         public JsmEditorControl()
         {
@@ -42,6 +43,8 @@ namespace DS4MapperTest.Views.Jsm
             textEditor.TextArea.TextView.BackgroundRenderers.Add(diagnosticsRenderer);
             statusMargin = new JsmStatusMargin(textEditor.TextArea.TextView, colors);
             textEditor.TextArea.LeftMargins.Insert(0, statusMargin);
+            statusMargin.MouseMove += StatusMargin_MouseMove;
+            statusMargin.MouseLeave += (sender, args) => CloseHover();
             textEditor.TextArea.TextView.MouseHover += TextView_MouseHover;
             textEditor.TextArea.TextView.MouseHoverStopped += TextView_MouseHoverStopped;
             textEditor.TextArea.Caret.PositionChanged += Caret_PositionChanged;
@@ -281,18 +284,49 @@ namespace DS4MapperTest.Views.Jsm
             if (index < 0) return;
 
             int column = offset - textMap.OffsetOf(index + 1, 1) + 1;
-            JsmHoverInfo info = vm.Hover(index + 1, column);
-            if (info == null || info.IsEmpty) return;
-
-            hoverToolTip.Content = BuildToolTip(info);
-            hoverToolTip.PlacementTarget = textEditor;
-            hoverToolTip.Placement = System.Windows.Controls.Primitives.PlacementMode.Mouse;
-            hoverToolTip.IsOpen = true;
-            e.Handled = true;
+            if (ShowHover(vm, index + 1, column, textEditor))
+            {
+                e.Handled = true;
+            }
         }
 
         private void TextView_MouseHoverStopped(object sender, MouseEventArgs e)
         {
+            CloseHover();
+        }
+
+        // The pointer over a dot in the gutter shows the same message as the line's text.
+        private void StatusMargin_MouseMove(object sender, MouseEventArgs e)
+        {
+            if (DataContext is not JsmEditorViewModel vm || textMap.TextLength != textEditor.Document.TextLength) return;
+
+            int editorLine = statusMargin.LineAt(e.GetPosition(statusMargin));
+            if (editorLine == hoveredMarginLine && hoverToolTip.IsOpen) return;
+            CloseHover();
+            if (editorLine < 1 || !statusMargin.IsMarked(editorLine)) return;
+
+            int index = textMap.LineIndexAt(textEditor.Document.GetLineByNumber(editorLine).Offset);
+            if (index >= 0 && ShowHover(vm, index + 1, 1, statusMargin))
+            {
+                hoveredMarginLine = editorLine;
+            }
+        }
+
+        private bool ShowHover(JsmEditorViewModel vm, int line, int column, UIElement target)
+        {
+            JsmHoverInfo info = vm.Hover(line, column);
+            if (info == null || info.IsEmpty) return false;
+
+            hoverToolTip.Content = BuildToolTip(info);
+            hoverToolTip.PlacementTarget = target;
+            hoverToolTip.Placement = System.Windows.Controls.Primitives.PlacementMode.Mouse;
+            hoverToolTip.IsOpen = true;
+            return true;
+        }
+
+        private void CloseHover()
+        {
+            hoveredMarginLine = 0;
             hoverToolTip.IsOpen = false;
         }
 

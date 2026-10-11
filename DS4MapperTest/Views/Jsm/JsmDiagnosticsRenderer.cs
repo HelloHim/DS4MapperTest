@@ -7,6 +7,8 @@ using System.Windows.Media;
 
 namespace DS4MapperTest.Views.Jsm
 {
+    // Wavy underlines under the problem span: red for an error, amber for a warning. Notes that the
+    // editor does not mark (JsmMarkLevel.None) are never underlined.
     internal sealed class JsmDiagnosticsRenderer : IBackgroundRenderer
     {
         private readonly TextView textView;
@@ -34,12 +36,12 @@ namespace DS4MapperTest.Views.Jsm
 
             foreach (JsmEditorMarker marker in markers)
             {
-                if (marker.Length <= 0 || marker.Level != JsmMarkLevel.Error) continue;
+                if (marker.Length <= 0 || marker.Level == JsmMarkLevel.None) continue;
 
                 ISegment segment = new TextSegment { StartOffset = marker.Offset, Length = marker.Length };
                 foreach (System.Windows.Rect rect in BackgroundGeometryBuilder.GetRectsForSegment(textView, segment))
                 {
-                    DrawSquiggle(drawingContext, rect.Bottom - 2.0, rect.Left, rect.Right, colors.Error);
+                    DrawSquiggle(drawingContext, rect.Bottom - 2.0, rect.Left, rect.Right, colors.Mark(marker.Level));
                 }
             }
         }

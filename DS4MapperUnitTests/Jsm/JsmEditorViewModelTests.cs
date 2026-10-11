@@ -331,6 +331,12 @@ namespace DS4MapperUnitTests.Jsm
             Assert.AreEqual("Applied as 100: this is the highest value the app allows.", hover.Problems.Single().Text);
             Assert.AreEqual(JsmMarkLevel.Warning, hover.Problems.Single().Level);
             StringAssert.StartsWith(hover.Details, "Details: JSM0203");
+
+            // The amber underline goes under the value that was limited.
+            JsmDiagnosticRow warning = rig.Vm.AllDiagnostics.Single(row => JsmEditorText.LevelOf(row) == JsmMarkLevel.Warning);
+            Assert.AreEqual(line, warning.Line);
+            Assert.AreEqual("GYRO_SENS = ".Length + 1, warning.Column, "starts at the value");
+            Assert.AreEqual("150".Length, warning.SpanLength, "covers the value");
         }
 
         // ---- going to errors ---------------------------------------------------------------------------

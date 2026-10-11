@@ -34,6 +34,21 @@ namespace DS4MapperTest.Views.Jsm
             InvalidateVisual();
         }
 
+        // The whole strip takes the pointer, not only the dots, so hovering a line's dot shows its message.
+        protected override HitTestResult HitTestCore(PointHitTestParameters hitTestParameters)
+        {
+            return new PointHitTestResult(this, hitTestParameters.HitPoint);
+        }
+
+        // The editor line under a point of this margin, or 0.
+        public int LineAt(Point point)
+        {
+            VisualLine line = textView.GetVisualLineFromVisualTop(point.Y + textView.VerticalOffset);
+            return line?.FirstDocumentLine.LineNumber ?? 0;
+        }
+
+        public bool IsMarked(int line) => lineLevels.ContainsKey(line);
+
         protected override void OnRender(DrawingContext drawingContext)
         {
             base.OnRender(drawingContext);

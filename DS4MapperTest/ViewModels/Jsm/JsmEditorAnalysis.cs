@@ -93,7 +93,8 @@ namespace DS4MapperTest.ViewModels.Jsm
             text = text ?? string.Empty;
             JsmDocument document = JsmDocument.Parse(text, JsmCommandTable.Default);
             JsmInterpretResult run = JsmInterpreter.Run(document, null, null);
-            IEnumerable<JsmDiagnostic> diagnostics = document.Diagnostics.Concat(run.Diagnostics).Concat(MergeNotes(model, run));
+            IEnumerable<JsmDiagnostic> diagnostics = document.Diagnostics.Concat(run.Diagnostics)
+                .Concat(MergeNotes(model, run).Select(diagnostic => OnTheValue(document, diagnostic)));
             List<JsmDiagnosticRow> rows = diagnostics
                 .GroupBy(diagnostic => (diagnostic.File, diagnostic.Line, diagnostic.Span.Start, diagnostic.Code, diagnostic.Message))
                 .Select(group => group.First())
@@ -123,6 +124,20 @@ namespace DS4MapperTest.ViewModels.Jsm
             {
                 return Enumerable.Empty<JsmDiagnostic>();
             }
+        }
+
+        // The merge points at the whole line it read; a value it limited is underlined under the value.
+        private static JsmDiagnostic OnTheValue(JsmDocument document, JsmDiagnostic diagnostic)
+        {
+            if (diagnostic.Code != JsmDiagnosticCodes.OutOfRange || diagnostic.File != null ||
+                diagnostic.Line < 1 || diagnostic.Line > document.Lines.Count)
+            {
+                return diagnostic;
+            }
+
+            JsmSpan value = document.Lines[diagnostic.Line - 1].Value;
+            return value.Length == 0 ? diagnostic : new JsmDiagnostic(diagnostic.Code, diagnostic.Severity, diagnostic.Line, value,
+                diagnostic.Message, diagnostic.Detail, diagnostic.Suggestions, diagnostic.File);
         }
 
         // The left of the status bar: "No problems", "2 errors" or, with no errors, "1 warning".
