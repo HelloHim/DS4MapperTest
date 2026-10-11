@@ -1,4 +1,4 @@
-using DS4MapperTest.Jsm.Document;
+using DS4MapperTest.ViewModels.Jsm;
 using ICSharpCode.AvalonEdit.Rendering;
 using System;
 using System.Collections.Generic;
@@ -8,11 +8,13 @@ using System.Windows.Media;
 
 namespace DS4MapperTest.Views.Jsm
 {
+    // The gutter left of the line numbers: a red dot on a line with an error, a smaller muted amber
+    // dot on a line with only a warning, nothing otherwise.
     internal sealed class JsmStatusMargin : FrameworkElement
     {
         private readonly TextView textView;
         private readonly JsmEditorColors colors;
-        private Dictionary<int, JsmSeverity> lineSeverities = new Dictionary<int, JsmSeverity>();
+        private Dictionary<int, JsmMarkLevel> lineLevels = new Dictionary<int, JsmMarkLevel>();
 
         public JsmStatusMargin(TextView textView, JsmEditorColors colors)
         {
@@ -25,12 +27,10 @@ namespace DS4MapperTest.Views.Jsm
 
         public void SetMarkers(IEnumerable<JsmEditorMarker> markers)
         {
-            lineSeverities = markers
-                .Where(marker => marker.EditorLine > 0)
+            lineLevels = markers
+                .Where(marker => marker.EditorLine > 0 && marker.Level != JsmMarkLevel.None)
                 .GroupBy(marker => marker.EditorLine)
-                .ToDictionary(group => group.Key, group => group.Any(marker => marker.Severity == JsmSeverity.Error)
-                    ? JsmSeverity.Error
-                    : group.Any(marker => marker.Severity == JsmSeverity.Warning) ? JsmSeverity.Warning : JsmSeverity.Info);
+                .ToDictionary(group => group.Key, group => group.Max(marker => marker.Level));
             InvalidateVisual();
         }
 
@@ -42,12 +42,11 @@ namespace DS4MapperTest.Views.Jsm
             foreach (VisualLine line in textView.VisualLines)
             {
                 int lineNumber = line.FirstDocumentLine.LineNumber;
-                if (!lineSeverities.TryGetValue(lineNumber, out JsmSeverity severity)) continue;
+                if (!lineLevels.TryGetValue(lineNumber, out JsmMarkLevel level)) continue;
 
                 double y = line.VisualTop - textView.VerticalOffset + (line.Height / 2.0);
-                Brush brush = colors.Severity(severity);
-                Pen pen = new Pen(brush, 1.0);
-                drawingContext.DrawEllipse(brush, pen, new Point(7, y), 3.5, 3.5);
+                double radius = level == JsmMarkLevel.Error ? 3.5 : 2.75;
+                drawingContext.DrawEllipse(colors.Mark(level), null, new Point(7, y), radius, radius);
             }
         }
     }

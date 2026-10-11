@@ -122,6 +122,8 @@ namespace DS4MapperUnitTests.Jsm
                 get => AutoApply;
                 set { AutoApply = value; Writes++; }
             }
+
+            public double EditorFontSize { get; set; }
         }
 
         private sealed class Rig
@@ -188,11 +190,11 @@ namespace DS4MapperUnitTests.Jsm
             Assert.IsTrue(rig.Vm.IsGeneratedUnsaved);
             Assert.IsFalse(rig.Vm.IsDraftDirty);
             Assert.IsFalse(rig.Vm.HasUnsavedDraft, "just opening the view is not an unsaved change");
-            Assert.IsFalse(rig.Vm.HasPendingChanges);
+            Assert.IsFalse(rig.Vm.HasSomethingToApply);
             Assert.IsFalse(rig.Vm.HasText, "nothing is stored until a save");
-            Assert.IsTrue(rig.Vm.IsReportExpanded, "first open shows the report");
-            Assert.AreEqual(rig.Session.Report.Render(), rig.Vm.ReportText);
             Assert.AreEqual(JsmBannerKind.None, rig.Vm.Banner.Kind);
+            Assert.AreEqual("No problems", rig.Vm.StatusText, "generated text is clean");
+            Assert.AreEqual("", rig.Vm.UnappliedStatusText);
             Assert.AreEqual(0, rig.Vm.ErrorCount);
             Assert.IsFalse(rig.Vm.CanApply);
             Assert.IsFalse(rig.Vm.CanUndoApply);
@@ -203,16 +205,13 @@ namespace DS4MapperUnitTests.Jsm
         }
 
         [TestMethod]
-        public void StoredText_ReportIsBuiltOnlyWhenThePanelOpens()
+        public void StoredText_OpensClean()
         {
             string text = "GYRO_SENS = 2\r\n";
             Rig rig = new Rig(WithStoredText(text, JsmProfileTextStore.Hash(text)));
-            Assert.IsFalse(rig.Vm.IsReportExpanded);
-            Assert.AreEqual(string.Empty, rig.Vm.ReportText);
             Assert.IsTrue(rig.Vm.HasText);
-
-            rig.Vm.IsReportExpanded = true;
-            Assert.AreEqual(rig.Session.Report.Render(), rig.Vm.ReportText);
+            Assert.AreEqual(JsmBannerKind.None, rig.Vm.Banner.Kind);
+            Assert.AreEqual("No problems", rig.Vm.StatusText);
         }
 
         // ---- continuous diagnostics ------------------------------------------------------------------
@@ -245,11 +244,11 @@ namespace DS4MapperUnitTests.Jsm
             Assert.IsTrue(rig.Vm.IsAnalysisCurrent);
             Assert.AreEqual(1, rig.Vm.ErrorCount);
             Assert.AreEqual(1, rig.Vm.ErrorLineCount);
-            JsmDiagnosticRow row = rig.Vm.Diagnostics.Single(d => d.IsError);
+            JsmDiagnosticRow row = rig.Vm.AllDiagnostics.Single(d => d.IsError);
             Assert.AreEqual(bad.Split('\n').Length - 1, row.Line);
             Assert.AreEqual(1, row.Column);
             Assert.AreEqual(row.Line + ":1", row.Location);
-            Assert.AreEqual("✖", row.SeverityGlyph);
+            Assert.AreEqual(JsmMarkLevel.Error, JsmEditorText.LevelOf(row));
             Assert.IsFalse(rig.Vm.CanApply);
             Assert.AreEqual(JsmBannerKind.Errors, rig.Vm.Banner.Kind);
 
@@ -278,24 +277,111 @@ namespace DS4MapperUnitTests.Jsm
             Assert.AreEqual(0, rig.Vm.ErrorCount, "the stale analysis of the bad text never shows");
         }
 
+        // ---- status bar --------------------------------------------------------------------------------
+
         [TestMethod]
-        public void StatusText_CountsErrorsWarningsAndPendingLines()
+        public void StatusBar_SaysNoProblems_ErrorsFirst_ThenWarnings()
         {
             Rig rig = new Rig(UiProfile());
-            rig.Type("NOT_A_COMMAND = 1\r\nS = R e\r\nGYRO_SENS = 2\r\n");
-            JsmEditorAnalysis direct = JsmEditorAnalysis.Analyze(rig.Vm.DraftText);
-            Assert.AreEqual(1, rig.Vm.ErrorCount);
-            Assert.AreEqual(1, rig.Vm.WarningCount);
-            Assert.AreEqual(direct.PendingLineCount, rig.Vm.PendingCount);
-            Assert.AreEqual("1 error, 1 warning, " + direct.PendingLineCount + " pending", rig.Vm.StatusText);
+            Assert.AreEqual("No problems", rig.Vm.StatusText);
+            Assert.IsTrue(rig.Vm.HasNoProblems && !rig.Vm.HasErrorStatus && !rig.Vm.HasWarningStatus);
 
-            rig.Vm.ShowWarnings = false;
-            Assert.IsFalse(rig.Vm.Diagnostics.Any(d => d.IsWarning));
-            Assert.IsTrue(rig.Vm.Diagnostics.Any(d => d.IsError));
-            rig.Vm.ShowErrors = false;
-            Assert.IsFalse(rig.Vm.Diagnostics.Any(d => d.IsError));
-            rig.Vm.ShowWarnings = true;
-            Assert.AreEqual("⚠", rig.Vm.Diagnostics.First(d => d.IsWarning).SeverityGlyph);
+            rig.Type("S = R e\r\nGYRO_SENS = 2\r\n");
+            Assert.AreEqual("1 warning", rig.Vm.StatusText, "a lower case name is a warning");
+            Assert.IsTrue(rig.Vm.HasWarningStatus && !rig.Vm.HasErrorStatus);
+
+            rig.Type("NOT_A_COMMAND = 1\r\nS = R e\r\nGYRO_SENS = 2\r\n");
+            Assert.AreEqual("1 error", rig.Vm.StatusText, "warnings are only counted when there are no errors");
+            Assert.IsTrue(rig.Vm.HasErrorStatus && !rig.Vm.HasWarningStatus);
+
+            rig.Type("NOT_A_COMMAND = 1\r\nGYRO_SENS = banana\r\nE = A/ B/\r\n");
+            Assert.AreEqual("3 errors", rig.Vm.StatusText, "one per line, however many problems a line has");
+            Assert.AreEqual(3, rig.Vm.ErrorCount);
+        }
+
+        [TestMethod]
+        public void StatusBar_ShowsUnappliedChanges_AndTheCaret()
+        {
+            Rig rig = new Rig(UiProfile());
+            Assert.AreEqual("", rig.Vm.UnappliedStatusText);
+            Assert.AreEqual("Line 1, column 1", rig.Vm.CaretText);
+
+            rig.Type(rig.Vm.DraftText + "# note\r\n");
+            Assert.AreEqual("Unapplied changes", rig.Vm.UnappliedStatusText);
+            rig.Vm.SetCaret(12, 5);
+            Assert.AreEqual("Line 12, column 5", rig.Vm.CaretText);
+
+            rig.Vm.ApplyCommand.Execute(null);
+            Assert.AreEqual("", rig.Vm.UnappliedStatusText);
+
+            string stored = "GYRO_SENS = 3\r\n";
+            Rig loaded = new Rig(WithStoredText(stored, JsmProfileTextStore.Hash("GYRO_SENS = 1\r\n")));
+            Assert.AreEqual("Unapplied changes", loaded.Vm.UnappliedStatusText, "saved text that was never applied");
+        }
+
+        // A value the app limits is a warning, from the merge onto the profile.
+        [TestMethod]
+        public void StatusBar_CountsTheWarningsOfTheMerge()
+        {
+            Rig rig = new Rig(UiProfile());
+            rig.Type(Edit(rig.Vm.DraftText, "GYRO_SENS = 2", "GYRO_SENS = 150"));
+            Assert.AreEqual("1 warning", rig.Vm.StatusText);
+            int line = rig.Vm.DraftText.Split('\n').ToList().FindIndex(l => l.StartsWith("GYRO_SENS")) + 1;
+            JsmHoverInfo hover = rig.Vm.Hover(line, 1);
+            Assert.AreEqual("Applied as 100: this is the highest value the app allows.", hover.Problems.Single().Text);
+            Assert.AreEqual(JsmMarkLevel.Warning, hover.Problems.Single().Level);
+            StringAssert.StartsWith(hover.Details, "Details: JSM0203");
+        }
+
+        // ---- going to errors ---------------------------------------------------------------------------
+
+        private const string ThreeErrors = "GYRO_SENS = 2\r\nNOT_A_COMMAND = 1\r\n# fine\r\nGYRO_SENS = banana\r\nE = R\r\nFOO = 2\r\n";
+
+        [TestMethod]
+        public void F8_GoesToTheNextError_AndWrapsAround()
+        {
+            Rig rig = new Rig(UiProfile());
+            List<int> visited = new List<int>();
+            rig.Vm.NavigationRequested += (sender, e) => visited.Add(e.Line);
+            rig.Type(ThreeErrors);
+            CollectionAssert.AreEqual(new[] { 2, 4, 6 }, rig.Vm.Analysis.ErrorStops.Select(stop => stop.Line).ToArray());
+
+            rig.Vm.SetCaret(1, 1);
+            for (int i = 0; i < 4; i++) rig.Vm.NextErrorCommand.Execute(null);
+            CollectionAssert.AreEqual(new[] { 2, 4, 6, 2 }, visited, "F8 from line 1");
+
+            visited.Clear();
+            rig.Vm.SetCaret(5, 3);
+            rig.Vm.NextErrorCommand.Execute(null);
+            Assert.AreEqual(6, visited.Single(), "F8 from between two errors goes to the one below");
+
+            visited.Clear();
+            rig.Vm.SetCaret(5, 3);
+            for (int i = 0; i < 4; i++) rig.Vm.PreviousErrorCommand.Execute(null);
+            CollectionAssert.AreEqual(new[] { 4, 2, 6, 4 }, visited, "Shift+F8 goes up and wraps to the last");
+        }
+
+        [TestMethod]
+        public void TheErrorCount_GoesToTheFirstError_ThenTheNextOnEveryClick()
+        {
+            Rig rig = new Rig(UiProfile());
+            List<(int, int)> visited = new List<(int, int)>();
+            rig.Vm.NavigationRequested += (sender, e) => visited.Add((e.Line, e.Column));
+            rig.Type(ThreeErrors);
+            rig.Vm.SetCaret(5, 1);
+
+            for (int i = 0; i < 4; i++) rig.Vm.GoToErrorFromStatusCommand.Execute(null);
+            CollectionAssert.AreEqual(new[] { (2, 1), (4, 13), (6, 1), (2, 1) }, visited, "first error whatever the caret, then the next");
+            Assert.AreEqual("Line 2, column 1", rig.Vm.CaretText, "the caret follows");
+
+            visited.Clear();
+            rig.Type(ThreeErrors + "BAR = 1\r\n");
+            rig.Vm.GoToErrorFromStatusCommand.Execute(null);
+            Assert.AreEqual((2, 1), visited.Single(), "a new analysis starts from the first error again");
+
+            rig.Type("GYRO_SENS = 2\r\n");
+            Assert.IsFalse(rig.Vm.GoToErrorFromStatusCommand.CanExecute(null), "no errors, nothing to go to");
+            Assert.IsFalse(rig.Vm.NextErrorCommand.CanExecute(null));
         }
 
         // ---- apply policy ------------------------------------------------------------------------------
@@ -313,8 +399,8 @@ namespace DS4MapperUnitTests.Jsm
             before.AssertUnchanged(rig.Session, rig.Runtime, "strict apply with an error");
             Assert.AreEqual(0, rig.ModelChanges.Count);
             Assert.AreEqual(JsmBannerKind.Errors, rig.Vm.Banner.Kind);
-            Assert.AreEqual("1 error, running config is from 09:30", rig.Vm.Banner.Text);
-            StringAssert.StartsWith(rig.Vm.StatusMessage, "1 error");
+            Assert.AreEqual("1 error. Your running setup is unchanged since 09:30.", rig.Vm.Banner.Text);
+            Assert.IsFalse(rig.Vm.Banner.CanDismiss);
 
             // Ctrl+Enter straight after a keystroke: Apply parses the draft itself, stale diagnostics or not.
             rig.Vm.DraftText = rig.Vm.DraftText + "ALSO_BAD = 2\r\n";
@@ -335,9 +421,11 @@ namespace DS4MapperUnitTests.Jsm
             Assert.IsTrue(outcome.ModelChanged);
             Assert.AreEqual(1, rig.Runtime.Switches.Count);
             Assert.AreEqual(1, rig.ModelChanges.Count);
-            Assert.AreEqual(JsmBannerKind.Errors, rig.Vm.Banner.Kind, "the error line is still there");
-            StringAssert.Contains(rig.Vm.ApplySummaryText, "Lines skipped (invalid): 1");
+            Assert.AreEqual(JsmBannerKind.Applied, rig.Vm.Banner.Kind, "the result of the Apply first");
+            Assert.AreEqual("Applied. 1 setting changed. 1 line with an error was left out.", rig.Vm.Banner.Text);
 
+            rig.Scheduler.Advance(JsmEditorViewModel.AppliedBannerTime);
+            Assert.AreEqual(JsmBannerKind.Errors, rig.Vm.Banner.Kind, "then the error line that is still there");
             rig.Vm.DismissBanner();
             Assert.AreEqual(JsmBannerKind.Errors, rig.Vm.Banner.Kind, "an error banner cannot be dismissed");
         }
@@ -350,7 +438,8 @@ namespace DS4MapperUnitTests.Jsm
             string generated = rig.Vm.DraftText;
             string running = Text(rig.Runtime.Running);
             rig.Type(Edit(generated, "GYRO_SENS = 2", "GYRO_SENS = 3"));
-            Assert.AreEqual(JsmBannerKind.Unapplied, rig.Vm.Banner.Kind);
+            Assert.AreEqual(JsmBannerKind.None, rig.Vm.Banner.Kind, "typing shows no banner: the status bar says it");
+            Assert.AreEqual("Unapplied changes", rig.Vm.UnappliedStatusText);
             Assert.IsTrue(rig.Vm.CanRevert);
 
             rig.Scheduler.Advance(TimeSpan.FromMinutes(5));
@@ -359,12 +448,10 @@ namespace DS4MapperUnitTests.Jsm
             Assert.AreEqual(1, rig.Runtime.Switches.Count);
             CollectionAssert.AreEqual(new[] { outcome }, rig.ModelChanges);
             Assert.AreEqual(JsmBannerKind.Applied, rig.Vm.Banner.Kind);
-            Assert.AreEqual("Applied: " + JsmEditorAnalysis.Count(outcome.Summary.Changed.Count, "change", "changes") +
-                ", 0 reset because their lines are gone.", rig.Vm.Banner.Text);
+            Assert.AreEqual("Applied. 1 setting changed.", rig.Vm.Banner.Text);
             Assert.IsTrue(rig.Vm.Banner.ShowsUndoApply && rig.Vm.Banner.CanDismiss && rig.Vm.Banner.IsSuccess);
-            Assert.IsTrue(rig.Vm.HasApplySummary);
-            Assert.AreEqual(outcome.Summary.Render() + JsmEditorViewModel.OverwriteNote + "\r\n", rig.Vm.ApplySummaryText);
-            StringAssert.Contains(JsmEditorViewModel.ApplyToolTip, "replaces the profile's value");
+            Assert.AreSame(outcome.Summary, rig.Vm.LastSummary);
+            StringAssert.Contains(JsmEditorViewModel.ApplyToolTip, "replace the same values set on the other pages");
             Assert.IsTrue(rig.Vm.CanUndoApply);
             Assert.IsFalse(rig.Vm.IsDraftDirty);
             Assert.AreEqual("09:35", rig.Vm.RunningSinceText, "the running config dates from the Apply");
@@ -374,8 +461,9 @@ namespace DS4MapperUnitTests.Jsm
             Assert.AreEqual(2, rig.ModelChanges.Count);
             Assert.AreEqual(generated, rig.Vm.DraftText);
             Assert.AreEqual(running, Text(rig.Runtime.Running));
-            Assert.IsFalse(rig.Vm.HasApplySummary);
-            Assert.AreEqual(JsmBannerKind.None, rig.Vm.Banner.Kind);
+            Assert.IsNull(rig.Vm.LastSummary);
+            Assert.AreEqual(JsmBannerKind.Notice, rig.Vm.Banner.Kind);
+            Assert.AreEqual("Apply undone.", rig.Vm.Banner.Text);
             Assert.IsFalse(rig.Vm.CanUndoApply);
         }
 
@@ -388,7 +476,8 @@ namespace DS4MapperUnitTests.Jsm
             Assert.IsFalse(outcome.ModelChanged);
             Assert.AreEqual(0, rig.Runtime.Switches.Count);
             Assert.AreEqual(0, rig.ModelChanges.Count);
-            Assert.AreEqual("Applied: nothing changed.", rig.Vm.Banner.Text);
+            Assert.AreEqual("Applied. Nothing changed.", rig.Vm.Banner.Text);
+            Assert.IsFalse(rig.Vm.Banner.ShowsUndoApply, "nothing to undo");
             Assert.AreEqual("09:30", rig.Vm.RunningSinceText);
         }
 
@@ -408,7 +497,7 @@ namespace DS4MapperUnitTests.Jsm
             Assert.IsTrue(rig.Dialogs.ResetQuestions[0].Count > JsmApplyCoordinator.ConfirmResetsAbove);
             before.AssertUnchanged(rig.Session, rig.Runtime, "declined");
             Assert.AreEqual(0, rig.ModelChanges.Count);
-            Assert.AreEqual("Apply cancelled; nothing changed.", rig.Vm.StatusMessage);
+            Assert.AreEqual("Apply cancelled. Nothing was changed.", rig.Vm.Banner.Text);
 
             rig.Dialogs.ConfirmResetsAnswer = true;
             JsmApplyOutcome confirmed = rig.Vm.Apply(JsmApplyPolicy.Strict);
@@ -416,8 +505,9 @@ namespace DS4MapperUnitTests.Jsm
             Assert.AreEqual(2, rig.Dialogs.ResetQuestions.Count);
             Assert.AreEqual(1, rig.Runtime.Switches.Count);
             Assert.AreEqual(1, rig.ModelChanges.Count);
-            StringAssert.Contains(rig.Vm.Banner.Text, confirmed.Summary.ResetBecauseLineGone.Count + " reset because their lines are gone");
-            Assert.IsTrue(rig.Vm.IsSummaryExpanded, "resets open the summary");
+            StringAssert.Matches(rig.Vm.Banner.Text, new System.Text.RegularExpressions.Regex(@"\b" + confirmed.Summary.ResetBecauseLineGone.Count +
+                @"( settings)? reset to JoyShockMapper defaults because their lines were removed\.$"));
+            StringAssert.StartsWith(rig.Vm.Banner.Text, "Applied. ");
         }
 
         [TestMethod]
@@ -433,42 +523,81 @@ namespace DS4MapperUnitTests.Jsm
             before.AssertUnchanged(rig.Session, rig.Runtime, "failed switch");
             Assert.AreEqual(JsmBannerKind.ApplyFailed, rig.Vm.Banner.Kind);
             Assert.IsTrue(rig.Vm.Banner.IsDanger && rig.Vm.Banner.CanDismiss);
+            StringAssert.Contains(rig.Vm.Banner.Text, "controller gone");
+            rig.Scheduler.Advance(TimeSpan.FromMinutes(1));
+            Assert.AreEqual(JsmBannerKind.ApplyFailed, rig.Vm.Banner.Kind, "a failure stays until it is closed");
             rig.Vm.DismissBanner();
-            Assert.AreEqual(JsmBannerKind.Unapplied, rig.Vm.Banner.Kind);
+            Assert.AreEqual(JsmBannerKind.None, rig.Vm.Banner.Kind);
         }
 
         // ---- banners -------------------------------------------------------------------------------
 
         [TestMethod]
-        public void Banners_ShowOneAtATime_InPriorityOrder()
+        public void Banners_ShowOneAtATime()
         {
             string stored = "GYRO_SENS = 2\r\nE = R E\r\n";
             Rig rig = new Rig(WithStoredText(stored, JsmProfileTextStore.Hash("an older text")));
             Assert.AreEqual(JsmBannerKind.UnappliedAfterLoad, rig.Vm.Banner.Kind);
-            Assert.IsTrue(rig.Vm.Banner.IsInfo);
-
-            rig.Type(stored + "S = SPACE\r\n");
-            Assert.AreEqual(JsmBannerKind.Unapplied, rig.Vm.Banner.Kind, "unapplied beats unapplied after load");
+            Assert.AreEqual("This profile's saved text has changes that are not running yet. Press Apply to use them.", rig.Vm.Banner.Text);
+            Assert.IsTrue(rig.Vm.Banner.IsInfo && rig.Vm.Banner.CanDismiss);
 
             rig.Type(stored + "S = SPACE\r\nNOT_A_COMMAND = 1\r\n");
-            Assert.AreEqual(JsmBannerKind.Errors, rig.Vm.Banner.Kind, "errors beat everything");
+            Assert.AreEqual(JsmBannerKind.Errors, rig.Vm.Banner.Kind, "errors beat saved text that was never applied");
             Assert.IsTrue(rig.Vm.Banner.IsDanger);
 
             rig.Vm.Revert();
             Assert.AreEqual(stored, rig.Vm.DraftText);
-            Assert.AreEqual(JsmBannerKind.UnappliedAfterLoad, rig.Vm.Banner.Kind, "revert reanalyses at once");
+            Assert.AreEqual(JsmBannerKind.Notice, rig.Vm.Banner.Kind, "revert says so");
+            rig.Scheduler.Advance(JsmEditorViewModel.NoticeBannerTime);
+            Assert.AreEqual(JsmBannerKind.UnappliedAfterLoad, rig.Vm.Banner.Kind, "then the saved text again");
+            rig.Vm.DismissBanner();
+            Assert.AreEqual(JsmBannerKind.None, rig.Vm.Banner.Kind, "dismissed");
 
             rig.Type(stored + "S = SPACE\r\n");
+            Assert.AreEqual(JsmBannerKind.None, rig.Vm.Banner.Kind, "no banner while typing");
             Assert.AreEqual(JsmApplyStatus.Applied, rig.Vm.Apply(JsmApplyPolicy.Strict).Status);
-            Assert.AreEqual(JsmBannerKind.Applied, rig.Vm.Banner.Kind, "apply clears the unapplied flag");
-
-            rig.Type(stored);
-            Assert.AreEqual(JsmBannerKind.Unapplied, rig.Vm.Banner.Kind, "unapplied beats applied");
-            rig.Vm.Revert();
             Assert.AreEqual(JsmBannerKind.Applied, rig.Vm.Banner.Kind);
 
-            rig.Vm.DismissBanner();
-            Assert.AreEqual(JsmBannerKind.None, rig.Vm.Banner.Kind);
+            rig.Type(stored);
+            Assert.AreEqual(JsmBannerKind.None, rig.Vm.Banner.Kind, "typing clears the result of the last Apply");
+        }
+
+        [TestMethod]
+        public void Banners_Fade_UnlessThePointerIsOverThem()
+        {
+            Rig rig = new Rig(UiProfile());
+            rig.Type(Edit(rig.Vm.DraftText, "GYRO_SENS = 2", "GYRO_SENS = 3"));
+            rig.Vm.ApplyCommand.Execute(null);
+            rig.Scheduler.Advance(JsmEditorViewModel.AppliedBannerTime - TimeSpan.FromMilliseconds(1));
+            Assert.AreEqual(JsmBannerKind.Applied, rig.Vm.Banner.Kind, "still there just before 8 seconds");
+            rig.Scheduler.Advance(1);
+            Assert.AreEqual(JsmBannerKind.None, rig.Vm.Banner.Kind, "gone after 8 seconds");
+
+            rig.Vm.UndoApplyCommand.Execute(null);
+            Assert.AreEqual("Apply undone.", rig.Vm.Banner.Text);
+            rig.Vm.IsBannerHovered = true;
+            rig.Scheduler.Advance(TimeSpan.FromSeconds(30));
+            Assert.AreEqual(JsmBannerKind.Notice, rig.Vm.Banner.Kind, "kept while the pointer is over it");
+            rig.Vm.IsBannerHovered = false;
+            rig.Scheduler.Advance(JsmEditorViewModel.BannerTimeAfterHover);
+            Assert.AreEqual(JsmBannerKind.None, rig.Vm.Banner.Kind, "fades once the pointer leaves");
+        }
+
+        [TestMethod]
+        public void Banners_AppliedText_SaysWhatChangedAndWhatWasReset()
+        {
+            Assert.AreEqual("Applied. Nothing changed.", JsmEditorViewModel.AppliedText(null));
+
+            Rig rig = new Rig(UiProfile());
+            string generated = rig.Vm.DraftText;
+            rig.Type(Edit(Edit(generated, "GYRO_SENS = 2", "GYRO_SENS = 3"), "S = X_A\r\n", "S = Q\r\n"));
+            rig.Vm.ApplyCommand.Execute(null);
+            Assert.AreEqual("Applied. 2 settings changed.", rig.Vm.Banner.Text);
+
+            rig.Type(Edit(Edit(rig.Vm.DraftText, "GYRO_SENS = 3", "GYRO_SENS = 4"), "S = Q\r\n", ""));
+            rig.Vm.ApplyCommand.Execute(null);
+            Assert.AreEqual("Applied. 1 setting changed and 1 reset to JoyShockMapper defaults because their lines were removed.", rig.Vm.Banner.Text);
+            Assert.IsTrue(rig.Vm.Banner.ShowsUndoApply);
         }
 
         [TestMethod]
@@ -477,7 +606,7 @@ namespace DS4MapperUnitTests.Jsm
             string stored = "GYRO_SENS = 2\r\n";
             Rig rig = new Rig(WithStoredText(stored, JsmProfileTextStore.Hash("GYRO_SENS = 1\r\n")));
             Assert.IsTrue(rig.Vm.HasUnappliedChanges);
-            Assert.IsTrue(rig.Vm.HasPendingChanges);
+            Assert.IsTrue(rig.Vm.HasSomethingToApply);
             Assert.IsFalse(rig.Vm.HasUnsavedDraft);
             Assert.IsFalse(rig.Vm.IsDraftDirty);
             Assert.AreEqual(0, rig.Runtime.Switches.Count, "nothing is applied automatically");
@@ -489,7 +618,7 @@ namespace DS4MapperUnitTests.Jsm
             Rig rig = new Rig(UiProfile());
             Assert.IsFalse(rig.Vm.HasScopeNotice);
             rig.Vm.SetOpenScope(1, 0);
-            Assert.AreEqual("The text describes Set 1, layer 0.", rig.Vm.ScopeNotice);
+            Assert.AreEqual("This text sets up the first action set and its default layer only.", rig.Vm.ScopeNotice);
             rig.Vm.SetOpenScope(0, 2);
             Assert.IsTrue(rig.Vm.HasScopeNotice);
             rig.Vm.SetOpenScope(0, 0);
@@ -543,16 +672,31 @@ namespace DS4MapperUnitTests.Jsm
                 Assert.AreEqual(c.Pending, JsmProfileSession.HasUnappliedText(stored), stored.ToString());
                 Rig rig = new Rig(c.Profile);
                 Assert.AreEqual(c.HasText, rig.Vm.HasText);
-                Assert.AreEqual(c.Pending, rig.Vm.HasPendingChanges, stored.ToString());
+                Assert.AreEqual(c.Pending, rig.Vm.HasSomethingToApply, stored.ToString());
                 Assert.AreEqual(rig.Session.HasUnappliedChanges, JsmProfileSession.HasUnappliedText(stored));
             }
 
             Assert.IsFalse(JsmProfileSession.HasUnappliedText(null));
-            Assert.AreEqual("JSM Text", JsmNavMarker.Label(false, false));
-            Assert.AreEqual("JSM Text •", JsmNavMarker.Label(true, false));
-            Assert.AreEqual("JSM Text • *", JsmNavMarker.Label(true, true));
-            Assert.AreEqual("JSM Text *", JsmNavMarker.Label(false, true));
-            StringAssert.Contains(JsmNavMarker.ToolTip(true, true), "not applied");
+        }
+
+        // The nav entry is "JSM Editor" with a dot only while some of the text is not running.
+        [TestMethod]
+        public void NavMarker_IsADotOnlyForUnappliedChanges()
+        {
+            Assert.AreEqual("JSM Editor", JsmNavMarker.Title);
+            Assert.IsFalse(JsmNavMarker.ShowsDot(false));
+            Assert.IsTrue(JsmNavMarker.ShowsDot(true));
+            Assert.IsNull(JsmNavMarker.ToolTip(false));
+            StringAssert.Contains(JsmNavMarker.ToolTip(true), "not applied");
+            Assert.AreEqual("JSM Editor", JsmNavMarker.AutomationName(false));
+            Assert.AreEqual("JSM Editor, unapplied changes", JsmNavMarker.AutomationName(true));
+
+            Rig rig = new Rig(UiProfile());
+            Assert.IsFalse(rig.Vm.HasSomethingToApply, "a freshly generated text has no dot");
+            rig.Type(rig.Vm.DraftText + "# note\r\n");
+            Assert.IsTrue(rig.Vm.HasSomethingToApply);
+            rig.Vm.ApplyCommand.Execute(null);
+            Assert.IsFalse(rig.Vm.HasSomethingToApply, "applied: the dot goes");
         }
 
         // What the host sets ExternalDirty from: a typed draft or a model the text changed, never
@@ -644,7 +788,7 @@ namespace DS4MapperUnitTests.Jsm
             Assert.AreEqual(JsmProfileTextStore.Read(saved).Text, rig.Vm.DraftText);
             Assert.IsTrue(rig.Vm.IsAnalysisCurrent);
             Assert.IsFalse(rig.Vm.HasUnsavedChanges);
-            Assert.IsFalse(rig.Vm.HasPendingChanges);
+            Assert.IsFalse(rig.Vm.HasSomethingToApply);
             Assert.IsTrue(rig.Vm.HasText);
 
             Rig broken = new Rig(UiProfile());
@@ -660,7 +804,7 @@ namespace DS4MapperUnitTests.Jsm
             broken.Vm.MarkSaved(broken.Vm.DraftText);
             Assert.IsFalse(JsmProfileTextStore.Read(notStored).HasText);
             Assert.AreEqual(generated, broken.Vm.DraftText);
-            StringAssert.Contains(broken.Vm.ReportText, "was not stored");
+            StringAssert.Contains(broken.Session.Report.Render(), "was not stored");
             Assert.IsFalse(broken.Vm.HasUnsavedChanges);
             Assert.IsFalse(broken.Vm.HasText);
         }
@@ -715,7 +859,7 @@ namespace DS4MapperUnitTests.Jsm
                 Assert.AreEqual(0, rig.Dialogs.ReplaceQuestions, name + ": a clean draft is replaced without asking");
                 Assert.AreEqual(0, rig.Runtime.Switches.Count, name + ": import never applies");
                 Assert.IsTrue(rig.Vm.IsDraftDirty, name);
-                StringAssert.Contains(rig.Vm.StatusMessage, name.Replace(" BOM", " (BOM)").Replace("UTF-16 LE (BOM)", "UTF-16 LE (BOM)"), name);
+                StringAssert.Contains(rig.Vm.Banner.Text, name.Replace(" BOM", " (BOM)").Replace("UTF-16 LE (BOM)", "UTF-16 LE (BOM)"), name);
                 Assert.AreEqual(Mixed, JsmTextFile.Decode(bytes), name);
             }
 
@@ -841,7 +985,7 @@ namespace DS4MapperUnitTests.Jsm
             rig.Scheduler.Advance(TimeSpan.FromSeconds(2));
             Assert.AreEqual(0, rig.Dialogs.ResetQuestions.Count);
             Assert.AreEqual(0, rig.Runtime.Switches.Count);
-            StringAssert.StartsWith(rig.Vm.StatusMessage, "Auto apply stopped: ");
+            StringAssert.StartsWith(rig.Vm.Banner.Text, "Auto apply paused: this change would reset ");
         }
 
         // ---- button states ---------------------------------------------------------------------------
@@ -985,7 +1129,7 @@ namespace DS4MapperUnitTests.Jsm
             string generated = rig.Vm.DraftText;
 
             rig.Vm.ApplyCommand.Execute(null);
-            Assert.AreEqual("", rig.Vm.StatusMessage, "nothing to apply: nothing happens");
+            Assert.AreEqual(JsmBannerKind.None, rig.Vm.Banner.Kind, "nothing to apply: nothing happens");
             Assert.IsNull(rig.Vm.LastSummary);
 
             rig.Vm.DraftText = generated + "NOT_A_COMMAND = 1\r\n";
@@ -1046,26 +1190,25 @@ namespace DS4MapperUnitTests.Jsm
         }
 
         [TestMethod]
-        public void StatusMessage_ClearsWhenTheDraftChanges_OrANewApplyHappens()
+        public void Messages_ClearWhenTheDraftChanges_OrANewApplyHappens()
         {
             Rig rig = new Rig(UiProfile());
             string generated = rig.Vm.DraftText;
             rig.Type(Edit(generated, "GYRO_SENS = 2", "GYRO_SENS = 3"));
             rig.Vm.ApplyCommand.Execute(null);
             rig.Vm.UndoApplyCommand.Execute(null);
-            Assert.AreNotEqual("", rig.Vm.StatusMessage, "Undo says so");
+            Assert.AreEqual("Apply undone.", rig.Vm.Banner.Text, "Undo says so");
 
             rig.Vm.DraftText = generated + "# typing\r\n";
-            Assert.AreEqual("", rig.Vm.StatusMessage, "typing clears it");
+            Assert.AreEqual(JsmBannerKind.None, rig.Vm.Banner.Kind, "typing clears it");
 
             rig.Type(Edit(generated, "GYRO_SENS = 2", "GYRO_SENS = 3"));
             rig.Vm.ApplyCommand.Execute(null);
             rig.Vm.UndoApplyCommand.Execute(null);
-            string undone = rig.Vm.StatusMessage;
-            rig.Dialogs.ConfirmResetsAnswer = true;
+            Assert.AreEqual("Apply undone.", rig.Vm.Banner.Text);
             rig.Type(Edit(generated, "GYRO_SENS = 2", "GYRO_SENS = 5"));
             rig.Vm.ApplyCommand.Execute(null);
-            Assert.AreNotEqual(undone, rig.Vm.StatusMessage, "a new Apply replaces it");
+            Assert.AreEqual("Applied. 1 setting changed.", rig.Vm.Banner.Text, "a new Apply replaces it");
         }
 
         // ---- disposal ------------------------------------------------------------------------------
@@ -1112,8 +1255,7 @@ namespace DS4MapperUnitTests.Jsm
                 string running = Text(runtime.Running);
                 JsmProfileSession session = JsmProfileSession.Open(profile, runtime, runtime);
                 using JsmEditorViewModel vm = new JsmEditorViewModel(session, new ManualScheduler(), new FakeDialogs(), new FakeSettings());
-                vm.IsReportExpanded = true;
-                _ = vm.ReportText;
+                _ = vm.Hover(1, 1);
                 _ = vm.Banner;
                 _ = vm.StatusText;
 
@@ -1121,7 +1263,7 @@ namespace DS4MapperUnitTests.Jsm
                 Assert.AreEqual(running, Text(runtime.Running), profile.DisplayName);
                 Assert.AreEqual(0, runtime.Switches.Count, profile.DisplayName);
                 Assert.IsFalse(vm.HasUnsavedChanges, profile.DisplayName);
-                Assert.IsFalse(vm.HasPendingChanges, profile.DisplayName);
+                Assert.IsFalse(vm.HasSomethingToApply, profile.DisplayName);
                 Assert.IsNull(profile.ExtensionData["jsm"], profile.DisplayName);
             }
         }

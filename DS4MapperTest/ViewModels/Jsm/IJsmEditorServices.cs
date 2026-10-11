@@ -41,5 +41,8 @@ namespace DS4MapperTest.ViewModels.Jsm
     public interface IJsmEditorSettings
     {
         bool AutoApply { get; set; }
+
+        // The editor font size; 0 or less means the default.
+        double EditorFontSize { get; set; }
     }
 }

@@ -1,7 +1,9 @@
+using DS4MapperTest.Jsm.Commands;
 using DS4MapperTest.Jsm.Document;
 using DS4MapperTest.ViewModels.Jsm;
 using ICSharpCode.AvalonEdit.Document;
 using ICSharpCode.AvalonEdit.Rendering;
+using System.Windows;
 using System.Windows.Media;
 
 namespace DS4MapperTest.Views.Jsm
@@ -10,6 +12,10 @@ namespace DS4MapperTest.Views.Jsm
     // coloured is what the parser understood. Runs are placed by offset (JsmTextMap) and clipped
     // to the editor line being drawn, so a lone '\r' (a line break to the editor, not to JSM)
     // can never put a run outside the line.
+    //
+    // One colour per kind of word: settings (also bold), buttons (also the chord button before a
+    // comma), values, comments (also italic), and the '=' in the muted comment colour. A line the
+    // app does not run looks like any other valid line; only an error turns its name red.
     internal sealed class JsmEditorColorizer : DocumentColorizingTransformer
     {
         private readonly JsmEditorColors colors;
@@ -36,27 +42,26 @@ namespace DS4MapperTest.Views.Jsm
                         Paint(run, colors.Comment, italic: true);
                         break;
                     case JsmTextPart.Combo:
-                        Paint(run, colors.Chord, bold: true);
+                        Paint(run, colors.Button);
                         break;
                     case JsmTextPart.Name:
-                        Paint(run, CommandBrush(run.Line), bold: true);
+                        PaintName(run);
                         break;
                     case JsmTextPart.Assign:
                         Paint(run, colors.Operator);
                         break;
                     case JsmTextPart.Value:
-                        Paint(run, run.Line.IsReset ? colors.Reset : colors.Value);
+                        Paint(run, colors.Value);
                         break;
                 }
             }
         }
 
-        private Brush CommandBrush(JsmLine line)
+        private void PaintName(JsmTextRun run)
         {
-            return line.Status == JsmLineStatus.Error ? colors.ErrorCommand :
-                line.Status == JsmLineStatus.Pending ? colors.PendingCommand :
-                line.Status == JsmLineStatus.Preserved || line.Status == JsmLineStatus.Ignored ? colors.InactiveCommand :
-                colors.Command;
+            bool button = run.Line.Command?.Kind == JsmCommandKind.Button;
+            Brush brush = run.Line.Status == JsmLineStatus.Error ? colors.Error : button ? colors.Button : colors.Setting;
+            Paint(run, brush, bold: !button);
         }
 
         private void Paint(JsmTextRun run, Brush brush, bool bold = false, bool italic = false)
@@ -64,22 +69,14 @@ namespace DS4MapperTest.Views.Jsm
             ChangeLinePart(run.Start, run.End, element =>
             {
                 element.TextRunProperties.SetForegroundBrush(brush);
-                if (bold)
+                if (bold || italic)
                 {
+                    Typeface typeface = element.TextRunProperties.Typeface;
                     element.TextRunProperties.SetTypeface(new Typeface(
-                        element.TextRunProperties.Typeface.FontFamily,
-                        element.TextRunProperties.Typeface.Style,
-                        System.Windows.FontWeights.SemiBold,
-                        element.TextRunProperties.Typeface.Stretch));
-                }
-
-                if (italic)
-                {
-                    element.TextRunProperties.SetTypeface(new Typeface(
-                        element.TextRunProperties.Typeface.FontFamily,
-                        System.Windows.FontStyles.Italic,
-                        element.TextRunProperties.Typeface.Weight,
-                        element.TextRunProperties.Typeface.Stretch));
+                        typeface.FontFamily,
+                        italic ? FontStyles.Italic : typeface.Style,
+                        bold ? FontWeights.Bold : typeface.Weight,
+                        typeface.Stretch));
                 }
             });
         }

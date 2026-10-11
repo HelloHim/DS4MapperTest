@@ -62,19 +62,20 @@ namespace DS4MapperTest.Jsm.Sync
             return errors > 0 ? NotAppliedMessage(errors) : string.Empty;
         }
 
-        // Error diagnostics as the editor counts them (syntax and interpretation).
+        // Errors as the JSM Editor counts them: one per line with an error, or one for an error that
+        // belongs to no line.
         private static int CountErrors(string text)
         {
-            JsmDocument document = JsmDocument.Parse(text, JsmCommandTable.Default);
-            return document.Diagnostics.Concat(JsmInterpreter.Run(document, null, null).Diagnostics)
-                .Count(diagnostic => diagnostic.Severity == JsmSeverity.Error);
+            JsmInterpretResult run = JsmInterpreter.Run(JsmDocument.Parse(text, JsmCommandTable.Default), null, null);
+            int lines = run.LineStatuses.Count(status => status.File == null && status.Status == JsmLineStatus.Error);
+            return lines > 0 ? lines : run.HasErrors ? 1 : 0;
         }
 
         private static string NotAppliedMessage(int errors)
         {
             string count = errors.ToString(CultureInfo.InvariantCulture) + (errors == 1 ? " error" : " errors");
             return "The text has " + count + ", so it is stored not applied: the profile starts from JoyShockMapper's defaults " +
-                "until the errors are fixed and the text is applied in the JSM Text tab.";
+                "until the errors are fixed and the text is applied in the JSM Editor.";
         }
     }
 }

@@ -1,21 +1,23 @@
 namespace DS4MapperTest.ViewModels.Jsm
 {
-    // The JSM entry of the left nav (JSM_PLAN.md 9.1): a dot when the open profile has JSM text
-    // stored, and a star when some of the text is not running (a draft that differs from the text
-    // last applied, or saved text that was never applied).
+    // The JSM Editor entry of the left nav (JSM_PLAN.md 9.1): its name, and a small accent dot only
+    // while some of the text is not running (a draft that differs from the text last applied, or
+    // saved text that was never applied).
     public static class JsmNavMarker
     {
-        public const string Title = "JSM Text";
+        public const string Title = JsmEditorText.EditorName;
 
-        public static string Label(bool hasText, bool hasPendingChanges)
+        public static bool ShowsDot(bool hasUnappliedChanges) => hasUnappliedChanges;
+
+        public static string ToolTip(bool hasUnappliedChanges)
         {
-            return Title + (hasText ? " \u2022" : string.Empty) + (hasPendingChanges ? " *" : string.Empty);
+            return hasUnappliedChanges ? "The JSM Editor has changes that are not applied yet." : null;
         }
 
-        public static string ToolTip(bool hasText, bool hasPendingChanges)
+        // What a screen reader says for the entry.
+        public static string AutomationName(bool hasUnappliedChanges)
         {
-            string text = hasText ? "This profile has JSM text." : "This profile has no JSM text yet; opening the view generates it.";
-            return hasPendingChanges ? text + " Some of the text is not applied." : text;
+            return hasUnappliedChanges ? Title + ", unapplied changes" : Title;
         }
     }
 }

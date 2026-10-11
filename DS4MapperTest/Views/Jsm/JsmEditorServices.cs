@@ -81,7 +81,7 @@ namespace DS4MapperTest.Views.Jsm
     // IJsmEditorDialogs with message boxes and the common file dialogs.
     public sealed class JsmEditorDialogs : IJsmEditorDialogs
     {
-        private const string TextFileFilter = "JoyShockMapper text (*.txt)|*.txt|All files (*.*)|*.*";
+        private const string TextFileFilter = "JoyShockMapper text file (*.txt)|*.txt|All files (*.*)|*.*";
         private const int MaxListedResets = 25;
 
         private readonly Func<Window> owner;
@@ -96,19 +96,19 @@ namespace DS4MapperTest.Views.Jsm
             IEnumerable<string> listed = resets.Take(MaxListedResets);
             string more = resets.Count > MaxListedResets ? "\n... and " + (resets.Count - MaxListedResets) + " more" : string.Empty;
             string text = message + "\n\n" + string.Join("\n", listed) + more + "\n\nApply anyway?";
-            return MessageBox.Show(owner(), text, "Apply JSM text", MessageBoxButton.OKCancel, MessageBoxImage.Warning) == MessageBoxResult.OK;
+            return MessageBox.Show(owner(), text, "Apply in JSM Editor", MessageBoxButton.OKCancel, MessageBoxImage.Warning) == MessageBoxResult.OK;
         }
 
         public bool ConfirmReplaceDraft()
         {
             return MessageBox.Show(owner(),
-                "The text has changes that were never applied. Replace it with the imported file?",
-                "Import JSM text", MessageBoxButton.OKCancel, MessageBoxImage.Question) == MessageBoxResult.OK;
+                "The text has changes you have not applied. Replace them with the file?",
+                "Import into JSM Editor", MessageBoxButton.OKCancel, MessageBoxImage.Question) == MessageBoxResult.OK;
         }
 
         public string PickImportFile()
         {
-            OpenFileDialog dialog = new OpenFileDialog { Filter = TextFileFilter, Title = "Import JSM text" };
+            OpenFileDialog dialog = new OpenFileDialog { Filter = TextFileFilter, Title = "Import into JSM Editor" };
             return dialog.ShowDialog(owner()) == true ? dialog.FileName : null;
         }
 
@@ -117,7 +117,7 @@ namespace DS4MapperTest.Views.Jsm
             SaveFileDialog dialog = new SaveFileDialog
             {
                 Filter = TextFileFilter,
-                Title = "Export JSM text",
+                Title = "Export from JSM Editor",
                 FileName = suggestedFileName,
                 DefaultExt = ".txt",
             };
@@ -147,6 +147,17 @@ namespace DS4MapperTest.Views.Jsm
             {
                 if (appGlobal?.appSettings == null) return;
                 appGlobal.appSettings.JsmAutoApply = value;
+                appGlobal.SaveAppSettings();
+            }
+        }
+
+        public double EditorFontSize
+        {
+            get => appGlobal?.appSettings?.JsmEditorFontSize ?? 0;
+            set
+            {
+                if (appGlobal?.appSettings == null) return;
+                appGlobal.appSettings.JsmEditorFontSize = value;
                 appGlobal.SaveAppSettings();
             }
         }

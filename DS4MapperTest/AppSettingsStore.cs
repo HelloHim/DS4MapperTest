@@ -43,6 +43,9 @@ namespace DS4MapperTest
         // default: changing live aim settings while someone is mid line is wrong.
         private bool jsmAutoApply = false;
 
+        // The JSM Editor's font size (Ctrl and the mouse wheel change it). 0 means the default.
+        private double jsmEditorFontSize = 0;
+
         public const int DEFAULT_POLL_RATE_CAP_HZ = 1000;
 
         public int ConfigVersion
@@ -160,6 +163,12 @@ namespace DS4MapperTest
         {
             get => jsmAutoApply;
             set => jsmAutoApply = value;
+        }
+
+        public double JsmEditorFontSize
+        {
+            get => jsmEditorFontSize;
+            set => jsmEditorFontSize = double.IsFinite(value) && value > 0 ? Math.Min(72, value) : 0;
         }
 
         public static int ClampPollRateCap(int value)
@@ -369,6 +378,12 @@ namespace DS4MapperTest
         {
             get => settings.JsmAutoApply;
             set => settings.JsmAutoApply = value;
+        }
+
+        public double JsmEditorFontSize
+        {
+            get => settings.JsmEditorFontSize;
+            set => settings.JsmEditorFontSize = value;
         }
 
         public AppSettingsSerializer(AppSettingsStore appStore)

@@ -115,14 +115,20 @@
     <SolidColorBrush x:Key="ThirdlyRegionBrush" Color="{StaticResource JsmccBgButtonHoverColor}"/>
     <SolidColorBrush x:Key="AccentBrush" Color="{StaticResource JsmccAccentColor}"/>
 
-    <!-- JSM text editor (Views/Jsm/JsmEditorColors) -->
-    <SolidColorBrush x:Key="JsmEditorCommandBrush" Color="{StaticResource JsmccAccentColor}"/>
-    <SolidColorBrush x:Key="JsmEditorChordBrush" Color="#C9A2FF"/>
-    <SolidColorBrush x:Key="JsmEditorOperatorBrush" Color="{StaticResource JsmccTextMutedColor}"/>
-    <SolidColorBrush x:Key="JsmEditorValueBrush" Color="{StaticResource JsmccTextStrongColor}"/>
-    <SolidColorBrush x:Key="JsmEditorCommentBrush" Color="{StaticResource JsmccTextMutedColor}"/>
-    <SolidColorBrush x:Key="JsmEditorResetBrush" Color="{StaticResource JsmccWarningTextColor}"/>
-    <SolidColorBrush x:Key="JsmEditorErrorBrush" Color="{StaticResource JsmccDangerTextColor}"/>
-    <SolidColorBrush x:Key="JsmEditorPendingBrush" Color="{StaticResource JsmccWarningTextColor}"/>
-    <SolidColorBrush x:Key="JsmEditorInactiveBrush" Color="{StaticResource JsmccTextMutedColor}"/>
+    <!-- JSM Editor (Views/Jsm/JsmEditorColors): the only place its colours are defined.
+         Every text colour is at least 4.5:1 against JsmEditorBackgroundBrush, also on the
+         current line and the selection; setting names are also bold, button names are not. -->
+    <SolidColorBrush x:Key="JsmEditorBackgroundBrush" Color="{StaticResource JsmccBgInputColor}"/>
+    <SolidColorBrush x:Key="JsmEditorTextBrush" Color="{StaticResource JsmccTextStrongColor}"/>
+    <SolidColorBrush x:Key="JsmEditorSettingBrush" Color="#6FA7FF"/>
+    <SolidColorBrush x:Key="JsmEditorButtonBrush" Color="#C9A2FF"/>
+    <SolidColorBrush x:Key="JsmEditorValueBrush" Color="#8FD9B6"/>
+    <SolidColorBrush x:Key="JsmEditorCommentBrush" Color="#8F949E"/>
+    <SolidColorBrush x:Key="JsmEditorOperatorBrush" Color="#8F949E"/>
+    <SolidColorBrush x:Key="JsmEditorErrorBrush" Color="#FF8A8A"/>
+    <SolidColorBrush x:Key="JsmEditorWarningDotBrush" Color="#C9A04F"/>
+    <SolidColorBrush x:Key="JsmEditorLineNumberBrush" Color="#8F949E"/>
+    <SolidColorBrush x:Key="JsmEditorCurrentLineBrush" Color="#1A1B1F"/>
+    <SolidColorBrush x:Key="JsmEditorSelectionBrush" Color="#1E2A40"/>
+    <SolidColorBrush x:Key="JsmEditorCaretBrush" Color="{StaticResource JsmccTextStrongColor}"/>
 </ResourceDictionary>

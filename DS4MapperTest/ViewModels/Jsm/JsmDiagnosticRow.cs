@@ -1,4 +1,6 @@
 using DS4MapperTest.Jsm.Document;
+using System;
+using System.Collections.Generic;
 using System.Globalization;
 
 namespace DS4MapperTest.ViewModels.Jsm
@@ -17,6 +19,9 @@ namespace DS4MapperTest.ViewModels.Jsm
         public string Message { get; }
         public string Detail { get; }
 
+        // "Did you mean" names, never null.
+        public IReadOnlyList<string> Suggestions { get; }
+
         // The included file the line belongs to, or null for the text being edited.
         public string File { get; }
 
@@ -29,6 +34,7 @@ namespace DS4MapperTest.ViewModels.Jsm
             Code = diagnostic.Code;
             Message = diagnostic.Message;
             Detail = diagnostic.Detail;
+            Suggestions = diagnostic.Suggestions ?? Array.Empty<string>();
             File = diagnostic.File;
         }
 
@@ -36,15 +42,10 @@ namespace DS4MapperTest.ViewModels.Jsm
         public string Location => (File == null ? string.Empty : File + " ") +
             Line.ToString(CultureInfo.InvariantCulture) + ":" + Column.ToString(CultureInfo.InvariantCulture);
 
-        // Text glyphs, so the severity is never shown by colour alone.
-        public string SeverityGlyph => Severity == JsmSeverity.Error ? "\u2716" : Severity == JsmSeverity.Warning ? "\u26A0" : "\u2139";
-
-        public string SeverityName => Severity == JsmSeverity.Error ? "Error" : Severity == JsmSeverity.Warning ? "Warning" : "Info";
-
         public bool IsError => Severity == JsmSeverity.Error;
         public bool IsWarning => Severity == JsmSeverity.Warning;
         public bool IsInfo => Severity == JsmSeverity.Info;
 
-        public override string ToString() => SeverityName + " " + Location + " " + Code + " " + Message;
+        public override string ToString() => Severity + " " + Location + " " + Code + " " + Message;
     }
 }

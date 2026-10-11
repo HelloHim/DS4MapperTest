@@ -1,10 +1,10 @@
 using DS4MapperTest.Common;
+using DS4MapperTest.Jsm.Document;
 using DS4MapperTest.Jsm.Files;
 using DS4MapperTest.Jsm.Sync;
 using DS4MapperTest.Universal.Profiles;
 using System;
 using System.Collections.Generic;
-using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.Globalization;
 using System.IO;
@@ -12,29 +12,64 @@ using System.Linq;
 
 namespace DS4MapperTest.ViewModels.Jsm
 {
-    // The JSM text view of the open profile (JSM_PLAN.md 9.3, 9.4): JsmProfileSession as bindable
-    // state for Views/Jsm/JsmEditorControl. No WPF types, so it is unit tested with fakes.
+    // Where the editor should put the caret (F8, Shift+F8 or a click on the error count).
+    public sealed class JsmNavigationEventArgs : EventArgs
+    {
+        // One based, in the draft's JSM lines (JsmTextMap places them).
+        public int Line { get; }
+        public int Column { get; }
+        public int Length { get; }
+
+        public JsmNavigationEventArgs(int line, int column, int length)
+        {
+            Line = line;
+            Column = column;
+            Length = length;
+        }
+    }
+
+    // The JSM Editor of the open profile (JSM_PLAN.md 9.3, 9.4): JsmProfileSession as bindable state
+    // for Views/Jsm/JsmEditorControl. No WPF types, so it is unit tested with fakes. Every string it
+    // shows comes from JsmEditorText and is in plain words.
     //
     // Typing only changes the draft. Diagnostics follow 150 ms after the last keystroke, computed
     // off the UI thread (JsmEditorAnalysis); they never touch the runtime. Apply is explicit (the
-    // button or Ctrl+Enter) unless "Auto apply when valid" is on, which applies 800 ms after the
-    // last keystroke and only when the draft has no Error lines.
+    // button or Ctrl+Enter) unless Auto apply is on, which applies 800 ms after the last keystroke
+    // and only when the draft has no errors.
     //
-    // An Apply or Undo apply that changed the model raises ModelChanged: the host rebinds the
-    // classic editor and marks the profile dirty. Until model to text sync exists (Step 10), an
-    // Apply writes every value the text states, so it overwrites a classic UI edit of the same
-    // value; ApplyToolTip and the summary say so.
+    // An Apply or Undo Apply that changed the model raises ModelChanged: the host rebinds the
+    // classic editor and marks the profile dirty. Until model to text sync exists, an Apply writes
+    // every value the text states, so it replaces a value changed on the other pages; ApplyToolTip
+    // says so.
     public sealed class JsmEditorViewModel : INotifyPropertyChanged, IDisposable
     {
         public static readonly TimeSpan AnalysisDelay = TimeSpan.FromMilliseconds(150);
         public static readonly TimeSpan AutoApplyDelay = TimeSpan.FromMilliseconds(800);
+        public static readonly TimeSpan AppliedBannerTime = TimeSpan.FromSeconds(8);
+        public static readonly TimeSpan NoticeBannerTime = TimeSpan.FromSeconds(4);
+
+        // After the pointer leaves a banner that has run out of time.
+        public static readonly TimeSpan BannerTimeAfterHover = TimeSpan.FromSeconds(2);
+
+        public const double DefaultFontSize = 14;
+        public const double MinimumFontSize = 9;
+        public const double MaximumFontSize = 32;
 
         public const string ApplyToolTip =
-            "Apply the text to the running profile (Ctrl+Enter). Every value the text states replaces the profile's value, " +
-            "including one you changed in the other pages since the last Apply; settings the text cannot express are kept.";
+            "Apply your changes (Ctrl+Enter). Values in the text replace the same values set on the other pages. " +
+            "Press F8 to go to the next error and Shift+F8 to go back.";
 
-        public const string OverwriteNote =
-            "Values stated in the text replace the same values edited in the other pages. Settings the text cannot express were kept.";
+        public const string ApplySkippingInvalidToolTip =
+            "Apply every line that is valid and leave out the lines with errors, as JoyShockMapper does.";
+
+        public const string UndoApplyToolTip = "Go back to the setup from before the last Apply.";
+        public const string RevertToolTip = "Throw away the changes you have not applied.";
+        public const string ImportToolTip = "Replace the text with a JoyShockMapper .txt file. Nothing is applied until you press Apply.";
+        public const string ExportToolTip = "Save the text to a JoyShockMapper .txt file.";
+        public const string ErrorStatusToolTip = "Go to the next error (F8). Shift+F8 goes to the previous one.";
+
+        public const string AutoApplyToolTip =
+            "Apply changes automatically 0.8 seconds after you stop typing, when the text has no errors.";
 
         private readonly JsmProfileSession session;
         private readonly IJsmEditorScheduler scheduler;
@@ -44,6 +79,7 @@ namespace DS4MapperTest.ViewModels.Jsm
         private JsmEditorAnalysis analysis;
         private IDisposable analysisTimer;
         private IDisposable autoApplyTimer;
+        private IDisposable bannerTimer;
         private int analysisGeneration;
         private bool typing;
         private string lastSeenDraft;
@@ -51,28 +87,29 @@ namespace DS4MapperTest.ViewModels.Jsm
         private bool savedAtLeastOnce;
         private DateTime runningSince;
         private JsmApplySummary lastSummary;
-        private bool appliedBannerDismissed;
-        private string failure;
-        private string statusMessage = string.Empty;
+        private JsmBanner notice;
+        private bool bannerHovered;
+        private bool bannerExpiredWhileHovered;
+        private bool unappliedAfterLoadDismissed;
         private string scopeNotice = string.Empty;
-        private string reportText;
-        private bool isReportExpanded;
-        private bool isSummaryExpanded;
-        private bool isErrorListExpanded = true;
-        private bool showErrors = true;
-        private bool showWarnings = true;
-        private bool showInfo = true;
         private string exportFileName = "profile.txt";
+        private int caretLine = 1;
+        private int caretColumn = 1;
+        private int statusErrorIndex = -1;
+        private JsmEditorAnalysis statusErrorAnalysis;
         private bool disposed;
 
         public event PropertyChangedEventHandler PropertyChanged;
 
-        // An Apply or Undo apply changed the model (and switched the runtime when a controller is
+        // An Apply or Undo Apply changed the model (and switched the runtime when a controller is
         // connected). Raised after the session has moved on.
         public event EventHandler<JsmApplyOutcome> ModelChanged;
 
-        // Anything the host shows outside the editor may have changed (dirty state, markers).
+        // Anything the host shows outside the editor may have changed (dirty state, the nav dot).
         public event EventHandler StateChanged;
+
+        // The editor should move the caret here and show it.
+        public event EventHandler<JsmNavigationEventArgs> NavigationRequested;
 
         public JsmEditorViewModel(JsmProfileSession session, IJsmEditorScheduler scheduler, IJsmEditorDialogs dialogs, IJsmEditorSettings settings)
         {
@@ -84,9 +121,7 @@ namespace DS4MapperTest.ViewModels.Jsm
             lastSeenDraft = session.DraftText;
             savedText = session.DraftText;
             runningSince = scheduler.Now;
-            isReportExpanded = session.IsGeneratedUnsaved || session.GenerationFailed;
-            analysis = JsmEditorAnalysis.Analyze(session.DraftText);
-            RebuildVisibleDiagnostics();
+            analysis = JsmEditorAnalysis.Analyze(session.DraftText, session.Baseline);
 
             ApplyCommand = new JsmEditorCommand(() => CanApply, () => Apply(JsmApplyPolicy.Strict), AnalyzeNow);
             ApplySkippingInvalidCommand = new JsmEditorCommand(() => CanApplySkippingInvalid, () => Apply(JsmApplyPolicy.SkipInvalidLines), AnalyzeNow);
@@ -95,6 +130,9 @@ namespace DS4MapperTest.ViewModels.Jsm
             ImportCommand = new BasicActionCommand(_ => Import());
             ExportCommand = new BasicActionCommand(_ => Export());
             DismissBannerCommand = new BasicActionCommand(_ => DismissBanner());
+            GoToErrorFromStatusCommand = new JsmEditorCommand(() => CanGoToError, GoToErrorFromStatus);
+            NextErrorCommand = new JsmEditorCommand(() => CanGoToError, () => GoToNextError());
+            PreviousErrorCommand = new JsmEditorCommand(() => CanGoToError, () => GoToPreviousError());
 
             session.Changed += Session_Changed;
         }
@@ -117,7 +155,7 @@ namespace DS4MapperTest.ViewModels.Jsm
                 if (disposed || string.Equals(value, session.DraftText, StringComparison.Ordinal)) return;
 
                 // What the last action said no longer describes the text.
-                statusMessage = string.Empty;
+                ClearNotice();
                 typing = true;
                 try
                 {
@@ -142,7 +180,7 @@ namespace DS4MapperTest.ViewModels.Jsm
         // applied is not unsaved, and generated text that nobody edited is not a change.
         public bool HasUnsavedDraft => !string.Equals(session.DraftText, savedText, StringComparison.Ordinal);
 
-        // An Apply or Undo apply changed the model since the profile was last saved (or opened).
+        // An Apply or Undo Apply changed the model since the profile was last saved (or opened).
         public bool HasUnsavedModelChange { get; private set; }
 
         // What makes the profile dirty for the Save and Discard prompts. IsGeneratedUnsaved alone
@@ -157,8 +195,10 @@ namespace DS4MapperTest.ViewModels.Jsm
 
         public bool HasUnappliedChanges => session.HasUnappliedChanges;
 
-        // For the nav marker: something in the text is not running.
-        public bool HasPendingChanges => session.IsDraftDirty || session.HasUnappliedChanges;
+        // Something in the text is not running: the draft differs from the text last applied, or the
+        // saved text was never applied. A change of whitespace or comments counts. The nav dot and
+        // "Unapplied changes" in the status bar show it.
+        public bool HasSomethingToApply => session.IsDraftDirty || session.HasUnappliedChanges;
 
         // ---- diagnostics ------------------------------------------------------------------------------
 
@@ -170,112 +210,152 @@ namespace DS4MapperTest.ViewModels.Jsm
 
         public IReadOnlyList<JsmDiagnosticRow> AllDiagnostics => analysis.Rows;
 
-        // The error list: AllDiagnostics through the severity filters.
-        public ObservableCollection<JsmDiagnosticRow> Diagnostics { get; } = new ObservableCollection<JsmDiagnosticRow>();
-
         public int ErrorCount => analysis.ErrorCount;
         public int WarningCount => analysis.WarningCount;
-        public int InfoCount => analysis.InfoCount;
-        public int PendingCount => analysis.PendingLineCount;
         public int ErrorLineCount => analysis.ErrorLineCount;
 
-        // "2 errors, 5 warnings, 3 pending".
+        // What the pointer resting on a line shows: its problems, what the command does and any
+        // note, in plain words. Null for a blank line, a comment or a line out of range. Line and
+        // column are one based, in the draft's JSM lines.
+        public JsmHoverInfo Hover(int line, int column)
+        {
+            JsmDocument document = session.Document;
+            if (line < 1 || line > document.Lines.Count) return null;
+            JsmLine jsmLine = document.Lines[line - 1];
+            if (jsmLine.Kind == JsmLineKind.Blank || jsmLine.Kind == JsmLineKind.Comment) return null;
+
+            List<JsmDiagnosticRow> rows = IsAnalysisCurrent
+                ? analysis.Rows.Where(row => row.File == null && row.Line == line).ToList()
+                : new List<JsmDiagnosticRow>();
+            List<(JsmMarkLevel, string)> problems = rows
+                .Where(row => JsmEditorText.LevelOf(row) != JsmMarkLevel.None)
+                .OrderByDescending(row => JsmEditorText.LevelOf(row))
+                .ThenBy(row => row.Column)
+                .Select(row => (JsmEditorText.LevelOf(row), Join(JsmEditorText.Message(row), JsmEditorText.Suggestion(row))))
+                .Distinct()
+                .ToList();
+            List<string> notes = rows
+                .Where(row => JsmEditorText.LevelOf(row) == JsmMarkLevel.None)
+                .Select(JsmEditorText.Message)
+                .Distinct(StringComparer.Ordinal)
+                .ToList();
+
+            if (jsmLine.Command == null)
+            {
+                return problems.Count == 0 && notes.Count == 0
+                    ? null
+                    : new JsmHoverInfo(problems.Count > 0 ? "Problem on this line" : string.Empty, problems, notes,
+                        null, null, null, JsmEditorText.Details(rows));
+            }
+
+            return new JsmHoverInfo(jsmLine.Command.Name, problems, notes, JsmEditorText.Description(jsmLine.Command),
+                JsmEditorText.Syntax(jsmLine.Command), JsmEditorText.Default(jsmLine.Command), JsmEditorText.Details(rows));
+        }
+
+        private static string Join(string message, string suggestion)
+        {
+            return suggestion.Length == 0 ? message : message + " " + suggestion;
+        }
+
+        // ---- status bar -------------------------------------------------------------------------------
+
+        // "No problems", "1 error", "3 errors" or, when there are no errors, "2 warnings".
         public string StatusText => analysis.StatusText;
 
-        public bool ShowErrors
+        public bool HasErrorStatus => analysis.ErrorCount > 0;
+        public bool HasWarningStatus => analysis.ErrorCount == 0 && analysis.WarningCount > 0;
+        public bool HasNoProblems => analysis.ErrorCount == 0 && analysis.WarningCount == 0;
+
+        public string UnappliedStatusText => HasSomethingToApply ? "Unapplied changes" : string.Empty;
+
+        // "Line 12, column 5".
+        public string CaretText => "Line " + caretLine.ToString(CultureInfo.InvariantCulture) + ", column " +
+            caretColumn.ToString(CultureInfo.InvariantCulture);
+
+        public int CaretLine => caretLine;
+        public int CaretColumn => caretColumn;
+
+        // The editor reports where the caret is (one based, JSM lines).
+        public void SetCaret(int line, int column)
         {
-            get => showErrors;
-            set { if (showErrors == value) return; showErrors = value; RebuildVisibleDiagnostics(); Raise(nameof(ShowErrors)); }
+            line = Math.Max(1, line);
+            column = Math.Max(1, column);
+            if (line == caretLine && column == caretColumn) return;
+            caretLine = line;
+            caretColumn = column;
+            Raise(nameof(CaretText));
         }
 
-        public bool ShowWarnings
+        // ---- going to errors ----------------------------------------------------------------------------
+
+        public bool CanGoToError => !disposed && IsAnalysisCurrent && analysis.ErrorStops.Count > 0;
+
+        // F8: the first error after the caret, from the top again after the last one.
+        public JsmErrorStop? GoToNextError()
         {
-            get => showWarnings;
-            set { if (showWarnings == value) return; showWarnings = value; RebuildVisibleDiagnostics(); Raise(nameof(ShowWarnings)); }
+            if (!CanGoToError) return null;
+            IReadOnlyList<JsmErrorStop> stops = analysis.ErrorStops;
+            JsmErrorStop target = stops.FirstOrDefault(stop => stop.Line > caretLine || (stop.Line == caretLine && stop.Column > caretColumn));
+            if (target.Line == 0) target = stops[0];
+            return Navigate(target);
         }
 
-        public bool ShowInfo
+        // Shift+F8: the last error before the caret, from the bottom again before the first one.
+        public JsmErrorStop? GoToPreviousError()
         {
-            get => showInfo;
-            set { if (showInfo == value) return; showInfo = value; RebuildVisibleDiagnostics(); Raise(nameof(ShowInfo)); }
+            if (!CanGoToError) return null;
+            IReadOnlyList<JsmErrorStop> stops = analysis.ErrorStops;
+            JsmErrorStop target = stops.LastOrDefault(stop => stop.Line < caretLine || (stop.Line == caretLine && stop.Column < caretColumn));
+            if (target.Line == 0) target = stops[stops.Count - 1];
+            return Navigate(target);
         }
 
-        public bool IsErrorListExpanded
+        // A click on the error count: the first error, then the next one on every further click.
+        public void GoToErrorFromStatus()
         {
-            get => isErrorListExpanded;
-            set { if (isErrorListExpanded == value) return; isErrorListExpanded = value; Raise(nameof(IsErrorListExpanded)); }
-        }
-
-        // ---- report and summary ------------------------------------------------------------------
-
-        // "Not in the text": the generation report, as plain text. Built when the panel is first
-        // opened (for stored text it means generating from the model, which is not free).
-        public string ReportText
-        {
-            get
+            if (!CanGoToError) return;
+            if (!ReferenceEquals(statusErrorAnalysis, analysis))
             {
-                if (!isReportExpanded) return string.Empty;
-                return reportText ?? (reportText = session.Report.Render());
+                statusErrorAnalysis = analysis;
+                statusErrorIndex = -1;
             }
+
+            statusErrorIndex = (statusErrorIndex + 1) % analysis.ErrorStops.Count;
+            Navigate(analysis.ErrorStops[statusErrorIndex]);
         }
 
-        public bool IsReportExpanded
+        private JsmErrorStop Navigate(JsmErrorStop stop)
         {
-            get => isReportExpanded;
-            set
-            {
-                if (isReportExpanded == value) return;
-                isReportExpanded = value;
-                Raise(nameof(IsReportExpanded));
-                Raise(nameof(ReportText));
-            }
+            caretLine = stop.Line;
+            caretColumn = stop.Column;
+            Raise(nameof(CaretText));
+            NavigationRequested?.Invoke(this, new JsmNavigationEventArgs(stop.Line, stop.Column, stop.Length));
+            return stop;
         }
 
-        public JsmApplySummary LastSummary => lastSummary;
+        // ---- banner ------------------------------------------------------------------------------------
 
-        public bool HasApplySummary => lastSummary != null;
-
-        // What the last Apply did, as plain text, with the note that stated values replace UI edits.
-        public string ApplySummaryText => lastSummary == null ? string.Empty : lastSummary.Render() + OverwriteNote + "\r\n";
-
-        public bool IsSummaryExpanded
-        {
-            get => isSummaryExpanded;
-            set { if (isSummaryExpanded == value) return; isSummaryExpanded = value; Raise(nameof(IsSummaryExpanded)); }
-        }
-
-        // ---- banner, notices, status -----------------------------------------------------------------
-
+        // The one message under the toolbar. The result of the last action comes first (it fades),
+        // then the errors of the draft, then saved text that was never applied.
         public JsmBanner Banner
         {
             get
             {
+                if (notice != null)
+                {
+                    return notice;
+                }
+
                 if (analysis.HasErrors)
                 {
-                    return new JsmBanner(JsmBannerKind.Errors,
-                        JsmEditorAnalysis.Count(analysis.ErrorCount, "error", "errors") + ", running config is from " + RunningSinceText);
+                    return new JsmBanner(JsmBannerKind.Errors, JsmEditorText.Count(analysis.ErrorCount, "error", "errors") +
+                        ". Your running setup is unchanged since " + RunningSinceText + ".");
                 }
 
-                if (failure != null)
-                {
-                    return new JsmBanner(JsmBannerKind.ApplyFailed, failure);
-                }
-
-                if (session.IsDraftDirty)
-                {
-                    return new JsmBanner(JsmBannerKind.Unapplied,
-                        "Unapplied changes. Apply (Ctrl+Enter) to run them; the mapper keeps the config from " + RunningSinceText + ".");
-                }
-
-                if (lastSummary != null && !appliedBannerDismissed)
-                {
-                    return new JsmBanner(JsmBannerKind.Applied, AppliedBannerText(lastSummary));
-                }
-
-                if (session.HasUnappliedChanges)
+                if (session.HasUnappliedChanges && !unappliedAfterLoadDismissed)
                 {
                     return new JsmBanner(JsmBannerKind.UnappliedAfterLoad,
-                        "The saved text has changes that were never applied. Apply (Ctrl+Enter) to run them.");
+                        "This profile's saved text has changes that are not running yet. Press Apply to use them.");
                 }
 
                 return JsmBanner.None;
@@ -284,23 +364,86 @@ namespace DS4MapperTest.ViewModels.Jsm
 
         public string RunningSinceText => runningSince.ToString("HH:mm", CultureInfo.InvariantCulture);
 
-        // The last thing Apply, Undo apply, Revert, Import or Export said.
-        public string StatusMessage
+        // The pointer is over the banner: it does not fade until the pointer leaves.
+        public bool IsBannerHovered
         {
-            get => statusMessage;
-            private set { value = value ?? string.Empty; if (statusMessage == value) return; statusMessage = value; Raise(nameof(StatusMessage)); }
+            get => bannerHovered;
+            set
+            {
+                if (bannerHovered == value) return;
+                bannerHovered = value;
+                if (!value && bannerExpiredWhileHovered && notice != null)
+                {
+                    bannerExpiredWhileHovered = false;
+                    StartBannerTimer(BannerTimeAfterHover);
+                }
+            }
         }
 
-        // Set by the host when the classic editor shows another set or layer (8.6(d)).
+        public void DismissBanner()
+        {
+            JsmBannerKind kind = Banner.Kind;
+            if (notice != null)
+            {
+                ClearNotice();
+            }
+            else if (kind == JsmBannerKind.UnappliedAfterLoad)
+            {
+                unappliedAfterLoadDismissed = true;
+            }
+
+            RefreshAll();
+        }
+
+        private void ShowNotice(JsmBannerKind kind, string text, TimeSpan? lifetime, bool showsUndoApply = false)
+        {
+            ClearNotice();
+            notice = new JsmBanner(kind, text, showsUndoApply);
+            if (lifetime.HasValue)
+            {
+                StartBannerTimer(lifetime.Value);
+            }
+        }
+
+        private void StartBannerTimer(TimeSpan lifetime)
+        {
+            bannerTimer?.Dispose();
+            bannerTimer = scheduler.Schedule(lifetime, () =>
+            {
+                bannerTimer = null;
+                if (disposed || notice == null) return;
+                if (bannerHovered)
+                {
+                    bannerExpiredWhileHovered = true;
+                    return;
+                }
+
+                notice = null;
+                RefreshAll();
+            });
+        }
+
+        private void ClearNotice()
+        {
+            bannerTimer?.Dispose();
+            bannerTimer = null;
+            bannerExpiredWhileHovered = false;
+            notice = null;
+        }
+
+        // ---- scope -------------------------------------------------------------------------------------
+
+        // Set by the host when the other pages show another action set or layer (8.6(d)).
         public string ScopeNotice => scopeNotice;
         public bool HasScopeNotice => scopeNotice.Length > 0;
 
-        // The action set and layer the classic editor has open, zero based.
+        // The action set and layer the other pages have open, zero based.
         public void SetOpenScope(int actionSetIndex, int layerIndex)
         {
-            string notice = actionSetIndex == 0 && layerIndex == 0 ? string.Empty : "The text describes Set 1, layer 0.";
-            if (notice == scopeNotice) return;
-            scopeNotice = notice;
+            string text = actionSetIndex == 0 && layerIndex == 0 ? string.Empty
+                : "This text sets up the first action set and its default layer only.";
+            if (text == scopeNotice) return;
+            scopeNotice = text;
             Raise(nameof(ScopeNotice));
             Raise(nameof(HasScopeNotice));
         }
@@ -308,7 +451,32 @@ namespace DS4MapperTest.ViewModels.Jsm
         public string ExportFileName
         {
             get => exportFileName;
-            set => exportFileName = string.IsNullOrWhiteSpace(value) ? "profile.txt" : value;
+            set => exportFileName = string.IsNullOrWhiteSpace(value) ? "profile.txt" : SafeFileName(value);
+        }
+
+        private static string SafeFileName(string name)
+        {
+            char[] invalid = Path.GetInvalidFileNameChars();
+            string safe = new string(name.Select(c => invalid.Contains(c) ? '_' : c).ToArray()).Trim();
+            return safe.Length == 0 ? "profile.txt" : safe;
+        }
+
+        // ---- text size ---------------------------------------------------------------------------------
+
+        // The editor's font size; Ctrl and the mouse wheel change it, and it is remembered.
+        public double EditorFontSize => Math.Max(MinimumFontSize, Math.Min(MaximumFontSize,
+            settings.EditorFontSize > 0 ? settings.EditorFontSize : DefaultFontSize));
+
+        public void ZoomIn() => SetFontSize(EditorFontSize + 1);
+        public void ZoomOut() => SetFontSize(EditorFontSize - 1);
+        public void ResetZoom() => SetFontSize(DefaultFontSize);
+
+        private void SetFontSize(double size)
+        {
+            size = Math.Max(MinimumFontSize, Math.Min(MaximumFontSize, Math.Round(size)));
+            if (size == EditorFontSize) return;
+            settings.EditorFontSize = size;
+            Raise(nameof(EditorFontSize));
         }
 
         // ---- commands -----------------------------------------------------------------------------
@@ -320,20 +488,19 @@ namespace DS4MapperTest.ViewModels.Jsm
         public BasicActionCommand ImportCommand { get; }
         public BasicActionCommand ExportCommand { get; }
         public BasicActionCommand DismissBannerCommand { get; }
-
-        // Something in the text is not running: the draft differs from the text last applied, or the
-        // saved text was never applied. A change of whitespace or comments counts.
-        public bool HasSomethingToApply => session.IsDraftDirty || session.HasUnappliedChanges;
+        public JsmEditorCommand GoToErrorFromStatusCommand { get; }
+        public JsmEditorCommand NextErrorCommand { get; }
+        public JsmEditorCommand PreviousErrorCommand { get; }
 
         // Strict Apply is possible: there is something to apply and the diagnostics, which describe
-        // the draft as it is now, found no Error. While an analysis is in flight Apply is off, so it
+        // the draft as it is now, found no error. While an analysis is in flight Apply is off, so it
         // is never on for a text with errors; the Apply command analyses first, so Ctrl+Enter straight
         // after a keystroke still works.
         public bool CanApply => !disposed && IsAnalysisCurrent && HasSomethingToApply && !analysis.HasErrors;
 
         public bool CanApplySkippingInvalid => !disposed && IsAnalysisCurrent && HasSomethingToApply && analysis.HasErrors;
 
-        public string ApplySkippingInvalidLabel => "Apply, skipping " + JsmEditorAnalysis.Count(analysis.ErrorLineCount, "invalid line", "invalid lines");
+        public string ApplySkippingInvalidLabel => "Apply, skipping " + JsmEditorText.Count(analysis.ErrorLineCount, "invalid line", "invalid lines");
 
         // Only an Apply that changed the model leaves something to undo.
         public bool CanUndoApply => !disposed && session.CanUndo;
@@ -361,6 +528,8 @@ namespace DS4MapperTest.ViewModels.Jsm
 
         // ---- apply and undo ----------------------------------------------------------------------
 
+        public JsmApplySummary LastSummary => lastSummary;
+
         public JsmApplyOutcome Apply(JsmApplyPolicy policy)
         {
             return ApplyCore(policy, automatic: false);
@@ -371,20 +540,22 @@ namespace DS4MapperTest.ViewModels.Jsm
             CancelAutoApply();
             if (disposed) return null;
 
-            statusMessage = string.Empty;
+            ClearNotice();
             JsmApplyOutcome outcome = session.Apply(policy);
             if (outcome.Status == JsmApplyStatus.NeedsConfirmation)
             {
+                int resets = outcome.Summary?.ResetBecauseLineGone.Count ?? 0;
                 if (automatic)
                 {
-                    StatusMessage = "Auto apply stopped: " + outcome.Message;
+                    ShowNotice(JsmBannerKind.Notice, "Auto apply paused: this change would reset " +
+                        JsmEditorText.Count(resets, "setting", "settings") + " to JoyShockMapper defaults. Press Apply to confirm.", AppliedBannerTime);
                     RefreshAll();
                     return outcome;
                 }
 
-                if (!dialogs.ConfirmResets(outcome.Message, outcome.Summary?.ResetBecauseLineGone ?? Array.Empty<string>()))
+                if (!dialogs.ConfirmResets(ConfirmResetsText(resets), outcome.Summary?.ResetBecauseLineGone ?? Array.Empty<string>()))
                 {
-                    StatusMessage = "Apply cancelled; nothing changed.";
+                    ShowNotice(JsmBannerKind.Notice, "Apply cancelled. Nothing was changed.", NoticeBannerTime);
                     RefreshAll();
                     return outcome;
                 }
@@ -392,27 +563,28 @@ namespace DS4MapperTest.ViewModels.Jsm
                 outcome = session.Apply(policy, confirmResets: true);
             }
 
-            StatusMessage = outcome.Message;
             switch (outcome.Status)
             {
                 case JsmApplyStatus.Applied:
                     lastSummary = outcome.Summary;
-                    appliedBannerDismissed = false;
-                    failure = null;
-                    isSummaryExpanded = isSummaryExpanded || outcome.Summary?.ResetBecauseLineGone.Count > 0;
                     if (outcome.ModelChanged)
                     {
                         runningSince = scheduler.Now;
                         HasUnsavedModelChange = true;
                     }
 
+                    ShowNotice(JsmBannerKind.Applied, AppliedText(outcome.Summary), AppliedBannerTime, showsUndoApply: session.CanUndo);
                     break;
                 case JsmApplyStatus.Rejected:
                     AnalyzeNow();
-                    failure = analysis.HasErrors ? null : outcome.Message;
+                    if (!analysis.HasErrors)
+                    {
+                        ShowNotice(JsmBannerKind.Notice, "There is nothing to apply yet.", NoticeBannerTime);
+                    }
+
                     break;
                 case JsmApplyStatus.Failed:
-                    failure = outcome.Message;
+                    ShowNotice(JsmBannerKind.ApplyFailed, FailureText(outcome), null);
                     break;
             }
 
@@ -431,20 +603,20 @@ namespace DS4MapperTest.ViewModels.Jsm
             if (disposed) return null;
 
             JsmApplyOutcome outcome = session.UndoApply();
-            StatusMessage = outcome.Message;
             if (outcome.Status == JsmApplyStatus.Undone)
             {
                 lastSummary = null;
-                failure = null;
                 if (outcome.ModelChanged)
                 {
                     runningSince = scheduler.Now;
                     HasUnsavedModelChange = true;
                 }
+
+                ShowNotice(JsmBannerKind.Notice, "Apply undone.", NoticeBannerTime);
             }
             else if (outcome.Status == JsmApplyStatus.Failed)
             {
-                failure = outcome.Message;
+                ShowNotice(JsmBannerKind.ApplyFailed, FailureText(outcome), null);
             }
 
             RefreshAll();
@@ -460,23 +632,69 @@ namespace DS4MapperTest.ViewModels.Jsm
         {
             CancelAutoApply();
             if (disposed || !session.IsDraftDirty) return;
+            ClearNotice();
             session.Revert();
-            StatusMessage = "Reverted to the text last applied.";
+            ShowNotice(JsmBannerKind.Notice, "Changes thrown away.", NoticeBannerTime);
+            RefreshAll();
         }
 
-        public void DismissBanner()
+        // "Applied. 3 settings changed and 2 reset to JoyShockMapper defaults because their lines were removed."
+        public static string AppliedText(JsmApplySummary summary)
         {
-            JsmBannerKind kind = Banner.Kind;
-            if (kind == JsmBannerKind.Applied)
+            if (summary == null || summary.NoChanges) return "Applied. Nothing changed.";
+
+            int changed = summary.Changed.Select(SubjectOf).Distinct(StringComparer.Ordinal).Count();
+            int reset = summary.ResetBecauseLineGone.Count;
+            string text;
+            if (changed > 0 && reset > 0)
             {
-                appliedBannerDismissed = true;
+                text = "Applied. " + JsmEditorText.Count(changed, "setting", "settings") + " changed and " + reset.ToString(CultureInfo.InvariantCulture) +
+                    " reset to JoyShockMapper defaults because their lines were removed.";
             }
-            else if (kind == JsmBannerKind.ApplyFailed)
+            else if (reset > 0)
             {
-                failure = null;
+                text = "Applied. " + JsmEditorText.Count(reset, "setting", "settings") +
+                    " reset to JoyShockMapper defaults because their lines were removed.";
+            }
+            else if (changed > 0)
+            {
+                text = "Applied. " + JsmEditorText.Count(changed, "setting", "settings") + " changed.";
+            }
+            else
+            {
+                text = "Applied.";
             }
 
-            RefreshAll();
+            if (summary.SkippedLineCount > 0)
+            {
+                text += " " + JsmEditorText.Count(summary.SkippedLineCount, "line with an error was", "lines with errors were") + " left out.";
+            }
+
+            return text;
+        }
+
+        // "E [FaceButtonEast]: now R" -> "E".
+        private static string SubjectOf(string entry)
+        {
+            int end = entry.IndexOfAny(new[] { ' ', ':' });
+            return end < 0 ? entry : entry.Substring(0, end);
+        }
+
+        private static string ConfirmResetsText(int resets)
+        {
+            return JsmEditorText.Count(resets, "setting goes", "settings go") +
+                " back to JoyShockMapper defaults because their lines were removed from the text.";
+        }
+
+        private static string FailureText(JsmApplyOutcome outcome)
+        {
+            string message = outcome.Message ?? string.Empty;
+            if (message.StartsWith("JSM", StringComparison.Ordinal) || JsmEditorText.HasBannedTerm(message))
+            {
+                return "Apply did not work because of a problem inside the app. Nothing was changed.";
+            }
+
+            return "Apply did not work: " + message;
         }
 
         // ---- import and export ---------------------------------------------------------------------
@@ -500,7 +718,7 @@ namespace DS4MapperTest.ViewModels.Jsm
             }
             catch (Exception exception) when (exception is IOException || exception is UnauthorizedAccessException)
             {
-                dialogs.ShowError("Import JSM text", "The file could not be read: " + exception.Message);
+                dialogs.ShowError("Import into JSM Editor", "The file could not be read: " + exception.Message);
                 return false;
             }
 
@@ -511,8 +729,10 @@ namespace DS4MapperTest.ViewModels.Jsm
             }
 
             CancelAutoApply();
+            ClearNotice();
             session.SetDraft(text);
-            StatusMessage = "Imported " + Path.GetFileName(path) + " (" + encoding + "). Nothing is applied until you press Apply.";
+            ShowNotice(JsmBannerKind.Notice, "Imported " + Path.GetFileName(path) + " (" + encoding + "). Press Apply to use it.", AppliedBannerTime);
+            RefreshAll();
             return true;
         }
 
@@ -532,11 +752,12 @@ namespace DS4MapperTest.ViewModels.Jsm
             }
             catch (Exception exception) when (exception is IOException || exception is UnauthorizedAccessException)
             {
-                dialogs.ShowError("Export JSM text", "The file could not be written: " + exception.Message);
+                dialogs.ShowError("Export from JSM Editor", "The file could not be written: " + exception.Message);
                 return false;
             }
 
-            StatusMessage = "Exported to " + Path.GetFileName(path) + ".";
+            ShowNotice(JsmBannerKind.Notice, "Exported to " + Path.GetFileName(path) + ".", NoticeBannerTime);
+            RefreshAll();
             return true;
         }
 
@@ -606,7 +827,11 @@ namespace DS4MapperTest.ViewModels.Jsm
                 }
             }
 
-            reportText = null;
+            if (!session.HasUnappliedChanges)
+            {
+                unappliedAfterLoadDismissed = false;
+            }
+
             RefreshAll();
         }
 
@@ -618,7 +843,8 @@ namespace DS4MapperTest.ViewModels.Jsm
             {
                 analysisTimer = null;
                 string text = session.DraftText;
-                scheduler.RunInBackground(() => JsmEditorAnalysis.Analyze(text), result =>
+                UniversalProfile model = session.Baseline;
+                scheduler.RunInBackground(() => JsmEditorAnalysis.Analyze(text, model), result =>
                 {
                     // A later keystroke started a newer analysis; this one is stale.
                     if (disposed || generation != analysisGeneration) return;
@@ -634,14 +860,13 @@ namespace DS4MapperTest.ViewModels.Jsm
             analysisGeneration++;
             if (!string.Equals(analysis.Text, session.DraftText, StringComparison.Ordinal))
             {
-                Publish(JsmEditorAnalysis.Analyze(session.DraftText));
+                Publish(JsmEditorAnalysis.Analyze(session.DraftText, session.Baseline));
             }
         }
 
         private void Publish(JsmEditorAnalysis result)
         {
             analysis = result;
-            RebuildVisibleDiagnostics();
             RefreshAll();
         }
 
@@ -667,33 +892,6 @@ namespace DS4MapperTest.ViewModels.Jsm
             autoApplyTimer = null;
         }
 
-        private void RebuildVisibleDiagnostics()
-        {
-            Diagnostics.Clear();
-            foreach (JsmDiagnosticRow row in analysis.Rows.Where(Visible))
-            {
-                Diagnostics.Add(row);
-            }
-        }
-
-        private bool Visible(JsmDiagnosticRow row)
-        {
-            return row.IsError ? showErrors : row.IsWarning ? showWarnings : showInfo;
-        }
-
-        private static string AppliedBannerText(JsmApplySummary summary)
-        {
-            string text = summary.NoChanges ? "Applied: nothing changed"
-                : "Applied: " + JsmEditorAnalysis.Count(summary.Changed.Count, "change", "changes") + ", " +
-                    summary.ResetBecauseLineGone.Count.ToString(CultureInfo.InvariantCulture) + " reset because their lines are gone";
-            if (summary.SkippedLineCount > 0)
-            {
-                text += ", " + JsmEditorAnalysis.Count(summary.SkippedLineCount, "invalid line", "invalid lines") + " skipped";
-            }
-
-            return text + ".";
-        }
-
         private void RefreshAll()
         {
             // An empty name refreshes every binding of this view model.
@@ -703,6 +901,9 @@ namespace DS4MapperTest.ViewModels.Jsm
             ApplySkippingInvalidCommand.RaiseCanExecuteChanged();
             UndoApplyCommand.RaiseCanExecuteChanged();
             RevertCommand.RaiseCanExecuteChanged();
+            GoToErrorFromStatusCommand.RaiseCanExecuteChanged();
+            NextErrorCommand.RaiseCanExecuteChanged();
+            PreviousErrorCommand.RaiseCanExecuteChanged();
         }
 
         private void Raise(string propertyName)
@@ -717,6 +918,7 @@ namespace DS4MapperTest.ViewModels.Jsm
             analysisTimer?.Dispose();
             analysisTimer = null;
             CancelAutoApply();
+            ClearNotice();
             session.Changed -= Session_Changed;
         }
     }

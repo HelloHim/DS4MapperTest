@@ -1,4 +1,4 @@
-using DS4MapperTest.Jsm.Document;
+using DS4MapperTest.ViewModels.Jsm;
 using ICSharpCode.AvalonEdit.Document;
 using ICSharpCode.AvalonEdit.Rendering;
 using System;
@@ -34,12 +34,12 @@ namespace DS4MapperTest.Views.Jsm
 
             foreach (JsmEditorMarker marker in markers)
             {
-                if (marker.Length <= 0) continue;
+                if (marker.Length <= 0 || marker.Level != JsmMarkLevel.Error) continue;
 
                 ISegment segment = new TextSegment { StartOffset = marker.Offset, Length = marker.Length };
                 foreach (System.Windows.Rect rect in BackgroundGeometryBuilder.GetRectsForSegment(textView, segment))
                 {
-                    DrawSquiggle(drawingContext, rect.Bottom - 2.0, rect.Left, rect.Right, colors.Severity(marker.Severity));
+                    DrawSquiggle(drawingContext, rect.Bottom - 2.0, rect.Left, rect.Right, colors.Error);
                 }
             }
         }

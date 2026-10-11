@@ -951,10 +951,10 @@ namespace DS4MapperTest
         private void UpdateJsmNavMarker()
         {
             if (navJsm == null) return;
-            bool hasText = jsmEditorVM?.HasText ?? loadedJsmText?.HasText == true;
-            bool pending = jsmEditorVM?.HasPendingChanges ?? JsmProfileSession.HasUnappliedText(loadedJsmText);
-            navJsm.Content = JsmNavMarker.Label(hasText, pending);
-            navJsm.ToolTip = JsmNavMarker.ToolTip(hasText, pending);
+            bool unapplied = jsmEditorVM?.HasSomethingToApply ?? JsmProfileSession.HasUnappliedText(loadedJsmText);
+            navJsmDot.Visibility = JsmNavMarker.ShowsDot(unapplied) ? Visibility.Visible : Visibility.Collapsed;
+            navJsm.ToolTip = JsmNavMarker.ToolTip(unapplied);
+            System.Windows.Automation.AutomationProperties.SetName(navJsm, JsmNavMarker.AutomationName(unapplied));
         }
 
         // The text describes Set 1, layer 0 (8.6(d)); say so when the classic editor shows another.
@@ -2079,7 +2079,7 @@ namespace DS4MapperTest
             overlayNewProfileVM.ClearOldErrors();
         }
 
-        // "JSM text profile > Import file" (JSM_PLAN.md 9.1, 11.1): the file's text becomes the new
+        // "JSM Editor profile > Import file" (JSM_PLAN.md 9.1, 11.1): the file's text becomes the new
         // profile's text, decoded by the same rules as the editor's Import.
         private void NewProfileImportJsmBtn_Click(object sender, RoutedEventArgs e)
         {
@@ -2087,8 +2087,8 @@ namespace DS4MapperTest
 
             OpenFileDialog dialog = new OpenFileDialog
             {
-                Filter = "JoyShockMapper text (*.txt)|*.txt|All files (*.*)|*.*",
-                Title = "Import JSM text",
+                Filter = "JoyShockMapper text file (*.txt)|*.txt|All files (*.*)|*.*",
+                Title = "Import into JSM Editor",
             };
             if (dialog.ShowDialog(this) != true) return;
 
@@ -2099,7 +2099,7 @@ namespace DS4MapperTest
             }
             catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException)
             {
-                MessageBox.Show($"The file could not be read:\n{ex.Message}", "Import JSM text",
+                MessageBox.Show($"The file could not be read:\n{ex.Message}", "Import into JSM Editor",
                     MessageBoxButton.OK, MessageBoxImage.Error);
             }
         }

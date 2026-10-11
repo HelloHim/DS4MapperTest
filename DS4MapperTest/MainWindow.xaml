@@ -221,9 +221,21 @@
                                  Checked="NavRadio_Checked"/>
                     <RadioButton x:Name="navJsm"
                                  GroupName="MainNav"
-                                 Content="JSM Text"
+                                 AutomationProperties.Name="JSM Editor"
                                  Style="{StaticResource JsmccNavButtonStyle}"
-                                 Checked="NavRadio_Checked"/>
+                                 Checked="NavRadio_Checked">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Text="JSM Editor"
+                                       VerticalAlignment="Center"/>
+                            <Ellipse x:Name="navJsmDot"
+                                     Width="7"
+                                     Height="7"
+                                     Margin="8,1,0,0"
+                                     VerticalAlignment="Center"
+                                     Fill="{DynamicResource JsmccAccentBrush}"
+                                     Visibility="Collapsed"/>
+                        </StackPanel>
+                    </RadioButton>
                     <RadioButton x:Name="navOther"
                                  GroupName="MainNav"
                                  Content="Other"
@@ -1535,12 +1547,21 @@
                                     <DockPanel>
                                         <Button DockPanel.Dock="Right"
                                                 Content="Import .txt..."
-                                                AutomationProperties.Name="Import JSM text for the new profile"
+                                                AutomationProperties.Name="Import a JoyShockMapper text file into the JSM Editor for the new profile"
+                                                ToolTip="Start the new profile from a JoyShockMapper .txt file."
                                                 Click="NewProfileImportJsmBtn_Click"
                                                 Style="{StaticResource JsmccButtonStyle}"/>
-                                        <CheckBox Content="Create as JSM text profile"
-                                                  IsChecked="{Binding CreateFromJsmText, Mode=TwoWay}"
-                                                  Style="{StaticResource JsmccToggleStyle}"/>
+                                        <StackPanel Orientation="Horizontal"
+                                                    VerticalAlignment="Center">
+                                            <CheckBox x:Name="newProfileJsmToggle"
+                                                      AutomationProperties.Name="Create the profile in the JSM Editor"
+                                                      IsChecked="{Binding CreateFromJsmText, Mode=TwoWay}"
+                                                      VerticalAlignment="Center"
+                                                      Style="{StaticResource JsmccToggleStyle}"/>
+                                            <TextBlock Text="Create in the JSM Editor"
+                                                       Style="{StaticResource JsmccLabelText}"
+                                                       Margin="8,0,0,0"/>
+                                        </StackPanel>
                                     </DockPanel>
                                     <TextBox Text="{Binding JsmText, UpdateSourceTrigger=PropertyChanged}"
                                              Visibility="{Binding CreateFromJsmText, Converter={StaticResource BoolToVis}}"
@@ -1553,9 +1574,9 @@
                                              Margin="0,8,0,0"/>
                                     <TextBlock Text="{Binding JsmTextNotice, Mode=OneWay}"
                                                Visibility="{Binding HasJsmTextNotice, Converter={StaticResource BoolToVis}}"
-                                               AutomationProperties.Name="JSM text notice"
+                                               AutomationProperties.Name="JSM Editor notice"
                                                TextWrapping="Wrap"
-                                               Foreground="{DynamicResource JsmEditorPendingBrush}"
+                                               Foreground="{DynamicResource JsmccWarningTextBrush}"
                                                Margin="0,6,0,0"/>
                                 </StackPanel>
 

@@ -1,10 +1,13 @@
-using DS4MapperTest.Jsm.Document;
+using DS4MapperTest.ViewModels.Jsm;
 using System;
 using System.Windows;
 using System.Windows.Media;
 
 namespace DS4MapperTest.Views.Jsm
 {
+    // The JSM Editor's brushes, looked up in the theme dictionaries (JsmccThemeLight.xaml and
+    // JsmccThemeDark.xaml) as they are drawn, so a theme switch only needs a redraw. The colours are
+    // defined there and nowhere else; the fallbacks only cover a missing dictionary.
     internal sealed class JsmEditorColors
     {
         private readonly FrameworkElement owner;
@@ -14,31 +17,19 @@ namespace DS4MapperTest.Views.Jsm
             this.owner = owner ?? throw new ArgumentNullException(nameof(owner));
         }
 
-        public Brush Text => Brush("JsmccTextStrongBrush", Brushes.Black);
-        public Brush Muted => Brush("JsmccTextMutedBrush", Brushes.Gray);
-        public Brush Accent => Brush("JsmccAccentBrush", Brushes.SteelBlue);
-        public Brush Warning => Brush("JsmccWarningTextBrush", Brushes.DarkOrange);
-        public Brush Danger => Brush("JsmccDangerTextBrush", Brushes.Firebrick);
-        public Brush Success => Brush("JsmccSuccessTextBrush", Brushes.SeaGreen);
-        public Brush Background => Brush("JsmccBgInputBrush", Brushes.White);
-        public Brush CurrentLine => Brush("JsmccBgButtonHoverBrush", Brushes.LightSteelBlue);
-
-        // What the colouriser paints with.
-        public Brush Comment => Brush("JsmEditorCommentBrush", Muted);
-        public Brush Chord => Brush("JsmEditorChordBrush", Accent);
-        public Brush Operator => Brush("JsmEditorOperatorBrush", Muted);
+        public Brush Text => Brush("JsmEditorTextBrush", Brushes.Black);
+        public Brush Setting => Brush("JsmEditorSettingBrush", Text);
+        public Brush Button => Brush("JsmEditorButtonBrush", Text);
         public Brush Value => Brush("JsmEditorValueBrush", Text);
-        public Brush Reset => Brush("JsmEditorResetBrush", Warning);
-        public Brush Command => Brush("JsmEditorCommandBrush", Accent);
-        public Brush ErrorCommand => Brush("JsmEditorErrorBrush", Danger);
-        public Brush PendingCommand => Brush("JsmEditorPendingBrush", Warning);
-        public Brush InactiveCommand => Brush("JsmEditorInactiveBrush", Muted);
+        public Brush Comment => Brush("JsmEditorCommentBrush", Brushes.Gray);
+        public Brush Operator => Brush("JsmEditorOperatorBrush", Brushes.Gray);
+        public Brush Error => Brush("JsmEditorErrorBrush", Brushes.Firebrick);
+        public Brush WarningDot => Brush("JsmEditorWarningDotBrush", Brushes.DarkGoldenrod);
+        public Brush Caret => Brush("JsmEditorCaretBrush", Text);
 
-        public Brush Severity(JsmSeverity severity)
+        public Brush Mark(JsmMarkLevel level)
         {
-            return severity == JsmSeverity.Error ? Danger :
-                severity == JsmSeverity.Warning ? Warning :
-                Accent;
+            return level == JsmMarkLevel.Error ? Error : WarningDot;
         }
 
         private Brush Brush(string key, Brush fallback)

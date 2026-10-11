@@ -65,7 +65,7 @@ namespace DS4MapperUnitTests.Jsm
             Assert.IsTrue(Equivalent(expected, model));
 
             JsmEditorViewModel vm = Open(profile);
-            Assert.IsFalse(vm.HasPendingChanges);
+            Assert.IsFalse(vm.HasSomethingToApply);
             Assert.AreEqual(JsmBannerKind.None, vm.Banner.Kind);
         }
 
@@ -92,9 +92,9 @@ namespace DS4MapperUnitTests.Jsm
             Assert.AreEqual(WithErrors, vm.DraftText);
             Assert.AreEqual(created.ErrorCount, vm.ErrorCount);
             Assert.AreEqual(JsmBannerKind.Errors, vm.Banner.Kind);
-            StringAssert.Contains(vm.Banner.Text, "running config is from");
+            StringAssert.Contains(vm.Banner.Text, "Your running setup is unchanged since");
             Assert.IsTrue(vm.HasUnappliedChanges);
-            Assert.IsTrue(vm.HasPendingChanges, "the nav marker after the view opens");
+            Assert.IsTrue(vm.HasSomethingToApply, "the nav marker after the view opens");
             Assert.IsTrue(vm.HasText);
             Assert.IsFalse(vm.HasUnsavedChanges, "opening it is not a change");
 
@@ -102,7 +102,7 @@ namespace DS4MapperUnitTests.Jsm
             const string fixedText = "# from a file\r\nGYRO_SENS = 2\r\nE = A\r\n";
             vm.DraftText = fixedText;
             Assert.AreEqual(JsmApplyStatus.Applied, vm.Apply(JsmApplyPolicy.Strict).Status);
-            Assert.IsFalse(vm.HasPendingChanges);
+            Assert.IsFalse(vm.HasSomethingToApply);
             Assert.AreEqual(2.0, (double)JsmMergeTestKit.PayloadOf(vm.Session.Baseline, UniversalInputId.Gyroscope)["Settings"]["Sensitivity"]);
         }
 
