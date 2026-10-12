@@ -16,9 +16,9 @@ namespace DS4MapperUnitTests.Jsm
     {
         public TestContext TestContext { get; set; }
 
-        private static JsmExportRead Exact(string command, string value)
+        private static JsmProjectionRead Exact(string command, string value)
         {
-            return new JsmExportRead(JsmReadKind.Exact, new[] { new JsmSettingLine(command, value) }, null);
+            return new JsmProjectionRead(JsmReadKind.Exact, new[] { new JsmSettingLine(command, value) }, null);
         }
 
         // E holds a turbo binding, which reads UiOnly; the broken read claims it is "E = Q".

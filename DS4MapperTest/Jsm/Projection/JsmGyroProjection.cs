@@ -156,6 +156,17 @@ namespace DS4MapperTest.Jsm.Projection
             [ButtonGroup] = new[] { JsmSettingKeys.GyroButton },
         };
 
+        // The commands whose lines a group writes, in the order it writes them.
+        internal static IReadOnlyList<string> GroupCommands(string group)
+        {
+            switch (group)
+            {
+                case SensitivityGroup: return new[] { "GYRO_SENS" }.Concat(groupKeys[SensitivityGroup]).ToArray();
+                case ButtonGroup: return new[] { "GYRO_ON", "GYRO_OFF" };
+                default: return groupKeys[group];
+            }
+        }
+
         // The GyroMouseAction settings keys each group writes. Everything else in the action is residue.
         internal static readonly IReadOnlyDictionary<string, string[]> OwnedKeys = new Dictionary<string, string[]>(StringComparer.Ordinal)
         {

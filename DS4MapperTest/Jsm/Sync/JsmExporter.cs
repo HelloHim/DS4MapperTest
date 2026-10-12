@@ -15,93 +15,12 @@ using System.Text;
 
 namespace DS4MapperTest.Jsm.Sync
 {
-    // Where a projection's lines go in the generated text (JSM_PLAN.md 8.3 step 3): settings by
-    // category, then bindings. VIRTUAL_CONTROLLER comes first, so X_* bindings never precede it.
-    internal enum JsmExportSection
-    {
-        Output,
-        Calibration,
-        Gyro,
-        Timing,
-        Bindings,
-    }
-
-    // What one projection says about a model for the generator.
-    internal sealed class JsmExportRead
-    {
-        public JsmReadKind Kind { get; }
-        public IReadOnlyList<JsmSettingLine> Lines { get; }
-        public IReadOnlyList<JsmUiOnlyReason> Reasons { get; }
-
-        // UI only content kept next to an Exact binding (Split's residue notes).
-        public IReadOnlyList<JsmUiOnlyReason> ResidueNotes { get; }
-
-        // A binding whose input holds an action of another kind: the step that will read it.
-        public int BlockedStep { get; }
-
-        // A binding's value, for the timing lines.
-        public JsmButtonSlot Value { get; }
-
-        public JsmExportRead(JsmReadKind kind, IReadOnlyList<JsmSettingLine> lines, IReadOnlyList<JsmUiOnlyReason> reasons,
-            IReadOnlyList<JsmUiOnlyReason> residueNotes = null, int blockedStep = 0, JsmButtonSlot value = null)
-        {
-            Kind = kind;
-            Lines = lines ?? Array.Empty<JsmSettingLine>();
-            Reasons = reasons ?? Array.Empty<JsmUiOnlyReason>();
-            ResidueNotes = residueNotes ?? Array.Empty<JsmUiOnlyReason>();
-            BlockedStep = blockedStep;
-            Value = value;
-        }
-
-        public static JsmExportRead From(JsmSettingRead read)
-        {
-            return new JsmExportRead(read.Kind, read.Lines, read.Reasons);
-        }
-
-        public static JsmExportRead UiOnly(string reason, bool affectsFeel)
-        {
-            return new JsmExportRead(JsmReadKind.UiOnly, null, new[] { new JsmUiOnlyReason(string.Empty, reason, affectsFeel) });
-        }
-
-        public string Reason => string.Join("; ", Reasons.Select(reason => reason.ToString()));
-    }
-
-    // One projection as the generator sees it: its read, and the part of the model it owns (the
-    // self check blames the projections whose part changed when the text was merged back).
-    internal sealed class JsmExportProjection
-    {
-        public string Name { get; }
-        public string Feature { get; }
-        public string Location { get; }
-        public JsmExportSection Section { get; }
-        public Func<UniversalProfile, JsmExportRead> Read { get; }
-        public Func<UniversalProfile, JToken> Region { get; }
-
-        public JsmExportProjection(string name, string feature, string location, JsmExportSection section,
-            Func<UniversalProfile, JsmExportRead> read, Func<UniversalProfile, JToken> region)
-        {
-            Name = name;
-            Feature = feature;
-            Location = location;
-            Section = section;
-            Read = read;
-            Region = region;
-        }
-
-        // The same projection with another read: the test seam for the self check's mutation control.
-        public JsmExportProjection WithRead(Func<UniversalProfile, JsmExportRead> read)
-        {
-            return new JsmExportProjection(Name, Feature, Location, Section, read, Region);
-        }
-
-        public override string ToString() => Name;
-    }
-
     // Generates official JSM text from a profile (JSM_PLAN.md 8.3, Step 7). Pure and deterministic:
     // the model is never changed, the same model always gives the same text and report, and nothing
     // throws (a failure is JSM0700 in the report, with empty text).
     //
-    // Every projection is read against the model: Default (nothing to write), Exact (lines written),
+    // Every projection of the registry (JsmProjectionRegistry, the list the sync walks too) is read
+    // against the model: Default (nothing to write), Exact (lines written),
     // UiOnly (no line; listed in the report). The text is then checked by running it: parse,
     // interpret, merge back onto the same model (JsmMergeCompiler), compare (JsmModelEquivalence). A
     // line the interpreter or the merge would flag (Error or Warning, rejected, inert) and a projection
@@ -118,12 +37,19 @@ namespace DS4MapperTest.Jsm.Sync
 
         public static (string Text, JsmGenerationReport Report) Generate(UniversalProfile model)
         {
-            return Generate(model, null);
+            return Generate(model, JsmProjectionRegistry.Default);
         }
 
         // 'intercept' may replace any projection before generation (tests only).
         internal static (string Text, JsmGenerationReport Report) Generate(UniversalProfile model,
-            Func<JsmExportProjection, JsmExportProjection> intercept)
+            Func<JsmProjectionEntry, JsmProjectionEntry> intercept)
+        {
+            return Generate(model, JsmProjectionRegistry.Default.Select(intercept));
+        }
+
+        // Generation over another list of projections (tests: a projection registered later is written
+        // with no other change).
+        internal static (string Text, JsmGenerationReport Report) Generate(UniversalProfile model, JsmProjectionRegistry registry)
         {
             try
             {
@@ -132,7 +58,7 @@ namespace DS4MapperTest.Jsm.Sync
                     return (string.Empty, Failed("there is no profile", Array.Empty<JsmUiOnlyItem>(), 0));
                 }
 
-                return GenerateCore(model.Clone(), intercept);
+                return GenerateCore(model.Clone(), registry ?? JsmProjectionRegistry.Default);
             }
             catch (Exception exception)
             {
@@ -178,15 +104,13 @@ namespace DS4MapperTest.Jsm.Sync
 
         // ---- generation ---------------------------------------------------------------------------
 
-        private static (string, JsmGenerationReport) GenerateCore(UniversalProfile model,
-            Func<JsmExportProjection, JsmExportProjection> intercept)
+        private static (string, JsmGenerationReport) GenerateCore(UniversalProfile model, JsmProjectionRegistry registry)
         {
-            JsmTimingSettings consensus = JsmMergeCompiler.Consensus(model);
-            List<JsmExportProjection> projections = Projections(consensus)
-                .Select(projection => intercept == null ? projection : intercept(projection) ?? projection)
-                .ToList();
-            Dictionary<string, JsmExportRead> reads = projections.ToDictionary(projection => projection.Name,
-                projection => SafeRead(projection, model), StringComparer.Ordinal);
+            JsmProjectionContext context = new JsmProjectionContext(model);
+            JsmTimingSettings consensus = context.Consensus;
+            List<JsmProjectionEntry> projections = registry.Entries.ToList();
+            Dictionary<string, JsmProjectionRead> reads = projections.ToDictionary(projection => projection.Name,
+                projection => JsmProjectionRegistry.SafeRead(projection, model, context), StringComparer.Ordinal);
             JObject original = Json(model);
 
             List<JsmUiOnlyItem> demoted = new List<JsmUiOnlyItem>();
@@ -199,7 +123,7 @@ namespace DS4MapperTest.Jsm.Sync
                 JsmInterpretResult run = JsmInterpreter.Run(document, null, null);
                 JsmMergeResult merged = JsmMergeCompiler.Merge(model, run.State);
 
-                List<(JsmExportProjection Owner, string Why)> flagged = Flagged(composition, document, run, merged, out string unowned);
+                List<(JsmProjectionEntry Owner, string Why)> flagged = Flagged(composition, document, run, merged, out string unowned);
                 if (unowned != null)
                 {
                     return (string.Empty, Failed(unowned, demoted, pass));
@@ -207,7 +131,7 @@ namespace DS4MapperTest.Jsm.Sync
 
                 if (flagged.Count > 0)
                 {
-                    foreach ((JsmExportProjection owner, string why) in flagged)
+                    foreach ((JsmProjectionEntry owner, string why) in flagged)
                     {
                         Demote(owner, why, demoted, demotedNames);
                     }
@@ -231,7 +155,7 @@ namespace DS4MapperTest.Jsm.Sync
                 }
 
                 lastProblem = "merging the text back changes " + JsmModelEquivalence.FirstDifference(Json(after), original);
-                List<JsmExportProjection> responsible = projections
+                List<JsmProjectionEntry> responsible = projections
                     .Where(projection => composition.Written.Contains(projection.Name))
                     .Where(projection => !JsmModelEquivalence.AreEquivalent(SafeRegion(projection, after), SafeRegion(projection, model)))
                     .ToList();
@@ -240,7 +164,7 @@ namespace DS4MapperTest.Jsm.Sync
                     return (string.Empty, Failed(lastProblem + "; no written line is responsible", demoted, pass));
                 }
 
-                foreach (JsmExportProjection projection in responsible)
+                foreach (JsmProjectionEntry projection in responsible)
                 {
                     string where = JsmModelEquivalence.FirstDifference(SafeRegion(projection, after), SafeRegion(projection, model));
                     Demote(projection, "does not round trip: merging its line back changes " + where, demoted, demotedNames);
@@ -251,7 +175,7 @@ namespace DS4MapperTest.Jsm.Sync
                 " self check passes: " + lastProblem, demoted, MaxSelfCheckPasses));
         }
 
-        private static void Demote(JsmExportProjection projection, string why, List<JsmUiOnlyItem> demoted, HashSet<string> names)
+        private static void Demote(JsmProjectionEntry projection, string why, List<JsmUiOnlyItem> demoted, HashSet<string> names)
         {
             if (names.Add(projection.Name))
             {
@@ -267,112 +191,14 @@ namespace DS4MapperTest.Jsm.Sync
                 new[] { failure }, passes);
         }
 
-        private static JsmExportRead SafeRead(JsmExportProjection projection, UniversalProfile model)
+        private static JToken SafeRegion(JsmProjectionEntry projection, UniversalProfile model)
         {
-            try
-            {
-                return projection.Read(model) ?? JsmExportRead.UiOnly("no read", false);
-            }
-            catch (Exception exception)
-            {
-                return JsmExportRead.UiOnly("the model cannot be read here (" + exception.GetType().Name + ": " + exception.Message + ")", false);
-            }
-        }
-
-        private static JToken SafeRegion(JsmExportProjection projection, UniversalProfile model)
-        {
-            try
-            {
-                return projection.Region?.Invoke(model) ?? JValue.CreateNull();
-            }
-            catch (Exception exception)
-            {
-                return new JValue("unreadable: " + exception.GetType().Name);
-            }
+            return JsmProjectionRegistry.SafeRegion(projection, model);
         }
 
         private static JObject Json(UniversalProfile model)
         {
             return JObject.Parse(UniversalProfileSerializer.Serialize(model));
-        }
-
-        // ---- the projections ----------------------------------------------------------------------
-
-        private static IEnumerable<JsmExportProjection> Projections(JsmTimingSettings consensus)
-        {
-            foreach (string name in JsmProfileSettingsProjection.Projections)
-            {
-                string projection = name;
-                yield return new JsmExportProjection(projection, projection, SettingsLocation(projection),
-                    projection == JsmProfileSettingsProjection.CalibrationProjection ? JsmExportSection.Calibration : JsmExportSection.Output,
-                    model => JsmExportRead.From(JsmProfileSettingsProjection.Read(model).Single(read => read.Projection == projection).Read),
-                    model => JsmProfileSettingsProjection.Region(model, projection));
-            }
-
-            foreach (string name in JsmGyroProjection.Groups)
-            {
-                string group = name;
-                yield return new JsmExportProjection(group, group, "Gyroscope GyroMouseAction (set 0, layer 0): " +
-                    string.Join(", ", JsmGyroProjection.OwnedKeys[group]), JsmExportSection.Gyro,
-                    model => JsmExportRead.From(JsmGyroProjection.Read(model).Reads.Single(read => read.Group == group).Read),
-                    model => JsmGyroProjection.Region(model, group));
-            }
-
-            // The timing lines follow from the written bindings (Compose); they own no model part.
-            foreach (string command in JsmTimingSettings.Commands)
-            {
-                yield return new JsmExportProjection(command, command, "the time of every exact binding func",
-                    JsmExportSection.Timing, model => new JsmExportRead(JsmReadKind.Default, null, null), null);
-            }
-
-            foreach (JsmButtonTarget target in JsmButtonMap.Targets.OrderBy(target => (int)target.Button))
-            {
-                JsmButtonTarget button = target;
-                yield return new JsmExportProjection(button.Name, "Button " + button.Name, ButtonLocation(button),
-                    JsmExportSection.Bindings, model => ReadButton(model, button, consensus),
-                    model => JsmMergeCompiler.SlotSnapshot(model, button.Button));
-            }
-        }
-
-        private static JsmExportRead ReadButton(UniversalProfile model, JsmButtonTarget target, JsmTimingSettings consensus)
-        {
-            JsmButtonRead read = JsmMergeCompiler.Read(model, target.Button, consensus);
-            if (read.Kind != JsmReadKind.Exact)
-            {
-                return new JsmExportRead(read.Kind, null, read.Reasons, null, read.BlockedStep);
-            }
-
-            if (!JsmBindingFormatter.TryFormat(read.Value, read.Timing, out string baseText, out string doubleText))
-            {
-                return JsmExportRead.UiOnly("the binding has no JoyShockMapper spelling that reads back as itself", true);
-            }
-
-            List<JsmSettingLine> lines = new List<JsmSettingLine>();
-            if (baseText != null) lines.Add(new JsmSettingLine(target.Name, baseText));
-            if (doubleText != null) lines.Add(new JsmSettingLine(target.Name + "," + target.Name, doubleText));
-            return new JsmExportRead(lines.Count == 0 ? JsmReadKind.Default : JsmReadKind.Exact, lines, null, read.ResidueNotes, 0, read.Value);
-        }
-
-        private static string SettingsLocation(string projection)
-        {
-            switch (projection)
-            {
-                case JsmProfileSettingsProjection.VirtualControllerProjection: return "ProfileSettings.OutputGamepadSettings";
-                case JsmProfileSettingsProjection.LightBarProjection: return "ProfileSettings.LightbarSettings";
-                default: return "ProfileSettings.CalibRwc, CalibInGameSens, CalibCounts, CalibMode, CalibPreset";
-            }
-        }
-
-        private static string ButtonLocation(JsmButtonTarget target)
-        {
-            switch (target.Kind)
-            {
-                case JsmSlotKind.DPadDirection: return "set 0, layer 0: DPadAction Bindings." + target.Direction;
-                case JsmSlotKind.StickDirection: return "set 0, layer 0: " + target.Inputs[0] + " StickPadAction Bindings." + target.Direction;
-                case JsmSlotKind.TriggerSoftPull: return "set 0, layer 0: " + target.Inputs[0] + " soft pull";
-                case JsmSlotKind.TriggerFullPull: return "set 0, layer 0: " + target.Inputs[0] + " full pull (or " + target.Inputs[1] + ")";
-                default: return "set 0, layer 0: " + string.Join(" and ", target.Inputs);
-            }
         }
 
         // ---- the text -----------------------------------------------------------------------------
@@ -383,13 +209,13 @@ namespace DS4MapperTest.Jsm.Sync
             public int LinesWritten { get; set; }
 
             // Line number (one based) -> the projection that wrote it.
-            public Dictionary<int, JsmExportProjection> Owners { get; } = new Dictionary<int, JsmExportProjection>();
+            public Dictionary<int, JsmProjectionEntry> Owners { get; } = new Dictionary<int, JsmProjectionEntry>();
 
             public HashSet<string> Written { get; } = new HashSet<string>(StringComparer.Ordinal);
         }
 
-        private static Composition Compose(UniversalProfile model, List<JsmExportProjection> projections,
-            Dictionary<string, JsmExportRead> reads, HashSet<string> demoted, JsmTimingSettings consensus)
+        private static Composition Compose(UniversalProfile model, List<JsmProjectionEntry> projections,
+            Dictionary<string, JsmProjectionRead> reads, HashSet<string> demoted, JsmTimingSettings consensus)
         {
             Composition composition = new Composition();
             List<string> lines = new List<string>();
@@ -399,30 +225,30 @@ namespace DS4MapperTest.Jsm.Sync
             lines.Add("# The generation report lists what was left out and why.");
             lines.Add("RESET_MAPPINGS");
 
-            bool Writes(JsmExportProjection projection) =>
+            bool Writes(JsmProjectionEntry projection) =>
                 !demoted.Contains(projection.Name) && reads[projection.Name].Kind == JsmReadKind.Exact;
 
             // Timing: the consensus value, when it is not JoyShockMapper's default and a written binding
             // uses it (JSM_PLAN.md 8.6(a)).
             List<JsmButtonSlot> written = projections
-                .Where(projection => projection.Section == JsmExportSection.Bindings && Writes(projection))
+                .Where(projection => projection.Section == JsmProjectionSection.Bindings && Writes(projection))
                 .Select(projection => reads[projection.Name].Value)
                 .Where(value => value != null)
                 .ToList();
-            Dictionary<string, JsmSettingLine> timing = TimingLines(consensus, written);
+            Dictionary<string, JsmSettingLine> timing = JsmProjectionRegistry.TimingLines(consensus, written);
 
-            foreach (JsmExportSection section in new[] { JsmExportSection.Output, JsmExportSection.Calibration, JsmExportSection.Gyro,
-                JsmExportSection.Timing, JsmExportSection.Bindings })
+            foreach (JsmProjectionSection section in new[] { JsmProjectionSection.Output, JsmProjectionSection.Calibration, JsmProjectionSection.Gyro,
+                JsmProjectionSection.Timing, JsmProjectionSection.Bindings })
             {
-                List<(JsmExportProjection Owner, JsmSettingLine Line)> block = new List<(JsmExportProjection, JsmSettingLine)>();
-                foreach (JsmExportProjection projection in projections.Where(projection => projection.Section == section))
+                List<(JsmProjectionEntry Owner, JsmSettingLine Line)> block = new List<(JsmProjectionEntry, JsmSettingLine)>();
+                foreach (JsmProjectionEntry projection in projections.Where(projection => projection.Section == section))
                 {
                     if (demoted.Contains(projection.Name))
                     {
                         continue;
                     }
 
-                    if (section == JsmExportSection.Timing)
+                    if (section == JsmProjectionSection.Timing)
                     {
                         if (timing.TryGetValue(projection.Name, out JsmSettingLine line)) block.Add((projection, line));
                         continue;
@@ -440,7 +266,7 @@ namespace DS4MapperTest.Jsm.Sync
                 }
 
                 lines.Add(string.Empty);
-                foreach ((JsmExportProjection owner, JsmSettingLine line) in block)
+                foreach ((JsmProjectionEntry owner, JsmSettingLine line) in block)
                 {
                     lines.Add(JsmFormat.Line(line.Command, line.Value));
                     composition.Owners[lines.Count] = owner;
@@ -453,22 +279,6 @@ namespace DS4MapperTest.Jsm.Sync
             return composition;
         }
 
-        private static Dictionary<string, JsmSettingLine> TimingLines(JsmTimingSettings consensus, List<JsmButtonSlot> written)
-        {
-            List<JsmSlotItem> items = written.SelectMany(value => value.Items).ToList();
-            Dictionary<string, JsmSettingLine> lines = new Dictionary<string, JsmSettingLine>(StringComparer.Ordinal);
-            foreach (string command in JsmTimingSettings.Commands)
-            {
-                int value = consensus.ValueOf(command);
-                if (value != JsmTimingSettings.JsmDefaults.ValueOf(command) && items.Any(item => JsmTimingSettings.Uses(command, item)))
-                {
-                    lines[command] = new JsmSettingLine(command, JsmFormat.Integer(value));
-                }
-            }
-
-            return lines;
-        }
-
         // A comment line must not carry control characters (JSM0002).
         private static string Sanitise(string name)
         {
@@ -479,11 +289,11 @@ namespace DS4MapperTest.Jsm.Sync
         // Lines the interpreter or the merge would flag: Error status, an Error or Warning diagnostic,
         // or a line the merge did not apply. 'unowned' is set when such a line is not a projection's
         // (the header or RESET_MAPPINGS): a generator bug that no demotion can fix.
-        private static List<(JsmExportProjection, string)> Flagged(Composition composition, JsmDocument document,
+        private static List<(JsmProjectionEntry, string)> Flagged(Composition composition, JsmDocument document,
             JsmInterpretResult run, JsmMergeResult merged, out string unowned)
         {
             unowned = null;
-            List<(JsmExportProjection, string)> flagged = new List<(JsmExportProjection, string)>();
+            List<(JsmProjectionEntry, string)> flagged = new List<(JsmProjectionEntry, string)>();
             for (int number = 1; number <= document.Lines.Count; number++)
             {
                 JsmLine line = document.Lines[number - 1];
@@ -506,7 +316,7 @@ namespace DS4MapperTest.Jsm.Sync
                 }
 
                 string why = "the line '" + line.Raw + "' would be flagged: " + string.Join("; ", problems.Distinct());
-                if (composition.Owners.TryGetValue(number, out JsmExportProjection owner))
+                if (composition.Owners.TryGetValue(number, out JsmProjectionEntry owner))
                 {
                     flagged.Add((owner, why));
                 }
@@ -521,8 +331,8 @@ namespace DS4MapperTest.Jsm.Sync
 
         // ---- the report ---------------------------------------------------------------------------
 
-        private static JsmGenerationReport BuildReport(UniversalProfile model, List<JsmExportProjection> projections,
-            Dictionary<string, JsmExportRead> reads, HashSet<string> demotedNames, List<JsmUiOnlyItem> demoted,
+        private static JsmGenerationReport BuildReport(UniversalProfile model, List<JsmProjectionEntry> projections,
+            Dictionary<string, JsmProjectionRead> reads, HashSet<string> demotedNames, List<JsmUiOnlyItem> demoted,
             int linesWritten, int passes)
         {
             List<JsmUiOnlyItem> uiOnly = new List<JsmUiOnlyItem>();
@@ -530,19 +340,19 @@ namespace DS4MapperTest.Jsm.Sync
             JsmGyroProjection.GyroRead gyro = SafeGyroRead(model);
             bool gyroIsMouse = gyro?.Mode == "GyroMouseAction";
 
-            foreach (JsmExportProjection projection in projections)
+            foreach (JsmProjectionEntry projection in projections)
             {
                 if (demotedNames.Contains(projection.Name))
                 {
                     continue;
                 }
 
-                JsmExportRead read = reads[projection.Name];
+                JsmProjectionRead read = reads[projection.Name];
                 if (read.Kind == JsmReadKind.UiOnly)
                 {
                     // Stick and trigger slots in another mode, and gyro groups of another gyro action
                     // type, are covered by their NotExportedYet entry.
-                    if (read.BlockedStep > 0 || (projection.Section == JsmExportSection.Gyro && !gyroIsMouse))
+                    if (read.BlockedStep > 0 || (projection.Section == JsmProjectionSection.Gyro && !gyroIsMouse))
                     {
                         continue;
                     }
