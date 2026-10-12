@@ -242,7 +242,14 @@ namespace DS4MapperTest.Jsm.Projection
                 return JValue.CreateNull();
             }
 
-            JObject settings = Layer.Payload(action)?["Settings"] as JObject;
+            // Normalised as JsmModelEquivalence rule 8 does: a missing key is the value the loader uses
+            // (the legacy axis keys included), so a merge that writes it out explicitly is no change.
+            JObject settings = (Layer.Payload(action)?["Settings"] as JObject)?.DeepClone() as JObject;
+            if (settings != null && Layer.ModeOf(action) == "GyroMouseAction")
+            {
+                NormaliseSettings(settings);
+            }
+
             JObject region = new JObject { ["ActionMode"] = Layer.ModeOf(action) };
             foreach (string key in OwnedKeys[group])
             {

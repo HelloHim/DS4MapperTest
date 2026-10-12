@@ -126,5 +126,32 @@ namespace DS4MapperUnitTests.Jsm
             // Without the value the fake reads Default and writes nothing.
             Assert.AreEqual(JsmExporter.Generate(profile).Text, JsmExporter.Generate(profile, registry).Text);
         }
+
+        [TestMethod]
+        public void AProjectionRegisteredLater_IsSynced_WithNoOtherChange()
+        {
+            UniversalProfile profile = JsmMergeTestKit.Templates().First(template => template.Name.Contains("Desktop")).Profile;
+            UniversalProfile before = WithFakeValue(profile, 2.5);
+            JsmProjectionRegistry registry = JsmProjectionRegistry.Default.With(FakeProjection());
+            string text = JsmExporter.Generate(before, registry).Text;
+            DS4MapperTest.Jsm.Document.JsmDocument document = DS4MapperTest.Jsm.Document.JsmDocument.Parse(text, JsmCommandTable.Default);
+
+            // A changed value is written into its line.
+            JsmPatchSet changed = JsmLinePatcher.Patch(document, before, WithFakeValue(profile, 4), registry, null);
+            Assert.IsFalse(changed.Failed, changed.Render());
+            Assert.AreEqual(text.Replace("GYRO_CUTOFF_SPEED = 2.5", "GYRO_CUTOFF_SPEED = 4"), changed.Document.Text, changed.Render());
+            CollectionAssert.AreEqual(new[] { "FAKE_CUTOFF" }, changed.PatchedProjections.ToList());
+
+            // A value with no line yet gets one.
+            string withoutLine = JsmExporter.Generate(profile, registry).Text;
+            JsmPatchSet inserted = JsmLinePatcher.Patch(DS4MapperTest.Jsm.Document.JsmDocument.Parse(withoutLine, JsmCommandTable.Default),
+                profile, WithFakeValue(profile, 7), registry, null);
+            Assert.IsFalse(inserted.Failed, inserted.Render());
+            StringAssert.Contains(inserted.Document.Text, "GYRO_CUTOFF_SPEED = 7");
+            JsmLinePatcherTests.AssertOnlyPatchedLinesChanged(inserted);
+
+            // The built in list does not know it, so the line is left alone.
+            Assert.IsFalse(JsmLinePatcher.Patch(document, before, WithFakeValue(profile, 4)).HasChanges);
+        }
     }
 }
