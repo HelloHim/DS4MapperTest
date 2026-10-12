@@ -1,6 +1,7 @@
 using DS4MapperTest.Jsm.Commands;
 using DS4MapperTest.Jsm.Document;
 using DS4MapperTest.Jsm.Interpretation;
+using DS4MapperTest.Jsm.Sync;
 using DS4MapperTest.Jsm.Translation;
 using DS4MapperTest.Universal.Profiles;
 using System;
@@ -87,14 +88,16 @@ namespace DS4MapperTest.ViewModels.Jsm
         }
 
         // The draft's diagnostics. With a model, the merge onto a copy of it adds its notes (a value the
-        // app limits, a line the app cannot run as written); without one only the text is checked.
-        public static JsmEditorAnalysis Analyze(string text, UniversalProfile model = null)
+        // app limits, a line the app cannot run as written); without one only the text is checked. The
+        // session's conflicts add a note (JSM0420) to the lines the app changed as well.
+        public static JsmEditorAnalysis Analyze(string text, UniversalProfile model = null, IReadOnlyList<JsmSyncConflict> conflicts = null)
         {
             text = text ?? string.Empty;
             JsmDocument document = JsmDocument.Parse(text, JsmCommandTable.Default);
             JsmInterpretResult run = JsmInterpreter.Run(document, null, null);
             IEnumerable<JsmDiagnostic> diagnostics = document.Diagnostics.Concat(run.Diagnostics)
-                .Concat(MergeNotes(model, run).Select(diagnostic => OnTheValue(document, diagnostic)));
+                .Concat(MergeNotes(model, run).Select(diagnostic => OnTheValue(document, diagnostic)))
+                .Concat(ConflictNotes(document, conflicts));
             List<JsmDiagnosticRow> rows = diagnostics
                 .GroupBy(diagnostic => (diagnostic.File, diagnostic.Line, diagnostic.Span.Start, diagnostic.Code, diagnostic.Message))
                 .Select(group => group.First())
@@ -119,6 +122,19 @@ namespace DS4MapperTest.ViewModels.Jsm
             try
             {
                 return JsmMergeCompiler.Merge(model, run.State).Diagnostics.Where(diagnostic => diagnostic.Severity != JsmSeverity.Error).ToList();
+            }
+            catch (Exception)
+            {
+                return Enumerable.Empty<JsmDiagnostic>();
+            }
+        }
+
+        private static IEnumerable<JsmDiagnostic> ConflictNotes(JsmDocument document, IReadOnlyList<JsmSyncConflict> conflicts)
+        {
+            if (conflicts == null || conflicts.Count == 0) return Enumerable.Empty<JsmDiagnostic>();
+            try
+            {
+                return JsmSyncCoordinator.ConflictNotes(document, conflicts);
             }
             catch (Exception)
             {

@@ -28,6 +28,9 @@ namespace DS4MapperUnitTests.Jsm
             // An unsaved UI edit: changes the running model in place, as the classic editor does.
             public void Edit(Action<UniversalProfile> edit) => edit(Running);
 
+            // An unsaved UI edit of anything: the running model becomes 'model' (no switch is recorded).
+            public void Replace(UniversalProfile model) => Running = model.Clone();
+
             public UniversalProfile GetLiveModel()
             {
                 LiveReads++;

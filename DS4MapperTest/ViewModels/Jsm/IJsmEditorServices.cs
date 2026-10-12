@@ -28,6 +28,9 @@ namespace DS4MapperTest.ViewModels.Jsm
         // Import would replace a draft with changes that were never applied.
         bool ConfirmReplaceDraft();
 
+        // Undo Apply would also take back changes made in the app since that Apply.
+        bool ConfirmUndoAfterAppEdits(string message);
+
         // A path, or null when cancelled.
         string PickImportFile();
 

@@ -166,6 +166,8 @@ namespace DS4MapperUnitTests.Jsm
                 JsmEditorViewModel.RevertToolTip, JsmEditorViewModel.ImportToolTip, JsmEditorViewModel.ExportToolTip,
                 JsmEditorViewModel.ErrorStatusToolTip, JsmEditorViewModel.AutoApplyToolTip, JsmNavMarker.ToolTip(true),
                 JsmNavMarker.AutomationName(true), JsmNavMarker.Title,
+                JsmEditorViewModel.UndoAfterAppEditsQuestion, JsmEditorViewModel.UndoCancelledText,
+                JsmEditorViewModel.SyncedText(1), JsmEditorViewModel.SyncedText(2),
             };
 
             Editor editor = new Editor(Profile());

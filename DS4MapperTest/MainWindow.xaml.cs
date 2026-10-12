@@ -226,6 +226,9 @@ namespace DS4MapperTest
             if (ReferenceEquals(sender, navJsm))
             {
                 EnsureJsmEditor();
+
+                // Changes made on the other pages since the text last matched the profile.
+                jsmEditorVM?.SyncWithApp();
             }
 
             mainContentScrollViewer?.ScrollToTop();
@@ -3077,11 +3080,10 @@ namespace DS4MapperTest
         private UniversalProfileSaveUiUpdate SaveUniversalProfileFromClassicEditor(ProfileEditorTestViewModel activeVM, UniversalMapper universalMapper,
             bool classicEditsSinceApply)
         {
-            JsmEditorViewModel jsmEditor = jsmEditorVM;
-            UniversalProfile updated = jsmEditor == null
-                ? ProjectClassicEditor(activeVM, universalMapper)
-                : jsmEditor.BuildProfileToSave(classicEditsSinceApply, activeVM.ProfileEnt.Name,
-                    () => ProjectClassicEditor(activeVM, universalMapper));
+            // With the JSM Editor open, the text first gets the classic edits (a sync) and is then stamped
+            // into the profile, so the stored text describes the saved model.
+            UniversalProfile updated = JsmEditorViewModel.ProfileToSave(jsmEditorVM, classicEditsSinceApply, activeVM.ProfileEnt.Name,
+                () => ProjectClassicEditor(activeVM, universalMapper));
 
             string oldPath = activeVM.ProfileEnt.ProfilePath;
             UniversalProfileEditorSaveCoordinator coordinator = new UniversalProfileEditorSaveCoordinator(

@@ -99,6 +99,11 @@ namespace DS4MapperTest.ViewModels.Jsm
                     }
 
                     break;
+                case JsmDiagnosticCodes.SyncConflict:
+                    Match ui = Regex.Match(message, @"^The UI value is (.*); Apply will use the text value\.$", RegexOptions.CultureInvariant);
+                    return ui.Success
+                        ? "This was also changed in the app, to " + ui.Groups[1].Value + ". Apply will use the value in the text."
+                        : "This was also changed in the app. Apply will use the value in the text.";
                 case JsmDiagnosticCodes.InternalError:
                     return "Something went wrong inside the app while reading this text.";
             }

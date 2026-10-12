@@ -38,9 +38,9 @@ namespace DS4MapperTest.ViewModels.Jsm
     // and only when the draft has no errors.
     //
     // An Apply or Undo Apply that changed the model raises ModelChanged: the host rebinds the
-    // classic editor and marks the profile dirty. Until model to text sync exists, an Apply writes
-    // every value the text states, so it replaces a value changed on the other pages; ApplyToolTip
-    // says so.
+    // classic editor and marks the profile dirty. Changes made on the other pages reach the text
+    // when the editor is shown (SyncWithApp), at the start of an Apply and before a save, as minimal
+    // line edits; a line the user changed too keeps the typed value and says so on hover.
     public sealed class JsmEditorViewModel : INotifyPropertyChanged, IDisposable
     {
         public static readonly TimeSpan AnalysisDelay = TimeSpan.FromMilliseconds(150);
@@ -56,13 +56,18 @@ namespace DS4MapperTest.ViewModels.Jsm
         public const double MaximumFontSize = 32;
 
         public const string ApplyToolTip =
-            "Apply your changes (Ctrl+Enter). Values in the text replace the same values set on the other pages. " +
+            "Apply your changes (Ctrl+Enter). Changes made on the other pages are written into the text first, so Apply keeps them. " +
             "Press F8 to go to the next error and Shift+F8 to go back.";
 
         public const string ApplySkippingInvalidToolTip =
             "Apply every line that is valid and leave out the lines with errors, as JoyShockMapper does.";
 
         public const string UndoApplyToolTip = "Go back to the setup from before the last Apply.";
+
+        public const string UndoAfterAppEditsQuestion =
+            "Undo will also revert changes you made in the app since you applied. Continue?";
+
+        public const string UndoCancelledText = "Undo cancelled. Nothing was changed.";
         public const string RevertToolTip = "Throw away the changes you have not applied.";
         public const string ImportToolTip = "Replace the text with a JoyShockMapper .txt file. Nothing is applied until you press Apply.";
         public const string ExportToolTip = "Save the text to a JoyShockMapper .txt file.";
@@ -98,6 +103,8 @@ namespace DS4MapperTest.ViewModels.Jsm
         private int statusErrorIndex = -1;
         private JsmEditorAnalysis statusErrorAnalysis;
         private bool disposed;
+        private IReadOnlyList<JsmSyncConflict> lastSeenConflicts;
+        private int syncedLinesAtSave;
 
         public event PropertyChangedEventHandler PropertyChanged;
 
@@ -121,7 +128,8 @@ namespace DS4MapperTest.ViewModels.Jsm
             lastSeenDraft = session.DraftText;
             savedText = session.DraftText;
             runningSince = scheduler.Now;
-            analysis = JsmEditorAnalysis.Analyze(session.DraftText, session.Baseline);
+            lastSeenConflicts = session.Conflicts;
+            analysis = JsmEditorAnalysis.Analyze(session.DraftText, session.Baseline, session.Conflicts);
 
             ApplyCommand = new JsmEditorCommand(() => CanApply, () => Apply(JsmApplyPolicy.Strict), AnalyzeNow);
             ApplySkippingInvalidCommand = new JsmEditorCommand(() => CanApplySkippingInvalid, () => Apply(JsmApplyPolicy.SkipInvalidLines), AnalyzeNow);
@@ -541,7 +549,9 @@ namespace DS4MapperTest.ViewModels.Jsm
             if (disposed) return null;
 
             ClearNotice();
+            bool savedBefore = !HasUnsavedDraft;
             JsmApplyOutcome outcome = session.Apply(policy);
+            FollowSync(outcome.Sync, savedBefore);
             if (outcome.Status == JsmApplyStatus.NeedsConfirmation)
             {
                 int resets = outcome.Summary?.ResetBecauseLineGone.Count ?? 0;
@@ -573,7 +583,8 @@ namespace DS4MapperTest.ViewModels.Jsm
                         HasUnsavedModelChange = true;
                     }
 
-                    ShowNotice(JsmBannerKind.Applied, AppliedText(outcome.Summary), AppliedBannerTime, showsUndoApply: session.CanUndo);
+                    ShowNotice(JsmBannerKind.Applied, WithSyncedLines(AppliedText(outcome.Summary), outcome.Sync), AppliedBannerTime,
+                        showsUndoApply: session.CanUndo);
                     break;
                 case JsmApplyStatus.Rejected:
                     AnalyzeNow();
@@ -592,15 +603,27 @@ namespace DS4MapperTest.ViewModels.Jsm
             if (outcome.Status == JsmApplyStatus.Applied && outcome.ModelChanged)
             {
                 ModelChanged?.Invoke(this, outcome);
+
+                // The host has rebuilt its pages on the new model: what Undo compares app edits with.
+                session.CaptureUndoReference();
             }
 
             return outcome;
         }
 
+        // Undo Apply. When the profile was changed in the app after the Apply, Undo would take those
+        // changes back too, so it asks first; null when the user says no (nothing changes).
         public JsmApplyOutcome UndoApply()
         {
             CancelAutoApply();
             if (disposed) return null;
+
+            if (session.CanUndo && session.HasAppEditsSinceApply() && !dialogs.ConfirmUndoAfterAppEdits(UndoAfterAppEditsQuestion))
+            {
+                ShowNotice(JsmBannerKind.Notice, UndoCancelledText, NoticeBannerTime);
+                RefreshAll();
+                return null;
+            }
 
             JsmApplyOutcome outcome = session.UndoApply();
             if (outcome.Status == JsmApplyStatus.Undone)
@@ -697,6 +720,54 @@ namespace DS4MapperTest.ViewModels.Jsm
             return "Apply did not work: " + message;
         }
 
+        // ---- changes made in the app ----------------------------------------------------------------
+
+        // The host shows the editor: changes made on the other pages since the text last matched the
+        // profile are written into the text (JsmProfileSession.SyncFromModel). Nothing is applied and
+        // nothing becomes unsaved because of it; a notice says how many lines changed.
+        public JsmSyncOutcome SyncWithApp()
+        {
+            if (disposed) return null;
+            bool savedBefore = !HasUnsavedDraft;
+            JsmSyncOutcome outcome = session.SyncWithApp();
+            FollowSync(outcome, savedBefore);
+            if (outcome.DraftLinesChanged > 0)
+            {
+                ShowNotice(JsmBannerKind.Notice, SyncedText(outcome.DraftLinesChanged), NoticeBannerTime);
+            }
+
+            RefreshAll();
+            return outcome;
+        }
+
+        // "Updated 1 line to match changes you made in the app."
+        public static string SyncedText(int lines)
+        {
+            return "Updated " + JsmEditorText.Count(lines, "line", "lines") + " to match changes you made in the app.";
+        }
+
+        // A sync is not an edit of the user's: when the draft was saved before it, the synced draft
+        // counts as saved too, so the sync alone never makes the profile dirty (the UI edit did).
+        private void FollowSync(JsmSyncOutcome sync, bool savedBefore)
+        {
+            if (sync != null && sync.Status == JsmSyncStatus.Synced && savedBefore)
+            {
+                savedText = session.DraftText;
+            }
+
+            if (!string.Equals(lastSeenDraft, session.DraftText, StringComparison.Ordinal) || !ReferenceEquals(lastSeenConflicts, session.Conflicts))
+            {
+                lastSeenDraft = session.DraftText;
+                lastSeenConflicts = session.Conflicts;
+                AnalyzeNow(force: true);
+            }
+        }
+
+        private static string WithSyncedLines(string text, JsmSyncOutcome sync)
+        {
+            return sync == null || sync.DraftLinesChanged == 0 ? text : text + " " + SyncedText(sync.DraftLinesChanged);
+        }
+
         // ---- import and export ---------------------------------------------------------------------
 
         public bool Import()
@@ -785,11 +856,25 @@ namespace DS4MapperTest.ViewModels.Jsm
             }
             else
             {
+                // The classic edits since the last sync go into the text first, so the stored text
+                // describes the model being saved. A sync that fails keeps the text and never stops the save.
                 profile = projectClassicEditor();
+                JsmSyncOutcome sync = session.SyncFromModel(profile);
+                syncedLinesAtSave = sync.DraftLinesChanged;
             }
 
             session.StampInto(profile);
             return profile;
+        }
+
+        // What the host saves. A profile whose JSM Editor was never opened (no editor) is the classic
+        // editor's projection, untouched: no sync, no "jsm" node, the same bytes as before the editor
+        // existed.
+        public static UniversalProfile ProfileToSave(JsmEditorViewModel editor, bool classicEditsSinceApply, string displayName,
+            Func<UniversalProfile> projectClassicEditor)
+        {
+            if (projectClassicEditor == null) throw new ArgumentNullException(nameof(projectClassicEditor));
+            return editor == null ? projectClassicEditor() : editor.BuildProfileToSave(classicEditsSinceApply, displayName, projectClassicEditor);
         }
 
         // The host saved the profile with this draft stamped into it. Generated text the save could
@@ -799,6 +884,13 @@ namespace DS4MapperTest.ViewModels.Jsm
             savedText = savedDraft ?? string.Empty;
             savedAtLeastOnce = savedAtLeastOnce || !session.IsGeneratedUnsaved;
             HasUnsavedModelChange = false;
+            int synced = syncedLinesAtSave;
+            syncedLinesAtSave = 0;
+            if (synced > 0 && !disposed)
+            {
+                ShowNotice(JsmBannerKind.Notice, SyncedText(synced), NoticeBannerTime);
+            }
+
             RefreshAll();
         }
 
@@ -817,6 +909,7 @@ namespace DS4MapperTest.ViewModels.Jsm
             if (!string.Equals(lastSeenDraft, session.DraftText, StringComparison.Ordinal))
             {
                 lastSeenDraft = session.DraftText;
+                lastSeenConflicts = session.Conflicts;
                 if (typing)
                 {
                     ScheduleAnalysis();
@@ -825,6 +918,12 @@ namespace DS4MapperTest.ViewModels.Jsm
                 {
                     AnalyzeNow();
                 }
+            }
+            else if (!ReferenceEquals(lastSeenConflicts, session.Conflicts))
+            {
+                // The notes of a conflict changed, not the text.
+                lastSeenConflicts = session.Conflicts;
+                AnalyzeNow(force: true);
             }
 
             if (!session.HasUnappliedChanges)
@@ -844,7 +943,8 @@ namespace DS4MapperTest.ViewModels.Jsm
                 analysisTimer = null;
                 string text = session.DraftText;
                 UniversalProfile model = session.Baseline;
-                scheduler.RunInBackground(() => JsmEditorAnalysis.Analyze(text, model), result =>
+                IReadOnlyList<JsmSyncConflict> conflicts = session.Conflicts;
+                scheduler.RunInBackground(() => JsmEditorAnalysis.Analyze(text, model, conflicts), result =>
                 {
                     // A later keystroke started a newer analysis; this one is stale.
                     if (disposed || generation != analysisGeneration) return;
@@ -855,12 +955,17 @@ namespace DS4MapperTest.ViewModels.Jsm
 
         private void AnalyzeNow()
         {
+            AnalyzeNow(force: false);
+        }
+
+        private void AnalyzeNow(bool force)
+        {
             analysisTimer?.Dispose();
             analysisTimer = null;
             analysisGeneration++;
-            if (!string.Equals(analysis.Text, session.DraftText, StringComparison.Ordinal))
+            if (force || !string.Equals(analysis.Text, session.DraftText, StringComparison.Ordinal))
             {
-                Publish(JsmEditorAnalysis.Analyze(session.DraftText, session.Baseline));
+                Publish(JsmEditorAnalysis.Analyze(session.DraftText, session.Baseline, session.Conflicts));
             }
         }
 

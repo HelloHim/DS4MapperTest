@@ -125,7 +125,7 @@ namespace DS4MapperTest.Views.Jsm
 
             if (e.PropertyName == string.Empty || e.PropertyName == nameof(JsmEditorViewModel.DraftText))
             {
-                SetEditorText(vm.DraftText);
+                UpdateEditorText(vm.DraftText);
             }
 
             if (e.PropertyName == string.Empty || e.PropertyName == nameof(JsmEditorViewModel.Analysis) ||
@@ -235,6 +235,49 @@ namespace DS4MapperTest.Views.Jsm
             try
             {
                 textEditor.Text = text;
+            }
+            finally
+            {
+                updatingText = false;
+            }
+
+            ReparseForColouring();
+            if (DataContext is JsmEditorViewModel vm)
+            {
+                UpdateEditorAdornments(vm);
+            }
+        }
+
+        // The draft changed without typing (a sync with the app, Revert, Undo Apply, Import): only the
+        // lines that differ are replaced, as one undo step, so the caret, the scroll position and the
+        // editor's undo history stay.
+        private void UpdateEditorText(string text)
+        {
+            text ??= string.Empty;
+            string current = textEditor.Text;
+            if (current == text) return;
+
+            IReadOnlyList<JsmTextEdit> edits = JsmTextLines.Edits(current, text);
+            updatingText = true;
+            try
+            {
+                textEditor.Document.BeginUpdate();
+                try
+                {
+                    foreach (JsmTextEdit edit in edits)
+                    {
+                        textEditor.Document.Replace(edit.Offset, edit.Length, edit.Text);
+                    }
+                }
+                finally
+                {
+                    textEditor.Document.EndUpdate();
+                }
+
+                if (textEditor.Text != text)
+                {
+                    textEditor.Text = text;
+                }
             }
             finally
             {

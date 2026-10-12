@@ -208,18 +208,18 @@ namespace DS4MapperUnitTests.Jsm
         }
 
         [TestMethod]
-        public void SyncFromModel_IsNotSupportedYet_AndChangesNothing()
+        public void SyncFromModel_WithNoAppEdits_ChangesNothing()
         {
             UniversalProfile profile = UiProfile();
             FakeRuntime runtime = new FakeRuntime(profile);
             JsmProfileSession session = Session(profile, runtime);
             Snapshot before = new Snapshot(session, runtime);
             JsmSyncOutcome outcome = session.SyncFromModel(runtime.GetLiveModel());
-            Assert.AreEqual(JsmSyncStatus.NotSupported, outcome.Status);
-            StringAssert.Contains(outcome.Message, "Step 10");
+            Assert.AreEqual(JsmSyncStatus.NoChanges, outcome.Status, outcome.Message);
+            Assert.AreEqual(0, outcome.DraftLinesChanged);
             before.AssertUnchanged(session, runtime, "sync");
 
-            // Apply works without it.
+            // Apply works after it.
             session.SetDraft(session.DraftText + "W = Q\r\n");
             Assert.AreEqual(JsmApplyStatus.Applied, session.Apply().Status);
         }

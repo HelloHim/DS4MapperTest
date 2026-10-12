@@ -101,6 +101,15 @@ namespace DS4MapperUnitTests.Jsm
                 return ReplaceDraftAnswer;
             }
 
+            public bool UndoAfterAppEditsAnswer { get; set; } = true;
+            public List<string> UndoQuestions { get; } = new List<string>();
+
+            public bool ConfirmUndoAfterAppEdits(string message)
+            {
+                UndoQuestions.Add(message);
+                return UndoAfterAppEditsAnswer;
+            }
+
             public string PickImportFile() => ImportPath;
 
             public string PickExportFile(string suggestedFileName)
@@ -457,7 +466,7 @@ namespace DS4MapperUnitTests.Jsm
             Assert.AreEqual("Applied. 1 setting changed.", rig.Vm.Banner.Text);
             Assert.IsTrue(rig.Vm.Banner.ShowsUndoApply && rig.Vm.Banner.CanDismiss && rig.Vm.Banner.IsSuccess);
             Assert.AreSame(outcome.Summary, rig.Vm.LastSummary);
-            StringAssert.Contains(JsmEditorViewModel.ApplyToolTip, "replace the same values set on the other pages");
+            StringAssert.Contains(JsmEditorViewModel.ApplyToolTip, "Changes made on the other pages are written into the text first, so Apply keeps them");
             Assert.IsTrue(rig.Vm.CanUndoApply);
             Assert.IsFalse(rig.Vm.IsDraftDirty);
             Assert.AreEqual("09:35", rig.Vm.RunningSinceText, "the running config dates from the Apply");

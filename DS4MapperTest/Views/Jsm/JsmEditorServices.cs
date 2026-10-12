@@ -106,6 +106,11 @@ namespace DS4MapperTest.Views.Jsm
                 "Import into JSM Editor", MessageBoxButton.OKCancel, MessageBoxImage.Question) == MessageBoxResult.OK;
         }
 
+        public bool ConfirmUndoAfterAppEdits(string message)
+        {
+            return MessageBox.Show(owner(), message, "Undo apply", MessageBoxButton.YesNo, MessageBoxImage.Warning) == MessageBoxResult.Yes;
+        }
+
         public string PickImportFile()
         {
             OpenFileDialog dialog = new OpenFileDialog { Filter = TextFileFilter, Title = "Import into JSM Editor" };

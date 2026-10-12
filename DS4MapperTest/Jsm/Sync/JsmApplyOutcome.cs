@@ -51,6 +51,10 @@ namespace DS4MapperTest.Jsm.Sync
         // True when the model changed, so the editor has to rebind and the profile is dirty.
         public bool ModelChanged { get; }
 
+        // What the sync at the start of the Apply wrote into the text (JSM_PLAN.md 8.4 step 1); null when
+        // the Apply stopped before it (a rejected draft).
+        public JsmSyncOutcome Sync { get; internal set; }
+
         public bool Succeeded => Status == JsmApplyStatus.Applied || Status == JsmApplyStatus.Undone;
 
         internal JsmApplyOutcome(JsmApplyStatus status, string message, JsmApplySummary summary = null,
@@ -69,22 +73,47 @@ namespace DS4MapperTest.Jsm.Sync
 
     public enum JsmSyncStatus
     {
-        // Model to text sync (JSM_PLAN.md 8.5) is not implemented yet.
-        NotSupported,
+        // Nothing in the text had to change: nothing JoyShockMapper can say changed in the app, or there
+        // is no live profile to read (no controller).
+        NoChanges,
+
+        // The text was updated to match the app (or only the notes of a conflict changed).
+        Synced,
+
+        // The text could not be updated (JSM0700); both texts were kept as they were.
+        Failed,
     }
 
-    // The result of JsmProfileSession.SyncFromModel. Until Step 10 it always says the sync is not
-    // supported and changes nothing.
+    // The result of JsmProfileSession.SyncFromModel (JSM_PLAN.md 8.5). Immutable.
     public sealed class JsmSyncOutcome
     {
         public JsmSyncStatus Status { get; }
         public string Message { get; }
 
-        internal JsmSyncOutcome(JsmSyncStatus status, string message)
+        // Lines of the draft (what the editor shows) the sync wrote.
+        public int DraftLinesChanged { get; }
+
+        // The text the model last matched changed.
+        public bool AppliedTextChanged { get; }
+
+        // Projections both views changed: the draft keeps the typed value (JSM0420 on its lines).
+        public IReadOnlyList<JsmSyncConflict> Conflicts { get; }
+
+        // Failed: the JSM0700.
+        public IReadOnlyList<JsmDiagnostic> Diagnostics { get; }
+
+        internal JsmSyncOutcome(JsmSyncStatus status, string message, int draftLinesChanged = 0, bool appliedTextChanged = false,
+            IReadOnlyList<JsmSyncConflict> conflicts = null, IReadOnlyList<JsmDiagnostic> diagnostics = null)
         {
             Status = status;
             Message = message ?? string.Empty;
+            DraftLinesChanged = draftLinesChanged;
+            AppliedTextChanged = appliedTextChanged;
+            Conflicts = conflicts ?? Array.Empty<JsmSyncConflict>();
+            Diagnostics = diagnostics ?? Array.Empty<JsmDiagnostic>();
         }
+
+        internal static JsmSyncOutcome Nothing(string message) => new JsmSyncOutcome(JsmSyncStatus.NoChanges, message);
 
         public override string ToString() => Status + ": " + Message;
     }

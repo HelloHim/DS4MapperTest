@@ -12,13 +12,15 @@ using System.Linq;
 
 namespace DS4MapperTest.Jsm.Sync
 {
-    // Text to model (JSM_PLAN.md 8.4), without the sync of step 1 (model to text arrives in Step 10):
+    // Text to model (JSM_PLAN.md 8.4):
     //
     //   1. parse and interpret the draft (always from JSM's defaults, as a JSM file is run);
     //   2. the policy (8.7): Strict refuses any Error line and changes nothing; SkipInvalidLines
     //      applies the valid lines (an errored line already changes nothing in the interpreter);
     //   3. B = the live model, unsaved UI edits included (IJsmLiveModelSource), or the session's own
-    //      model when no controller is connected; never a stale disk copy;
+    //      model when no controller is connected; never a stale disk copy. The UI edits made since the
+    //      text last matched the model are synced into the text first (JsmProfileSession.SyncFromModel),
+    //      so an Apply never takes a UI edit back; a line the user changed too keeps the typed value;
     //   4. merge onto B (JsmMergeCompiler: only what JSM can express changes, residue is kept, a
     //      projection whose line is gone goes back to its default);
     //   5. validate; a failure is JSM0700, logged, and nothing is applied;
@@ -93,64 +95,92 @@ namespace DS4MapperTest.Jsm.Sync
                     ". Nothing was applied; the running profile is unchanged.", diagnostics: errors);
             }
 
-            UniversalProfile baseModel = (live?.GetLiveModel() ?? session.ModelForMerge).Clone();
-            JsmMergeResult merged;
-            try
+            // Sync first (8.4 step 1): the draft gets the UI edits made since the text last matched the model.
+            UniversalProfile liveModel = live?.GetLiveModel();
+            JsmSyncOutcome sync = session.SyncFromModel(liveModel);
+            if (!string.Equals(draft, session.DraftText, StringComparison.Ordinal))
             {
-                merged = merge(baseModel.Clone(), run.State);
-            }
-            catch (Exception exception)
-            {
-                return Fail("the merge threw " + exception.GetType().Name + ": " + exception.Message, null, exception);
-            }
-
-            if (merged == null || !merged.Succeeded)
-            {
-                string why = merged == null ? "the merge returned nothing" :
-                    string.Join("; ", merged.Diagnostics.Where(diagnostic => diagnostic.Code == JsmDiagnosticCodes.InternalError).Select(diagnostic => diagnostic.Message));
-                return Fail(why.Length == 0 ? "the merge failed" : why, merged?.Diagnostics, null);
+                draft = session.DraftText;
+                document = JsmDocument.Parse(draft, JsmCommandTable.Default);
+                run = JsmInterpreter.Run(document, null, null);
+                errorLines = run.LineStatuses
+                    .Where(status => status.File == null && status.Status == JsmLineStatus.Error)
+                    .Select(status => status.Line)
+                    .ToList();
             }
 
-            UniversalProfileValidationResult validation = UniversalProfileValidator.Validate(merged.Model);
-            if (!validation.IsValid)
-            {
-                return Fail("the merged profile does not validate: " +
-                    string.Join("; ", validation.Issues.Select(issue => issue.Location + ": " + issue.Message)), merged.Diagnostics, null);
-            }
+            JsmApplyOutcome outcome = MergeAndSwitch();
+            outcome.Sync = sync;
+            return outcome;
 
-            bool noChanges = JsmModelEquivalence.AreEquivalent(UniversalProfileSerializer.ToJObject(merged.Model), UniversalProfileSerializer.ToJObject(baseModel));
-            List<JsmDiagnostic> all = document.Diagnostics.Concat(run.Diagnostics).Concat(merged.Diagnostics).ToList();
-            JsmApplySummary summary = new JsmApplySummary(merged.Report, all, policy == JsmApplyPolicy.SkipInvalidLines ? errorLines : null, noChanges);
-
-            if (summary.ResetBecauseLineGone.Count > ConfirmResetsAbove && !confirmResets)
+            // Steps 3 to 7, on the synced draft.
+            JsmApplyOutcome MergeAndSwitch()
             {
-                return new JsmApplyOutcome(JsmApplyStatus.NeedsConfirmation,
-                    summary.ResetBecauseLineGone.Count.ToString(CultureInfo.InvariantCulture) +
-                    " settings and bindings would go back to JoyShockMapper's defaults because their lines are gone. Apply again to confirm.",
-                    summary, all);
-            }
-
-            if (!noChanges)
-            {
-                string switchFailure = Switch(merged.Model);
-                if (switchFailure != null)
+                UniversalProfile baseModel = (liveModel ?? session.ModelForMerge).Clone();
+                JsmMergeResult merged;
+                try
                 {
-                    return new JsmApplyOutcome(JsmApplyStatus.Failed, switchFailure, diagnostics: all);
+                    merged = merge(baseModel.Clone(), run.State);
                 }
-            }
+                catch (Exception exception)
+                {
+                    return Fail("the merge threw " + exception.GetType().Name + ": " + exception.Message, null, exception);
+                }
 
-            UniversalProfile applied = noChanges ? baseModel : merged.Model;
-            session.CommitApply(draft, applied, noChanges ? null : baseModel);
-            string message = noChanges ? "Applied: nothing changed." :
-                summary.ResetBecauseLineGone.Count > 0 ? "Applied. Reset to defaults because their lines are gone: " + string.Join(", ", summary.ResetBecauseLineGone) + "."
-                : "Applied.";
-            if (summary.SkippedLineCount > 0)
-            {
-                message += " " + summary.SkippedLineCount.ToString(CultureInfo.InvariantCulture) + " invalid " +
-                    (summary.SkippedLineCount == 1 ? "line was" : "lines were") + " skipped.";
-            }
+                if (merged == null || !merged.Succeeded)
+                {
+                    string why = merged == null ? "the merge returned nothing" :
+                        string.Join("; ", merged.Diagnostics.Where(diagnostic => diagnostic.Code == JsmDiagnosticCodes.InternalError).Select(diagnostic => diagnostic.Message));
+                    return Fail(why.Length == 0 ? "the merge failed" : why, merged?.Diagnostics, null);
+                }
 
-            return new JsmApplyOutcome(JsmApplyStatus.Applied, message, summary, all, applied.Clone(), !noChanges);
+                UniversalProfileValidationResult validation = UniversalProfileValidator.Validate(merged.Model);
+                if (!validation.IsValid)
+                {
+                    return Fail("the merged profile does not validate: " +
+                        string.Join("; ", validation.Issues.Select(issue => issue.Location + ": " + issue.Message)), merged.Diagnostics, null);
+                }
+
+                bool noChanges = JsmModelEquivalence.AreEquivalent(UniversalProfileSerializer.ToJObject(merged.Model), UniversalProfileSerializer.ToJObject(baseModel));
+                List<JsmDiagnostic> all = document.Diagnostics.Concat(run.Diagnostics).Concat(merged.Diagnostics).ToList();
+                JsmApplySummary summary = new JsmApplySummary(merged.Report, all, policy == JsmApplyPolicy.SkipInvalidLines ? errorLines : null, noChanges);
+
+                if (summary.ResetBecauseLineGone.Count > ConfirmResetsAbove && !confirmResets)
+                {
+                    return new JsmApplyOutcome(JsmApplyStatus.NeedsConfirmation,
+                        summary.ResetBecauseLineGone.Count.ToString(CultureInfo.InvariantCulture) +
+                        " settings and bindings would go back to JoyShockMapper's defaults because their lines are gone. Apply again to confirm.",
+                        summary, all);
+                }
+
+                if (!noChanges)
+                {
+                    string switchFailure = Switch(merged.Model);
+                    if (switchFailure != null)
+                    {
+                        return new JsmApplyOutcome(JsmApplyStatus.Failed, switchFailure, diagnostics: all);
+                    }
+                }
+
+                UniversalProfile applied = noChanges ? baseModel : merged.Model;
+                session.CommitApply(draft, applied, noChanges ? null : baseModel);
+                string message = noChanges ? "Applied: nothing changed." :
+                    summary.ResetBecauseLineGone.Count > 0 ? "Applied. Reset to defaults because their lines are gone: " + string.Join(", ", summary.ResetBecauseLineGone) + "."
+                    : "Applied.";
+                if (summary.SkippedLineCount > 0)
+                {
+                    message += " " + summary.SkippedLineCount.ToString(CultureInfo.InvariantCulture) + " invalid " +
+                        (summary.SkippedLineCount == 1 ? "line was" : "lines were") + " skipped.";
+                }
+
+                return new JsmApplyOutcome(JsmApplyStatus.Applied, message, summary, all, applied.Clone(), !noChanges);
+            }
+        }
+
+        // The live model, unsaved UI edits included; null with no live source or no controller.
+        internal UniversalProfile ReadLiveModel()
+        {
+            return live?.GetLiveModel();
         }
 
         internal JsmApplyOutcome Undo(JsmProfileSession session)

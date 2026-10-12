@@ -1,10 +1,13 @@
 using DS4MapperTest.Jsm.Commands;
 using DS4MapperTest.Jsm.Document;
 using DS4MapperTest.Jsm.Interpretation;
+using DS4MapperTest.Jsm.Projection;
 using DS4MapperTest.Jsm.Translation;
 using DS4MapperTest.Universal.Profiles;
 using Newtonsoft.Json.Linq;
+using NLog;
 using System;
+using System.Collections.Generic;
 using System.Linq;
 
 namespace DS4MapperTest.Jsm.Sync
@@ -35,6 +38,10 @@ namespace DS4MapperTest.Jsm.Sync
         private bool undoHadUnappliedChanges;
         private bool draftEdited;
         private bool appliedOnce;
+        private List<JsmSyncConflict> conflicts = new List<JsmSyncConflict>();
+        private UniversalProfile undoReference;
+
+        private static readonly Logger logger = LogManager.GetCurrentClassLogger();
 
         // What the editor shows.
         public string DraftText { get; private set; }
@@ -81,6 +88,11 @@ namespace DS4MapperTest.Jsm.Sync
         public bool GenerationFailed { get; }
 
         public bool CanUndo => UndoModel != null;
+
+        // Projections both views changed since the text last matched the model: the draft keeps what
+        // the user typed and its lines carry JSM0420 (JsmSyncCoordinator.ConflictNotes places them).
+        // Cleared by Apply, Revert and Undo Apply.
+        public IReadOnlyList<JsmSyncConflict> Conflicts => conflicts;
 
         public event EventHandler Changed;
 
@@ -205,6 +217,14 @@ namespace DS4MapperTest.Jsm.Sync
         // Back to the text last applied (or generated, or stored).
         public void Revert()
         {
+            bool hadConflicts = conflicts.Count > 0;
+            conflicts = new List<JsmSyncConflict>();
+            if (string.Equals(DraftText, AppliedText, StringComparison.Ordinal))
+            {
+                if (hadConflicts) OnChanged();
+                return;
+            }
+
             SetDraft(AppliedText);
         }
 
@@ -238,6 +258,8 @@ namespace DS4MapperTest.Jsm.Sync
             Baseline = model;
             HasUnappliedChanges = false;
             report = null;
+            conflicts = new List<JsmSyncConflict>();
+            undoReference = before == null ? null : model.Clone();
             OnChanged();
         }
 
@@ -253,18 +275,186 @@ namespace DS4MapperTest.Jsm.Sync
             undoTextHash = null;
             document = null;
             report = null;
+            conflicts = new List<JsmSyncConflict>();
+            undoReference = null;
             OnChanged();
         }
 
         // ---- model to text (Step 10) ------------------------------------------------------------------
 
-        // Writes UI edits made since the last Apply into the draft (8.5). Not implemented yet: it
-        // changes nothing and says so. Apply works without it, so until Step 10 an Apply merges the
-        // draft as typed (a UI edit to a value the text also states is overwritten by the text).
+        // Writes into the text what changed in the app since the text last matched the model (8.5):
+        // Baseline is the model as of the last generation, Apply or sync, 'liveModel' the model now
+        // (unsaved UI edits included). Runs when the editor is shown, at the start of an Apply and
+        // before a save, never while the user types. Only the lines whose JoyShockMapper reading changed
+        // are rewritten (JsmLinePatcher); UI only changes leave the text as it is.
+        //
+        // The applied text always gets the change, so it describes the model again. The draft gets it
+        // only for projections the user did not touch; where both views changed something the draft
+        // keeps what the user typed (Apply will use it) and Conflicts says so (JsmSyncCoordinator).
+        // Text that first open generated and nobody touched is simply generated again from the model.
+        //
+        // A sync changes no model and makes nothing dirty: the UI edit it follows already did. With no
+        // live model (no controller) it is a no-op. It never throws: a failure (JSM0700) keeps both
+        // texts as they were and is logged.
         public JsmSyncOutcome SyncFromModel(UniversalProfile liveModel)
         {
-            return new JsmSyncOutcome(JsmSyncStatus.NotSupported,
-                "Model to text sync (JSM_PLAN.md 8.5) arrives in Step 10; nothing was changed.");
+            if (liveModel == null)
+            {
+                return JsmSyncOutcome.Nothing("There is no live profile to compare with.");
+            }
+
+            try
+            {
+                // Nothing changed in the app since the text last matched it (the usual case): no read needed.
+                if (JToken.DeepEquals(WithoutText(liveModel), WithoutText(Baseline)))
+                {
+                    return JsmSyncOutcome.Nothing("The text already matches the app.");
+                }
+
+                UniversalProfile now = liveModel.Clone();
+                if (IsUntouchedGeneratedText)
+                {
+                    return SyncByGeneratingAgain(now);
+                }
+
+                JsmSyncResult result = JsmSyncCoordinator.Sync(AppliedText, DraftText, Baseline, now);
+                if (result.Failed)
+                {
+                    IReadOnlyList<JsmDiagnostic> failures = result.AppliedPatch.Diagnostics;
+                    logger.Error("JSM sync failed, the text was kept as it was: {0}",
+                        string.Join("; ", failures.Select(diagnostic => diagnostic.Code + " " + diagnostic.Message)));
+                    return new JsmSyncOutcome(JsmSyncStatus.Failed, "The text could not be updated from the app; it was kept as it was.",
+                        diagnostics: failures);
+                }
+
+                foreach (JsmDiagnostic dropped in result.AppliedPatch.Diagnostics.Where(diagnostic => diagnostic.Code == JsmDiagnosticCodes.InternalError))
+                {
+                    logger.Error("JSM sync left a change out: {0} {1}", dropped.Code, dropped.Message);
+                }
+
+                bool appliedChanged = !string.Equals(result.AppliedText, AppliedText, StringComparison.Ordinal);
+                bool draftChanged = !string.Equals(result.DraftText, DraftText, StringComparison.Ordinal);
+                if (appliedChanged)
+                {
+                    // The stored hash follows the applied text only when it was the applied text's hash:
+                    // saved text that was never applied stays unapplied.
+                    if (string.Equals(appliedTextHash, JsmProfileTextStore.Hash(AppliedText), StringComparison.Ordinal))
+                    {
+                        appliedTextHash = JsmProfileTextStore.Hash(result.AppliedText);
+                    }
+
+                    AppliedText = result.AppliedText;
+                }
+
+                if (draftChanged)
+                {
+                    DraftText = result.DraftText;
+                    document = null;
+                }
+
+                bool conflictsChanged = UpdateConflicts(result);
+                Baseline = now;
+                report = null;
+                bool synced = appliedChanged || draftChanged || conflictsChanged;
+                if (synced)
+                {
+                    OnChanged();
+                }
+
+                return new JsmSyncOutcome(synced ? JsmSyncStatus.Synced : JsmSyncStatus.NoChanges,
+                    synced ? "The text was updated to match the app." : "The text already matches the app.",
+                    result.DraftLinesChanged, appliedChanged, conflicts.ToList());
+            }
+            catch (Exception exception)
+            {
+                logger.Error(exception, "JSM sync failed, the text was kept as it was");
+                JsmDiagnostic failure = JsmDiagnosticCodes.CreateWithMessage(JsmDiagnosticCodes.InternalError, new JsmSpan(0, 0),
+                    "The text could not be updated from the app: " + exception.GetType().Name + ": " + exception.Message);
+                return new JsmSyncOutcome(JsmSyncStatus.Failed, "The text could not be updated from the app; it was kept as it was.",
+                    diagnostics: new[] { failure });
+            }
+        }
+
+        // The same, with the live model of the controller being edited (a no-op without one).
+        public JsmSyncOutcome SyncWithApp()
+        {
+            return SyncFromModel(coordinator.ReadLiveModel());
+        }
+
+        // Untouched generated text is generated again (as StampInto does), so it never goes stale.
+        private JsmSyncOutcome SyncByGeneratingAgain(UniversalProfile now)
+        {
+            UniversalProfile model = now.Clone();
+            model.ExtensionData?.Remove(JsmProfileTextStore.ExtensionKey);
+            (string text, JsmGenerationReport generated) = JsmExporter.Generate(model);
+            if (!generated.Succeeded)
+            {
+                logger.Error("JSM sync could not generate the text again, it was kept as it was: {0}",
+                    string.Join("; ", generated.Failures.Select(failure => failure.Message)));
+                return new JsmSyncOutcome(JsmSyncStatus.Failed, "The text could not be updated from the app; it was kept as it was.",
+                    diagnostics: generated.Failures);
+            }
+
+            Baseline = model;
+            if (string.Equals(text, DraftText, StringComparison.Ordinal))
+            {
+                return JsmSyncOutcome.Nothing("The text already matches the app.");
+            }
+
+            int changed = JsmTextLines.ChangedLineCount(DraftText, text);
+            DraftText = text;
+            AppliedText = text;
+            appliedTextHash = JsmProfileTextStore.Hash(text);
+            document = null;
+            report = generated;
+            OnChanged();
+            return new JsmSyncOutcome(JsmSyncStatus.Synced, "The text was updated to match the app.", changed, true);
+        }
+
+        private bool UpdateConflicts(JsmSyncResult result)
+        {
+            List<JsmSyncConflict> next = conflicts
+                .Where(conflict => !result.PatchedInDraft.Contains(conflict.Projection))
+                .Where(conflict => !result.Conflicts.Any(found => found.Projection == conflict.Projection))
+                .Concat(result.Conflicts)
+                .ToList();
+            bool changed = next.Count != conflicts.Count ||
+                next.Select(conflict => conflict.ToString()).Except(conflicts.Select(conflict => conflict.ToString())).Any();
+            if (changed)
+            {
+                conflicts = next;
+            }
+
+            return changed;
+        }
+
+        // ---- undo and the app ------------------------------------------------------------------------
+
+        // The live model right after the last Apply, as the app reads it: what "changed in the app since
+        // the Apply" is measured against. The editor takes it again once the app has rebuilt its pages.
+        public void CaptureUndoReference()
+        {
+            if (UndoModel == null) return;
+            UniversalProfile live = coordinator.ReadLiveModel();
+            undoReference = (live ?? Baseline)?.Clone();
+        }
+
+        // True when the model was changed in the app after the last Apply, so Undo Apply would also take
+        // those changes back. False with nothing to undo or no live model.
+        public bool HasAppEditsSinceApply()
+        {
+            if (UndoModel == null || undoReference == null) return false;
+            UniversalProfile live = coordinator.ReadLiveModel();
+            if (live == null) return false;
+            return !JsmModelEquivalence.AreEquivalent(WithoutText(live), WithoutText(undoReference));
+        }
+
+        // The stored text is not part of the model (a save rewrites it).
+        private static JObject WithoutText(UniversalProfile model)
+        {
+            UniversalProfile copy = model.Clone();
+            copy.ExtensionData?.Remove(JsmProfileTextStore.ExtensionKey);
+            return UniversalProfileSerializer.ToJObject(copy);
         }
 
         // ---- saving ----------------------------------------------------------------------------------
