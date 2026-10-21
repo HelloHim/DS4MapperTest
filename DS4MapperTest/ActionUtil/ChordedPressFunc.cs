@@ -28,6 +28,14 @@ namespace DS4MapperTest.ActionUtil
             triggerButton = secondFunc.triggerButton;
         }
 
+        // True when the trigger is held as the input is pressed, so this press belongs
+        // to the chord (ButtonAction.ClaimChordedPress). Unbound never claims.
+        public bool ClaimsPress(Mapper mapper)
+        {
+            return triggerButton != JoypadActionCodes.Empty &&
+                mapper.IsButtonActive(triggerButton);
+        }
+
         public override void Prepare(Mapper mapper, bool state,
             ActionFuncStateData stateData)
         {
@@ -58,8 +66,12 @@ namespace DS4MapperTest.ActionUtil
         {
             if (inputStatus)
             {
-                bool chordActive = mapper.IsButtonActive(triggerButton);
-                if (chordActive)
+                // A chord keeps its outputs until the input is released, even when
+                // the trigger is let go first. Unbound still re-reads its trigger.
+                bool stillActive = triggerButton == JoypadActionCodes.Empty
+                    ? mapper.IsButtonActive(triggerButton)
+                    : chordActive;
+                if (stillActive)
                 {
                     active = true;
                     outputActive = active;

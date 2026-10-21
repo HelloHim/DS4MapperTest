@@ -139,6 +139,7 @@ namespace DS4MapperTest.ButtonActions
 
                     ConfigureRegularPressInterruptDelay(usedFuncList);
                     actionFuncCandidates.AddRange(usedFuncList);
+                    ClaimChordedPress(mapper, actionFuncCandidates);
                     if (alterState)
                     {
                         stateData.elapsed.Restart();
@@ -159,6 +160,32 @@ namespace DS4MapperTest.ButtonActions
         }
 
         private bool interruptFound = false;
+
+        // A Chorded Press whose trigger is held when this input is pressed (the same
+        // report counts) claims the press, like a JoyShockMapper chord: the input's
+        // other functions do not fire for it, and the chorded outputs last until the
+        // input is released. A press that started before the trigger keeps its other
+        // functions. When several Chorded Presses claim one press they all fire
+        // (JoyShockMapper uses only the latest pressed trigger, but the mapper does
+        // not record press order). A Chorded Press left Unbound (Empty, the same
+        // value as Always On) never claims a press and fires on every press, as before.
+        protected static void ClaimChordedPress(Mapper mapper, List<ActionFunc> candidates)
+        {
+            bool claimed = false;
+            foreach (ActionFunc func in candidates)
+            {
+                if (func is ChordedPressFunc chordedPress && chordedPress.ClaimsPress(mapper))
+                {
+                    claimed = true;
+                    break;
+                }
+            }
+
+            if (claimed)
+            {
+                candidates.RemoveAll(func => func is not ChordedPressFunc);
+            }
+        }
 
         // Steam Input delays the regular press whenever its Interruptable setting is on
         // and a Hold, Double or Simultaneous Press on the same input can still claim it.

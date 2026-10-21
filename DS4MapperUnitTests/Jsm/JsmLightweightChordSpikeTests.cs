@@ -67,6 +67,13 @@ namespace DS4MapperUnitTests.Jsm
     //      README for TICK_TIME and the source for DBL_PRESS_WINDOW (JsmCommandTableTests).
     //      GYRO_ON and GYRO_OFF are chordable (README: R,GYRO_ON = NONE\ turns the gyro off while R
     //      is held).
+    //
+    // UPDATED after the spikes: the Chorded press now behaves like a JSM chord (ButtonAction
+    // .ClaimChordedPress, ChordedPressFunc). A chorded press whose trigger is held at the target's
+    // press claims it (the target's other functions do not fire) and lasts until the target's
+    // release. The assertions that pinned the old behaviour (the target's binding firing too, the
+    // chord cut at the trigger's release) now pin the new one; JSM_PLAN.md lists each old and new
+    // value. The comments of spike B below describe the behaviour the spikes measured.
     [TestClass]
     public class JsmLightweightChordSpikeTests
     {
@@ -179,7 +186,7 @@ namespace DS4MapperUnitTests.Jsm
                 JsmRig triggerRig = JsmRig.FromModel(Model("E = Y", (E, Chorded(code, "X"))));
                 hold(triggerRig);
                 triggerRig.Tick(10).Press(E).Tick(10).Release(E).Tick(10);
-                Assert.AreEqual("X down@10, Y down@10, X up@20, Y up@20", triggerRig.Describe(), code);
+                Assert.AreEqual("X down@10, X up@20", triggerRig.Describe(), code);
             }
 
             Assert.AreEqual("Y down@50, Y up@60", Run(Model("E = Y", (E, Chorded("BtnDPadUp", "X"))), 300, (UniversalInputId.DPadUp, 10, 200), (E, 50, 60)),
@@ -204,7 +211,7 @@ namespace DS4MapperUnitTests.Jsm
             Assert.AreEqual("{\"Id\":0,\"ActionMode\":\"ButtonAction\",\"Functions\":[{\"Type\":\"NormalPress\",\"OutputActions\":[{\"Type\":\"Keyboard\",\"Code\":\"Y\"}],\"Settings\":{\"Interruptable\":false}}," +
                 "{\"Type\":\"ChordedPress\",\"OutputActions\":[{\"Type\":\"Keyboard\",\"Code\":\"X\"}],\"Settings\":{\"Trigger\":\"BtnLShoulder\"}}]}",
                 JsmLayerKit.PayloadIn(model, 0, E).ToString(Formatting.None));
-            Assert.AreEqual("X down@50, Y down@50, X up@60, Y up@60, Y down@250, Y up@260", Run(model, 300, (L, 10, 200), (E, 50, 60), (E, 250, 260)));
+            Assert.AreEqual("X down@50, X up@60, Y down@250, Y up@260", Run(model, 300, (L, 10, 200), (E, 50, 60), (E, 250, 260)));
             Assert.AreEqual("Y down@50, Y up@60", Run(JsmLayerKit.Base("E = Y"), 300, (L, 10, 200), (E, 50, 60)), "mutation control: no chorded func");
 
             UniversalProfile only = Model("E = NONE", (E, Chorded("BtnLShoulder", "X")));
@@ -213,8 +220,8 @@ namespace DS4MapperUnitTests.Jsm
             Assert.AreEqual("X down@50, X up@60", Run(only, 300, (L, 10, 200), (E, 50, 60), (E, 250, 260)), "only a chorded func: exact");
 
             // A hold on the target also fires under the chord: E = Y D gives X and D (JSM: X only).
-            Assert.AreEqual("X down@50, D down@200, D up@400, X up@400", Run(ChordOnL("E = Y D"), 600, (L, 10, 500), (E, 50, 400)));
-            Assert.AreEqual("X down@50, Y down@60, X up@60, Y up@100", Run(ChordOnL("E = Y D"), 600, (L, 10, 500), (E, 50, 60)));
+            Assert.AreEqual("X down@50, X up@400", Run(ChordOnL("E = Y D"), 600, (L, 10, 500), (E, 50, 400)));
+            Assert.AreEqual("X down@50, X up@60", Run(ChordOnL("E = Y D"), 600, (L, 10, 500), (E, 50, 60)));
         }
 
         // SPIKE B2 (ii), (d). E pressed 1, 2, 5, 10 or 20 ms BEFORE L: the chord is never seen for
@@ -231,8 +238,8 @@ namespace DS4MapperUnitTests.Jsm
                 Assert.AreEqual("Y down@" + (50 - before) + ", Y up@100", Run(model, 300, (L, 50, 200), (E, 50 - before, 100)), before + " ms before");
             }
 
-            Assert.AreEqual("X down@50, Y down@50, X up@100, Y up@100", Run(model, 300, (L, 50, 200), (E, 50, 100)), "same report");
-            Assert.AreEqual("X down@51, Y down@51, X up@100, Y up@100", Run(model, 300, (L, 50, 200), (E, 51, 100)), "1 ms after");
+            Assert.AreEqual("X down@50, X up@100", Run(model, 300, (L, 50, 200), (E, 50, 100)), "same report");
+            Assert.AreEqual("X down@51, X up@100", Run(model, 300, (L, 50, 200), (E, 51, 100)), "1 ms after");
 
             // E held across a full press and release of L: nothing changes for E (JSM: same).
             Assert.AreEqual("Y down@10, Y up@300", Run(model, 400, (E, 10, 300), (L, 50, 100), (L, 150, 200)));
@@ -246,9 +253,9 @@ namespace DS4MapperUnitTests.Jsm
         public void SpikeB2_ChordReleasedFirst_CutsTheChordBindingShort()
         {
             UniversalProfile model = ChordOnL();
-            Assert.AreEqual("X down@50, Y down@50, X up@100, Y up@200", Run(model, 300, (L, 10, 100), (E, 50, 200)));
-            Assert.AreEqual("X down@50, Y down@50, X up@100, Y up@300", Run(model, 400, (L, 10, 100), (L, 150, 200), (E, 50, 300)));
-            Assert.AreEqual("X down@50, Y down@50, X up@100, Y up@100", Run(model, 300, (L, 10, 200), (E, 50, 100)));
+            Assert.AreEqual("X down@50, X up@200", Run(model, 300, (L, 10, 100), (E, 50, 200)));
+            Assert.AreEqual("X down@50, X up@300", Run(model, 400, (L, 10, 100), (L, 150, 200), (E, 50, 300)));
+            Assert.AreEqual("X down@50, X up@100", Run(model, 300, (L, 10, 200), (E, 50, 100)));
         }
 
         // SPIKE B2 (v). Two Chorded presses on E, on L (X) and on R (Z), both chords held: BOTH fire,
@@ -259,9 +266,9 @@ namespace DS4MapperUnitTests.Jsm
         public void SpikeB2_TwoChordedFuncs_AllFire()
         {
             UniversalProfile model = Model("E = Y", (E, Chorded("BtnLShoulder", "X")), (E, Chorded("BtnRShoulder", "Z")));
-            Assert.AreEqual("X down@50, Y down@50, Z down@50, X up@60, Y up@60, Z up@60", Run(model, 300, (L, 10, 200), (R, 20, 200), (E, 50, 60)));
-            Assert.AreEqual("X down@50, Y down@50, Z down@50, X up@60, Y up@60, Z up@60", Run(model, 300, (R, 10, 200), (L, 20, 200), (E, 50, 60)));
-            Assert.AreEqual("X down@50, Y down@50, X up@60, Y up@60", Run(model, 300, (L, 10, 200), (E, 50, 60)));
+            Assert.AreEqual("X down@50, Z down@50, X up@60, Z up@60", Run(model, 300, (L, 10, 200), (R, 20, 200), (E, 50, 60)));
+            Assert.AreEqual("X down@50, Z down@50, X up@60, Z up@60", Run(model, 300, (R, 10, 200), (L, 20, 200), (E, 50, 60)));
+            Assert.AreEqual("X down@50, X up@60", Run(model, 300, (L, 10, 200), (E, 50, 60)));
         }
 
         // SPIKE B2 (vii), (f). The trigger button's own binding is its own action and fires as usual:
@@ -269,8 +276,8 @@ namespace DS4MapperUnitTests.Jsm
         [TestMethod]
         public void SpikeB2_TheTriggerButtonKeepsItsOwnBinding()
         {
-            Assert.AreEqual("Q down@10, X down@50, Y down@50, X up@60, Y up@60, Q up@200", Run(ChordOnL("E = Y\nL = Q"), 300, (L, 10, 200), (E, 50, 60)));
-            Assert.AreEqual("X down@50, Y down@50, X up@60, Y up@60, Q down@320, Q up@360", Run(ChordOnL("E = Y\nL = Q NONE"), 400, (L, 10, 200), (E, 50, 60), (L, 300, 320)));
+            Assert.AreEqual("Q down@10, X down@50, X up@60, Q up@200", Run(ChordOnL("E = Y\nL = Q"), 300, (L, 10, 200), (E, 50, 60)));
+            Assert.AreEqual("X down@50, X up@60, Q down@320, Q up@360", Run(ChordOnL("E = Y\nL = Q NONE"), 400, (L, 10, 200), (E, 50, 60), (L, 300, 320)));
         }
 
         // SPIKE B2. Hosts: a Chorded press works in a D-pad direction, a trigger in button mode and a
@@ -280,23 +287,26 @@ namespace DS4MapperUnitTests.Jsm
         {
             UniversalProfile dpad = JsmLayerKit.Base("UP = Y");
             ((JArray)JsmLayerKit.PayloadIn(dpad, 0, UniversalInputId.DPadUp)["Bindings"]["Up"]["Functions"]).Add(JObject.Parse(Chorded("BtnLShoulder", "X")));
-            Assert.AreEqual("X down@50, Y down@50, X up@60, Y up@60", Run(dpad, 300, (L, 10, 200), (UniversalInputId.DPadUp, 50, 60)));
+            Assert.AreEqual("X down@50, X up@60", Run(dpad, 300, (L, 10, 200), (UniversalInputId.DPadUp, 50, 60)));
 
             UniversalProfile zl = JsmLayerKit.Base("ZL = Y");
             ((JArray)JsmLayerKit.PayloadIn(zl, 0, UniversalInputId.LeftTrigger)["Functions"]).Add(JObject.Parse(Chorded("BtnLShoulder", "X")));
-            Assert.AreEqual("X down@50, Y down@50, X up@60, Y up@60", Run(zl, 300, (L, 10, 200), (UniversalInputId.LeftTrigger, 50, 60)));
+            Assert.AreEqual("X down@50, X up@60", Run(zl, 300, (L, 10, 200), (UniversalInputId.LeftTrigger, 50, 60)));
 
             UniversalProfile stick = JsmLayerKit.Base("LUP = Y");
             ((JArray)JsmLayerKit.PayloadIn(stick, 0, UniversalInputId.LeftStick)["Bindings"]["Up"]["Functions"]).Add(JObject.Parse(Chorded("BtnLShoulder", "X")));
             JsmRig stickRig = JsmRig.FromModel(stick);
             stickRig.Press(L).Tick(10).SetStick(UniversalInputId.LeftStick, 0, 1).Tick(10).SetStick(UniversalInputId.LeftStick, 0, 0).Tick(10);
-            Assert.AreEqual("X down@10, Y down@10, X up@20, Y up@20", stickRig.Describe());
+            Assert.AreEqual("X down@10, X up@20", stickRig.Describe());
         }
 
         // SPIKE B2. No stuck keys: the two chords and two targets of the layer spike 7 (E = C, W = Q,
         // E chorded on L = X and on R = Y, W chorded on L = Z), every one of the 2,520 orders, one
         // event every 3 reports: after every report each key that is down belongs to a binding of a
         // held button, and nothing is down at the end.
+        // UPDATED when the Chorded press became a JSM chord (it now outlives its trigger, rule c):
+        // the check is ChordedPressTests.ExactCheck, which asks for exactly the keys the rules give
+        // after every report, in place of the layer spike's "held chord or held target" check.
         [TestMethod]
         public void SpikeB2_EveryOrderOfTwoChordsAndTwoTargets_LeavesNothingStuck()
         {
@@ -307,7 +317,7 @@ namespace DS4MapperUnitTests.Jsm
             foreach (List<(UniversalInputId Button, bool Down)> order in JsmLayerKit.Orders(scenario.Buttons))
             {
                 orders++;
-                string failure = scenario.Check(model, order, 3);
+                string failure = ChordedPressTests.ExactCheck(model, order, 3);
                 Assert.IsNull(failure, failure);
             }
 
@@ -337,7 +347,7 @@ namespace DS4MapperUnitTests.Jsm
             Assert.AreEqual("{\"Id\":0,\"ActionMode\":\"ButtonAction\",\"Functions\":[{\"Type\":\"NormalPress\",\"OutputActions\":[{\"Type\":\"Keyboard\",\"Code\":\"Y\"}],\"Settings\":{\"Interruptable\":false,\"FireDelayMs\":0,\"ShouldSerializeFireDelayMs\":false}}," +
                 "{\"Type\":\"ChordedPress\",\"OutputActions\":[{\"Type\":\"Keyboard\",\"Code\":\"X\"}],\"Settings\":{\"Trigger\":\"X360_LB\"}}]}",
                 JsmLayerKit.PayloadIn(saved, 0, E).ToString(Formatting.None));
-            Assert.AreEqual("X down@50, Y down@50, X up@60, Y up@60", Run(saved, 300, (L, 10, 200), (E, 50, 60)));
+            Assert.AreEqual("X down@50, X up@60", Run(saved, 300, (L, 10, 200), (E, 50, 60)));
         }
 
         // SPIKE C. Where the editor offers "Chorded Press" (code reading; the trigger list is pinned in
@@ -549,7 +559,7 @@ namespace DS4MapperUnitTests.Jsm
 
             Assert.AreEqual("X down@51, X up@100", Run(layer, 300, (L, 50, 200), (E, 50, 100)), "same report, layer");
             Assert.AreEqual("X down@51, X up@100", Run(layer, 300, (L, 50, 200), (E, 51, 100)), "1 ms after, layer");
-            Assert.AreEqual("X down@50, Y down@50, X up@100, Y up@200", Run(chorded, 300, (L, 10, 100), (E, 50, 200)), "L released first, chorded");
+            Assert.AreEqual("X down@50, X up@200", Run(chorded, 300, (L, 10, 100), (E, 50, 200)), "L released first, chorded");
             Assert.AreEqual("X down@50, X up@100, Y down@101, Y up@200", Run(layer, 300, (L, 10, 100), (E, 50, 200)), "L released first, layer");
         }
     }
