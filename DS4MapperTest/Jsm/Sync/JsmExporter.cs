@@ -379,8 +379,9 @@ namespace DS4MapperTest.Jsm.Sync
             uiOnly.AddRange(scan.OtherSetsAndLayers());
             uiOnly.AddRange(scan.ExtraInputs(notYet));
             uiOnly.AddRange(scan.ProfileWideOutputs());
+            uiOnly.AddRange(scan.LayerOutputs());
 
-            notYet.InsertRange(0, scan.Sticks().Concat(scan.DPad()).Concat(scan.Triggers()).Concat(scan.Chords()).Concat(GyroNotYet(gyro)));
+            notYet.InsertRange(0, scan.Sticks().Concat(scan.DPad()).Concat(scan.Triggers()).Concat(GyroNotYet(gyro)));
 
             // A full pull line is written, but JoyShockMapper's default trigger mode (NO_FULL) never fires it.
             foreach ((string fullPull, string mode) in new[] { ("ZLF", "ZL_MODE"), ("ZRF", "ZR_MODE") })
@@ -668,8 +669,9 @@ namespace DS4MapperTest.Jsm.Sync
             }
         }
 
-        // Modeshifts: a func that holds a layer is JoyShockMapper's chord ("L,W = ...").
-        public IEnumerable<JsmUiOnlyItem> Chords()
+        // Outputs that hold or change one of the app's layers: the text describes set 0, layer 0 only
+        // and its chords are Chorded presses, so the app's layers stay in the app.
+        public IEnumerable<JsmUiOnlyItem> LayerOutputs()
         {
             foreach (UniversalProfileBinding binding in BaseBindings)
             {
@@ -678,8 +680,8 @@ namespace DS4MapperTest.Jsm.Sync
                     .Count(obj => obj["Type"]?.Type == JTokenType.String && layerOutputs.Contains(obj["Type"].Value<string>()));
                 if (count > 0)
                 {
-                    yield return new JsmUiOnlyItem("Chords and modeshifts", "set 0, layer 0: " + binding.Input,
-                        count + " hold layer output" + (count == 1 ? string.Empty : "s") + "; chord layers arrive with the chord projection", true, 11);
+                    yield return new JsmUiOnlyItem("Layer outputs", "set 0, layer 0: " + binding.Input,
+                        count + " hold layer output" + (count == 1 ? string.Empty : "s") + "; the app's layers stay in the app, the text describes set 0, layer 0 only", true);
                 }
             }
         }

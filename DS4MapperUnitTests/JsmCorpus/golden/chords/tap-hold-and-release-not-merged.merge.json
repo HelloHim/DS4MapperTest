@@ -1,0 +1,14 @@
+{
+  "actions": [],
+  "bindings": [],
+  "report": [
+    "NotMerged L,E: This chord uses tap or hold items, which the app cannot run yet.",
+    "NotMerged L,N: This chord uses a toggle or turbo, which the app cannot run yet.",
+    "NotMerged L,S: This chord uses tap or hold items, which the app cannot run yet."
+  ],
+  "diagnostics": [
+    "JSM0402 line 1: This chord uses tap or hold items, which the app cannot run yet.",
+    "JSM0402 line 2: This chord uses tap or hold items, which the app cannot run yet.",
+    "JSM0402 line 3: This chord uses a toggle or turbo, which the app cannot run yet."
+  ]
+}

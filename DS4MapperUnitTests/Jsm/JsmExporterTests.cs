@@ -328,7 +328,9 @@ namespace DS4MapperUnitTests.Jsm
             Assert.IsTrue(report.NotExportedYet.Any(item => item.Feature == "LEFT_STICK_MODE settings" && item.Step == 12));
             Assert.IsTrue(report.NotExportedYet.Any(item => item.Feature == "ZL_MODE" && item.Step == 13));
             Assert.IsTrue(report.NotExportedYet.Any(item => item.Feature == "TRIGGER_THRESHOLD" && item.Step == 13));
-            Assert.IsTrue(report.NotExportedYet.Any(item => item.Feature == "Chords and modeshifts" && item.Step == 11 && item.Location.Contains("LeftShoulder")));
+            // The app's layers stay in the app (the text's chords are Chorded presses): UI only, not "later".
+            Assert.IsTrue(report.UiOnly.Any(item => item.Feature == "Layer outputs" && item.Step == 0 && item.Location.Contains("LeftShoulder")));
+            Assert.IsFalse(report.NotExportedYet.Any(item => item.Location.Contains("LeftShoulder")));
             Assert.IsTrue(report.NotExportedYet.Any(item => item.Feature == "D-pad mode" && item.Step == 12 && item.Reason.Contains("DPadTranslateAction")));
             Assert.IsFalse(report.UiOnly.Any(item => item.Feature == "Button UP"), "a D-pad in another mode is reported once, as NotExportedYet");
             Assert.IsFalse(report.UiOnly.Any(item => item.Feature.StartsWith("Button R", StringComparison.Ordinal) && item.Location.Contains("RightStick")),

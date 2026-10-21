@@ -97,7 +97,9 @@ namespace DS4MapperTest.Jsm.Translation
     //    action per input, and a button action shared with another input is copied before it is
     //    written.
     //  - the four D-pad inputs share one DPadAction (legacy binding "DPad").
-    public static class JsmMergeCompiler
+    // Button chords "A,B = keys" are merged after the bindings, onto B's Chorded press
+    // (JsmMergeCompilerChords.cs).
+    public static partial class JsmMergeCompiler
     {
         private const int BaseSet = 0;
         private const int BaseLayer = 0;
@@ -129,6 +131,11 @@ namespace DS4MapperTest.Jsm.Translation
             foreach (JsmButtonTarget target in JsmButtonMap.Targets)
             {
                 merger.MergeButton(target);
+            }
+
+            foreach (JsmButtonTarget target in JsmButtonMap.Targets)
+            {
+                merger.MergeChord(target);
             }
 
             merger.ReportTimingResets();
@@ -179,7 +186,8 @@ namespace DS4MapperTest.Jsm.Translation
                     return new JsmButtonRead(button, JsmReadKind.UiOnly, null, null, slot.Blocked, blockedStep: slot.BlockedStep);
                 }
 
-                splits.Add(JsmButtonSlot.Split(slot.Current ?? slot.Empty, timing));
+                // The text's chord func is the "A,B" line's (ReadChord), not part of this binding.
+                splits.Add(JsmButtonSlot.Split(JsmChordProjection.WithoutOwned(slot.Current ?? slot.Empty, button), timing));
             }
 
             JsmButtonSplit first = splits[0];
@@ -216,7 +224,8 @@ namespace DS4MapperTest.Jsm.Translation
         }
 
         // The JSON of a button's slots in the base layer, as stored, for the generator's self check: a
-        // button whose slots changed after its text was merged back is the one to blame.
+        // button whose slots changed after its text was merged back is the one to blame. The text's
+        // chord func is left out: it is the chord's (ChordSnapshot).
         internal static JToken SlotSnapshot(UniversalProfile model, JsmButton button)
         {
             if (!JsmButtonMap.TryGet(button, out JsmButtonTarget target))
@@ -233,7 +242,8 @@ namespace DS4MapperTest.Jsm.Translation
             JArray slots = new JArray();
             foreach (Slot slot in Slot.All(layer, target))
             {
-                slots.Add(slot.Blocked != null ? (JToken)("blocked: " + slot.Blocked) : slot.Current?.DeepClone() ?? JValue.CreateNull());
+                slots.Add(slot.Blocked != null ? (JToken)("blocked: " + slot.Blocked)
+                    : slot.Current == null ? JValue.CreateNull() : JsmChordProjection.WithoutOwned(slot.Current, button).DeepClone());
             }
 
             return slots;
@@ -288,7 +298,7 @@ namespace DS4MapperTest.Jsm.Translation
 
         // ---- the merge of one script ------------------------------------------------------
 
-        private sealed class Merger
+        private sealed partial class Merger
         {
             private readonly Layer layer;
             private readonly JsmScriptState state;
@@ -328,12 +338,14 @@ namespace DS4MapperTest.Jsm.Translation
                         }
                     }
 
-                    foreach (JsmButton chord in pair.Value.Chords.Keys.Where(chord => chord != button))
+                    // Chords on a button with a slot are merged by MergeChord.
+                    if (unmapped != null)
                     {
-                        string subject = JsmButtons.NameOf(chord) + "," + name;
-                        report.Add(new JsmMergeEntry(JsmMergeEntryKind.NotMerged, subject, null, "chords and modeshifts arrive in Step 11", 11,
-                            LineOf(button, JsmChordKind.Chord, chord)));
-                        Diagnose(button, JsmChordKind.Chord, chord, JsmDiagnosticCodes.Create(JsmDiagnosticCodes.Pending, default(JsmSpan), null, null, subject, 11));
+                        foreach (JsmButton chord in pair.Value.Chords.Keys.Where(chord => chord != button))
+                        {
+                            NotMergedChord(button, chord, "no model slot yet for " + name + ": " + unmapped,
+                                "This button cannot be used in the app yet, so this chord has no effect.");
+                        }
                     }
 
                     // A diagonal is stored under both buttons: report it once.

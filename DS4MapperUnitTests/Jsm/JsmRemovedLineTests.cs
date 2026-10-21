@@ -154,7 +154,7 @@ namespace DS4MapperUnitTests.Jsm
         public void Row_Binding_RemovesTheJsmFuncs_KeepsResidueFuncs_ButtonNoActionWhenNothingIsLeft()
         {
             UniversalProfile profile = Baseline();
-            string residue = F("ChordedPress", K("C"), "{\"Trigger\":\"BtnSouth\"}");
+            string residue = F("ChordedPress", K("C"), "{\"Trigger\":\"BtnLGrip\"}");
             AddButton(profile, UniversalInputId.FaceButtonEast, F("NormalPress", K("A")) + "," + residue);
             AddButton(profile, UniversalInputId.FaceButtonWest, F("NormalPress", K("B")));
             Assert.AreEqual(JsmReadKind.Exact, JsmMergeCompiler.Read(profile, JsmButton.E).Kind);
@@ -302,16 +302,19 @@ namespace DS4MapperUnitTests.Jsm
         }
 
         [TestMethod]
-        public void Rows_NotMergedYet_StickModesAndChordLines_ArePinnedAsLaterSteps()
+        public void Rows_StickModesAreNotMergedYet_AChordLineRemovesOnlyItsChordedPress()
         {
-            // A stick mode line and a chord line are not merged yet (Steps 12 and 11), so removing one
-            // has nothing to reset: the merge leaves the model alone and reports the line it skipped.
+            // A stick mode line is not merged yet (Step 12): the merge leaves the model alone.
             UniversalProfile profile = Merge(Baseline(), "E = A").Model;
-            JsmMergeResult chord = Merge(profile, "E = A\nL,W = B");
-            Assert.IsTrue(chord.Report.NoChanges, chord.Report.Render());
-            Assert.IsTrue(chord.Report.Of(JsmMergeEntryKind.NotMerged).Any(entry => entry.Subject == "L,W" && entry.Step == 11));
             JsmMergeResult mode = Merge(profile, "E = A\nRIGHT_STICK_MODE = FLICK");
             Assert.AreEqual(Json(profile).ToString(Formatting.None), Json(mode.Model).ToString(Formatting.None));
+
+            // A chord line is the Chorded press on its button; removing the line removes only that func.
+            JsmMergeResult chord = Merge(profile, "E = A\nW = Q\nL,W = B");
+            Assert.IsTrue(chord.Report.Of(JsmMergeEntryKind.Changed).Any(entry => entry.Subject == "L,W"), chord.Report.Render());
+            JsmMergeResult removed = Merge(chord.Model, "E = A\nW = Q");
+            CollectionAssert.AreEqual(new[] { "L,W" }, removed.Report.ResetBecauseLineGone.ToArray(), removed.Report.Render());
+            Assert.AreEqual("[" + F("NormalPress", K("Q"), "{\"Interruptable\":false}") + "]", Show(FuncsOf(removed.Model, UniversalInputId.FaceButtonWest)));
         }
 
         // ---- empty text -----------------------------------------------------------------------------
@@ -324,7 +327,10 @@ namespace DS4MapperUnitTests.Jsm
             JObject gyro = Gyro(profile);
             foreach (JProperty property in JObject.Parse("{" + GyroResidue + "}").Properties()) gyro[property.Name] = property.Value;
             AddButton(profile, UniversalInputId.FaceButtonWest, F("NormalPress", K("T"), "{\"TurboEnabled\":true,\"TurboDurationMs\":30}"));
-            AddButton(profile, UniversalInputId.LeftShoulder, F("NormalPress", K("A")) + "," + F("ChordedPress", K("C"), "{\"Trigger\":\"BtnSouth\"}"));
+            // A Chorded press the text cannot say (its trigger has no JSM name) stays UI only; one it can
+            // say is the line "S,R = C".
+            AddButton(profile, UniversalInputId.LeftShoulder, F("NormalPress", K("A")) + "," + F("ChordedPress", K("C"), "{\"Trigger\":\"BtnLGrip\"}"));
+            AddButton(profile, UniversalInputId.RightShoulder, F("NormalPress", K("B"), "{\"Interruptable\":false}") + "," + F("ChordedPress", K("C"), "{\"Trigger\":\"BtnSouth\"}"));
             profile.ExtensionData["mine"] = new JObject { ["kept"] = true };
             profile.ActionSets[0].Layers.Add(new UniversalProfileActionLayer { Index = 1, Name = "UI layer" });
             return profile;
@@ -353,7 +359,9 @@ namespace DS4MapperUnitTests.Jsm
                 }
 
                 Assert.AreEqual(Show(PayloadOf(profile, UniversalInputId.FaceButtonWest)), Show(PayloadOf(result.Model, UniversalInputId.FaceButtonWest)), "turbo binding");
-                Assert.AreEqual("[" + F("ChordedPress", K("C"), "{\"Trigger\":\"BtnSouth\"}") + "]", Show(FuncsOf(result.Model, UniversalInputId.LeftShoulder)));
+                Assert.AreEqual("[" + F("ChordedPress", K("C"), "{\"Trigger\":\"BtnLGrip\"}") + "]", Show(FuncsOf(result.Model, UniversalInputId.LeftShoulder)));
+                Assert.AreEqual("ButtonNoAction", (string)PayloadOf(result.Model, UniversalInputId.RightShoulder)["ActionMode"], "the text's chord and binding are gone");
+                CollectionAssert.IsSubsetOf(new[] { "R", "S,R" }, result.Report.ResetBecauseLineGone.ToArray(), result.Report.Render());
                 Assert.AreEqual(Show(Json(profile)["extensionData"]), Show(Json(result.Model)["extensionData"]));
                 Assert.AreEqual(Show(Json(profile)["actionSets"][0]["layers"][1]), Show(Json(result.Model)["actionSets"][0]["layers"][1]));
                 Assert.AreEqual("GyroMouseAction", (string)PayloadOf(result.Model, UniversalInputId.Gyroscope)["ActionMode"]);
@@ -418,7 +426,9 @@ namespace DS4MapperUnitTests.Jsm
             string head = line.Substring(0, line.IndexOf('=')).Trim();
             if (head.Contains(','))
             {
-                return head.Substring(0, head.IndexOf(','));
+                // A chord "S,R" is its own projection; a double press "N,N" is the button's.
+                string first = head.Substring(0, head.IndexOf(','));
+                return first == head.Substring(head.IndexOf(',') + 1) ? first : head;
             }
 
             switch (head)

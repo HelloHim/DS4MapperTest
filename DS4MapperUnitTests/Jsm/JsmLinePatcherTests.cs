@@ -113,17 +113,31 @@ namespace DS4MapperUnitTests.Jsm
         }
 
         // Every line of the original is in the result, in order and byte for byte (its line ending
-        // included), except the lines a Replace patch rewrote; every other line of the result is an
-        // inserted one. The one allowed exception: an unterminated last line followed by an insert gets
-        // a line ending (JsmDocument.InsertLine).
+        // included), except the lines a Replace patch rewrote and the chord or modeshift lines a Delete
+        // patch removed; every other line of the result is an inserted one. The one allowed exception:
+        // an unterminated last line followed by an insert gets a line ending (JsmDocument.InsertLine).
         internal static void AssertOnlyPatchedLinesChanged(JsmPatchSet result)
         {
             IReadOnlyList<JsmLine> before = result.Original.Lines;
             IReadOnlyList<JsmLine> after = result.Document.Lines;
-            Dictionary<int, JsmPatch> byLine = result.Patches.ToDictionary(patch => patch.Line);
+            Dictionary<int, JsmPatch> byLine = result.Patches.Where(patch => patch.Kind != JsmPatchKind.Delete).ToDictionary(patch => patch.Line);
+            ILookup<int, JsmPatch> deletes = result.Patches.Where(patch => patch.Kind == JsmPatchKind.Delete).ToLookup(patch => patch.Line);
             int j = 0;
+
+            void SkipDeleted(int line)
+            {
+                foreach (JsmPatch deleted in deletes[line])
+                {
+                    Assert.IsTrue(j < before.Count, "a Delete patch past the end");
+                    Assert.AreEqual(before[j].Raw, deleted.OldRaw, "deleted line " + line);
+                    Assert.IsTrue(deleted.CommandKey.Contains(','), "only chord and modeshift lines are deleted: " + deleted.OldRaw);
+                    j++;
+                }
+            }
+
             for (int k = 0; k < after.Count; k++)
             {
+                SkipDeleted(k + 1);
                 if (byLine.TryGetValue(k + 1, out JsmPatch patch) && patch.Kind != JsmPatchKind.Replace)
                 {
                     Assert.AreEqual(patch.NewRaw, after[k].Raw, "inserted line " + (k + 1));
@@ -150,6 +164,7 @@ namespace DS4MapperUnitTests.Jsm
                 j++;
             }
 
+            SkipDeleted(after.Count + 1);
             Assert.AreEqual(before.Count, j, "a line was deleted");
         }
 

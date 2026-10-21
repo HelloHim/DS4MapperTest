@@ -1,0 +1,95 @@
+{
+  "actions": [
+    {
+      "id": 0,
+      "type": "ButtonAction",
+      "payload": {
+        "Id": 0,
+        "ActionMode": "ButtonAction",
+        "Functions": [
+          {
+            "Type": "Release",
+            "OutputActions": [
+              {
+                "Type": "Keyboard",
+                "Code": "Y"
+              }
+            ],
+            "Settings": {
+              "MaxHoldTimeEnabled": true,
+              "MaxHoldTimeMs": 150,
+              "DelayDuration": 40
+            }
+          },
+          {
+            "Type": "HoldPress",
+            "OutputActions": [
+              {
+                "Type": "Keyboard",
+                "Code": "D"
+              }
+            ],
+            "Settings": {
+              "HoldTime": 150
+            }
+          },
+          {
+            "Type": "ChordedPress",
+            "OutputActions": [
+              {
+                "Type": "Keyboard",
+                "Code": "X"
+              }
+            ],
+            "Settings": {
+              "Trigger": "X360_LB"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": 1,
+      "type": "ButtonAction",
+      "payload": {
+        "Id": 1,
+        "ActionMode": "ButtonAction",
+        "Functions": [
+          {
+            "Type": "Release",
+            "OutputActions": [
+              {
+                "Type": "Keyboard",
+                "Code": "Q"
+              }
+            ],
+            "Settings": {
+              "MaxHoldTimeEnabled": true,
+              "MaxHoldTimeMs": 150,
+              "DelayDuration": 40
+            }
+          },
+          {
+            "Type": "HoldPress",
+            "OutputActions": [],
+            "Settings": {
+              "HoldTime": 150
+            }
+          }
+        ]
+      }
+    }
+  ],
+  "bindings": [
+    "FaceButtonEast -> 0",
+    "LeftShoulder -> 1"
+  ],
+  "report": [
+    "Changed E [FaceButtonEast]: now Y' D_",
+    "Changed L [LeftShoulder]: now Q' NONE_",
+    "Changed L,E [FaceButtonEast]: now a Chorded press on L sending X",
+    "Created E [FaceButtonEast]: a ButtonAction bound to FaceButtonEast",
+    "Created L [LeftShoulder]: a ButtonAction bound to LeftShoulder"
+  ],
+  "diagnostics": []
+}

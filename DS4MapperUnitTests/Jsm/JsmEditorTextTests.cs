@@ -125,6 +125,7 @@ namespace DS4MapperUnitTests.Jsm
                 "LEFT_STICK_MODE = AIM\r\nLUP = X", "S = X_A", "GYRO_ON = TOUCH", "GYRO_SPACE = YAW_PLUS_ROLL",
                 "ZL,REAL_WORLD_CALIBRATION = 3", "STICK_AXIS_X = INVERTED", "HOLD_PRESS_TIME = 10", "LIGHT_BAR = 300 0 0",
                 "TRIGGER_THRESHOLD = 2", "GYRO_SENS = 1e40", "RESET_MAPPINGS", "NO_GYRO_BUTTON", "E = R E", "E = NONE",
+                "L,E = X Y", "L,E = ^X\\", "L,E = GYRO_OFF", "UP,E = X", "L,T1 = X", "L,E = X\r\nR,E = Z", "LEFT_STICK_MODE = AIM\r\nL,LUP = X",
             };
 
             Editor editor = new Editor(Profile());
@@ -275,7 +276,7 @@ namespace DS4MapperUnitTests.Jsm
         public void Hover_OfALineTheAppDoesNotRun_IsAQuietNote()
         {
             Editor editor = new Editor(Profile());
-            editor.Type("T7 = X\r\nTICK_TIME = 3\r\nL,E = X\r\n");
+            editor.Type("T7 = X\r\nTICK_TIME = 3\r\nL,GYRO_SPACE = WORLD_TURN\r\nL,E = X\r\n");
             Assert.AreEqual("No problems", editor.Vm.StatusText, "nothing is marked");
 
             JsmHoverInfo pending = editor.Vm.Hover(1, 1);
@@ -284,6 +285,7 @@ namespace DS4MapperUnitTests.Jsm
             Assert.AreEqual("", pending.Details, "no codes for a quiet note");
             Assert.AreEqual("The app handles this setting itself, so this line has no effect here.", editor.Vm.Hover(2, 1).Notes.Single());
             Assert.AreEqual("Chords and mode shifts are not supported in the app yet, so this line has no effect.", editor.Vm.Hover(3, 1).Notes.Single());
+            Assert.AreEqual(0, editor.Vm.Hover(4, 1).Notes.Count, "a button chord is applied as a Chorded press");
         }
 
         [TestMethod]

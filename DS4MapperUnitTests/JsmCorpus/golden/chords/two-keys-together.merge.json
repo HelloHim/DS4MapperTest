@@ -1,0 +1,38 @@
+{
+  "actions": [
+    {
+      "id": 0,
+      "type": "ButtonAction",
+      "payload": {
+        "Id": 0,
+        "ActionMode": "ButtonAction",
+        "Functions": [
+          {
+            "Type": "ChordedPress",
+            "OutputActions": [
+              {
+                "Type": "Keyboard",
+                "Code": "X"
+              },
+              {
+                "Type": "Keyboard",
+                "Code": "Y"
+              }
+            ],
+            "Settings": {
+              "Trigger": "X360_LB"
+            }
+          }
+        ]
+      }
+    }
+  ],
+  "bindings": [
+    "FaceButtonEast -> 0"
+  ],
+  "report": [
+    "Changed L,E [FaceButtonEast]: now a Chorded press on L sending X\\ Y\\",
+    "Created L,E [FaceButtonEast]: a ButtonAction bound to FaceButtonEast"
+  ],
+  "diagnostics": []
+}

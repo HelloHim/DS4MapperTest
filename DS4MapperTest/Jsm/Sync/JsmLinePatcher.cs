@@ -188,7 +188,9 @@ namespace DS4MapperTest.Jsm.Sync
     //   3. A key with no line gets "KEY = value" after the last line of its command table category
     //      (after the last RESET_MAPPINGS), or at the end of the document after one blank line. A key
     //      the 'after' read does not state but whose line still counts goes back to its default
-    //      (NONE for a binding); lines are never deleted.
+    //      (NONE for a binding); such lines are never deleted, except chord and modeshift lines
+    //      (JsmProjectionEntry.RemovesLines): one without a comment is deleted, one with a comment
+    //      gets NONE (JoyShockMapper's removal) and keeps the comment.
     //   4. The result is checked by running it: a written line with an error, or one that a later line
     //      overrides, moves to the end of the document; then the text is merged onto 'after' and every
     //      Exact or Default projection must come back as 'after' has it. A change that still fails is
@@ -264,6 +266,9 @@ namespace DS4MapperTest.Jsm.Sync
             public JsmDocument Document;
             public List<JsmPatch> Patches = new List<JsmPatch>();
             public List<(Change Change, Target Target, int Line)> Written = new List<(Change, Target, int)>();
+
+            // Changes that deleted a line (no line of theirs is in Written).
+            public List<Change> Deleted = new List<Change>();
 
             // Original line index -> line index in Document.
             public int[] NewIndex;
@@ -513,6 +518,7 @@ namespace DS4MapperTest.Jsm.Sync
             {
                 IReadOnlyList<JsmLine> lines = original.Lines;
                 Dictionary<int, (Change Change, Target Target, string Raw)> replaces = new Dictionary<int, (Change, Target, string)>();
+                Dictionary<int, Change> deletes = new Dictionary<int, Change>();
                 SortedDictionary<int, List<(Change, Target)>> anchored = new SortedDictionary<int, List<(Change, Target)>>();
                 List<(string Category, List<(Change, Target)> Lines)> atEnd = new List<(string, List<(Change, Target)>)>();
                 List<(string Category, List<(Change, Target)> Lines)> forced = new List<(string, List<(Change, Target)>)>();
@@ -531,6 +537,12 @@ namespace DS4MapperTest.Jsm.Sync
                         if (target.Index >= 0)
                         {
                             JsmLine line = lines[target.Index];
+                            if (target.Neutral && change.Entry.RemovesLines && line.Comment.Length == 0)
+                            {
+                                deletes[target.Index] = change;
+                                continue;
+                            }
+
                             if (SameValue(target.Key, line, target.Value)) continue;
                             string raw = Rebuild(line, target.Value);
                             if (raw == null)
@@ -592,7 +604,12 @@ namespace DS4MapperTest.Jsm.Sync
                     bool followed = anchored.ContainsKey(i) || (i == lines.Count - 1 && endGroups.Count > 0);
                     string lineEol = line.Eol.Length == 0 && followed ? eol : line.Eol;
                     endingAdded |= line.Eol.Length == 0 && followed;
-                    if (replaces.TryGetValue(i, out (Change Change, Target Target, string Raw) replace))
+                    if (deletes.TryGetValue(i, out Change deleted))
+                    {
+                        built.Patches.Add(new JsmPatch(deleted.Entry.Name, line.CommandKey, JsmPatchKind.Delete, count + 1, line.Raw, string.Empty, null));
+                        built.Deleted.Add(deleted);
+                    }
+                    else if (replaces.TryGetValue(i, out (Change Change, Target Target, string Raw) replace))
                     {
                         Emit(replace.Raw, lineEol);
                         built.Patches.Add(new JsmPatch(replace.Change.Entry.Name, replace.Target.Key.CommandKey, JsmPatchKind.Replace, count,
@@ -788,7 +805,7 @@ namespace DS4MapperTest.Jsm.Sync
 
                 all.AddRange(diagnostics);
                 List<string> patched = changes
-                    .Where(change => change.Mode != Mode.Dropped && built.Written.Any(written => ReferenceEquals(written.Change, change)))
+                    .Where(change => change.Mode != Mode.Dropped && (built.Written.Any(written => ReferenceEquals(written.Change, change)) || built.Deleted.Contains(change)))
                     .Select(change => change.Entry.Name)
                     .ToList();
                 List<JsmPatch> patches = changes.Any(change => change.Mode != Mode.Dropped) ? built.Patches : new List<JsmPatch>();

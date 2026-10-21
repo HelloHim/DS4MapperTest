@@ -1,0 +1,50 @@
+{
+  "actions": [
+    {
+      "id": 0,
+      "type": "ButtonAction",
+      "payload": {
+        "Id": 0,
+        "ActionMode": "ButtonAction",
+        "Functions": [
+          {
+            "Type": "NormalPress",
+            "OutputActions": [
+              {
+                "Type": "Keyboard",
+                "Code": "Y"
+              }
+            ],
+            "Settings": {
+              "Interruptable": false
+            }
+          },
+          {
+            "Type": "ChordedPress",
+            "OutputActions": [
+              {
+                "Type": "Keyboard",
+                "Code": "X"
+              }
+            ],
+            "Settings": {
+              "Trigger": "X360_LB"
+            }
+          }
+        ]
+      }
+    }
+  ],
+  "bindings": [
+    "FaceButtonEast -> 0"
+  ],
+  "report": [
+    "Changed E [FaceButtonEast]: now Y",
+    "Changed L,E [FaceButtonEast]: now a Chorded press on L sending X",
+    "Created E [FaceButtonEast]: a ButtonAction bound to FaceButtonEast",
+    "NotMerged R,E: only one chord per button: the first one in the text is used"
+  ],
+  "diagnostics": [
+    "JSM0402 line 3: Only one chord per button is supported at the moment. This line is not applied."
+  ]
+}

@@ -180,9 +180,14 @@ namespace DS4MapperTest.Jsm.Projection
         // self checks blame a projection whose part changed when the text was merged back.
         public Func<UniversalProfile, JToken> Region { get; }
 
+        // Chord and modeshift lines: when the model no longer has what such a line says, the sync
+        // deletes the line, or writes NONE when the line has a comment to keep. Every other line goes
+        // back to its default and is never deleted.
+        public bool RemovesLines { get; }
+
         public JsmProjectionEntry(string name, string feature, string location, JsmProjectionSection section,
             IEnumerable<JsmEntryKey> keys, Func<UniversalProfile, JsmProjectionContext, JsmProjectionRead> read,
-            Func<UniversalProfile, JToken> region)
+            Func<UniversalProfile, JToken> region, bool removesLines = false)
         {
             Name = name ?? throw new ArgumentNullException(nameof(name));
             Feature = feature ?? name;
@@ -191,6 +196,7 @@ namespace DS4MapperTest.Jsm.Projection
             Keys = (keys ?? Enumerable.Empty<JsmEntryKey>()).ToArray();
             this.read = read ?? throw new ArgumentNullException(nameof(read));
             Region = region;
+            RemovesLines = removesLines;
         }
 
         public JsmProjectionRead Read(UniversalProfile model, JsmProjectionContext context)
@@ -225,7 +231,7 @@ namespace DS4MapperTest.Jsm.Projection
         // The same projection with another read: the test seam for the self checks' mutation controls.
         public JsmProjectionEntry WithRead(Func<UniversalProfile, JsmProjectionRead> other)
         {
-            return new JsmProjectionEntry(Name, Feature, Location, Section, Keys, (model, context) => other(model), Region);
+            return new JsmProjectionEntry(Name, Feature, Location, Section, Keys, (model, context) => other(model), Region, RemovesLines);
         }
 
         public bool Owns(string commandKey)
@@ -371,6 +377,34 @@ namespace DS4MapperTest.Jsm.Projection
                     new[] { new JsmEntryKey(button.Name), new JsmEntryKey(button.Name, new JsmChord(JsmChordKind.Chord, button.Button)) },
                     (model, context) => ReferenceEquals(context.Model, model) ? context.Button(button) : ReadButton(model, button, JsmMergeCompiler.Consensus(model)),
                     model => JsmMergeCompiler.SlotSnapshot(model, button.Button));
+
+                // "A,B = keys": the text's Chorded press on B, written after B's own lines.
+                yield return new JsmProjectionEntry(ChordName(button), "Chorded press on " + button.Name, ButtonLocation(button) + " (Chorded press)",
+                    JsmProjectionSection.Bindings,
+                    JsmChordProjection.ChordButtons.Where(chord => chord.Button != button.Button)
+                        .Select(chord => new JsmEntryKey(button.Name, new JsmChord(JsmChordKind.Chord, chord.Button))),
+                    (model, context) => ReadChord(model, button),
+                    model => JsmMergeCompiler.ChordSnapshot(model, button.Button),
+                    removesLines: true);
+            }
+        }
+
+        // The name of the chord projection of a button ("E chord").
+        internal static string ChordName(JsmButtonTarget target) => target.Name + " chord";
+
+        internal static JsmProjectionRead ReadChord(UniversalProfile model, JsmButtonTarget target)
+        {
+            JsmChordRead read = JsmMergeCompiler.ReadChord(model, target.Button);
+            switch (read.Kind)
+            {
+                case JsmReadKind.Exact:
+                    return new JsmProjectionRead(JsmReadKind.Exact,
+                        new[] { new JsmSettingLine(read.Chord.Chord.Name + "," + target.Name, read.Chord.Text) }, null);
+                case JsmReadKind.UiOnly:
+                    return new JsmProjectionRead(JsmReadKind.UiOnly, null, new[] { new JsmUiOnlyReason(string.Empty, read.Reason, true) },
+                        null, read.BlockedStep);
+                default:
+                    return new JsmProjectionRead(JsmReadKind.Default, null, null);
             }
         }
 

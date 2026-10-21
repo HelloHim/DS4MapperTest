@@ -71,7 +71,7 @@ namespace DS4MapperUnitTests.Jsm
         {
             UniversalProfile profile = WithEast(
                 "{\"Type\":\"NormalPress\",\"Note\":\"kept\",\"OutputActions\":[" + K("A") + ",{\"Type\":\"CameraTurn\",\"Angle\":90,\"Duration\":50}],\"Settings\":{\"FireDelayMs\":0,\"Zz\":1}}," +
-                F("ChordedPress", K("C"), "{\"Trigger\":\"BtnSouth\"}"), ",\"Name\":\"mine\",\"Extra\":{\"x\":1}");
+                F("ChordedPress", K("C"), "{\"Trigger\":\"BtnLGrip\"}"), ",\"Name\":\"mine\",\"Extra\":{\"x\":1}");
             JsmMergeResult result = Merge(profile, "E = B");
             JObject payload = PayloadOf(result.Model, UniversalInputId.FaceButtonEast);
             Assert.AreEqual("mine", (string)payload["Name"]);
@@ -87,9 +87,9 @@ namespace DS4MapperUnitTests.Jsm
         [TestMethod]
         public void NoLine_ResetsOnlyTheJsmFuncs()
         {
-            UniversalProfile profile = WithEast(F("NormalPress", K("A")) + "," + F("ChordedPress", K("C"), "{\"Trigger\":\"BtnSouth\"}"));
+            UniversalProfile profile = WithEast(F("NormalPress", K("A")) + "," + F("ChordedPress", K("C"), "{\"Trigger\":\"BtnLGrip\"}"));
             JsmMergeResult result = Merge(profile, "");
-            Assert.AreEqual("[" + F("ChordedPress", K("C"), "{\"Trigger\":\"BtnSouth\"}") + "]", Funcs(result.Model, UniversalInputId.FaceButtonEast));
+            Assert.AreEqual("[" + F("ChordedPress", K("C"), "{\"Trigger\":\"BtnLGrip\"}") + "]", Funcs(result.Model, UniversalInputId.FaceButtonEast));
             StringAssert.Contains(result.Report.Render(), "Reset E [FaceButtonEast]");
 
             JsmMergeResult emptied = Merge(WithEast(F("NormalPress", K("A"))), "");
@@ -264,16 +264,18 @@ namespace DS4MapperUnitTests.Jsm
         }
 
         [TestMethod]
-        public void ChordsDiagonalsAndModeshifts_AreReportedNotMerged()
+        public void DiagonalsAndModeshifts_AreReportedNotMerged_AButtonChordIsMerged()
         {
             JsmMergeResult result = Merge(Baseline(), "L,W = 3\nUP*RIGHT = 2\nZLF,GYRO_SENS = 0.5\nT1 = A");
             string text = result.Report.Render();
-            StringAssert.Contains(text, "NotMerged L,W: chords and modeshifts arrive in Step 11 (Step 11)");
+            StringAssert.Contains(text, "Changed L,W [FaceButtonWest]: now a Chorded press on L sending 3");
             StringAssert.Contains(text, "NotMerged UP*RIGHT: a diagonal press needs a new func (Step 15) (Step 15)");
             Assert.IsFalse(text.Contains("RIGHT*UP"), "a diagonal is reported once");
             StringAssert.Contains(text, "NotMerged ZLF,MIN_GYRO_SENS: chords and modeshifts arrive in Step 11 (Step 11)");
             StringAssert.Contains(text, "NotMerged T1: no model slot yet");
-            Assert.IsNull(PayloadOf(result.Model, UniversalInputId.FaceButtonWest), "the chord binding is not written");
+            Assert.AreEqual("[" + F("ChordedPress", "{\"Type\":\"Keyboard\",\"Code\":\"N3\"}", "{\"Trigger\":\"X360_LB\"}") + "]",
+                Funcs(result.Model, UniversalInputId.FaceButtonWest), "the chord is W's Chorded press on L");
+            Assert.IsFalse(result.Diagnostics.Any(d => d.Line == 1), "a merged chord is not flagged");
             Assert.IsTrue(result.Diagnostics.Count(d => d.Code == JsmDiagnosticCodes.Pending) >= 3);
         }
 

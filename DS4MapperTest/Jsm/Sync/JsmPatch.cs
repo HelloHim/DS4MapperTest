@@ -15,6 +15,9 @@ namespace DS4MapperTest.Jsm.Sync
 
         // The blank line put in front of lines added at the end of the document.
         BlankLine,
+
+        // A chord or modeshift line removed because the model no longer has it (it had no comment).
+        Delete,
     }
 
     // One line the patcher wrote (JSM_PLAN.md 8.5). Immutable.
@@ -28,10 +31,10 @@ namespace DS4MapperTest.Jsm.Sync
 
         public JsmPatchKind Kind { get; }
 
-        // One based, in the patched document.
+        // One based, in the patched document. For Delete: the line that now stands where it was.
         public int Line { get; }
 
-        // The line before the patch (Replace only, null otherwise) and after it.
+        // The line before the patch (Replace and Delete, null otherwise) and after it (empty for Delete).
         public string OldRaw { get; }
         public string NewRaw { get; }
 
@@ -55,6 +58,7 @@ namespace DS4MapperTest.Jsm.Sync
             {
                 case JsmPatchKind.Replace: return "line " + Line + ": '" + OldRaw + "' -> '" + NewRaw + "'";
                 case JsmPatchKind.Insert: return "line " + Line + ": + '" + NewRaw + "'";
+                case JsmPatchKind.Delete: return "line " + Line + ": - '" + OldRaw + "'";
                 default: return "line " + Line + ": + blank";
             }
         }
@@ -131,7 +135,7 @@ namespace DS4MapperTest.Jsm.Sync
         public bool HasChanges => !string.Equals(Document.Text, Original.Text, StringComparison.Ordinal);
 
         // The lines that hold a value the patch wrote (Replace and Insert), one based.
-        public IEnumerable<int> ValueLines => Patches.Where(patch => patch.Kind != JsmPatchKind.BlankLine).Select(patch => patch.Line);
+        public IEnumerable<int> ValueLines => Patches.Where(patch => patch.Kind == JsmPatchKind.Replace || patch.Kind == JsmPatchKind.Insert).Select(patch => patch.Line);
 
         internal JsmPatchSet(JsmDocument original, JsmDocument document, IReadOnlyList<JsmPatch> patches, IReadOnlyList<JsmSkippedPatch> skipped,
             IReadOnlyList<JsmDiagnostic> diagnostics, IReadOnlyList<string> changed, IReadOnlyList<string> patched, bool failed, int passes)

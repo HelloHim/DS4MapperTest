@@ -36,7 +36,8 @@ namespace DS4MapperUnitTests.Jsm
                 JsmRig.FromText(@"E = !C\ !C/").Run(300, (UniversalInputId.FaceButtonEast, 10, 110)).Describe());
         }
 
-        // -,S = SPACE+ is a chord (Step 11): not merged, reported, and S does nothing.
+        // -,S = SPACE+ is a chord whose turbo hold the Chorded press cannot run: not merged, reported,
+        // and S does nothing.
         // The same turbo without the chord shows the documented turbo difference (spike 8):
         // JSM lifts SPACE for 40 ms every TURBO_PERIOD from the hold: down@201 up@240 down@281
         // up@320 ...; the app holds it down first and flips every TURBO_PERIOD.
@@ -45,7 +46,7 @@ namespace DS4MapperUnitTests.Jsm
         {
             JsmRig chord = JsmRig.FromText("-,S = SPACE+");
             Assert.AreEqual("", chord.Run(600, (UniversalInputId.View, 10, 500), (UniversalInputId.FaceButtonSouth, 50, 450)).Describe());
-            StringAssert.Contains(chord.Merge.Report.Render(), "NotMerged -,S: chords and modeshifts arrive in Step 11");
+            StringAssert.Contains(chord.Merge.Report.Render(), "NotMerged -,S: This chord uses tap or hold items, which the app cannot run yet.");
 
             JsmRig turbo = JsmRig.FromText("S = SPACE+");
             Assert.AreEqual("Space down@160, Space up@240, Space down@320, Space up@400, Space down@480, Space up@510",
