@@ -18,11 +18,14 @@ namespace DS4MapperUnitTests.Jsm
     //   rig.Describe() -> "R down@60, R up@100"
     internal sealed class JsmRig
     {
+        // Sends nothing; adds up the relative mouse counts it is given.
         private sealed class SilentOutput : VirtualKBMBase
         {
+            public int MouseX { get; private set; }
+            public int MouseY { get; private set; }
             public override bool Connect() => true;
             public override bool Disconnect() => true;
-            public override void MoveRelativeMouse(int x, int y) { }
+            public override void MoveRelativeMouse(int x, int y) { MouseX += x; MouseY += y; }
             public override void MoveAbsoluteMouse(double x, double y) { }
             public override void PerformMouseWheelEvent(int vertical, int horizontal) { }
             public override void PerformMouseButtonEvent(uint mouseButton) { }
@@ -42,6 +45,8 @@ namespace DS4MapperUnitTests.Jsm
         private readonly Dictionary<UniversalInputId, (double X, double Y)> sticks = new Dictionary<UniversalInputId, (double, double)>();
         private readonly List<JsmSpikeRig.Edge> timeline = new List<JsmSpikeRig.Edge>();
         private readonly JsmVirtualClock clock;
+        private readonly SilentOutput output = new SilentOutput();
+        private (double Yaw, double Pitch, double Roll) gyro;
         private HashSet<string> held = new HashSet<string>(StringComparer.Ordinal);
         private long sequence;
 
@@ -71,9 +76,14 @@ namespace DS4MapperUnitTests.Jsm
 
             Model = model;
             Mapper = new UniversalMapper(controller, model.Clone());
-            Mapper.Start(new SilentOutput(), mapping);
+            Mapper.Start(output, mapping);
+            JsmMergeTestKit.EndStartupGyroCalibration(Mapper);
             clock = new JsmVirtualClock(Mapper.ActionProfile);
         }
+
+        // The relative mouse counts sent so far.
+        public int MouseX => output.MouseX;
+        public int MouseY => output.MouseY;
 
         // A controller with every input of the catalog.
         public static ControllerCapabilities Capabilities()
@@ -116,6 +126,14 @@ namespace DS4MapperUnitTests.Jsm
         public JsmRig SetStick(UniversalInputId stick, double x, double y)
         {
             sticks[stick] = (x, y);
+            return this;
+        }
+
+        // Angular velocity in radians per second, sent with every report from now on.
+        // UniversalInputValue.Gyroscope takes (pitch, yaw, roll).
+        public JsmRig SetGyro(double yaw, double pitch, double roll)
+        {
+            gyro = (yaw, pitch, roll);
             return this;
         }
 
@@ -177,6 +195,9 @@ namespace DS4MapperUnitTests.Jsm
                     case UniversalInputValueKind.Stick2D:
                         (double x, double y) = sticks.TryGetValue(metadata.Id, out (double, double) stick) ? stick : (0.0, 0.0);
                         values[metadata.Id] = UniversalInputValue.Stick(x, y);
+                        break;
+                    case UniversalInputValueKind.Gyroscope:
+                        values[metadata.Id] = UniversalInputValue.Gyroscope(gyro.Pitch, gyro.Yaw, gyro.Roll);
                         break;
                 }
             }
