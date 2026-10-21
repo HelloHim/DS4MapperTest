@@ -1,0 +1,103 @@
+{
+  "layers": [
+    {
+      "chord": "R",
+      "index": 1,
+      "name": "JSM chord R",
+      "fate": "Create",
+      "bindings": [
+        {
+          "target": "N",
+          "line": 8,
+          "payload": {
+            "Id": 0,
+            "ActionMode": "ButtonAction",
+            "Functions": [
+              {
+                "Type": "NormalPress",
+                "OutputActions": [
+                  {
+                    "Type": "Keyboard",
+                    "Code": "A"
+                  }
+                ],
+                "Settings": {
+                  "Interruptable": false
+                }
+              }
+            ]
+          }
+        }
+      ]
+    }
+  ],
+  "retired": [],
+  "holds": [
+    {
+      "layer": 0,
+      "button": "R",
+      "holds": 1
+    }
+  ],
+  "refused": [
+    {
+      "chord": "L",
+      "target": "UP",
+      "kind": "Target",
+      "reason": "a chord on a D-pad or stick direction (UP) arrives with Step 12",
+      "step": 12,
+      "line": 2
+    },
+    {
+      "chord": "L",
+      "target": "E",
+      "kind": "Value",
+      "reason": "'GYRO_OFF' has no app output",
+      "step": 0,
+      "line": 5
+    },
+    {
+      "chord": "L",
+      "target": "ZR",
+      "kind": "Target",
+      "reason": "a chord on a trigger (ZR) arrives with Step 13",
+      "step": 13,
+      "line": 3
+    },
+    {
+      "chord": "LSL",
+      "target": "E",
+      "kind": "ChordButton",
+      "reason": "LSL cannot be used as a chord button: the app cannot read LeftSidePrimary yet",
+      "step": 0,
+      "line": 1
+    },
+    {
+      "chord": "LUP",
+      "target": "W",
+      "kind": "ChordButton",
+      "reason": "LUP only works as a chord button while LEFT_STICK_MODE is NO_MOUSE; stick modes arrive in Step 12",
+      "step": 12,
+      "line": 7
+    },
+    {
+      "chord": "T1",
+      "target": "E",
+      "kind": "ChordButton",
+      "reason": "T1 cannot be used as a chord button yet: touch grid buttons arrive with the touchpad projection (Step 15)",
+      "step": 15,
+      "line": 4
+    }
+  ],
+  "registry": [
+    {
+      "set": 0,
+      "layer": 1,
+      "name": "JSM chord R",
+      "chord": "R"
+    }
+  ],
+  "managed": [
+    1
+  ]
+}

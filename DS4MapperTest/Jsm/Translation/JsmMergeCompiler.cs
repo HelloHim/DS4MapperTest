@@ -239,6 +239,22 @@ namespace DS4MapperTest.Jsm.Translation
             return slots;
         }
 
+        // Why a button's base layer slot cannot take a binding (its input holds an action of another
+        // kind), with the step whose projection will read it; null when nothing blocks it.
+        internal static string Blocked(UniversalProfile model, JsmButton button, out int step)
+        {
+            step = 0;
+            Layer layer = JsmButtonMap.TryGet(button, out JsmButtonTarget target) ? Layer.Open(model, create: false) : null;
+            Slot blocked = layer == null ? null : Slot.All(layer, target).FirstOrDefault(slot => slot.Blocked != null);
+            if (blocked == null)
+            {
+                return null;
+            }
+
+            step = blocked.BlockedStep;
+            return blocked.Blocked;
+        }
+
         private static bool UsesGamepadOutput(JsmButtonSlot value)
         {
             string prefix = JsmOutputKind.Gamepad + ":";

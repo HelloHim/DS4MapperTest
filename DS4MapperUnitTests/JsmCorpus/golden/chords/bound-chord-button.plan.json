@@ -1,0 +1,54 @@
+{
+  "layers": [
+    {
+      "chord": "L",
+      "index": 1,
+      "name": "JSM chord L",
+      "fate": "Create",
+      "bindings": [
+        {
+          "target": "E",
+          "line": 2,
+          "payload": {
+            "Id": 0,
+            "ActionMode": "ButtonAction",
+            "Functions": [
+              {
+                "Type": "NormalPress",
+                "OutputActions": [
+                  {
+                    "Type": "Keyboard",
+                    "Code": "X"
+                  }
+                ],
+                "Settings": {
+                  "Interruptable": false
+                }
+              }
+            ]
+          }
+        }
+      ]
+    }
+  ],
+  "retired": [],
+  "holds": [
+    {
+      "layer": 0,
+      "button": "L",
+      "holds": 1
+    }
+  ],
+  "refused": [],
+  "registry": [
+    {
+      "set": 0,
+      "layer": 1,
+      "name": "JSM chord L",
+      "chord": "L"
+    }
+  ],
+  "managed": [
+    1
+  ]
+}
