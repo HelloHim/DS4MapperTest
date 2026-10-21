@@ -121,8 +121,7 @@ namespace DS4MapperTest.Jsm.Sync
                 Composition composition = Compose(model, projections, reads, demotedNames, consensus);
                 JsmDocument document = JsmDocument.Parse(composition.Text, JsmCommandTable.Default);
                 JsmInterpretResult run = JsmInterpreter.Run(document, null, null);
-                // The text has no chord lines yet (Step 11b): the profile's chord layers are kept.
-                JsmMergeResult merged = JsmMergeCompiler.Merge(model, run.State, keepModelChords: true);
+                JsmMergeResult merged = JsmMergeCompiler.Merge(model, run.State);
 
                 List<(JsmProjectionEntry Owner, string Why)> flagged = Flagged(composition, document, run, merged, out string unowned);
                 if (unowned != null)
@@ -669,42 +668,29 @@ namespace DS4MapperTest.Jsm.Sync
             }
         }
 
-        // Modeshifts: a func that holds a layer is JoyShockMapper's chord ("L,W = ..."). The chord
-        // layers the text owns (registered, JSM_PLAN.md 8.6(d)) are listed once each; their chord
-        // lines are written from Step 11b. Hold layer outputs that are not the compiler's hold funcs
-        // for those layers are the user's.
+        // Modeshifts: a func that holds a layer is JoyShockMapper's chord ("L,W = ...").
         public IEnumerable<JsmUiOnlyItem> Chords()
         {
-            JsmChordLayerRegistry registry = JsmChordLayerRegistry.Read(model);
             foreach (UniversalProfileBinding binding in BaseBindings)
             {
                 JObject payload = PayloadOf(binding);
                 int count = payload == null ? 0 : payload.DescendantsAndSelf().OfType<JObject>()
-                    .Count(obj => obj["Type"]?.Type == JTokenType.String && layerOutputs.Contains(obj["Type"].Value<string>()) &&
-                        !(JsmChordHolds.HeldLayerOfOutput(obj) is int held && registry.OwnsLayer(held)));
+                    .Count(obj => obj["Type"]?.Type == JTokenType.String && layerOutputs.Contains(obj["Type"].Value<string>()));
                 if (count > 0)
                 {
                     yield return new JsmUiOnlyItem("Chords and modeshifts", "set 0, layer 0: " + binding.Input,
                         count + " hold layer output" + (count == 1 ? string.Empty : "s") + "; chord layers arrive with the chord projection", true, 11);
                 }
             }
-
-            foreach (JsmChordLayerEntry entry in registry.Entries.OrderBy(entry => entry.Layer))
-            {
-                string chord = JsmButtons.NameOf(entry.Chord);
-                yield return new JsmUiOnlyItem("Chord layer \"" + entry.Name + "\"", "set 0, layer " + entry.Layer,
-                    "the " + chord + ",... chord lines of this layer are not written into generated text yet (Step 11b); the layer is kept as it is", true, 11);
-            }
         }
 
         public IEnumerable<JsmUiOnlyItem> OtherSetsAndLayers()
         {
-            JsmChordLayerRegistry registry = JsmChordLayerRegistry.Read(model);
             foreach (UniversalProfileActionSet set in model.ActionSets.OrderBy(set => set.Index))
             {
                 foreach (UniversalProfileActionLayer layer in set.Layers.OrderBy(layer => layer.Index))
                 {
-                    if ((set.Index == 0 && layer.Index == 0) || layer.Actions.Count == 0 || (set.Index == 0 && registry.OwnsLayer(layer.Index)))
+                    if ((set.Index == 0 && layer.Index == 0) || layer.Actions.Count == 0)
                     {
                         continue;
                     }

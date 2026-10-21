@@ -69,66 +69,10 @@ namespace DS4MapperTest.Jsm.Translation
         }
     }
 
-    // What a merge did to a chord layer (JSM_PLAN.md 8.6(c)(d)).
-    public enum JsmChordLayerOutcome
-    {
-        Created,
-        Changed,
-        Unchanged,
-
-        // Its last chord line is gone and nothing of the user's was in it.
-        Removed,
-
-        // As Removed, but a higher layer follows it: emptied and kept for the chord.
-        Emptied,
-
-        // Its last chord line is gone, it holds the user's content: no longer the text's.
-        KeptAsUiLayer,
-    }
-
-    public sealed class JsmChordLayerChange
-    {
-        public string Chord { get; }
-        public int Index { get; }
-        public string Name { get; }
-        public JsmChordLayerOutcome Outcome { get; }
-        public string Detail { get; }
-
-        public JsmChordLayerChange(string chord, int index, string name, JsmChordLayerOutcome outcome, string detail = null)
-        {
-            Chord = chord ?? string.Empty;
-            Index = index;
-            Name = name ?? string.Empty;
-            Outcome = outcome;
-            Detail = detail ?? string.Empty;
-        }
-
-        public override string ToString()
-        {
-            string what;
-            switch (Outcome)
-            {
-                case JsmChordLayerOutcome.Created: what = "created"; break;
-                case JsmChordLayerOutcome.Changed: what = "changed"; break;
-                case JsmChordLayerOutcome.Unchanged: what = "unchanged"; break;
-                case JsmChordLayerOutcome.Removed: what = "removed: its last chord line is gone"; break;
-                case JsmChordLayerOutcome.Emptied: what = "emptied: its last chord line is gone; kept so the layers after it keep their numbers"; break;
-                default: what = "kept as a UI layer: its last chord line is gone but it holds content made in the app"; break;
-            }
-
-            return "\"" + Name + "\" (layer " + Index.ToString(CultureInfo.InvariantCulture) + ", chord " + Chord + "): " + what +
-                (Detail.Length > 0 ? " (" + Detail + ")" : string.Empty);
-        }
-    }
-
     // What a merge did, in a stable order: by kind, then subject, input and detail.
     public sealed class JsmMergeReport
     {
         private readonly List<JsmMergeEntry> entries = new List<JsmMergeEntry>();
-        private readonly List<JsmChordLayerChange> chordLayers = new List<JsmChordLayerChange>();
-
-        // Every chord layer the merge planned or retired, in layer order.
-        public IReadOnlyList<JsmChordLayerChange> ChordLayers => chordLayers.OrderBy(change => change.Index).ToList();
 
         public IReadOnlyList<JsmMergeEntry> Entries =>
             entries.OrderBy(entry => entry.Kind)
@@ -146,24 +90,17 @@ namespace DS4MapperTest.Jsm.Translation
 
         // True when the merge changed nothing in the model.
         public bool NoChanges => !entries.Any(entry => entry.Kind == JsmMergeEntryKind.Changed ||
-            entry.Kind == JsmMergeEntryKind.Reset || entry.Kind == JsmMergeEntryKind.Created) &&
-            chordLayers.All(change => change.Outcome == JsmChordLayerOutcome.Unchanged);
+            entry.Kind == JsmMergeEntryKind.Reset || entry.Kind == JsmMergeEntryKind.Created);
 
         internal void Add(JsmMergeEntry entry)
         {
             entries.Add(entry);
         }
 
-        internal void Add(JsmChordLayerChange change)
-        {
-            chordLayers.Add(change);
-        }
-
-        // One entry per line, then one line per chord layer, for tests and logs.
+        // One entry per line, for tests and logs.
         public string Render()
         {
-            return string.Join("\n", Entries.Select(entry => entry.ToString())
-                .Concat(ChordLayers.Select(change => "ChordLayer " + change)));
+            return string.Join("\n", Entries.Select(entry => entry.ToString()));
         }
 
         public override string ToString() => Render();

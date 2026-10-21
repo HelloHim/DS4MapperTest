@@ -129,7 +129,7 @@ namespace DS4MapperUnitTests.Jsm
                 (string again, JsmGenerationReport report) = JsmExporter.Generate(first.Merged);
                 Assert.AreEqual(first.Text, again, "#" + i);
                 Assert.AreEqual(first.Report.Render(), report.Render(), "#" + i + ": the report describes the same model");
-                JsmMergeResult twice = JsmMergeCompiler.Merge(first.Merged, JsmMergeTestKit.State(first.Text), keepModelChords: true);
+                JsmMergeResult twice = JsmMergeCompiler.Merge(first.Merged, JsmMergeTestKit.State(first.Text));
                 Assert.IsTrue(twice.Report.NoChanges, "#" + i + ": " + twice.Report.Render());
             }
         }

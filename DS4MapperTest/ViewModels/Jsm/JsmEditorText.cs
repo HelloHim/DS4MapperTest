@@ -74,15 +74,7 @@ namespace DS4MapperTest.ViewModels.Jsm
             {
                 case JsmDiagnosticCodes.Pending:
                     if (message.Contains("*")) return "Diagonal presses are not supported in the app yet, so this line has no effect.";
-                    if (message.Contains(","))
-                    {
-                        // "L,UP is planned ..." is a chord on a button the app cannot chord yet;
-                        // "ZLF,GYRO_SENS is planned ..." is a mode shift (a chord on a setting).
-                        Match chord = Regex.Match(message, @"^\S+,(\S+) ", RegexOptions.CultureInvariant);
-                        return chord.Success && JsmButtons.TryParse(chord.Groups[1].Value, out _)
-                            ? "A chord on this button is not supported in the app yet, so this line has no effect."
-                            : "Mode shifts (a chord on a setting) are not supported in the app yet, so this line has no effect.";
-                    }
+                    if (message.Contains(",")) return "Chords and mode shifts are not supported in the app yet, so this line has no effect.";
                     return "The app does not support this command yet, so this line has no effect.";
                 case JsmDiagnosticCodes.Preserved:
                     return message.Contains("this part is not applied")

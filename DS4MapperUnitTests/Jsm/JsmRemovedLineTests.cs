@@ -302,25 +302,16 @@ namespace DS4MapperUnitTests.Jsm
         }
 
         [TestMethod]
-        public void Rows_NotMergedYet_StickModes_AndTheChordLineRow()
+        public void Rows_NotMergedYet_StickModesAndChordLines_ArePinnedAsLaterSteps()
         {
-            // A stick mode line is not merged yet (Step 12), so removing it has nothing to reset: the
-            // merge leaves the model alone.
+            // A stick mode line and a chord line are not merged yet (Steps 12 and 11), so removing one
+            // has nothing to reset: the merge leaves the model alone and reports the line it skipped.
             UniversalProfile profile = Merge(Baseline(), "E = A").Model;
+            JsmMergeResult chord = Merge(profile, "E = A\nL,W = B");
+            Assert.IsTrue(chord.Report.NoChanges, chord.Report.Render());
+            Assert.IsTrue(chord.Report.Of(JsmMergeEntryKind.NotMerged).Any(entry => entry.Subject == "L,W" && entry.Step == 11));
             JsmMergeResult mode = Merge(profile, "E = A\nRIGHT_STICK_MODE = FLICK");
             Assert.AreEqual(Json(profile).ToString(Formatting.None), Json(mode.Model).ToString(Formatting.None));
-
-            // The chord line row of 8.6(c) (Step 11a): removing "L,W = B" removes the override, and the
-            // chord layer with it when nothing else is in it; the model is the one before the line.
-            JsmMergeResult chord = Merge(profile, "E = A\nL,W = B");
-            Assert.IsFalse(chord.Report.NoChanges, chord.Report.Render());
-            Assert.AreEqual("\"JSM chord L\" (layer 1, chord L): created", chord.Report.ChordLayers.Single().ToString());
-            JsmMergeResult removed = Merge(chord.Model, "E = A");
-            Assert.AreEqual("\"JSM chord L\" (layer 1, chord L): removed: its last chord line is gone", removed.Report.ChordLayers.Single().ToString());
-            CollectionAssert.AreEqual(new[] { "L,W" }, removed.Report.ResetBecauseLineGone.ToList());
-            Assert.AreEqual(1, removed.Model.ActionSets[0].Layers.Count);
-            Assert.IsFalse(removed.Model.Bindings.Any(binding => binding.ActionLayer != 0));
-            Assert.AreEqual("ButtonNoAction", (string)PayloadOf(removed.Model, UniversalInputId.LeftShoulder)["ActionMode"], "L no longer holds a layer");
         }
 
         // ---- empty text -----------------------------------------------------------------------------
@@ -489,9 +480,7 @@ namespace DS4MapperUnitTests.Jsm
                     }
 
                     removed++;
-                    // Generated text has no chord lines yet (Step 11b): a random profile's chord layers are kept, as
-                    // the generator's own self check does, so the property covers everything that is not a chord.
-                    JsmMergeResult result = JsmMergeCompiler.Merge(profile, run.State, keepModelChords: true);
+                    JsmMergeResult result = JsmMergeCompiler.Merge(profile, run.State);
                     if (!result.Succeeded)
                     {
                         failures.Add(name + ": removing '" + line + "' does not merge");

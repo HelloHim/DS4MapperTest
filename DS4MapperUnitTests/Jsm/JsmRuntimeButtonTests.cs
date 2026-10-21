@@ -43,12 +43,9 @@ namespace DS4MapperUnitTests.Jsm
         [TestMethod]
         public void Turbo_FromText()
         {
-            // The README's chord form (Step 11a): S turbo only while MINUS is held, the same cadence
-            // as the plain line below from S's press at 50; nothing from S alone.
             JsmRig chord = JsmRig.FromText("-,S = SPACE+");
-            Assert.AreEqual("Space down@200, Space up@280, Space down@360, Space up@440", chord.Run(600, (UniversalInputId.View, 10, 500), (UniversalInputId.FaceButtonSouth, 50, 450)).Describe());
-            Assert.IsTrue(chord.Merge.Diagnostics.Any(d => d.Code == JsmDiagnosticCodes.MergedWithDifference && d.Line == 1 && d.Message.Contains("turbo")));
-            Assert.AreEqual("", JsmRig.FromText("-,S = SPACE+").Run(600, (UniversalInputId.FaceButtonSouth, 50, 450)).Describe(), "S alone sends nothing");
+            Assert.AreEqual("", chord.Run(600, (UniversalInputId.View, 10, 500), (UniversalInputId.FaceButtonSouth, 50, 450)).Describe());
+            StringAssert.Contains(chord.Merge.Report.Render(), "NotMerged -,S: chords and modeshifts arrive in Step 11");
 
             JsmRig turbo = JsmRig.FromText("S = SPACE+");
             Assert.AreEqual("Space down@160, Space up@240, Space down@320, Space up@400, Space down@480, Space up@510",

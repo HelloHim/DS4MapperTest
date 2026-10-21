@@ -263,22 +263,18 @@ namespace DS4MapperUnitTests.Jsm
             Assert.IsTrue(withPress.Diagnostics.Any(d => d.Code == JsmDiagnosticCodes.MergedWithDifference && d.Line == 2));
         }
 
-        // Step 11a: button chords merge into chord layers (JsmChordMergeTests); diagonals and setting
-        // modeshifts are still reported, never dropped.
         [TestMethod]
-        public void DiagonalsAndSettingModeshifts_AreReportedNotMerged_ButtonChordsGoToTheirLayer()
+        public void ChordsDiagonalsAndModeshifts_AreReportedNotMerged()
         {
             JsmMergeResult result = Merge(Baseline(), "L,W = 3\nUP*RIGHT = 2\nZLF,GYRO_SENS = 0.5\nT1 = A");
             string text = result.Report.Render();
-            StringAssert.Contains(text, "Changed L,W [FaceButtonWest]: now 3 while L is held (layer 1)");
-            Assert.IsFalse(result.Report.Of(JsmMergeEntryKind.NotMerged).Any(entry => entry.Subject == "L,W"), text);
+            StringAssert.Contains(text, "NotMerged L,W: chords and modeshifts arrive in Step 11 (Step 11)");
             StringAssert.Contains(text, "NotMerged UP*RIGHT: a diagonal press needs a new func (Step 15) (Step 15)");
             Assert.IsFalse(text.Contains("RIGHT*UP"), "a diagonal is reported once");
-            StringAssert.Contains(text, "NotMerged ZLF,MIN_GYRO_SENS: setting modeshifts (a chord on a setting) arrive in Step 11b (Step 11)");
+            StringAssert.Contains(text, "NotMerged ZLF,MIN_GYRO_SENS: chords and modeshifts arrive in Step 11 (Step 11)");
             StringAssert.Contains(text, "NotMerged T1: no model slot yet");
-            Assert.IsNull(PayloadOf(result.Model, UniversalInputId.FaceButtonWest), "the chord binding is not written into the base layer");
-            Assert.IsTrue(result.Diagnostics.Count(d => d.Code == JsmDiagnosticCodes.Pending) >= 2);
-            Assert.IsFalse(result.Diagnostics.Any(d => d.Code == JsmDiagnosticCodes.Pending && d.Line == 1), "the chord line is not pending any more");
+            Assert.IsNull(PayloadOf(result.Model, UniversalInputId.FaceButtonWest), "the chord binding is not written");
+            Assert.IsTrue(result.Diagnostics.Count(d => d.Code == JsmDiagnosticCodes.Pending) >= 3);
         }
 
         [TestMethod]

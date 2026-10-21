@@ -91,8 +91,17 @@ namespace DS4MapperUnitTests.Jsm
         // E = Y with a Chorded press of E on L sending X.
         private static UniversalProfile ChordOnL(string text = "E = Y") => Model(text, (E, Chorded("BtnLShoulder", "X")));
 
-        // The layer version: "E = Y\nL,E = X" merged by the Step 11a compiler.
-        private static UniversalProfile LayerChord() => JsmLayerKit.Base("E = Y\nL,E = X");
+        // The layer version: what the Step 11a compiler (reverted, kept on archive/jsm-chord-layers)
+        // made of "E = Y\nL,E = X", built by hand: layer 1 "JSM chord L" with E = X, and L holding
+        // layer 1 with its non interruptable hold func.
+        private static UniversalProfile LayerChord()
+        {
+            UniversalProfile model = JsmLayerKit.Base("E = Y");
+            JsmLayerKit.AddLayer(model, 1, "JSM chord L");
+            JsmLayerKit.Bind(model, 1, E, P(F("NormalPress", K("X"))));
+            JsmLayerKit.AddFunc(model, 0, L, F("NormalPress", "{\"Type\":\"HoldActionLayer\",\"Layer\":1}", "{\"Interruptable\":false}"));
+            return model;
+        }
 
         private static string Run(UniversalProfile model, int endMs, params (UniversalInputId, int, int)[] presses)
         {

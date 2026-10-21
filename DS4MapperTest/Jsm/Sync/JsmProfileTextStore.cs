@@ -1,11 +1,6 @@
-using DS4MapperTest.Jsm.Commands;
-using DS4MapperTest.Jsm.Projection;
 using DS4MapperTest.Universal.Profiles;
 using Newtonsoft.Json.Linq;
 using System;
-using System.Collections.Generic;
-using System.Globalization;
-using System.Linq;
 using System.Security.Cryptography;
 using System.Text;
 
@@ -79,8 +74,7 @@ namespace DS4MapperTest.Jsm.Sync
     //     "version": 1,
     //     "text": "<exactly as typed>",
     //     "applied": { "textHash": "sha256:<hex>", "compilerVersion": 1 },
-    //     "chordLayers": [ { "set": 0, "layer": 1, "name": "JSM chord L", "chord": "L" } ],
-    //     ... keys this version does not own yet (includes, autoLoad, anything else)
+    //     ... keys this version does not own yet (includes, chordLayers, autoLoad, anything else)
     //   }
     //
     // ExtensionData holds the unknown root fields of a profile file, which the serializer and the
@@ -195,104 +189,6 @@ namespace DS4MapperTest.Jsm.Sync
                 case JTokenType.Boolean: return "a boolean";
                 default: return "a " + token.Type.ToString().ToLowerInvariant();
             }
-        }
-
-        // The "chordLayers" list as stored (JSM_PLAN.md 8.1, 8.6(d)), well formed entries only, in
-        // stored order; 'problems' says why each other entry was skipped. Whether an entry still
-        // matches a layer of the profile is JsmChordLayerRegistry's business. Never throws.
-        public static IReadOnlyList<JsmChordLayerEntry> ReadChordLayers(UniversalProfile profile, out IReadOnlyList<string> problems)
-        {
-            List<JsmChordLayerEntry> entries = new List<JsmChordLayerEntry>();
-            List<string> found = new List<string>();
-            problems = found;
-            if (!(profile?.ExtensionData?[ExtensionKey] is JObject jsm) || jsm["chordLayers"] == null || jsm["chordLayers"].Type == JTokenType.Null)
-            {
-                return entries;
-            }
-
-            if (!(jsm["chordLayers"] is JArray list))
-            {
-                found.Add("\"jsm.chordLayers\" is " + Describe(jsm["chordLayers"]) + ", not an array");
-                return entries;
-            }
-
-            for (int i = 0; i < list.Count; i++)
-            {
-                string where = "\"jsm.chordLayers[" + i.ToString(CultureInfo.InvariantCulture) + "]\"";
-                if (!(list[i] is JObject item))
-                {
-                    found.Add(where + " is " + Describe(list[i]) + ", not an object");
-                    continue;
-                }
-
-                JToken set = item["set"];
-                JToken layer = item["layer"];
-                JToken name = item["name"];
-                JToken chord = item["chord"];
-                if (set?.Type != JTokenType.Integer || layer?.Type != JTokenType.Integer)
-                {
-                    found.Add(where + " needs integer \"set\" and \"layer\"");
-                    continue;
-                }
-
-                if (name?.Type != JTokenType.String || chord?.Type != JTokenType.String)
-                {
-                    found.Add(where + " needs string \"name\" and \"chord\"");
-                    continue;
-                }
-
-                long setNumber = set.Value<long>();
-                long layerNumber = layer.Value<long>();
-                if (setNumber < 0 || setNumber > int.MaxValue || layerNumber < 0 || layerNumber > int.MaxValue)
-                {
-                    found.Add(where + " has a set or layer out of range");
-                    continue;
-                }
-
-                if (!JsmButtons.TryParse(chord.Value<string>(), out JsmButton button) || button == JsmButton.NONE)
-                {
-                    found.Add(where + " names an unknown chord button \"" + chord.Value<string>() + "\"");
-                    continue;
-                }
-
-                entries.Add(new JsmChordLayerEntry((int)setNumber, (int)layerNumber, name.Value<string>(), button));
-            }
-
-            return entries;
-        }
-
-        // Stores the chord layer registry. An empty list removes "chordLayers" (and the "jsm" node
-        // when nothing else is left in it; nothing is written into a profile that has no "jsm" node);
-        // other keys of "jsm" are kept, a "jsm" node that is not an object is replaced only when there
-        // is something to store.
-        public static void WriteChordLayers(UniversalProfile profile, IEnumerable<JsmChordLayerEntry> entries)
-        {
-            if (profile == null) throw new ArgumentNullException(nameof(profile));
-            JArray list = new JArray((entries ?? Array.Empty<JsmChordLayerEntry>()).Select(entry => entry.ToJson()));
-            JObject jsm = profile.ExtensionData?[ExtensionKey] as JObject;
-            if (list.Count == 0)
-            {
-                // A node that held nothing but the registry (a merge with no text) goes with it.
-                if (jsm != null && jsm.Remove("chordLayers") && jsm.Count == 0)
-                {
-                    profile.ExtensionData.Remove(ExtensionKey);
-                }
-
-                return;
-            }
-
-            if (profile.ExtensionData == null)
-            {
-                profile.ExtensionData = new JObject();
-            }
-
-            if (jsm == null)
-            {
-                jsm = new JObject();
-                profile.ExtensionData[ExtensionKey] = jsm;
-            }
-
-            jsm["chordLayers"] = list;
         }
 
         // Writes the text exactly as given and the applied hash (null keeps no hash). Keys of an
