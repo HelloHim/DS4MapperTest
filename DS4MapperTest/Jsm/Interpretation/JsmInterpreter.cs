@@ -317,8 +317,13 @@ namespace DS4MapperTest.Jsm.Interpretation
                     return;
                 }
 
+                // A setting chord assigned exactly "NONE" is a removal (markModeshiftForRemoval), not a value
+                // to parse: JoyShockMapper does not reject it.
+                bool modeshiftRemoval = line.ComboOp == ',' && command.Info.Kind == JsmCommandKind.Setting &&
+                    string.Equals(JsmCommandApplier.JsmValueText(line), "NONE", StringComparison.Ordinal);
+
                 JsmValue value = null;
-                if (!line.IsReset)
+                if (!line.IsReset && !modeshiftRemoval)
                 {
                     value = ParseValue(command, line);
                 }

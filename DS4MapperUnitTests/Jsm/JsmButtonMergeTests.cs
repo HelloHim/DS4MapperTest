@@ -264,19 +264,19 @@ namespace DS4MapperUnitTests.Jsm
         }
 
         [TestMethod]
-        public void DiagonalsAndModeshifts_AreReportedNotMerged_AButtonChordIsMerged()
+        public void Diagonals_AreReportedNotMerged_AButtonChordAndAGyroModeshiftAreMerged()
         {
             JsmMergeResult result = Merge(Baseline(), "L,W = 3\nUP*RIGHT = 2\nZLF,GYRO_SENS = 0.5\nT1 = A");
             string text = result.Report.Render();
             StringAssert.Contains(text, "Changed L,W [FaceButtonWest]: now a Chorded press on L sending 3");
             StringAssert.Contains(text, "NotMerged UP*RIGHT: a diagonal press needs a new func (Step 15) (Step 15)");
             Assert.IsFalse(text.Contains("RIGHT*UP"), "a diagonal is reported once");
-            StringAssert.Contains(text, "NotMerged ZLF,MIN_GYRO_SENS: chords and modeshifts arrive in Step 11 (Step 11)");
+            StringAssert.Contains(text, "Changed Gyro mode shifts [Gyroscope]: the button sensitivity override, held by ZLF: ZLF,GYRO_SENS = 0.5");
             StringAssert.Contains(text, "NotMerged T1: no model slot yet");
             Assert.AreEqual("[" + F("ChordedPress", "{\"Type\":\"Keyboard\",\"Code\":\"N3\"}", "{\"Trigger\":\"X360_LB\"}") + "]",
                 Funcs(result.Model, UniversalInputId.FaceButtonWest), "the chord is W's Chorded press on L");
             Assert.IsFalse(result.Diagnostics.Any(d => d.Line == 1), "a merged chord is not flagged");
-            Assert.IsTrue(result.Diagnostics.Count(d => d.Code == JsmDiagnosticCodes.Pending) >= 3);
+            Assert.AreEqual(1, result.Diagnostics.Count(d => d.Code == JsmDiagnosticCodes.Pending), "UP*RIGHT, reported once");
         }
 
         [TestMethod]

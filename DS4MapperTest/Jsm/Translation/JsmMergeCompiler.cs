@@ -140,7 +140,10 @@ namespace DS4MapperTest.Jsm.Translation
 
             merger.ReportTimingResets();
 
+            // Whether the override is the text's is read before the base gyro merge can change the base.
+            JsmSettingRead modeshifts = JsmGyroProjection.ReadModeshifts(model);
             JsmGyroProjection.Merge(model, state, report, diagnostics);
+            JsmGyroProjection.MergeModeshifts(model, state, modeshifts, report, diagnostics);
             JsmProfileSettingsProjection.Merge(model, state, report, diagnostics);
 
             UniversalProfileValidationResult validation = UniversalProfileValidator.Validate(model);
@@ -367,16 +370,20 @@ namespace DS4MapperTest.Jsm.Translation
                     }
                 }
 
-                foreach (string key in state.Settings.Keys.OrderBy(key => key, StringComparer.Ordinal))
+                // Setting modeshifts other than the gyro sensitivity ones (JsmGyroProjection.MergeModeshifts)
+                // are not supported yet: each line is reported once, in plain words.
+                HashSet<(string, int)> noted = new HashSet<(string, int)>();
+                foreach (string key in state.Settings.Keys.Where(key => !JsmGyroProjection.ModeshiftKeys.Contains(key)).OrderBy(key => key, StringComparer.Ordinal))
                 {
                     foreach (JsmButton chord in state.Settings.ChordsOf(key).Where(chord => chord != JsmButton.NONE).OrderBy(chord => chord))
                     {
                         string subject = JsmButtons.NameOf(chord) + "," + key;
                         int line = state.Origins.TryGetSetting(key, chord, out JsmOrigin origin) ? origin.Line : 0;
-                        report.Add(new JsmMergeEntry(JsmMergeEntryKind.NotMerged, subject, null, "chords and modeshifts arrive in Step 11", 11, line));
-                        if (line > 0)
+                        report.Add(new JsmMergeEntry(JsmMergeEntryKind.NotMerged, subject, null, "mode shifts of this setting are not supported yet", 0, line));
+                        if (line > 0 && noted.Add((origin.File, line)))
                         {
-                            diagnostics.Add(JsmDiagnosticCodes.Create(JsmDiagnosticCodes.Pending, origin.Span, null, null, subject, 11)
+                            diagnostics.Add(JsmDiagnosticCodes.CreateWithMessage(JsmDiagnosticCodes.Pending, origin.Span,
+                                subject + ": the app cannot change this setting while a button is held yet.")
                                 .WithLine(origin.Line).WithFile(origin.File));
                         }
                     }

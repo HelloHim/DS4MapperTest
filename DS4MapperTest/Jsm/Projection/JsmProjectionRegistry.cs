@@ -220,7 +220,8 @@ namespace DS4MapperTest.Jsm.Projection
                 return null;
             }
 
-            if (command.Info.Kind == JsmCommandKind.Button)
+            // A chord or modeshift "= NONE" removes it (markModeshiftForRemoval).
+            if (command.Info.Kind == JsmCommandKind.Button || key.Chord.Kind == JsmChordKind.Chord)
             {
                 return "NONE";
             }
@@ -357,6 +358,16 @@ namespace DS4MapperTest.Jsm.Projection
                     (model, context) => JsmProjectionRead.From(JsmGyroProjection.Read(model).Reads.Single(read => read.Group == group).Read),
                     model => JsmGyroProjection.Region(model, group));
             }
+
+            // "A,GYRO_SENS = ..." and the other sensitivity modeshifts: the gyro's Button Sensitivity
+            // Override, written after the base gyro lines.
+            yield return new JsmProjectionEntry(JsmGyroProjection.ModeshiftProjection, "Button sensitivity override",
+                "Gyroscope GyroMouseAction (set 0, layer 0): ButtonSensitivityOverride*", JsmProjectionSection.Gyro,
+                JsmChordProjection.ChordButtons.SelectMany(chord => JsmGyroProjection.ModeshiftCommands
+                    .Select(command => new JsmEntryKey(command, new JsmChord(JsmChordKind.Chord, chord.Button)))),
+                (model, context) => JsmProjectionRead.From(JsmGyroProjection.ReadModeshifts(model)),
+                JsmGyroProjection.ModeshiftRegion,
+                removesLines: true);
 
             // A timing command is written when a binding that is written uses a time other than
             // JoyShockMapper's default (the consensus, 8.6(a)). It owns no part of the model: its value

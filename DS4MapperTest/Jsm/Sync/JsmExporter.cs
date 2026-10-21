@@ -525,11 +525,8 @@ namespace DS4MapperTest.Jsm.Sync
                 yield return new JsmUiOnlyItem("Trigger sensitivity modifier", where + "TriggerSensitivityModifierEnabled", "JoyShockMapper has no equivalent", true);
             }
 
-            if (Bool(settings, "ButtonSensitivityOverrideEnabled", false))
-            {
-                yield return new JsmUiOnlyItem("Button sensitivity override", where + "ButtonSensitivityOverrideEnabled",
-                    "like a JoyShockMapper modeshift (ZLF,GYRO_SENS = ...) but not the same, so it stays in the app", true);
-            }
+            // The Button Sensitivity Override is the gyro modeshift projection's: written as lines when
+            // it reads exactly, listed with its reason when it does not.
 
             if (Bool(settings, "UseMouseOffset", false))
             {

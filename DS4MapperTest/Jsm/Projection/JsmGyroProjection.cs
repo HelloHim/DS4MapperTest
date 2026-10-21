@@ -16,7 +16,8 @@ using System.Linq;
 
 namespace DS4MapperTest.Jsm.Projection
 {
-    internal static class JsmGyroProjection
+    // The gyro modeshifts ("ZLF,GYRO_SENS = ...") are in JsmGyroModeshifts.cs.
+    internal static partial class JsmGyroProjection
     {
         // The one limit every gyro sensitivity value in the app shares.
         private const double AppSensitivityMaximum = 100.0;

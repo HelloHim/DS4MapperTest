@@ -244,7 +244,11 @@ namespace DS4MapperUnitTests.Jsm
             settings["ActivationHoldMs"] = 120;
             settings["InvertGyroEnabled"] = true;
             settings["TriggerSensitivityModifierEnabled"] = true;
+            // A customised override held by a paddle (no JSM name): it changes the feel and stays in the app.
             settings["ButtonSensitivityOverrideEnabled"] = true;
+            settings["ButtonSensitivityOverrideButtons"] = "BtnLGrip";
+            settings["ButtonSensitivityOverrideCustomised"] = true;
+            settings["ButtonSensitivityOverrideSensitivity"] = 2.0;
             settings["AccelCurve"] = "Cubic";
 
             RoundTrip result = Check(profile);

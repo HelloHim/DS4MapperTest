@@ -447,9 +447,29 @@ namespace DS4MapperUnitTests.Jsm
             yield return new object[] { "L,IN_GAME_SENS = 3" };
         }
 
+        // The gyro sensitivity modeshifts are the Button Sensitivity Override (Step 11): they write only
+        // its keys, and on a profile with no gyro action the JSM baseline action that holds it.
+        private static bool IsSensitivityModeshift(string line)
+        {
+            return new[] { ",GYRO_SENS ", ",MIN_GYRO_SENS ", ",MAX_GYRO_SENS ", ",MIN_GYRO_THRESHOLD ", ",MAX_GYRO_THRESHOLD " }.Any(line.Contains);
+        }
+
+        // The profile without the override's keys: what the base model is.
+        private static UniversalProfile WithoutOverride(UniversalProfile profile)
+        {
+            UniversalProfile copy = profile.Clone();
+            JObject settings = GyroSettings(copy);
+            foreach (JProperty property in settings?.Properties().Where(p => p.Name.StartsWith("ButtonSensitivityOverride", StringComparison.Ordinal)).ToList() ?? new List<JProperty>())
+            {
+                property.Remove();
+            }
+
+            return copy;
+        }
+
         [TestMethod]
         [DynamicData(nameof(ChordedLines))]
-        public void ChordedLine_NeverChangesTheBaseModelAndIsReportedForStep11(string chorded)
+        public void ChordedLine_NeverChangesTheBaseModel_AndIsReportedUnlessItIsASensitivityModeshift(string chorded)
         {
             foreach ((string name, UniversalProfile start, string baseText) in new[]
             {
@@ -465,11 +485,30 @@ namespace DS4MapperUnitTests.Jsm
                 JsmMergeResult without = Merge(start.Clone(), baseText);
                 JsmMergeResult with = MergeWithIdentity(start.Clone(), prefix + chorded);
 
+                if (IsSensitivityModeshift(chorded))
+                {
+                    Assert.AreEqual(true, (bool)GyroSettings(with.Model)["ButtonSensitivityOverrideEnabled"], name + ": " + chorded);
+                    Assert.AreEqual(0, NotMergedOnLine(with, line).Count(), name + ": " + with.Report.Render());
+                    if (GyroSettings(without.Model) != null)
+                    {
+                        Assert.AreEqual(Text(without.Model), Text(WithoutOverride(with.Model)), name + ": " + chorded);
+                    }
+                    else
+                    {
+                        // No gyro action: the JSM baseline one is made to hold the override (GYRO_SENS 0).
+                        Assert.AreEqual(0.0, (double)GyroSettings(with.Model)["Sensitivity"], name);
+                        Assert.AreEqual(0.0, (double)GyroSettings(with.Model)["MaxAccelXSens"], name);
+                        Assert.IsTrue(with.Report.Of(JsmMergeEntryKind.Created).Any(entry => entry.Subject == "Gyroscope"), name);
+                    }
+
+                    continue;
+                }
+
                 Assert.AreEqual(Text(without.Model), Text(with.Model), name + ": " + chorded);
                 // GYRO_SENS writes MIN_ and MAX_GYRO_SENS, so its line has two entries.
-                List<JsmMergeEntry> entries = NotMergedOnLine(with, line).Where(item => item.Step == 11).ToList();
+                List<JsmMergeEntry> entries = NotMergedOnLine(with, line).ToList();
                 Assert.IsTrue(entries.Count > 0, name + ": " + with.Report.Render());
-                foreach (JsmMergeEntry entry in entries) StringAssert.Contains(entry.Detail, "Step 11", name);
+                foreach (JsmMergeEntry entry in entries) StringAssert.Contains(entry.Detail, "not supported yet", name);
                 Assert.IsTrue(with.Diagnostics.Any(d => d.Code == JsmDiagnosticCodes.Pending && d.Line == line), name + ": a visible diagnostic");
             }
         }
@@ -483,7 +522,7 @@ namespace DS4MapperUnitTests.Jsm
             JsmMergeResult without = Merge(start.Clone(), BaseText);
             JsmMergeResult with = MergeWithIdentity(start.Clone(), BaseText + "\n" + chorded);
 
-            Assert.AreEqual(Text(without.Model), Text(with.Model));
+            Assert.AreEqual(Text(without.Model), Text(WithoutOverride(with.Model)));
         }
 
         [TestMethod]

@@ -74,7 +74,7 @@ namespace DS4MapperTest.ViewModels.Jsm
             {
                 case JsmDiagnosticCodes.Pending:
                     if (message.Contains("*")) return "Diagonal presses are not supported in the app yet, so this line has no effect.";
-                    if (message.Contains(",")) return "Chords and mode shifts are not supported in the app yet, so this line has no effect.";
+                    if (message.Contains(",")) return "The app cannot change this setting while a button is held yet, so this line has no effect.";
                     return "The app does not support this command yet, so this line has no effect.";
                 case JsmDiagnosticCodes.Preserved:
                     return message.Contains("this part is not applied")

@@ -284,7 +284,7 @@ namespace DS4MapperUnitTests.Jsm
             Assert.AreEqual("The app does not support this command yet, so this line has no effect.", pending.Notes.Single());
             Assert.AreEqual("", pending.Details, "no codes for a quiet note");
             Assert.AreEqual("The app handles this setting itself, so this line has no effect here.", editor.Vm.Hover(2, 1).Notes.Single());
-            Assert.AreEqual("Chords and mode shifts are not supported in the app yet, so this line has no effect.", editor.Vm.Hover(3, 1).Notes.Single());
+            Assert.AreEqual("The app cannot change this setting while a button is held yet, so this line has no effect.", editor.Vm.Hover(3, 1).Notes.Single());
             Assert.AreEqual(0, editor.Vm.Hover(4, 1).Notes.Count, "a button chord is applied as a Chorded press");
         }
 
