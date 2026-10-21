@@ -46,7 +46,7 @@ namespace DS4MapperUnitTests.Jsm
             foreach (string code in new[]
             {
                 JsmDiagnosticCodes.TriggerThresholdRaised,
-                JsmDiagnosticCodes.HeldButtonRebinds, JsmDiagnosticCodes.FileLoadSnapshot,
+                JsmDiagnosticCodes.FileLoadSnapshot,
             })
             {
                 Assert.IsFalse(JsmDiagnosticCodes.IsImplemented(code), code);
@@ -67,7 +67,7 @@ namespace DS4MapperUnitTests.Jsm
                 JsmDiagnosticCodes.TrailingTextIgnored, JsmDiagnosticCodes.BindingTooLong, JsmDiagnosticCodes.Overridden, JsmDiagnosticCodes.Inert,
                 JsmDiagnosticCodes.ChordedCalibration, JsmDiagnosticCodes.ChordRemovalOfNothing, JsmDiagnosticCodes.NeedsVirtualController,
                 JsmDiagnosticCodes.NotAGyroTrigger,
-                JsmDiagnosticCodes.SyncConflict,
+                JsmDiagnosticCodes.SyncConflict, JsmDiagnosticCodes.HeldButtonRebinds,
                 JsmDiagnosticCodes.IncludeNotFound, JsmDiagnosticCodes.IncludeCycle, JsmDiagnosticCodes.InternalError, JsmDiagnosticCodes.UnknownCommand, JsmDiagnosticCodes.NameNotUpperCase,
                 JsmDiagnosticCodes.CommandCannotBeChorded, JsmDiagnosticCodes.ChordNotAButton, JsmDiagnosticCodes.OperatorOnSetting,
                 JsmDiagnosticCodes.NoPartnerSupport, JsmDiagnosticCodes.LegacyName, JsmDiagnosticCodes.Pending,

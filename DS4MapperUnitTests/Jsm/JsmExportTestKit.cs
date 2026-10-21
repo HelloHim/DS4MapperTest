@@ -63,7 +63,11 @@ namespace DS4MapperUnitTests.Jsm
                 return result;
             }
 
-            JsmMergeResult merged = JsmMergeCompiler.Merge(profile, run.State);
+            // Generated text has no chord lines yet (Step 11b): the profile's chord layers are kept, as the
+
+            // generator's own self check does; for a profile without chord layers this is the plain merge.
+
+            JsmMergeResult merged = JsmMergeCompiler.Merge(profile, run.State, keepModelChords: true);
             if (!merged.Succeeded)
             {
                 result.Problem = "the text does not merge: " + string.Join("; ", merged.Diagnostics.Select(d => d.Message));

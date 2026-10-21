@@ -132,7 +132,7 @@ namespace DS4MapperUnitTests.Jsm
             Assert.AreEqual("0:L->1; 0:R->2; 2:L->1", Holds(plan));
             JsmPlannedChordBinding inR = plan.Layers[1].Bindings.Single(binding => binding.Target == JsmButton.L);
             CollectionAssert.AreEqual(new[] { 1 }, inR.HoldLayers.ToList());
-            Assert.AreEqual("[" + F("NormalPress", K("K"), "{\"Interruptable\":false}") + "," + JsmLayerKit.HoldLayer(1) + "]",
+            Assert.AreEqual("[" + F("NormalPress", K("K"), "{\"Interruptable\":false}") + "," + JsmLayerKit.CompilerHold(1) + "]",
                 inR.Payload["Functions"].ToString(Formatting.None));
         }
 
@@ -247,6 +247,19 @@ namespace DS4MapperUnitTests.Jsm
             UniversalProfile named = Profile("E = C", new[] { (1, "JSM chord L") }, (JsmButton.L, 1));
             JsmLayerKit.Bind(named, 0, UniversalInputId.FaceButtonWest, P(F("NormalPress", "{\"Type\":\"ApplyActionLayer\",\"Layer\":1}")));
             StringAssert.Contains(Plan("E = C", named).Retired.Single().Reason, "ApplyActionLayer output names it");
+        }
+
+        // Regression (found in Step 11a commit 3): the compiler's own hold func on the chord button is
+        // not a reference of the user's to the layer, so it does not keep an empty layer alive.
+        [TestMethod]
+        public void TheCompilersOwnHoldFunc_IsNotTheUsersReferenceToTheLayer()
+        {
+            UniversalProfile model = Profile("E = C", new[] { (1, "JSM chord L") }, (JsmButton.L, 1));
+            JsmLayerKit.AddFunc(model, 0, UniversalInputId.LeftShoulder, JsmLayerKit.CompilerHold(1));
+            Assert.AreEqual("L@1 Delete", Retired(Plan("E = C", model)));
+
+            JsmLayerKit.AddFunc(model, 0, UniversalInputId.RightShoulder, F("NormalPress", "{\"Type\":\"HoldActionLayer\",\"Layer\":1}," + K("A")));
+            Assert.AreEqual("L@1 Unregister", Retired(Plan("E = C", model)), "a hold output the user made is a reference");
         }
 
         [TestMethod]

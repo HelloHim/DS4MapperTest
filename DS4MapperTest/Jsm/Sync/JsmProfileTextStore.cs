@@ -261,9 +261,10 @@ namespace DS4MapperTest.Jsm.Sync
             return entries;
         }
 
-        // Stores the chord layer registry. An empty list removes "chordLayers" (and writes nothing
-        // into a profile that has no "jsm" node); other keys of "jsm" are kept, a "jsm" node that is
-        // not an object is replaced only when there is something to store.
+        // Stores the chord layer registry. An empty list removes "chordLayers" (and the "jsm" node
+        // when nothing else is left in it; nothing is written into a profile that has no "jsm" node);
+        // other keys of "jsm" are kept, a "jsm" node that is not an object is replaced only when there
+        // is something to store.
         public static void WriteChordLayers(UniversalProfile profile, IEnumerable<JsmChordLayerEntry> entries)
         {
             if (profile == null) throw new ArgumentNullException(nameof(profile));
@@ -271,7 +272,12 @@ namespace DS4MapperTest.Jsm.Sync
             JObject jsm = profile.ExtensionData?[ExtensionKey] as JObject;
             if (list.Count == 0)
             {
-                jsm?.Remove("chordLayers");
+                // A node that held nothing but the registry (a merge with no text) goes with it.
+                if (jsm != null && jsm.Remove("chordLayers") && jsm.Count == 0)
+                {
+                    profile.ExtensionData.Remove(ExtensionKey);
+                }
+
                 return;
             }
 

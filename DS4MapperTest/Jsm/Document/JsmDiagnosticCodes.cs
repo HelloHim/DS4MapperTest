@@ -8,7 +8,7 @@ namespace DS4MapperTest.Jsm.Document
     // on message text.
     //
     // Steps 2 and 3 implement the structural codes: 0001, 0002, 0101 to 0106, 0201 to 0206,
-    // 0301 to 0308, 0401, 0402, 0405, 0406, 0407, 0408, 0501 to 0503, 0601, 0602 and 0700, and Step 10 adds 0420. Everything else is reserved here so the numbering is in one
+    // 0301 to 0308, 0401, 0402, 0405, 0406, 0407, 0408, 0501 to 0503, 0601, 0602 and 0700, Step 10 adds 0420 and Step 11a 0409. Everything else is reserved here so the numbering is in one
     // place; Create() refuses to build a reserved code.
     public static class JsmDiagnosticCodes
     {
@@ -117,6 +117,7 @@ namespace DS4MapperTest.Jsm.Document
             [Inert] = new Info(JsmSeverity.Warning, "{0} has no effect while {1}."),
             [NotAGyroTrigger] = new Info(JsmSeverity.Warning, "{0} cannot be used as a gyro trigger in the app."),
             [MergedWithDifference] = new Info(JsmSeverity.Info, "{0} is applied, but the app differs from JoyShockMapper: {1}"),
+            [HeldButtonRebinds] = new Info(JsmSeverity.Info, "{0} switches to its other binding at once when it is held while a chord changes; JoyShockMapper keeps the binding it was pressed with."),
             [SyncConflict] = new Info(JsmSeverity.Info, "The UI value is {0}; Apply will use the text value."),
             [ChordedCalibration] = new Info(JsmSeverity.Warning, "{0} is one value for the whole profile; a chord cannot change it."),
             [ChordRemovalOfNothing] = new Info(JsmSeverity.Info, "There is no {0} to remove."),

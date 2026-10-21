@@ -275,7 +275,7 @@ namespace DS4MapperUnitTests.Jsm
         public void Hover_OfALineTheAppDoesNotRun_IsAQuietNote()
         {
             Editor editor = new Editor(Profile());
-            editor.Type("T7 = X\r\nTICK_TIME = 3\r\nL,E = X\r\n");
+            editor.Type("T7 = X\r\nTICK_TIME = 3\r\nZLF,GYRO_SENS = 2\r\nL,UP = X\r\nL,E = X\r\n");
             Assert.AreEqual("No problems", editor.Vm.StatusText, "nothing is marked");
 
             JsmHoverInfo pending = editor.Vm.Hover(1, 1);
@@ -283,7 +283,14 @@ namespace DS4MapperUnitTests.Jsm
             Assert.AreEqual("The app does not support this command yet, so this line has no effect.", pending.Notes.Single());
             Assert.AreEqual("", pending.Details, "no codes for a quiet note");
             Assert.AreEqual("The app handles this setting itself, so this line has no effect here.", editor.Vm.Hover(2, 1).Notes.Single());
-            Assert.AreEqual("Chords and mode shifts are not supported in the app yet, so this line has no effect.", editor.Vm.Hover(3, 1).Notes.Single());
+            Assert.AreEqual("Mode shifts (a chord on a setting) are not supported in the app yet, so this line has no effect.", editor.Vm.Hover(3, 1).Notes.Distinct().Single());
+            Assert.AreEqual("A chord on this button is not supported in the app yet, so this line has no effect.", editor.Vm.Hover(4, 1).Notes.Single());
+
+            // A chord line runs now (Step 11a): its quiet note is how a held button behaves when the chord changes.
+            JsmHoverInfo chord = editor.Vm.Hover(5, 1);
+            Assert.AreEqual(0, chord.Problems.Count);
+            Assert.AreEqual("If E is held when L is pressed or let go, the app switches E to its other binding straight away. " +
+                "JoyShockMapper keeps the binding E had when it was pressed until it is released.", chord.Notes.Single());
         }
 
         [TestMethod]

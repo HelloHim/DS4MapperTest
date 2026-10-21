@@ -126,9 +126,13 @@ namespace DS4MapperTest.Jsm.Projection
     }
 
     // The func that holds a chord layer while its chord button is down (JSM_PLAN.md 7.4 step 4,
-    // Step 11a spike 1): {"Type":"NormalPress","OutputActions":[{"Type":"HoldActionLayer","Layer":n}]},
-    // appended to the Functions of the chord button's slot. Only a func of exactly this shape is
-    // the compiler's; anything else that names a layer is the user's (residue).
+    // Step 11a spikes 1 and 2), appended to the Functions of the chord button's slot:
+    //   {"Type":"NormalPress","OutputActions":[{"Type":"HoldActionLayer","Layer":n}],"Settings":{"Interruptable":false}}
+    // Interruptable must be off: a regular press that is interruptable waits for the decision window
+    // of a hold, double or simultaneous press on the same button and is cancelled when one of them
+    // claims the press (ButtonAction.ConfigureRegularPressInterruptDelay), so "L = Q NONE" would never
+    // hold the layer. JoyShockMapper's chord is active whenever the button is down. Only a func of
+    // exactly this shape is the compiler's; anything else that names a layer is the user's (residue).
     public static class JsmChordHolds
     {
         public static JObject Func(int layer)
@@ -137,21 +141,64 @@ namespace DS4MapperTest.Jsm.Projection
             {
                 ["Type"] = "NormalPress",
                 ["OutputActions"] = new JArray(new JObject { ["Type"] = "HoldActionLayer", ["Layer"] = layer }),
+                ["Settings"] = new JObject { ["Interruptable"] = false },
             };
         }
 
-        // The layer a func holds when it has exactly the compiler's shape, otherwise null.
+        // The classic save writes the settings of every regular press that has any with
+        // "FireDelayMs":0 and "ShouldSerializeFireDelayMs":false (in ActionFuncSerializers that
+        // ShouldSerialize member is a property, not a method). Those two keys at those values are the
+        // save's normal form, not the user's: a copy of the func without them, or the func itself.
+        public static JObject WithoutSaveNoise(JObject func)
+        {
+            if (!(func?["Settings"] is JObject settings) || !(settings["ShouldSerializeFireDelayMs"] != null ||
+                settings["FireDelayMs"]?.Type == JTokenType.Integer && settings.Value<int>("FireDelayMs") == 0))
+            {
+                return func;
+            }
+
+            JObject copy = (JObject)func.DeepClone();
+            JObject copySettings = (JObject)copy["Settings"];
+            if (copySettings["ShouldSerializeFireDelayMs"]?.Type == JTokenType.Boolean && !copySettings.Value<bool>("ShouldSerializeFireDelayMs"))
+            {
+                copySettings.Remove("ShouldSerializeFireDelayMs");
+            }
+
+            if (copySettings["FireDelayMs"]?.Type == JTokenType.Integer && copySettings.Value<int>("FireDelayMs") == 0)
+            {
+                copySettings.Remove("FireDelayMs");
+            }
+
+            return copy;
+        }
+
+        // The layer a func holds when it has exactly the compiler's shape (or that shape as the classic
+        // save writes it), otherwise null.
         public static int? HeldLayer(JToken func)
         {
-            if (!(func is JObject obj) || obj.Count != 2 || obj["Type"]?.Type != JTokenType.String || obj.Value<string>("Type") != "NormalPress" ||
+            if (func is JObject raw)
+            {
+                func = WithoutSaveNoise(raw);
+            }
+
+            if (!(func is JObject obj) || obj.Count != 3 || obj["Type"]?.Type != JTokenType.String || obj.Value<string>("Type") != "NormalPress" ||
                 !(obj["OutputActions"] is JArray outputs) || outputs.Count != 1 || !(outputs[0] is JObject output) || output.Count != 2 ||
-                output["Type"]?.Type != JTokenType.String || output.Value<string>("Type") != "HoldActionLayer" || output["Layer"]?.Type != JTokenType.Integer)
+                output["Type"]?.Type != JTokenType.String || output.Value<string>("Type") != "HoldActionLayer" || output["Layer"]?.Type != JTokenType.Integer ||
+                !(obj["Settings"] is JObject settings) || settings.Count != 1 || settings["Interruptable"]?.Type != JTokenType.Boolean ||
+                settings.Value<bool>("Interruptable"))
             {
                 return null;
             }
 
             long layer = output["Layer"].Value<long>();
             return layer >= 0 && layer <= int.MaxValue ? (int?)layer : null;
+        }
+
+        // The layer when this output object is the HoldActionLayer output of a compiler hold func
+        // (output -> OutputActions array -> its property -> the func), otherwise null.
+        public static int? HeldLayerOfOutput(JObject output)
+        {
+            return output?.Parent?.Parent?.Parent is JObject func ? HeldLayer(func) : null;
         }
 
         // The layers held by compiler funcs in a slot (a JSON object with "Functions").

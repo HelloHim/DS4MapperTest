@@ -138,7 +138,12 @@ namespace DS4MapperTest.Jsm.Translation
         public JsmButton Chord { get; }
         public JsmButton Target { get; }
         public JsmChordRefusal Kind { get; }
+
+        // Why, for the merge report.
         public string Reason { get; }
+
+        // Why, in words a player reads (the editor shows it): no internal terms.
+        public string Message { get; }
 
         // The step whose projection will take it, 0 when none is planned.
         public int Step { get; }
@@ -148,13 +153,14 @@ namespace DS4MapperTest.Jsm.Translation
         // For Kind Value: what could not be translated.
         public IReadOnlyList<JsmTranslationProblem> Problems { get; }
 
-        internal JsmRefusedChord(JsmButton chord, JsmButton target, JsmChordRefusal kind, string reason, int step, int line,
+        internal JsmRefusedChord(JsmButton chord, JsmButton target, JsmChordRefusal kind, string reason, string message, int step, int line,
             IReadOnlyList<JsmTranslationProblem> problems = null)
         {
             Chord = chord;
             Target = target;
             Kind = kind;
             Reason = reason ?? string.Empty;
+            Message = message ?? Reason;
             Step = step;
             Line = line;
             Problems = problems ?? Array.Empty<JsmTranslationProblem>();
@@ -297,28 +303,28 @@ namespace DS4MapperTest.Jsm.Translation
                 .GroupBy(line => line.Chord))
             {
                 JsmButton chord = group.Key;
-                string chordProblem = ChordButtonProblem(chord, state, model, out int chordStep);
+                string chordProblem = ChordButtonProblem(chord, state, model, out int chordStep, out string chordMessage);
                 foreach ((JsmButton _, JsmButton target, JsmBindingValue value) in group)
                 {
                     int line = state.Origins.TryGetButton(target, JsmChordKind.Chord, chord, out JsmOrigin origin) ? origin.Line : 0;
                     if (chordProblem != null)
                     {
-                        refused.Add(new JsmRefusedChord(chord, target, JsmChordRefusal.ChordButton, chordProblem, chordStep, line));
+                        refused.Add(new JsmRefusedChord(chord, target, JsmChordRefusal.ChordButton, chordProblem, chordMessage, chordStep, line));
                         continue;
                     }
 
-                    string targetProblem = TargetProblem(target, state, out int targetStep);
+                    string targetProblem = TargetProblem(target, state, out int targetStep, out string targetMessage);
                     if (targetProblem != null)
                     {
-                        refused.Add(new JsmRefusedChord(chord, target, JsmChordRefusal.Target, targetProblem, targetStep, line));
+                        refused.Add(new JsmRefusedChord(chord, target, JsmChordRefusal.Target, targetProblem, targetMessage, targetStep, line));
                         continue;
                     }
 
                     JsmTranslation translation = JsmBindingTranslator.Translate(value, null, null, timing, pad);
                     if (!translation.Mergeable)
                     {
-                        refused.Add(new JsmRefusedChord(chord, target, JsmChordRefusal.Value,
-                            string.Join("; ", translation.Problems.Select(problem => problem.Message)), 0, line, translation.Problems));
+                        string problems = string.Join("; ", translation.Problems.Select(problem => problem.Message));
+                        refused.Add(new JsmRefusedChord(chord, target, JsmChordRefusal.Value, problems, problems, 0, line, translation.Problems));
                         continue;
                     }
 
@@ -424,20 +430,24 @@ namespace DS4MapperTest.Jsm.Translation
         private static readonly JsmButtonResidue EmptyResidue =
             JsmButtonSlot.Split(new JObject { ["Id"] = 0, ["ActionMode"] = "ButtonNoAction" }).Residue;
 
-        // Why a button cannot hold a chord layer in the app, or null.
-        internal static string ChordButtonProblem(JsmButton chord, JsmScriptState state, UniversalProfile model, out int step)
+        // Why a button cannot hold a chord layer in the app (for the report, and in plain words for
+        // the editor), or null.
+        internal static string ChordButtonProblem(JsmButton chord, JsmScriptState state, UniversalProfile model, out int step, out string message)
         {
             step = 0;
+            message = null;
             string name = JsmButtons.NameOf(chord);
             if (!JsmButtonMap.TryGet(chord, out JsmButtonTarget target))
             {
                 step = state.Table.TryGet(name, out JsmCommand command) && command.Info.Support == JsmSupport.Pending ? command.Info.PendingStep : 0;
+                message = name + " cannot be used as a chord button in the app yet";
                 return name + " cannot be used as a chord button yet: " + JsmButtonMap.Unmapped(chord);
             }
 
             UniversalInputId missing = target.Inputs.FirstOrDefault(input => !JsmButtonMap.HasRuntimeBinding(input));
             if (missing != default(UniversalInputId))
             {
+                message = name + " cannot be used as a chord button: the app cannot read this button yet";
                 return name + " cannot be used as a chord button: the app cannot read " + missing + " yet";
             }
 
@@ -448,19 +458,28 @@ namespace DS4MapperTest.Jsm.Translation
                 if (mode != "NO_MOUSE")
                 {
                     step = 12;
-                    return name + " only works as a chord button while " + modeKey + " is NO_MOUSE; stick modes arrive in Step 12";
+                    message = name + " only works as a chord button while " + modeKey + " is NO_MOUSE";
+                    return message + "; stick modes arrive in Step 12";
                 }
             }
 
             string blocked = JsmMergeCompiler.Blocked(model, chord, out step);
-            return blocked == null ? null : name + " cannot be used as a chord button while " + blocked;
+            if (blocked == null)
+            {
+                return null;
+            }
+
+            message = name + " cannot be used as a chord button, because this control is set up differently on the app's other pages";
+            return name + " cannot be used as a chord button while " + blocked;
         }
 
-        // Why a chord layer cannot hold a binding for this button yet, or null.
-        internal static string TargetProblem(JsmButton target, JsmScriptState state, out int step)
+        // Why a chord layer cannot hold a binding for this button yet (for the report, and in plain
+        // words for the editor), or null.
+        internal static string TargetProblem(JsmButton target, JsmScriptState state, out int step, out string message)
         {
             step = 0;
             string name = JsmButtons.NameOf(target);
+            message = "a chord on " + name + " is not supported in the app yet";
             if (!JsmButtonMap.TryGet(target, out JsmButtonTarget slot))
             {
                 step = state.Table.TryGet(name, out JsmCommand command) && command.Info.Support == JsmSupport.Pending ? command.Info.PendingStep : 0;
@@ -470,6 +489,7 @@ namespace DS4MapperTest.Jsm.Translation
             switch (slot.Kind)
             {
                 case JsmSlotKind.Button:
+                    message = null;
                     return null;
                 case JsmSlotKind.DPadDirection:
                 case JsmSlotKind.StickDirection:
@@ -519,7 +539,7 @@ namespace DS4MapperTest.Jsm.Translation
             {
                 if (output["Type"]?.Type == JTokenType.String && layerOutputs.Contains(output.Value<string>("Type")) &&
                     output["Layer"]?.Type == JTokenType.Integer && output.Value<int>("Layer") == layerIndex &&
-                    !(output.Parent?.Parent is JObject func && JsmChordHolds.HeldLayer(func) == layerIndex))
+                    JsmChordHolds.HeldLayerOfOutput(output) != layerIndex)
                 {
                     return "another action's " + output.Value<string>("Type") + " output names it";
                 }
@@ -570,16 +590,28 @@ namespace DS4MapperTest.Jsm.Translation
                     return false;
                 }
 
-                JObject canonical = JsmButtonSlot.Join(split.Value, EmptyResidue);
-                JObject actual = (JObject)payload.DeepClone();
-                canonical.Remove("Id");
-                actual.Remove("Id");
-                return JToken.DeepEquals(canonical, actual);
+                return JToken.DeepEquals(NormalForm(JsmButtonSlot.Join(split.Value, EmptyResidue)), NormalForm(payload));
             }
             catch (Exception exception) when (exception is ArgumentException || exception is InvalidOperationException || exception is FormatException)
             {
                 return false;
             }
+        }
+
+        // A payload without its Id and with the classic save's normal form taken out of its funcs.
+        private static JObject NormalForm(JObject payload)
+        {
+            JObject copy = (JObject)payload.DeepClone();
+            copy.Remove("Id");
+            if (copy["Functions"] is JArray funcs)
+            {
+                for (int i = 0; i < funcs.Count; i++)
+                {
+                    if (funcs[i] is JObject func) funcs[i] = JsmChordHolds.WithoutSaveNoise(func);
+                }
+            }
+
+            return copy;
         }
 
         internal static bool IsButtonTargetInput(UniversalInputId input)

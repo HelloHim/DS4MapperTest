@@ -62,7 +62,10 @@
                     "Type": "HoldActionLayer",
                     "Layer": 1
                   }
-                ]
+                ],
+                "Settings": {
+                  "Interruptable": false
+                }
               }
             ]
           }

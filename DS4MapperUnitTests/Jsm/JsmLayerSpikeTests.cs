@@ -117,6 +117,24 @@ namespace DS4MapperUnitTests.Jsm
             Assert.AreEqual("{\"Id\":1,\"ActionMode\":\"ButtonAction\",\"Functions\":[{\"Type\":\"NormalPress\",\"OutputActions\":[{\"Type\":\"Keyboard\",\"Code\":\"Y\"}],\"Settings\":{\"Interruptable\":false}},{\"Type\":\"NormalPress\",\"OutputActions\":[{\"Type\":\"HoldActionLayer\",\"Layer\":1}]}]}",
                 JsmLayerKit.PayloadIn(bound, 0, L).ToString(Formatting.None));
             Assert.AreEqual("Y down@10, X down@50, X up@100, Y up@300", Run(bound, 400, (L, 10, 300), (E, 50, 100)));
+
+            // Found while merging the README's "L = Q NONE": next to a hold, double or simultaneous
+            // press on the same button the hold-layer func must not be interruptable. A regular press
+            // with Interruptable on (the default) waits for that func's decision window and is
+            // cancelled when it claims the press (ButtonAction.ConfigureRegularPressInterruptDelay),
+            // so the layer never applies: E gives C at 50 and at 200. With
+            // "Settings":{"Interruptable":false} the layer applies at the press, as in JSM, and the
+            // tap of L still works (Q at the release of a short press).
+            UniversalProfile tapHold = JsmLayerKit.Base("E = C\nL = Q NONE");
+            JsmLayerKit.AddLayer(tapHold, 1, "JSM chord L");
+            JsmLayerKit.Bind(tapHold, 1, E, P(Press("X")));
+            JsmLayerKit.AddFunc(tapHold, 0, L, JsmLayerKit.HoldLayer(1));
+            Assert.AreEqual("C down@50, C up@60, C down@200, C up@210", Run(tapHold, 400, (L, 10, 300), (E, 50, 60), (E, 200, 210)));
+
+            JArray funcs = (JArray)JsmLayerKit.PayloadIn(tapHold, 0, L)["Functions"];
+            funcs[funcs.Count - 1] = JObject.Parse(JsmLayerKit.CompilerHold(1));
+            Assert.AreEqual("X down@50, X up@60, X down@200, X up@210", Run(tapHold, 400, (L, 10, 300), (E, 50, 60), (E, 200, 210)));
+            Assert.AreEqual("X down@30, X up@40, Q down@60, Q up@100", Run(tapHold, 400, (L, 10, 60), (E, 30, 40)));
         }
 
         // SPIKE 3. Two chords stacked. ActionSet.AddActionLayer copies the new layer's actions
@@ -479,9 +497,16 @@ namespace DS4MapperUnitTests.Jsm
             return model.ActionSets.Single(set => set.Index == 0).Layers.Single(layer => layer.Index == index);
         }
 
+        // A plain hold-layer func, as the classic editor makes it (Interruptable left at its default).
         public static string HoldLayer(int layer)
         {
             return F("NormalPress", "{\"Type\":\"HoldActionLayer\",\"Layer\":" + layer + "}");
+        }
+
+        // The JSM compiler's hold func (JsmChordHolds.Func): Interruptable off.
+        public static string CompilerHold(int layer)
+        {
+            return F("NormalPress", "{\"Type\":\"HoldActionLayer\",\"Layer\":" + layer + "}", "{\"Interruptable\":false}");
         }
 
         // Adds an action holding the payload to the layer and binds the input to it.

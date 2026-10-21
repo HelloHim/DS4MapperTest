@@ -172,8 +172,16 @@ namespace DS4MapperUnitTests.Jsm
         [TestMethod]
         public void HoldFunc_OnlyTheCompilersExactShapeCounts()
         {
-            Assert.AreEqual(JsmLayerKit.HoldLayer(3), JsmChordHolds.Func(3).ToString(Formatting.None));
+            Assert.AreEqual("{\"Type\":\"NormalPress\",\"OutputActions\":[{\"Type\":\"HoldActionLayer\",\"Layer\":3}],\"Settings\":{\"Interruptable\":false}}",
+                JsmChordHolds.Func(3).ToString(Formatting.None));
+            Assert.AreEqual(JsmLayerKit.CompilerHold(3), JsmChordHolds.Func(3).ToString(Formatting.None));
             Assert.AreEqual(3, JsmChordHolds.HeldLayer(JsmChordHolds.Func(3)));
+            Assert.IsNull(JsmChordHolds.HeldLayer(JObject.Parse(JsmLayerKit.HoldLayer(3))), "a UI hold func (Interruptable at its default) is the user's");
+            Assert.IsNull(JsmChordHolds.HeldLayer(JObject.Parse(F("NormalPress", "{\"Type\":\"HoldActionLayer\",\"Layer\":3}", "{\"Interruptable\":true}"))));
+            Assert.AreEqual(3, JsmChordHolds.HeldLayer(JObject.Parse(F("NormalPress", "{\"Type\":\"HoldActionLayer\",\"Layer\":3}",
+                "{\"Interruptable\":false,\"FireDelayMs\":0,\"ShouldSerializeFireDelayMs\":false}"))), "as the classic save writes it");
+            Assert.IsNull(JsmChordHolds.HeldLayer(JObject.Parse(F("NormalPress", "{\"Type\":\"HoldActionLayer\",\"Layer\":3}",
+                "{\"Interruptable\":false,\"FireDelayMs\":30,\"ShouldSerializeFireDelayMs\":true}"))), "a real fire delay is the user's");
             Assert.IsNull(JsmChordHolds.HeldLayer(JObject.Parse(F("NormalPress", "{\"Type\":\"HoldActionLayer\",\"Layer\":3}," + K("A")))), "another output");
             Assert.IsNull(JsmChordHolds.HeldLayer(JObject.Parse(F("NormalPress", "{\"Type\":\"HoldActionLayer\",\"Layer\":3}", "{}"))), "settings");
             Assert.IsNull(JsmChordHolds.HeldLayer(JObject.Parse(F("HoldPress", "{\"Type\":\"HoldActionLayer\",\"Layer\":3}"))), "another func");
@@ -185,10 +193,10 @@ namespace DS4MapperUnitTests.Jsm
         [TestMethod]
         public void Strip_RemovesOnlyTheGivenLayers_AndNeverChangesItsInput()
         {
-            JObject slot = P(F("NormalPress", K("Y")), JsmLayerKit.HoldLayer(1), JsmLayerKit.HoldLayer(2));
+            JObject slot = P(F("NormalPress", K("Y")), JsmLayerKit.CompilerHold(1), JsmLayerKit.CompilerHold(2));
             string before = slot.ToString(Formatting.None);
             JObject stripped = JsmChordHolds.Strip(slot, new[] { 1 });
-            Assert.AreEqual(P(F("NormalPress", K("Y")), JsmLayerKit.HoldLayer(2)).ToString(Formatting.None), stripped.ToString(Formatting.None));
+            Assert.AreEqual(P(F("NormalPress", K("Y")), JsmLayerKit.CompilerHold(2)).ToString(Formatting.None), stripped.ToString(Formatting.None));
             Assert.AreEqual(before, slot.ToString(Formatting.None));
             Assert.AreSame(slot, JsmChordHolds.Strip(slot, new[] { 5 }), "nothing to strip: the slot itself");
             Assert.IsNull(JsmChordHolds.Strip(null, new[] { 1 }));
@@ -197,9 +205,9 @@ namespace DS4MapperUnitTests.Jsm
         [TestMethod]
         public void Reconcile_KeepsWantedFuncsInPlace_AppendsMissing_AndLeavesOtherLayersAlone()
         {
-            JObject slot = P(JsmLayerKit.HoldLayer(2), F("NormalPress", K("Y")), JsmLayerKit.HoldLayer(1), JsmLayerKit.HoldLayer(7), JsmLayerKit.HoldLayer(2));
+            JObject slot = P(JsmLayerKit.CompilerHold(2), F("NormalPress", K("Y")), JsmLayerKit.CompilerHold(1), JsmLayerKit.CompilerHold(7), JsmLayerKit.CompilerHold(2));
             Assert.IsTrue(JsmChordHolds.Reconcile(slot, new[] { 1, 2, 3 }, new[] { 2, 3 }));
-            Assert.AreEqual(P(JsmLayerKit.HoldLayer(2), F("NormalPress", K("Y")), JsmLayerKit.HoldLayer(7), JsmLayerKit.HoldLayer(3)).ToString(Formatting.None),
+            Assert.AreEqual(P(JsmLayerKit.CompilerHold(2), F("NormalPress", K("Y")), JsmLayerKit.CompilerHold(7), JsmLayerKit.CompilerHold(3)).ToString(Formatting.None),
                 slot.ToString(Formatting.None), "2 stays first, its duplicate and 1 go, 7 is not managed, 3 is appended");
             Assert.IsFalse(JsmChordHolds.Reconcile(slot, new[] { 1, 2, 3 }, new[] { 2, 3 }), "a second run changes nothing");
 

@@ -24,6 +24,9 @@ namespace DS4MapperTest.Jsm.Sync
         // Known differences from JoyShockMapper of what was merged (JSM0411).
         public IReadOnlyList<string> Differences { get; }
 
+        // Chord layers created, changed, removed, emptied or kept as UI layers (unchanged ones are left out).
+        public IReadOnlyList<string> ChordLayers { get; }
+
         // Lines, or parts of lines, not merged yet, with the step that will merge them.
         public IReadOnlyList<string> NotMergedYet { get; }
 
@@ -46,6 +49,7 @@ namespace DS4MapperTest.Jsm.Sync
             ResetBecauseLineGone = report.ResetBecauseLineGone;
             KeptUiOnly = report.Of(JsmMergeEntryKind.KeptUiOnly).Select(Describe).ToList();
             Differences = report.Of(JsmMergeEntryKind.Note).Select(Describe).ToList();
+            ChordLayers = report.ChordLayers.Where(change => change.Outcome != JsmChordLayerOutcome.Unchanged).Select(change => change.ToString()).ToList();
             NotMergedYet = report.Of(JsmMergeEntryKind.NotMerged).Select(Describe).ToList();
             Warnings = (diagnostics ?? Enumerable.Empty<JsmDiagnostic>())
                 .Where(diagnostic => diagnostic.Severity == JsmSeverity.Warning)
@@ -84,6 +88,7 @@ namespace DS4MapperTest.Jsm.Sync
             }
 
             Section(text, "Changed", Changed);
+            Section(text, "Chord layers", ChordLayers);
             Section(text, "UI only content kept next to lines", KeptUiOnly);
             Section(text, "Differences from JoyShockMapper", Differences);
             Section(text, "Not merged yet", NotMergedYet);
