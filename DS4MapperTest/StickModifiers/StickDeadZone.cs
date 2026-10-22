@@ -33,6 +33,7 @@ namespace DS4MapperTest.StickModifiers
         private bool separateAxisDeadZones;
         private double deadZoneX;
         private double deadZoneY;
+        private bool circularDeadZone;
 
         private AxialDeadSettings deadSettingsXAxis = new AxialDeadSettings();
         private AxialDeadSettings deadSettingsYAxis = new AxialDeadSettings();
@@ -66,6 +67,13 @@ namespace DS4MapperTest.StickModifiers
         public bool SeparateAxisDeadZones { get => separateAxisDeadZones; set => separateAxisDeadZones = value; }
         public double DeadZoneX { get => deadZoneX; set => deadZoneX = value; }
         public double DeadZoneY { get => deadZoneY; set => deadZoneY = value; }
+
+        // Off by default. When on, DeadZone and MaxZone are applied to the stick's distance
+        // from the centre and the direction is kept (JoyShockMapper's processDeadZones), so a
+        // diagonal push behaves like a straight one. The dead zone type and the split axis
+        // dead zones are not used while it is on.
+        public bool CircularDeadZone { get => circularDeadZone; set => circularDeadZone = value; }
+
         public AxialDeadSettings DeadSettingsXAxis
         {
             get => deadSettingsXAxis;
@@ -117,6 +125,7 @@ namespace DS4MapperTest.StickModifiers
             other.deadSettingsYAxis.CopyTo(this.deadSettingsYAxis);
             circleDead = other.circleDead;
             deadZoneType = other.deadZoneType;
+            circularDeadZone = other.circularDeadZone;
         }
 
         public void CalcOutValues(int axisXDir, int axisYDir,
@@ -126,7 +135,11 @@ namespace DS4MapperTest.StickModifiers
             bool xNegative = axisXDir < 0;
             bool yNegative = axisYDir < 0;
 
-            if (deadZoneType == DeadZoneTypes.Radial)
+            if (circularDeadZone)
+            {
+                CalcCircularValues(axisXDir, axisYDir, maxDirX, maxDirY, out xNorm, out yNorm);
+            }
+            else if (deadZoneType == DeadZoneTypes.Radial)
             {
                 if (separateAxisDeadZones && Math.Abs(deadZoneX - deadZoneY) > double.Epsilon)
                 {
@@ -293,6 +306,27 @@ namespace DS4MapperTest.StickModifiers
             {
                 xNorm = yNorm = 0.0;
             }
+        }
+
+        // The vector keeps its direction. Its length is 0 up to DeadZone, 1 from MaxZone, and
+        // (length - DeadZone) / (MaxZone - DeadZone) in between, raised by the anti dead zone.
+        private void CalcCircularValues(int axisXDir, int axisYDir, int maxDirX, int maxDirY,
+            out double xNorm, out double yNorm)
+        {
+            double x = maxDirX != 0 ? axisXDir / (double)Math.Abs(maxDirX) : 0.0;
+            double y = maxDirY != 0 ? axisYDir / (double)Math.Abs(maxDirY) : 0.0;
+            double length = Math.Sqrt((x * x) + (y * y));
+            inSafeZone = length > deadZone;
+            if (!inSafeZone)
+            {
+                xNorm = yNorm = 0.0;
+                return;
+            }
+
+            double scaledLength = length >= maxZone ? 1.0 : (length - deadZone) / (maxZone - deadZone);
+            scaledLength = (1.0 - antiDeadZone) * scaledLength + antiDeadZone;
+            xNorm = x * scaledLength / length;
+            yNorm = y * scaledLength / length;
         }
 
         private bool IsOutsideEllipticalDeadZone(int axisXDir, int axisYDir, int maxDirX, int maxDirY)

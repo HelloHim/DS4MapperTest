@@ -6676,6 +6676,23 @@ namespace DS4MapperTest
             public bool ShouldSerializeDeadZoneY() =>
                 padAction.ChangedProperties.Contains(StickPadAction.PropertyKeyStrings.DEAD_ZONE_Y);
 
+            // Off by default, so a profile without the key keeps the original dead zone
+            // shape. Written when on, and on a layered action whenever it was changed.
+            public bool CircularDeadZone
+            {
+                get => padAction.DeadMod.CircularDeadZone;
+                set
+                {
+                    padAction.DeadMod.CircularDeadZone = value;
+                    CircularDeadZoneChanged?.Invoke(this, EventArgs.Empty);
+                }
+            }
+            public event EventHandler CircularDeadZoneChanged;
+            public bool ShouldSerializeCircularDeadZone() =>
+                padAction.DeadMod.CircularDeadZone ||
+                (padAction.ParentAction != null &&
+                padAction.ChangedProperties.Contains(StickPadAction.PropertyKeyStrings.CIRCULAR_DEAD_ZONE));
+
             public double DeadZone
             {
                 get => padAction.DeadMod.DeadZone;
@@ -7140,6 +7157,7 @@ namespace DS4MapperTest
             settings.SeparateAxisDeadZonesChanged += Settings_SeparateAxisDeadZonesChanged;
             settings.DeadZoneXChanged += Settings_DeadZoneXChanged;
             settings.DeadZoneYChanged += Settings_DeadZoneYChanged;
+            settings.CircularDeadZoneChanged += Settings_CircularDeadZoneChanged;
             settings.OuterRingDeadZoneChanged += Settings_OuterRingDeadZoneChanged;
             settings.OuterRingInvertChanged += Settings_OuterRingInvertChanged;
             settings.InnerRingDeadZoneChanged += Settings_InnerRingDeadZoneChanged;
@@ -7262,6 +7280,11 @@ namespace DS4MapperTest
         private void Settings_DeadZoneYChanged(object sender, EventArgs e)
         {
             stickPadAct.ChangedProperties.Add(StickPadAction.PropertyKeyStrings.DEAD_ZONE_Y);
+        }
+
+        private void Settings_CircularDeadZoneChanged(object sender, EventArgs e)
+        {
+            stickPadAct.ChangedProperties.Add(StickPadAction.PropertyKeyStrings.CIRCULAR_DEAD_ZONE);
         }
 
         private void Settings_DiagonalRangeChanged(object sender, EventArgs e)
@@ -8633,6 +8656,23 @@ namespace DS4MapperTest
             }
             public event EventHandler MaxZoneChanged;
 
+            // Off by default, so a profile without the key keeps the original dead zone
+            // shape. Written when on, and on a layered action whenever it was changed.
+            public bool CircularDeadZone
+            {
+                get => stickMouseAction.DeadMod.CircularDeadZone;
+                set
+                {
+                    stickMouseAction.DeadMod.CircularDeadZone = value;
+                    CircularDeadZoneChanged?.Invoke(this, EventArgs.Empty);
+                }
+            }
+            public event EventHandler CircularDeadZoneChanged;
+            public bool ShouldSerializeCircularDeadZone() =>
+                stickMouseAction.DeadMod.CircularDeadZone ||
+                (stickMouseAction.ParentAction != null &&
+                stickMouseAction.ChangedProperties.Contains(StickMouse.PropertyKeyStrings.CIRCULAR_DEAD_ZONE));
+
             public int DiagonalRange
             {
                 get => stickMouseAction.DiagonalRange;
@@ -8777,6 +8817,7 @@ namespace DS4MapperTest
             settings.DeadZoneXChanged += Settings_DeadZoneXChanged;
             settings.DeadZoneYChanged += Settings_DeadZoneYChanged;
             settings.MaxZoneChanged += Settings_MaxZoneChanged;
+            settings.CircularDeadZoneChanged += Settings_CircularDeadZoneChanged;
             settings.DiagonalRangeChanged += Settings_DiagonalRangeChanged;
             settings.OutputCurveChanged += Settings_OutputCurveChanged;
             settings.DeltaSettingsChanged += Settings_DeltaSettingsChanged;
@@ -8883,6 +8924,11 @@ namespace DS4MapperTest
         private void Settings_MaxZoneChanged(object sender, EventArgs e)
         {
             stickMouseAction.ChangedProperties.Add(StickMouse.PropertyKeyStrings.MAX_ZONE);
+        }
+
+        private void Settings_CircularDeadZoneChanged(object sender, EventArgs e)
+        {
+            stickMouseAction.ChangedProperties.Add(StickMouse.PropertyKeyStrings.CIRCULAR_DEAD_ZONE);
         }
 
         private void Settings_DiagonalRangeChanged(object sender, EventArgs e)

@@ -37,6 +37,7 @@ namespace DS4MapperTest.StickActions
             public const string SEPARATE_AXIS_DEAD_ZONES = "SeparateAxisDeadZones";
             public const string DEAD_ZONE_X = "DeadZoneX";
             public const string DEAD_ZONE_Y = "DeadZoneY";
+            public const string CIRCULAR_DEAD_ZONE = "CircularDeadZone";
             public const string MAX_ZONE = "MaxZone";
             public const string ROTATION = "Rotation";
             public const string DIAGONAL_RANGE = "DiagonalRange";
@@ -75,6 +76,7 @@ namespace DS4MapperTest.StickActions
             PropertyKeyStrings.SEPARATE_AXIS_DEAD_ZONES,
             PropertyKeyStrings.DEAD_ZONE_X,
             PropertyKeyStrings.DEAD_ZONE_Y,
+            PropertyKeyStrings.CIRCULAR_DEAD_ZONE,
             PropertyKeyStrings.MAX_ZONE,
             PropertyKeyStrings.PAD_DIR_UP,
             PropertyKeyStrings.PAD_DIR_DOWN,
@@ -1405,6 +1407,9 @@ namespace DS4MapperTest.StickActions
                         case PropertyKeyStrings.DEAD_ZONE_Y:
                             deadMod.DeadZoneY = tempPadAction.deadMod.DeadZoneY;
                             break;
+                        case PropertyKeyStrings.CIRCULAR_DEAD_ZONE:
+                            deadMod.CircularDeadZone = tempPadAction.deadMod.CircularDeadZone;
+                            break;
                         case PropertyKeyStrings.MAX_ZONE:
                             deadMod.MaxZone = tempPadAction.deadMod.MaxZone;
                             break;
@@ -1604,6 +1609,9 @@ namespace DS4MapperTest.StickActions
                     break;
                 case PropertyKeyStrings.DEAD_ZONE_Y:
                     deadMod.DeadZoneY = tempPadAction.deadMod.DeadZoneY;
+                    break;
+                case PropertyKeyStrings.CIRCULAR_DEAD_ZONE:
+                    deadMod.CircularDeadZone = tempPadAction.deadMod.CircularDeadZone;
                     break;
                 case PropertyKeyStrings.MAX_ZONE:
                     deadMod.MaxZone = tempPadAction.deadMod.MaxZone;

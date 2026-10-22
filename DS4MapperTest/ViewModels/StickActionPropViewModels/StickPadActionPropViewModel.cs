@@ -141,6 +141,19 @@ namespace DS4MapperTest.ViewModels.StickActionPropViewModels
         }
         public event EventHandler SeparateAxisDeadZonesChanged;
 
+        public bool CircularDeadZone
+        {
+            get => action.DeadMod.CircularDeadZone;
+            set
+            {
+                if (action.DeadMod.CircularDeadZone == value) return;
+                action.DeadMod.CircularDeadZone = value;
+                CircularDeadZoneChanged?.Invoke(this, EventArgs.Empty);
+                ActionPropertyChanged?.Invoke(this, EventArgs.Empty);
+            }
+        }
+        public event EventHandler CircularDeadZoneChanged;
+
         public double DeadZoneX
         {
             get => action.DeadMod.DeadZoneX;
@@ -892,6 +905,7 @@ namespace DS4MapperTest.ViewModels.StickActionPropViewModels
             DeadZoneChanged += StickPadActionPropViewModel_DeadZoneChanged;
             DeadZoneTypeChanged += StickPadActionPropViewModel_DeadZoneTypeChanged;
             SeparateAxisDeadZonesChanged += StickPadActionPropViewModel_SeparateAxisDeadZonesChanged;
+            CircularDeadZoneChanged += StickPadActionPropViewModel_CircularDeadZoneChanged;
             DeadZoneXChanged += StickPadActionPropViewModel_DeadZoneXChanged;
             DeadZoneYChanged += StickPadActionPropViewModel_DeadZoneYChanged;
             RotationChanged += StickPadActionPropViewModel_RotationChanged;
@@ -1070,6 +1084,12 @@ namespace DS4MapperTest.ViewModels.StickActionPropViewModels
         {
             action.ChangedProperties.Add(StickPadAction.PropertyKeyStrings.SEPARATE_AXIS_DEAD_ZONES);
             action.RaiseNotifyPropertyChange(mapper, StickPadAction.PropertyKeyStrings.SEPARATE_AXIS_DEAD_ZONES);
+        }
+
+        private void StickPadActionPropViewModel_CircularDeadZoneChanged(object sender, EventArgs e)
+        {
+            action.ChangedProperties.Add(StickPadAction.PropertyKeyStrings.CIRCULAR_DEAD_ZONE);
+            action.RaiseNotifyPropertyChange(mapper, StickPadAction.PropertyKeyStrings.CIRCULAR_DEAD_ZONE);
         }
 
         private void StickPadActionPropViewModel_DeadZoneXChanged(object sender, EventArgs e)

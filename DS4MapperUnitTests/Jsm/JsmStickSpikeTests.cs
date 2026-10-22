@@ -48,7 +48,8 @@ namespace DS4MapperUnitTests.Jsm
         private static readonly string[] MouseOwned = { "DegreesPerSecond", "VerticalScale", "DeadZone", "MaxZone" };
         // OutputCurve Linear (STICK_POWER 1, G8), DeltaSettings off, DiagonalRange 90, MultiplierCompensation off,
         // and the dead zone shape (DeadZone covers the type, SeparateAxisDeadZones and DeadZoneX/Y in the serializer).
-        private static readonly string[] MouseCondition = { "OutputCurve", "DeltaSettings", "DiagonalRange", "MultiplierCompensation" };
+        // CircularDeadZone (added after these spikes, G19): only on gives JSM's radial dead zone.
+        private static readonly string[] MouseCondition = { "OutputCurve", "DeltaSettings", "DiagonalRange", "MultiplierCompensation", "CircularDeadZone" };
         // Only read when MultiplierCompensation is on; directions are bindings of the direction slots.
         private static readonly string[] MouseResidue = { "Name", "DirUp", "DirDown", "DirLeft", "DirRight",
             "AccelerationMultiplier", "VerticalAccelerationMultiplier", "VerticalAccelerationScaleMode" };
@@ -67,7 +68,7 @@ namespace DS4MapperUnitTests.Jsm
         private static readonly string[] PadOwned = { "DirUp", "DirDown", "DirLeft", "DirRight", "OuterRingButton", "UseOuterRing", "DeadZone" };
         // JSM's four overlapping directions are PadMode Standard; see SpikeA_NoMouseDirections for the angles.
         private static readonly string[] PadCondition = { "PadMode", "DeadZoneType", "SeparateAxisDeadZones", "DeadZoneX", "DeadZoneY",
-            "Rotation", "DiagonalRange", "OuterRingDeadZone", "UseAsOuterRing", "CounterMovementReleasePressEnabled" };
+            "Rotation", "DiagonalRange", "OuterRingDeadZone", "UseAsOuterRing", "CounterMovementReleasePressEnabled", "CircularDeadZone" };
         private static readonly string[] PadResidue = { "Name", "MaxZone", "DirUpLeft", "DirUpRight", "DirDownLeft", "DirDownRight",
             "UseArrowKeysForCounterMovementPresses", "CounterMovementPressLengthPreset", "CounterPressLengthMode", "CounterPressLengthMs",
             "CounterPressLengthVariancePercent", "CounterPressLengthMinimumMs", "CounterPressLengthMaximumMs", "CounterPressStartDelayMode",
@@ -123,7 +124,7 @@ namespace DS4MapperUnitTests.Jsm
             Assert.AreEqual(16, differing.Count, ranges);
         }
 
-        private static string PressedAt(JsmRig rig, double radius)
+        internal static string PressedAt(JsmRig rig, double radius)
         {
             rig.SetStick(UniversalInputId.LeftStick, radius, 0.0).Tick(3);
             string pressed = string.Concat(new[] { "W", "A", "S", "D" }.Where(rig.IsDown));
@@ -131,7 +132,7 @@ namespace DS4MapperUnitTests.Jsm
             return pressed;
         }
 
-        private static List<int> DifferingDegrees(JsmRig rig, out string ranges)
+        internal static List<int> DifferingDegrees(JsmRig rig, out string ranges)
         {
             List<int> differing = new List<int>();
             StringBuilder text = new StringBuilder();
