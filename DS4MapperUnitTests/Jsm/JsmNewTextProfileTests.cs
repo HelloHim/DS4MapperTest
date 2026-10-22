@@ -22,7 +22,7 @@ namespace DS4MapperUnitTests.Jsm
         {
             UniversalProfile model = profile.Clone();
             model.ExtensionData?.Remove(JsmProfileTextStore.ExtensionKey);
-            UniversalProfile baseline = JsmBaseline.CreateProfile(profile.DisplayName);
+            UniversalProfile baseline = JsmBaseline.CreateNewTextProfile(profile.DisplayName);
             baseline.ProfileId = model.ProfileId;
             baseline.CreatedUtc = model.CreatedUtc;
             baseline.Description = model.Description;

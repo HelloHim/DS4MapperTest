@@ -24,6 +24,10 @@ namespace DS4MapperTest.Jsm.Sync
         // Known differences from JoyShockMapper of what was merged (JSM0411).
         public IReadOnlyList<string> Differences { get; }
 
+        // Stick actions the text replaces although they hold settings the text cannot describe: one
+        // sentence per stick, for the question Apply asks before doing it.
+        public IReadOnlyList<string> ReplacedUiOnly { get; }
+
         // Lines, or parts of lines, not merged yet, with the step that will merge them.
         public IReadOnlyList<string> NotMergedYet { get; }
 
@@ -47,6 +51,7 @@ namespace DS4MapperTest.Jsm.Sync
             KeptUiOnly = report.Of(JsmMergeEntryKind.KeptUiOnly).Select(Describe).ToList();
             Differences = report.Of(JsmMergeEntryKind.Note).Select(Describe).ToList();
             NotMergedYet = report.Of(JsmMergeEntryKind.NotMerged).Select(Describe).ToList();
+            ReplacedUiOnly = report.Of(JsmMergeEntryKind.ReplacedUiOnly).Select(entry => entry.Detail).ToList();
             Warnings = (diagnostics ?? Enumerable.Empty<JsmDiagnostic>())
                 .Where(diagnostic => diagnostic.Severity == JsmSeverity.Warning)
                 .Select(diagnostic => (diagnostic.File != null ? diagnostic.File + " " : string.Empty) + "line " +
@@ -83,6 +88,7 @@ namespace DS4MapperTest.Jsm.Sync
                     .Append(string.Join(", ", SkippedLines.Select(line => line.ToString(CultureInfo.InvariantCulture)))).Append(")\r\n");
             }
 
+            Section(text, "Replaced, with settings the text cannot describe", ReplacedUiOnly);
             Section(text, "Changed", Changed);
             Section(text, "UI only content kept next to lines", KeptUiOnly);
             Section(text, "Differences from JoyShockMapper", Differences);

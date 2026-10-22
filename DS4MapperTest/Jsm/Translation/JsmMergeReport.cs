@@ -28,6 +28,10 @@ namespace DS4MapperTest.Jsm.Translation
 
         // A line was merged, with a known difference from JoyShockMapper.
         Note,
+
+        // A stick action was replaced because the text changed its mode, and it held settings the text
+        // cannot describe; Apply asks before doing it (Detail is the question).
+        ReplacedUiOnly,
     }
 
     public sealed class JsmMergeEntry

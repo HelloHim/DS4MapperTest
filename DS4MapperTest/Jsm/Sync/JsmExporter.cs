@@ -238,7 +238,7 @@ namespace DS4MapperTest.Jsm.Sync
             Dictionary<string, JsmSettingLine> timing = JsmProjectionRegistry.TimingLines(consensus, written);
 
             foreach (JsmProjectionSection section in new[] { JsmProjectionSection.Output, JsmProjectionSection.Calibration, JsmProjectionSection.Gyro,
-                JsmProjectionSection.Timing, JsmProjectionSection.Bindings })
+                JsmProjectionSection.Sticks, JsmProjectionSection.Timing, JsmProjectionSection.Bindings })
             {
                 List<(JsmProjectionEntry Owner, JsmSettingLine Line)> block = new List<(JsmProjectionEntry, JsmSettingLine)>();
                 foreach (JsmProjectionEntry projection in projections.Where(projection => projection.Section == section))
@@ -357,6 +357,12 @@ namespace DS4MapperTest.Jsm.Sync
                         continue;
                     }
 
+                    // A stick setting is UI only because a stick is: its mode says why, once.
+                    if (projection.Section == JsmProjectionSection.Sticks && !projection.Name.EndsWith("_STICK_MODE", StringComparison.Ordinal))
+                    {
+                        continue;
+                    }
+
                     uiOnly.Add(new JsmUiOnlyItem(projection.Feature, projection.Location, read.Reason,
                         read.Reasons.Any(reason => reason.AffectsFeel)));
                 }
@@ -381,7 +387,7 @@ namespace DS4MapperTest.Jsm.Sync
             uiOnly.AddRange(scan.ProfileWideOutputs());
             uiOnly.AddRange(scan.LayerOutputs());
 
-            notYet.InsertRange(0, scan.Sticks().Concat(scan.DPad()).Concat(scan.Triggers()).Concat(GyroNotYet(gyro)));
+            notYet.InsertRange(0, scan.DPad().Concat(scan.Triggers()).Concat(GyroNotYet(gyro)));
 
             // A full pull line is written, but JoyShockMapper's default trigger mode (NO_FULL) never fires it.
             foreach ((string fullPull, string mode) in new[] { ("ZLF", "ZL_MODE"), ("ZRF", "ZR_MODE") })
@@ -595,25 +601,6 @@ namespace DS4MapperTest.Jsm.Sync
         private static string ModeOf(JObject payload)
         {
             return payload?["ActionMode"]?.Type == JTokenType.String ? payload["ActionMode"].Value<string>() : null;
-        }
-
-        public IEnumerable<JsmUiOnlyItem> Sticks()
-        {
-            foreach ((UniversalInputId input, string prefix) in new[] { (UniversalInputId.LeftStick, "LEFT"), (UniversalInputId.RightStick, "RIGHT") })
-            {
-                string mode = ModeOf(PayloadOf(input));
-                if (mode == null || mode == "StickNoAction")
-                {
-                    continue;
-                }
-
-                string where = "set 0, layer 0: " + input + " " + mode;
-                yield return mode == "StickPadAction"
-                    ? new JsmUiOnlyItem(prefix + "_STICK_MODE settings", where,
-                        "the direction bindings are written (JoyShockMapper's default NO_MOUSE); the stick's dead zones, ring and other settings arrive with the stick projection", true, 12)
-                    : new JsmUiOnlyItem(prefix + "_STICK_MODE", where,
-                        "the stick is a " + mode + "; without a stick mode line JoyShockMapper reads it as NO_MOUSE with no direction bindings", true, 12);
-            }
         }
 
         // A D-pad that is not four direction buttons (a DPadAction in its standard mode): the four

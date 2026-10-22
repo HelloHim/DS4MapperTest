@@ -104,6 +104,10 @@ namespace DS4MapperTest.Jsm.Translation
         private const int BaseSet = 0;
         private const int BaseLayer = 0;
 
+        // A stick setting held under a chord ("R,RIGHT_STICK_MODE = FLICK"): no app feature changes a stick
+        // while a button is held (Step 12 spike g).
+        internal const string StickModeShiftMessage = "Stick mode shifts are not supported in the app yet. This line is not applied.";
+
         // The Implemented commands this merge applies (each Implemented command has one consumer):
         // every button with a model slot (SL and SR stand for two side buttons each), the timing
         // settings the bindings are joined with, and RESET_MAPPINGS, whose cleared script state
@@ -127,6 +131,8 @@ namespace DS4MapperTest.Jsm.Translation
             JsmTimingSettings timing = JsmBindingTranslator.TimingOf(state);
             Merger merger = new Merger(layer, state, consensus, timing, report, diagnostics);
 
+            // The sticks first: a stick the text sets to NO_MOUSE gets the directional pad its direction lines land in.
+            JsmStickProjection.Merge(model, state, report, diagnostics);
             merger.ReportWhatIsNotMerged();
             foreach (JsmButtonTarget target in JsmButtonMap.Targets)
             {
@@ -379,11 +385,13 @@ namespace DS4MapperTest.Jsm.Translation
                     {
                         string subject = JsmButtons.NameOf(chord) + "," + key;
                         int line = state.Origins.TryGetSetting(key, chord, out JsmOrigin origin) ? origin.Line : 0;
-                        report.Add(new JsmMergeEntry(JsmMergeEntryKind.NotMerged, subject, null, "mode shifts of this setting are not supported yet", 0, line));
+                        bool stick = state.Table.TryGet(key, out JsmCommand command) && command.Info.Category == "Sticks";
+                        report.Add(new JsmMergeEntry(JsmMergeEntryKind.NotMerged, subject, null,
+                            stick ? StickModeShiftMessage : "mode shifts of this setting are not supported yet", 0, line));
                         if (line > 0 && noted.Add((origin.File, line)))
                         {
                             diagnostics.Add(JsmDiagnosticCodes.CreateWithMessage(JsmDiagnosticCodes.Pending, origin.Span,
-                                subject + ": the app cannot change this setting while a button is held yet.")
+                                subject + (stick ? ": " + StickModeShiftMessage : ": the app cannot change this setting while a button is held yet."))
                                 .WithLine(origin.Line).WithFile(origin.File));
                         }
                     }
@@ -402,14 +410,14 @@ namespace DS4MapperTest.Jsm.Translation
                 {
                     string modeKey = target.Inputs[0] == UniversalInputId.LeftStick ? "LEFT_STICK_MODE" : "RIGHT_STICK_MODE";
                     string mode = state.Settings.Get(modeKey)?.Name ?? "NO_MOUSE";
-                    if (mode != "NO_MOUSE")
+                    if (JsmStickProjection.Supported(mode) != JsmStickProjection.NoMouse)
                     {
                         // JoyShockMapper ignores stick directions in this mode (the interpreter
                         // reports JSM0402); the model's stick is left exactly as it is.
                         if (hasLine)
                         {
                             report.Add(new JsmMergeEntry(JsmMergeEntryKind.NotMerged, target.Name, target.Inputs[0].ToString(),
-                                "inert while " + modeKey + " is " + mode + "; stick modes arrive in Step 12", 12, LineOf(button, JsmChordKind.None, JsmButton.NONE)));
+                                "inert while " + modeKey + " is " + mode, 0, LineOf(button, JsmChordKind.None, JsmButton.NONE)));
                         }
 
                         return;

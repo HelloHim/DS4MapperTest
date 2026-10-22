@@ -257,7 +257,8 @@ namespace DS4MapperUnitTests.Jsm
             Assert.IsTrue(template.IsDraftDirty, "nothing is applied yet");
             Assert.IsNull(template.AppliedTextHash);
             Assert.AreEqual("fresh", template.Baseline.DisplayName);
-            UniversalProfile baseline = JsmBaseline.CreateProfile("fresh");
+            // A brand new text profile has both sticks as JoyShockMapper's default NO_MOUSE stick (Step 12a).
+            UniversalProfile baseline = JsmBaseline.CreateNewTextProfile("fresh");
             baseline.ProfileId = template.Baseline.ProfileId;
             baseline.CreatedUtc = template.Baseline.CreatedUtc;
             Assert.IsTrue(Equivalent(baseline, template.Baseline));

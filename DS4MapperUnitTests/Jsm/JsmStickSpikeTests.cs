@@ -99,10 +99,14 @@ namespace DS4MapperUnitTests.Jsm
         [TestMethod]
         public void SpikeA_NoMouseDirections()
         {
-            JsmRig rig = JsmRig.FromText("LUP = W\nLDOWN = S\nLLEFT = A\nLRIGHT = D");
-            JObject pad = JsmMergeTestKit.PayloadOf(rig.Model, UniversalInputId.LeftStick);
+            // Since Step 12a the merge sets this pad up as JoyShockMapper's NO_MOUSE stick (circular dead zone,
+            // DeadZone 0.15, diagonal range 37; JsmStickParityTests.NoMouse_CircularDeadZone_MatchesJsmDirections).
+            // The pad the merge created before, with no settings (the app's defaults), is built here by hand.
+            UniversalProfile appDefaults = JsmRig.FromText("LUP = W\nLDOWN = S\nLLEFT = A\nLRIGHT = D").Model.Clone();
+            JObject pad = JsmMergeTestKit.PayloadOf(appDefaults, UniversalInputId.LeftStick);
             Assert.AreEqual("StickPadAction", (string)pad["ActionMode"]);
-            Assert.IsNull(pad["Settings"]?["DeadZone"], "the merge writes no dead zone");
+            pad.Remove("Settings");
+            JsmRig rig = JsmRig.FromModel(appDefaults);
             StickPadAction runtime = (StickPadAction)rig.Mapper.ActionProfile.CurrentActionSet.CurrentActionLayer.stickActionDict["LeftStick"];
             Assert.AreEqual(0.3, runtime.DeadMod.DeadZone);
             Assert.AreEqual(45, runtime.DiagonalRange);
@@ -453,9 +457,10 @@ namespace DS4MapperUnitTests.Jsm
             Assert.AreEqual(JsmMergeTestKit.Json(without.Model).ToString(), JsmMergeTestKit.Json(with.Model).ToString(),
                 "the chorded lines change nothing");
             string report = with.Report.Render();
-            StringAssert.Contains(report, "R,RIGHT_STICK_MODE: mode shifts of this setting are not supported yet");
-            StringAssert.Contains(report, "R,STICK_SENS: mode shifts of this setting are not supported yet");
-            StringAssert.Contains(report, "L,LEFT_STICK_DEADZONE_INNER: mode shifts of this setting are not supported yet");
+            // Step 12a words the stick lines as the owner asked.
+            StringAssert.Contains(report, "R,RIGHT_STICK_MODE: Stick mode shifts are not supported in the app yet. This line is not applied.");
+            StringAssert.Contains(report, "R,STICK_SENS: Stick mode shifts are not supported in the app yet. This line is not applied.");
+            StringAssert.Contains(report, "L,LEFT_STICK_DEADZONE_INNER: Stick mode shifts are not supported in the app yet. This line is not applied.");
         }
     }
 }

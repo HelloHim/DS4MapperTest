@@ -16,6 +16,7 @@ namespace DS4MapperTest.Jsm.Projection
         Output,
         Calibration,
         Gyro,
+        Sticks,
         Timing,
         Bindings,
     }
@@ -368,6 +369,12 @@ namespace DS4MapperTest.Jsm.Projection
                 (model, context) => JsmProjectionRead.From(JsmGyroProjection.ReadModeshifts(model)),
                 JsmGyroProjection.ModeshiftRegion,
                 removesLines: true);
+
+            // The sticks' modes and settings (Step 12a).
+            foreach (JsmProjectionEntry entry in JsmStickProjection.Entries())
+            {
+                yield return entry;
+            }
 
             // A timing command is written when a binding that is written uses a time other than
             // JoyShockMapper's default (the consensus, 8.6(a)). It owns no part of the model: its value

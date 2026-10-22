@@ -177,7 +177,7 @@ namespace DS4MapperTest.Jsm.Sync
         // template. Nothing is applied yet: the first Apply merges the draft onto the baseline.
         public static JsmProfileSession CreateNew(string name, string text, JsmApplyCoordinator coordinator)
         {
-            UniversalProfile model = JsmBaseline.CreateProfile(name);
+            UniversalProfile model = JsmBaseline.CreateNewTextProfile(name);
             return new JsmProfileSession(coordinator, JsmProfileTextStore.Read(model), text ?? NewProfileTemplate, string.Empty, null, model, null,
                 isGeneratedUnsaved: false, hasUnappliedChanges: false, isNewProfile: true, generationFailed: false);
         }

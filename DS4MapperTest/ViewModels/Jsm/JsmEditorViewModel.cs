@@ -555,15 +555,23 @@ namespace DS4MapperTest.ViewModels.Jsm
             if (outcome.Status == JsmApplyStatus.NeedsConfirmation)
             {
                 int resets = outcome.Summary?.ResetBecauseLineGone.Count ?? 0;
+                IReadOnlyList<string> replaced = outcome.Summary?.ReplacedUiOnly ?? Array.Empty<string>();
                 if (automatic)
                 {
-                    ShowNotice(JsmBannerKind.Notice, "Auto apply paused: this change would reset " +
+                    ShowNotice(JsmBannerKind.Notice, replaced.Count > 0
+                        ? "Auto apply paused: this change would replace stick settings that JoyShockMapper cannot describe. Press Apply to confirm."
+                        : "Auto apply paused: this change would reset " +
                         JsmEditorText.Count(resets, "setting", "settings") + " to JoyShockMapper defaults. Press Apply to confirm.", AppliedBannerTime);
                     RefreshAll();
                     return outcome;
                 }
 
-                if (!dialogs.ConfirmResets(ConfirmResetsText(resets), outcome.Summary?.ResetBecauseLineGone ?? Array.Empty<string>()))
+                bool confirmed = replaced.Count > 0
+                    ? dialogs.ConfirmResets("Apply changes a stick's mode and replaces settings that JoyShockMapper cannot describe.",
+                        replaced.Concat(outcome.Summary.ResetBecauseLineGone.Count > JsmApplyCoordinator.ConfirmResetsAbove
+                            ? new[] { ConfirmResetsText(resets) } : Array.Empty<string>()).ToList())
+                    : dialogs.ConfirmResets(ConfirmResetsText(resets), outcome.Summary?.ResetBecauseLineGone ?? Array.Empty<string>());
+                if (!confirmed)
                 {
                     ShowNotice(JsmBannerKind.Notice, "Apply cancelled. Nothing was changed.", NoticeBannerTime);
                     RefreshAll();

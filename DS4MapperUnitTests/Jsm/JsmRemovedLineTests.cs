@@ -302,12 +302,16 @@ namespace DS4MapperUnitTests.Jsm
         }
 
         [TestMethod]
-        public void Rows_StickModesAreNotMergedYet_AChordLineRemovesOnlyItsChordedPress()
+        public void Rows_ARemovedStickModeResetsToNoMouse_AChordLineRemovesOnlyItsChordedPress()
         {
-            // A stick mode line is not merged yet (Step 12): the merge leaves the model alone.
+            // A stick mode line sets the stick up (Step 12a); with its line gone the stick the text could
+            // describe goes back to JoyShockMapper's default NO_MOUSE (8.6(c)).
             UniversalProfile profile = Merge(Baseline(), "E = A").Model;
             JsmMergeResult mode = Merge(profile, "E = A\nRIGHT_STICK_MODE = FLICK");
-            Assert.AreEqual(Json(profile).ToString(Formatting.None), Json(mode.Model).ToString(Formatting.None));
+            Assert.AreEqual("StickFlickStickAction", (string)JsmMergeTestKit.PayloadOf(mode.Model, UniversalInputId.RightStick)["ActionMode"]);
+            JsmMergeResult modeGone = Merge(mode.Model, "E = A");
+            CollectionAssert.AreEqual(new[] { "RIGHT_STICK_MODE" }, modeGone.Report.ResetBecauseLineGone.ToArray(), modeGone.Report.Render());
+            Assert.AreEqual("StickPadAction", (string)JsmMergeTestKit.PayloadOf(modeGone.Model, UniversalInputId.RightStick)["ActionMode"]);
 
             // A chord line is the Chorded press on its button; removing the line removes only that func.
             JsmMergeResult chord = Merge(profile, "E = A\nW = Q\nL,W = B");

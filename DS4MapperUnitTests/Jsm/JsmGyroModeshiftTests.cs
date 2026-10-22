@@ -145,8 +145,11 @@ namespace DS4MapperUnitTests.Jsm
             Assert.AreEqual(2, other.Diagnostics.Count(d => d.Code == JsmDiagnosticCodes.Pending));
             foreach (JsmDiagnostic diagnostic in other.Diagnostics)
             {
+                // Stick settings have their own message since Step 12a.
                 string shown = JsmEditorText.Message(new JsmDiagnosticRow(diagnostic));
-                Assert.AreEqual("The app cannot change this setting while a button is held yet, so this line has no effect.", shown);
+                Assert.AreEqual(diagnostic.Line == 2
+                    ? "Stick mode shifts are not supported in the app yet. This line is not applied."
+                    : "The app cannot change this setting while a button is held yet, so this line has no effect.", shown);
                 Assert.IsFalse(JsmEditorText.HasBannedTerm(shown));
             }
         }

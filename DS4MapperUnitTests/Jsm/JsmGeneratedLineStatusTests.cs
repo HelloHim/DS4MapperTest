@@ -91,5 +91,29 @@ namespace DS4MapperUnitTests.Jsm
             Assert.IsTrue(lines > 10000, "enough lines are checked: " + lines);
             Assert.AreEqual(0, failures.Count, failures.Count + " findings: " + string.Join(" || ", failures.Take(10)));
         }
+
+        // Step 12a: profiles whose sticks are of every kind the stick projections read.
+        [TestMethod]
+        public void StickProfiles_GeneratedLinesAreOkAndSilent()
+        {
+            Random random = new Random(GeneratedSeed + 12);
+            List<string> failures = new List<string>();
+            int lines = 0, stickLines = 0;
+            for (int i = 0; i < 2000; i++)
+            {
+                UniversalProfile profile = JsmMergeTestKit.Baseline();
+                if (random.Next(2) == 0) profile = JsmMergeTestKit.Merge(profile, JsmStickProjectionTests.RandomStickScript(random)).Model;
+                if (random.Next(4) != 0) profile = JsmStickKit.WithAction(profile, DS4MapperTest.Universal.UniversalInputId.RightStick, JsmStickProjectionTests.RandomStickPayload(random));
+                if (random.Next(4) != 0) profile = JsmStickKit.WithAction(profile, DS4MapperTest.Universal.UniversalInputId.LeftStick, JsmStickProjectionTests.RandomStickPayload(random));
+                List<string> findings = Findings(profile, out int written);
+                lines += written;
+                stickLines += JsmExporter.Generate(profile).Text.Split('\n').Count(line => line.Contains("STICK") || line.Contains("FLICK") || line.Contains("ROTATE_"));
+                failures.AddRange(findings.Select(finding => "#" + i + ": " + finding));
+            }
+
+            TestContext.WriteLine("2000 stick profiles, " + lines + " command lines, " + stickLines + " stick lines");
+            Assert.IsTrue(stickLines > 1000, "enough stick lines are checked: " + stickLines);
+            Assert.AreEqual(0, failures.Count, failures.Count + " findings: " + string.Join(" || ", failures.Take(10)));
+        }
     }
 }

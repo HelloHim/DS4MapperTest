@@ -2,9 +2,48 @@
   "actions": [
     {
       "id": 0,
-      "type": "ButtonAction",
+      "type": "StickMouseAction",
       "payload": {
         "Id": 0,
+        "ActionMode": "StickMouseAction",
+        "Settings": {
+          "DegreesPerSecond": 360.0,
+          "VerticalScale": 1.0,
+          "DeadZone": 0.15,
+          "MaxZone": 0.9,
+          "CircularDeadZone": true,
+          "OutputCurve": "Linear",
+          "DiagonalRange": 90,
+          "DeltaSettings": {
+            "Enabled": false,
+            "Multiplier": 4.0,
+            "MaxTravel": 0.2,
+            "MinTravel": 0.01,
+            "EasingDuration": 0.2,
+            "MinFactor": 1.0
+          }
+        },
+        "DictDirBindings": {
+          "Up": {
+            "Functions": []
+          },
+          "Down": {
+            "Functions": []
+          },
+          "Left": {
+            "Functions": []
+          },
+          "Right": {
+            "Functions": []
+          }
+        }
+      }
+    },
+    {
+      "id": 1,
+      "type": "ButtonAction",
+      "payload": {
+        "Id": 1,
         "ActionMode": "ButtonAction",
         "Functions": [
           {
@@ -23,10 +62,10 @@
       }
     },
     {
-      "id": 1,
+      "id": 2,
       "type": "ButtonAction",
       "payload": {
-        "Id": 1,
+        "Id": 2,
         "ActionMode": "ButtonAction",
         "Functions": [
           {
@@ -47,28 +86,6 @@
       }
     },
     {
-      "id": 2,
-      "type": "ButtonAction",
-      "payload": {
-        "Id": 2,
-        "ActionMode": "ButtonAction",
-        "Functions": [
-          {
-            "Type": "NormalPress",
-            "OutputActions": [
-              {
-                "Type": "Keyboard",
-                "Code": "Enter"
-              }
-            ],
-            "Settings": {
-              "Interruptable": false
-            }
-          }
-        ]
-      }
-    },
-    {
       "id": 3,
       "type": "ButtonAction",
       "payload": {
@@ -80,7 +97,7 @@
             "OutputActions": [
               {
                 "Type": "Keyboard",
-                "Code": "Space"
+                "Code": "Enter"
               }
             ],
             "Settings": {
@@ -101,8 +118,8 @@
             "Type": "NormalPress",
             "OutputActions": [
               {
-                "Type": "MouseButton",
-                "Code": "XButton1"
+                "Type": "Keyboard",
+                "Code": "Space"
               }
             ],
             "Settings": {
@@ -124,7 +141,7 @@
             "OutputActions": [
               {
                 "Type": "MouseButton",
-                "Code": "XButton2"
+                "Code": "XButton1"
               }
             ],
             "Settings": {
@@ -139,6 +156,28 @@
       "type": "ButtonAction",
       "payload": {
         "Id": 6,
+        "ActionMode": "ButtonAction",
+        "Functions": [
+          {
+            "Type": "NormalPress",
+            "OutputActions": [
+              {
+                "Type": "MouseButton",
+                "Code": "XButton2"
+              }
+            ],
+            "Settings": {
+              "Interruptable": false
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": 7,
+      "type": "ButtonAction",
+      "payload": {
+        "Id": 7,
         "ActionMode": "ButtonAction",
         "Functions": [
           {
@@ -165,10 +204,10 @@
       }
     },
     {
-      "id": 7,
+      "id": 8,
       "type": "ButtonAction",
       "payload": {
-        "Id": 7,
+        "Id": 8,
         "ActionMode": "ButtonAction",
         "Functions": [
           {
@@ -199,10 +238,10 @@
       }
     },
     {
-      "id": 8,
+      "id": 9,
       "type": "ButtonAction",
       "payload": {
-        "Id": 8,
+        "Id": 9,
         "ActionMode": "ButtonAction",
         "Functions": [
           {
@@ -237,10 +276,10 @@
       }
     },
     {
-      "id": 9,
+      "id": 10,
       "type": "ButtonAction",
       "payload": {
-        "Id": 9,
+        "Id": 10,
         "ActionMode": "ButtonAction",
         "Functions": [
           {
@@ -259,7 +298,7 @@
       }
     },
     {
-      "id": 10,
+      "id": 11,
       "type": "DPadAction",
       "payload": {
         "ActionMode": "DPadAction",
@@ -332,43 +371,7 @@
         "Settings": {
           "PadMode": "Standard"
         },
-        "Id": 10
-      }
-    },
-    {
-      "id": 11,
-      "type": "TriggerButtonAction",
-      "payload": {
-        "Id": 11,
-        "ActionMode": "TriggerButtonAction",
-        "Functions": [
-          {
-            "Type": "Release",
-            "OutputActions": [
-              {
-                "Type": "MouseButton",
-                "Code": "RightButton"
-              }
-            ],
-            "Settings": {
-              "MaxHoldTimeEnabled": true,
-              "MaxHoldTimeMs": 150,
-              "DelayDuration": 40
-            }
-          },
-          {
-            "Type": "HoldPress",
-            "OutputActions": [
-              {
-                "Type": "MouseButton",
-                "Code": "RightButton"
-              }
-            ],
-            "Settings": {
-              "HoldTime": 150
-            }
-          }
-        ]
+        "Id": 11
       }
     },
     {
@@ -383,6 +386,42 @@
             "OutputActions": [
               {
                 "Type": "MouseButton",
+                "Code": "RightButton"
+              }
+            ],
+            "Settings": {
+              "MaxHoldTimeEnabled": true,
+              "MaxHoldTimeMs": 150,
+              "DelayDuration": 40
+            }
+          },
+          {
+            "Type": "HoldPress",
+            "OutputActions": [
+              {
+                "Type": "MouseButton",
+                "Code": "RightButton"
+              }
+            ],
+            "Settings": {
+              "HoldTime": 150
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": 13,
+      "type": "TriggerButtonAction",
+      "payload": {
+        "Id": 13,
+        "ActionMode": "TriggerButtonAction",
+        "Functions": [
+          {
+            "Type": "Release",
+            "OutputActions": [
+              {
+                "Type": "MouseButton",
                 "Code": "LeftButton"
               }
             ],
@@ -408,10 +447,10 @@
       }
     },
     {
-      "id": 13,
+      "id": 14,
       "type": "GyroMouseAction",
       "payload": {
-        "Id": 13,
+        "Id": 14,
         "ActionMode": "GyroMouseAction",
         "Settings": {
           "DeadZone": 0.0,
@@ -450,23 +489,24 @@
     }
   ],
   "bindings": [
-    "DPadDown -> 10",
-    "DPadLeft -> 10",
-    "DPadRight -> 10",
-    "DPadUp -> 10",
-    "FaceButtonEast -> 1",
-    "FaceButtonNorth -> 0",
-    "FaceButtonSouth -> 2",
-    "FaceButtonWest -> 3",
-    "Gyroscope -> 13",
-    "LeftShoulder -> 4",
-    "LeftStickClick -> 9",
-    "LeftTrigger -> 11",
-    "Menu -> 7",
-    "RightShoulder -> 5",
-    "RightTrigger -> 12",
-    "System -> 8",
-    "View -> 6"
+    "DPadDown -> 11",
+    "DPadLeft -> 11",
+    "DPadRight -> 11",
+    "DPadUp -> 11",
+    "FaceButtonEast -> 2",
+    "FaceButtonNorth -> 1",
+    "FaceButtonSouth -> 3",
+    "FaceButtonWest -> 4",
+    "Gyroscope -> 14",
+    "LeftShoulder -> 5",
+    "LeftStickClick -> 10",
+    "LeftTrigger -> 12",
+    "Menu -> 8",
+    "RightShoulder -> 6",
+    "RightStick -> 0",
+    "RightTrigger -> 13",
+    "System -> 9",
+    "View -> 7"
   ],
   "report": [
     "Changed + [Menu]: now LALT\\ !TAB\\",
@@ -496,17 +536,20 @@
     "Created L3 [LeftStickClick]: a ButtonAction bound to LeftStickClick",
     "Created N [FaceButtonNorth]: a ButtonAction bound to FaceButtonNorth",
     "Created R [RightShoulder]: a ButtonAction bound to RightShoulder",
+    "Created Right stick [RightStick]: a Joystick Mouse set up as JoyShockMapper's AIM",
     "Created S [FaceButtonSouth]: a ButtonAction bound to FaceButtonSouth",
     "Created UP [DPadUp]: a DPadAction for the D-pad (app defaults)",
     "Created W [FaceButtonWest]: a ButtonAction bound to FaceButtonWest",
     "Created ZL [LeftTrigger]: a TriggerButtonAction for the left trigger (app default threshold; TRIGGER_THRESHOLD arrives in Step 13)",
     "Created ZR [RightTrigger]: a TriggerButtonAction for the right trigger (app default threshold; TRIGGER_THRESHOLD arrives in Step 13)",
     "NotMerged E: 'GYRO_OFF' has no app output",
-    "NotMerged LLEFT [LeftStick]: inert while LEFT_STICK_MODE is SCROLL_WHEEL; stick modes arrive in Step 12 (Step 12)",
-    "NotMerged LRIGHT [LeftStick]: inert while LEFT_STICK_MODE is SCROLL_WHEEL; stick modes arrive in Step 12 (Step 12)",
+    "NotMerged LEFT_STICK_MODE [LeftStick]: SCROLL_WHEEL: This stick mode is not supported in the app yet, so this line has no effect.",
+    "NotMerged LLEFT [LeftStick]: inert while LEFT_STICK_MODE is SCROLL_WHEEL",
+    "NotMerged LRIGHT [LeftStick]: inert while LEFT_STICK_MODE is SCROLL_WHEEL",
     "Note HOME,HOME: next to a regular binding the app also fires the regular binding on the second press, or delays the first"
   ],
   "diagnostics": [
+    "JSM0501 line 22: LEFT_STICK_MODE: This stick mode is not supported in the app yet, so this line has no effect.",
     "JSM0502 line 31: E: 'GYRO_OFF' has no app output; this part is not applied.",
     "JSM0411 line 36: HOME,HOME is applied, but the app differs from JoyShockMapper: next to a regular binding the app also fires the regular binding on the second press, or delays the first"
   ]

@@ -2,9 +2,40 @@
   "actions": [
     {
       "id": 0,
-      "type": "ButtonAction",
+      "type": "StickPadAction",
       "payload": {
         "Id": 0,
+        "ActionMode": "StickPadAction",
+        "Bindings": {
+          "Up": {
+            "Functions": [
+              {
+                "Type": "ChordedPress",
+                "OutputActions": [
+                  {
+                    "Type": "Keyboard",
+                    "Code": "W"
+                  }
+                ],
+                "Settings": {
+                  "Trigger": "X360_LB"
+                }
+              }
+            ]
+          }
+        },
+        "Settings": {
+          "DeadZone": 0.15,
+          "CircularDeadZone": true,
+          "DiagonalRange": 37
+        }
+      }
+    },
+    {
+      "id": 1,
+      "type": "ButtonAction",
+      "payload": {
+        "Id": 1,
         "ActionMode": "ButtonAction",
         "Functions": [
           {
@@ -23,10 +54,10 @@
       }
     },
     {
-      "id": 1,
+      "id": 2,
       "type": "ButtonAction",
       "payload": {
-        "Id": 1,
+        "Id": 2,
         "ActionMode": "ButtonAction",
         "Functions": [
           {
@@ -45,7 +76,7 @@
       }
     },
     {
-      "id": 2,
+      "id": 3,
       "type": "DPadAction",
       "payload": {
         "ActionMode": "DPadAction",
@@ -70,14 +101,14 @@
         "Settings": {
           "PadMode": "Standard"
         },
-        "Id": 2
+        "Id": 3
       }
     },
     {
-      "id": 3,
+      "id": 4,
       "type": "TriggerButtonAction",
       "payload": {
-        "Id": 3,
+        "Id": 4,
         "ActionMode": "TriggerButtonAction",
         "Functions": [
           {
@@ -96,10 +127,10 @@
       }
     },
     {
-      "id": 4,
+      "id": 5,
       "type": "ButtonAction",
       "payload": {
-        "Id": 4,
+        "Id": 5,
         "ActionMode": "ButtonAction",
         "Functions": [
           {
@@ -116,44 +147,18 @@
           }
         ]
       }
-    },
-    {
-      "id": 5,
-      "type": "StickPadAction",
-      "payload": {
-        "ActionMode": "StickPadAction",
-        "Bindings": {
-          "Up": {
-            "Functions": [
-              {
-                "Type": "ChordedPress",
-                "OutputActions": [
-                  {
-                    "Type": "Keyboard",
-                    "Code": "W"
-                  }
-                ],
-                "Settings": {
-                  "Trigger": "X360_LB"
-                }
-              }
-            ]
-          }
-        },
-        "Id": 5
-      }
     }
   ],
   "bindings": [
-    "DPadDown -> 2",
-    "DPadLeft -> 2",
-    "DPadRight -> 2",
-    "DPadUp -> 2",
-    "FaceButtonEast -> 0",
-    "FaceButtonSouth -> 1",
-    "LeftStick -> 5",
-    "LeftTrigger -> 3",
-    "RightTriggerFullPull -> 4"
+    "DPadDown -> 3",
+    "DPadLeft -> 3",
+    "DPadRight -> 3",
+    "DPadUp -> 3",
+    "FaceButtonEast -> 1",
+    "FaceButtonSouth -> 2",
+    "LeftStick -> 0",
+    "LeftTrigger -> 4",
+    "RightTriggerFullPull -> 5"
   ],
   "report": [
     "Changed L,E [FaceButtonEast]: now a Chorded press on L sending X",
@@ -163,11 +168,11 @@
     "Changed L,ZL [LeftTrigger]: now a Chorded press on L sending V",
     "Changed L,ZRF [RightTriggerFullPull]: now a Chorded press on L sending T",
     "Created L,E [FaceButtonEast]: a ButtonAction bound to FaceButtonEast",
-    "Created L,LUP [LeftStick]: a StickPadAction for the left stick (app defaults)",
     "Created L,S [FaceButtonSouth]: a ButtonAction bound to FaceButtonSouth",
     "Created L,UP [DPadUp]: a DPadAction for the D-pad (app defaults)",
     "Created L,ZL [LeftTrigger]: a TriggerButtonAction for the left trigger (app default threshold; TRIGGER_THRESHOLD arrives in Step 13)",
-    "Created L,ZRF [RightTriggerFullPull]: a ButtonAction bound to RightTriggerFullPull"
+    "Created L,ZRF [RightTriggerFullPull]: a ButtonAction bound to RightTriggerFullPull",
+    "Created Left stick [LeftStick]: a Directional Pad set up as JoyShockMapper's NO_MOUSE"
   ],
   "diagnostics": []
 }

@@ -328,8 +328,11 @@ namespace DS4MapperUnitTests.Jsm
             (string text, JsmGenerationReport report) = JsmExporter.Generate(profile);
             TestContext.WriteLine(report.Render());
             Assert.IsTrue(report.Succeeded, report.Render());
-            Assert.IsTrue(report.NotExportedYet.Any(item => item.Feature == "RIGHT_STICK_MODE" && item.Step == 12 && item.Reason.Contains("StickMouseAction")));
-            Assert.IsTrue(report.NotExportedYet.Any(item => item.Feature == "LEFT_STICK_MODE settings" && item.Step == 12));
+            // Step 12a: the sticks are read by their mode projections. These two keep the original dead zone shape,
+            // so they are UI only, each reported once by its mode (they were "not exported yet" before).
+            Assert.IsTrue(report.UiOnly.Any(item => item.Feature == "Right stick mode" && item.Reason.Contains("original dead zone shape")), report.Render());
+            Assert.IsTrue(report.UiOnly.Any(item => item.Feature == "Left stick mode" && item.Reason.Contains("original dead zone shape")), report.Render());
+            Assert.IsFalse(report.NotExportedYet.Any(item => item.Feature.Contains("STICK_MODE")));
             Assert.IsTrue(report.NotExportedYet.Any(item => item.Feature == "ZL_MODE" && item.Step == 13));
             Assert.IsTrue(report.NotExportedYet.Any(item => item.Feature == "TRIGGER_THRESHOLD" && item.Step == 13));
             // The app's layers stay in the app (the text's chords are Chorded presses): UI only, not "later".
@@ -338,7 +341,7 @@ namespace DS4MapperUnitTests.Jsm
             Assert.IsTrue(report.NotExportedYet.Any(item => item.Feature == "D-pad mode" && item.Step == 12 && item.Reason.Contains("DPadTranslateAction")));
             Assert.IsFalse(report.UiOnly.Any(item => item.Feature == "Button UP"), "a D-pad in another mode is reported once, as NotExportedYet");
             Assert.IsFalse(report.UiOnly.Any(item => item.Feature.StartsWith("Button R", StringComparison.Ordinal) && item.Location.Contains("RightStick")),
-                "a stick in another mode is reported once, as NotExportedYet");
+                "a stick in another mode is reported once, by its mode");
             Assert.IsFalse(text.Contains("_STICK_MODE") || text.Contains("ZL_MODE") || text.Contains("TRIGGER_THRESHOLD"));
         }
 

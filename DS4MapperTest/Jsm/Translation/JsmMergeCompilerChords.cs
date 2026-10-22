@@ -165,7 +165,7 @@ namespace DS4MapperTest.Jsm.Translation
                 {
                     string modeKey = target.Inputs[0] == UniversalInputId.LeftStick ? "LEFT_STICK_MODE" : "RIGHT_STICK_MODE";
                     string mode = state.Settings.Get(modeKey)?.Name ?? "NO_MOUSE";
-                    if (mode != "NO_MOUSE")
+                    if (JsmStickProjection.Supported(mode) != JsmStickProjection.NoMouse)
                     {
                         NotMergedChord(target.Button, chordButton, "inert while " + modeKey + " is " + mode,
                             "This chord has no effect while " + modeKey + " is " + mode + ".");

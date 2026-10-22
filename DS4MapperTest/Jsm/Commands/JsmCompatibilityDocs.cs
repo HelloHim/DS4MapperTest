@@ -47,6 +47,15 @@ namespace DS4MapperTest.Jsm.Commands
             text.Append("| **Total** | ").Append(infos.Count).Append(" |\n");
             text.Append("\n");
 
+            text.Append("## Known differences\n");
+            text.Append("\n");
+            foreach (string note in KnownDifferences)
+            {
+                text.Append("- ").Append(note).Append('\n');
+            }
+
+            text.Append("\n");
+
             IEnumerable<string> categories = CategoryOrder.Where(name => infos.Any(info => info.Category == name))
                 .Concat(infos.Select(info => info.Category).Where(name => !CategoryOrder.Contains(name)).Distinct().OrderBy(name => name, StringComparer.Ordinal));
             foreach (string category in categories)
@@ -71,6 +80,25 @@ namespace DS4MapperTest.Jsm.Commands
 
             return text.ToString().TrimEnd('\n') + "\n";
         }
+
+        // What an Implemented command does slightly differently in the app, measured and accepted
+        // (JSM_PLAN.md, Step 12a results).
+        private static readonly string[] KnownDifferences =
+        {
+            "Sticks: the stick commands still Pending with Step 12 are the second half of that step (12b): STICK_POWER, " +
+                "the stick acceleration, the stick axis inversion, ring mode INNER, the MOUSE_RING, MOUSE_AREA, SCROLL_WHEEL, " +
+                "HYBRID_AIM and virtual stick modes, and stick settings used as mode shifts.",
+            "Sticks: the text sets up AIM and NO_MOUSE sticks with the app's \"Circular dead zone\" option, which applies the dead " +
+                "zone to the stick's distance from the centre as JoyShockMapper does; a stick without it is described in the app only.",
+            "FLICK, FLICK_ONLY (G20): a new flick turns from the poll in which the stick reaches the flick threshold; JoyShockMapper " +
+                "turns from the next poll. The flick is the same, one poll earlier (8 ms at 125 Hz, 1 ms at 1000 Hz).",
+            "FLICK, ROTATE_ONLY (G21): the smoothing of small rotations averages 64 ms of polls in the app; JoyShockMapper averages " +
+                "ceil(64 / TICK_TIME) samples (22 with TICK_TIME 3) whatever the poll rate. A slow continuous sweep turns the same in " +
+                "the end but can differ within a poll (one turn a second: -1, +126 and -313 counts of about 28,600 in 2 s at 125, 250 " +
+                "and 1000 Hz).",
+            "NO_MOUSE: the app holds two directions over a whole number of degrees (37), JoyShockMapper over 36.87; the two " +
+                "directions start 0.065 degrees earlier at each of the eight edges.",
+        };
 
         private static string StepOrReason(JsmCommandInfo info)
         {

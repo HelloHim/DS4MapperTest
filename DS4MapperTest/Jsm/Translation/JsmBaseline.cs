@@ -6,7 +6,7 @@ namespace DS4MapperTest.Jsm.Translation
 {
     // The starting model of a brand new profile made from JSM text (JSM_PLAN.md 8.8).
     // It starts at JSM's profile-wide defaults. Gyro action defaults are written only
-    // when the merge has to create a GyroMouseAction.
+    // when the merge has to create a GyroMouseAction. Stick actions: CreateNewTextProfile.
     public static class JsmBaseline
     {
         public static UniversalProfile CreateProfile(string name)
@@ -28,6 +28,17 @@ namespace DS4MapperTest.Jsm.Translation
             UniversalProfileActionSet set = new UniversalProfileActionSet { Index = 0, Name = "Set 1" };
             set.Layers.Add(new UniversalProfileActionLayer { Index = 0, Name = "Default" });
             profile.ActionSets.Add(set);
+            return profile;
+        }
+
+        // A brand new profile made from JSM text: CreateProfile, and both sticks as JoyShockMapper's
+        // default NO_MOUSE stick (a directional pad with JoyShockMapper's dead zone and nothing bound).
+        // CreateProfile itself stays without stick actions: it is also the merge base the tests use for "a
+        // profile with nothing in it".
+        public static UniversalProfile CreateNewTextProfile(string name)
+        {
+            UniversalProfile profile = CreateProfile(name);
+            Projection.JsmStickProjection.AddBaselineSticks(profile);
             return profile;
         }
     }

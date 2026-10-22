@@ -73,6 +73,8 @@ namespace DS4MapperTest.ViewModels.Jsm
             switch (row.Code)
             {
                 case JsmDiagnosticCodes.Pending:
+                    // The stick notes are written as the sentence to show, after "COMMAND: ".
+                    if (message.Contains("not supported in the app yet")) return Sentence(AfterColon(message));
                     if (message.Contains("*")) return "Diagonal presses are not supported in the app yet, so this line has no effect.";
                     if (message.Contains(",")) return "The app cannot change this setting while a button is held yet, so this line has no effect.";
                     return "The app does not support this command yet, so this line has no effect.";

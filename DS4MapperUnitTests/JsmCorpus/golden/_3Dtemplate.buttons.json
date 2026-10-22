@@ -2,264 +2,9 @@
   "actions": [
     {
       "id": 0,
-      "type": "ButtonAction",
-      "payload": {
-        "Id": 0,
-        "ActionMode": "ButtonAction",
-        "Functions": [
-          {
-            "Type": "NormalPress",
-            "OutputActions": [
-              {
-                "Type": "Keyboard",
-                "Code": "Q"
-              }
-            ],
-            "Settings": {
-              "Interruptable": false
-            }
-          }
-        ]
-      }
-    },
-    {
-      "id": 1,
-      "type": "ButtonAction",
-      "payload": {
-        "Id": 1,
-        "ActionMode": "ButtonAction",
-        "Functions": [
-          {
-            "Type": "NormalPress",
-            "OutputActions": [
-              {
-                "Type": "Keyboard",
-                "Code": "C"
-              }
-            ],
-            "Settings": {
-              "Interruptable": false
-            }
-          }
-        ]
-      }
-    },
-    {
-      "id": 2,
-      "type": "ButtonAction",
-      "payload": {
-        "Id": 2,
-        "ActionMode": "ButtonAction",
-        "Functions": [
-          {
-            "Type": "NormalPress",
-            "OutputActions": [
-              {
-                "Type": "Keyboard",
-                "Code": "Space"
-              }
-            ],
-            "Settings": {
-              "Interruptable": false
-            }
-          }
-        ]
-      }
-    },
-    {
-      "id": 3,
-      "type": "ButtonAction",
-      "payload": {
-        "Id": 3,
-        "ActionMode": "ButtonAction",
-        "Functions": [
-          {
-            "Type": "Release",
-            "OutputActions": [
-              {
-                "Type": "Keyboard",
-                "Code": "R"
-              }
-            ],
-            "Settings": {
-              "MaxHoldTimeEnabled": true,
-              "MaxHoldTimeMs": 150,
-              "DelayDuration": 40
-            }
-          },
-          {
-            "Type": "HoldPress",
-            "OutputActions": [
-              {
-                "Type": "Keyboard",
-                "Code": "E"
-              }
-            ],
-            "Settings": {
-              "HoldTime": 150
-            }
-          }
-        ]
-      }
-    },
-    {
-      "id": 4,
-      "type": "ButtonAction",
-      "payload": {
-        "Id": 4,
-        "ActionMode": "ButtonAction",
-        "Functions": [
-          {
-            "Type": "NormalPress",
-            "OutputActions": [
-              {
-                "Type": "MouseButton",
-                "Code": "RightButton"
-              }
-            ],
-            "Settings": {
-              "Interruptable": false
-            }
-          }
-        ]
-      }
-    },
-    {
-      "id": 5,
-      "type": "ButtonAction",
-      "payload": {
-        "Id": 5,
-        "ActionMode": "ButtonAction",
-        "Functions": [
-          {
-            "Type": "NormalPress",
-            "OutputActions": [
-              {
-                "Type": "MouseButton",
-                "Code": "LeftButton"
-              }
-            ],
-            "Settings": {
-              "Interruptable": false
-            }
-          }
-        ]
-      }
-    },
-    {
-      "id": 6,
-      "type": "ButtonAction",
-      "payload": {
-        "Id": 6,
-        "ActionMode": "ButtonAction",
-        "Functions": [
-          {
-            "Type": "NormalPress",
-            "OutputActions": [
-              {
-                "Type": "Keyboard",
-                "Code": "Tab"
-              }
-            ],
-            "Settings": {
-              "Interruptable": false
-            }
-          }
-        ]
-      }
-    },
-    {
-      "id": 7,
-      "type": "ButtonAction",
-      "payload": {
-        "Id": 7,
-        "ActionMode": "ButtonAction",
-        "Functions": [
-          {
-            "Type": "NormalPress",
-            "OutputActions": [
-              {
-                "Type": "Keyboard",
-                "Code": "Escape"
-              }
-            ],
-            "Settings": {
-              "Interruptable": false
-            }
-          }
-        ]
-      }
-    },
-    {
-      "id": 8,
-      "type": "ButtonAction",
-      "payload": {
-        "Id": 8,
-        "ActionMode": "ButtonAction",
-        "Functions": [
-          {
-            "Type": "NormalPress",
-            "OutputActions": [
-              {
-                "Type": "Keyboard",
-                "Code": "LeftControl"
-              }
-            ],
-            "Settings": {
-              "Interruptable": false
-            }
-          }
-        ]
-      }
-    },
-    {
-      "id": 9,
-      "type": "ButtonAction",
-      "payload": {
-        "Id": 9,
-        "ActionMode": "ButtonAction",
-        "Functions": [
-          {
-            "Type": "NormalPress",
-            "OutputActions": [
-              {
-                "Type": "Keyboard",
-                "Code": "V"
-              }
-            ],
-            "Settings": {
-              "Interruptable": false
-            }
-          }
-        ]
-      }
-    },
-    {
-      "id": 10,
-      "type": "TriggerButtonAction",
-      "payload": {
-        "Id": 10,
-        "ActionMode": "TriggerButtonAction",
-        "Functions": [
-          {
-            "Type": "NormalPress",
-            "OutputActions": [
-              {
-                "Type": "Keyboard",
-                "Code": "LeftShift"
-              }
-            ],
-            "Settings": {
-              "Interruptable": false
-            }
-          }
-        ]
-      }
-    },
-    {
-      "id": 11,
       "type": "StickPadAction",
       "payload": {
+        "Id": 0,
         "ActionMode": "StickPadAction",
         "Bindings": {
           "Up": {
@@ -327,14 +72,295 @@
             ]
           }
         },
-        "Id": 11
+        "Settings": {
+          "DeadZone": 0.15,
+          "CircularDeadZone": true,
+          "DiagonalRange": 37
+        }
+      }
+    },
+    {
+      "id": 1,
+      "type": "StickFlickStickAction",
+      "payload": {
+        "Id": 1,
+        "ActionMode": "StickFlickStickAction",
+        "Settings": {
+          "SubMode": 0,
+          "FlickThreshold": 0.9,
+          "ReleaseThreshold": 0.8250000000000001,
+          "FlickTime": 0.1,
+          "FlickTimeExponent": 0.0,
+          "SnapAngle": "Off",
+          "SnapStrength": 1.0,
+          "FrontAngleDeadzone": 0.0,
+          "RotateSmoothOverride": -1.0,
+          "ReleaseDampeningSpeed": 0.0,
+          "SweepSensitivity": 1.0
+        }
+      }
+    },
+    {
+      "id": 2,
+      "type": "ButtonAction",
+      "payload": {
+        "Id": 2,
+        "ActionMode": "ButtonAction",
+        "Functions": [
+          {
+            "Type": "NormalPress",
+            "OutputActions": [
+              {
+                "Type": "Keyboard",
+                "Code": "Q"
+              }
+            ],
+            "Settings": {
+              "Interruptable": false
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": 3,
+      "type": "ButtonAction",
+      "payload": {
+        "Id": 3,
+        "ActionMode": "ButtonAction",
+        "Functions": [
+          {
+            "Type": "NormalPress",
+            "OutputActions": [
+              {
+                "Type": "Keyboard",
+                "Code": "C"
+              }
+            ],
+            "Settings": {
+              "Interruptable": false
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": 4,
+      "type": "ButtonAction",
+      "payload": {
+        "Id": 4,
+        "ActionMode": "ButtonAction",
+        "Functions": [
+          {
+            "Type": "NormalPress",
+            "OutputActions": [
+              {
+                "Type": "Keyboard",
+                "Code": "Space"
+              }
+            ],
+            "Settings": {
+              "Interruptable": false
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": 5,
+      "type": "ButtonAction",
+      "payload": {
+        "Id": 5,
+        "ActionMode": "ButtonAction",
+        "Functions": [
+          {
+            "Type": "Release",
+            "OutputActions": [
+              {
+                "Type": "Keyboard",
+                "Code": "R"
+              }
+            ],
+            "Settings": {
+              "MaxHoldTimeEnabled": true,
+              "MaxHoldTimeMs": 150,
+              "DelayDuration": 40
+            }
+          },
+          {
+            "Type": "HoldPress",
+            "OutputActions": [
+              {
+                "Type": "Keyboard",
+                "Code": "E"
+              }
+            ],
+            "Settings": {
+              "HoldTime": 150
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": 6,
+      "type": "ButtonAction",
+      "payload": {
+        "Id": 6,
+        "ActionMode": "ButtonAction",
+        "Functions": [
+          {
+            "Type": "NormalPress",
+            "OutputActions": [
+              {
+                "Type": "MouseButton",
+                "Code": "RightButton"
+              }
+            ],
+            "Settings": {
+              "Interruptable": false
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": 7,
+      "type": "ButtonAction",
+      "payload": {
+        "Id": 7,
+        "ActionMode": "ButtonAction",
+        "Functions": [
+          {
+            "Type": "NormalPress",
+            "OutputActions": [
+              {
+                "Type": "MouseButton",
+                "Code": "LeftButton"
+              }
+            ],
+            "Settings": {
+              "Interruptable": false
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": 8,
+      "type": "ButtonAction",
+      "payload": {
+        "Id": 8,
+        "ActionMode": "ButtonAction",
+        "Functions": [
+          {
+            "Type": "NormalPress",
+            "OutputActions": [
+              {
+                "Type": "Keyboard",
+                "Code": "Tab"
+              }
+            ],
+            "Settings": {
+              "Interruptable": false
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": 9,
+      "type": "ButtonAction",
+      "payload": {
+        "Id": 9,
+        "ActionMode": "ButtonAction",
+        "Functions": [
+          {
+            "Type": "NormalPress",
+            "OutputActions": [
+              {
+                "Type": "Keyboard",
+                "Code": "Escape"
+              }
+            ],
+            "Settings": {
+              "Interruptable": false
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": 10,
+      "type": "ButtonAction",
+      "payload": {
+        "Id": 10,
+        "ActionMode": "ButtonAction",
+        "Functions": [
+          {
+            "Type": "NormalPress",
+            "OutputActions": [
+              {
+                "Type": "Keyboard",
+                "Code": "LeftControl"
+              }
+            ],
+            "Settings": {
+              "Interruptable": false
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": 11,
+      "type": "ButtonAction",
+      "payload": {
+        "Id": 11,
+        "ActionMode": "ButtonAction",
+        "Functions": [
+          {
+            "Type": "NormalPress",
+            "OutputActions": [
+              {
+                "Type": "Keyboard",
+                "Code": "V"
+              }
+            ],
+            "Settings": {
+              "Interruptable": false
+            }
+          }
+        ]
       }
     },
     {
       "id": 12,
-      "type": "GyroMouseAction",
+      "type": "TriggerButtonAction",
       "payload": {
         "Id": 12,
+        "ActionMode": "TriggerButtonAction",
+        "Functions": [
+          {
+            "Type": "NormalPress",
+            "OutputActions": [
+              {
+                "Type": "Keyboard",
+                "Code": "LeftShift"
+              }
+            ],
+            "Settings": {
+              "Interruptable": false
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": 13,
+      "type": "GyroMouseAction",
+      "payload": {
+        "Id": 13,
         "ActionMode": "GyroMouseAction",
         "Settings": {
           "DeadZone": 0.0,
@@ -373,19 +399,20 @@
     }
   ],
   "bindings": [
-    "FaceButtonEast -> 1",
-    "FaceButtonNorth -> 0",
-    "FaceButtonSouth -> 2",
-    "FaceButtonWest -> 3",
-    "Gyroscope -> 12",
-    "LeftShoulder -> 4",
-    "LeftStick -> 11",
-    "LeftStickClick -> 8",
-    "LeftTrigger -> 10",
-    "Menu -> 7",
-    "RightShoulder -> 5",
-    "RightStickClick -> 9",
-    "View -> 6"
+    "FaceButtonEast -> 3",
+    "FaceButtonNorth -> 2",
+    "FaceButtonSouth -> 4",
+    "FaceButtonWest -> 5",
+    "Gyroscope -> 13",
+    "LeftShoulder -> 6",
+    "LeftStick -> 0",
+    "LeftStickClick -> 10",
+    "LeftTrigger -> 12",
+    "Menu -> 9",
+    "RightShoulder -> 7",
+    "RightStick -> 1",
+    "RightStickClick -> 11",
+    "View -> 8"
   ],
   "report": [
     "Changed + [Menu]: now ESC",
@@ -411,10 +438,11 @@
     "Created Gyroscope [Gyroscope]: a JSM-faithful GyroMouseAction",
     "Created L [LeftShoulder]: a ButtonAction bound to LeftShoulder",
     "Created L3 [LeftStickClick]: a ButtonAction bound to LeftStickClick",
-    "Created LUP [LeftStick]: a StickPadAction for the left stick (app defaults)",
+    "Created Left stick [LeftStick]: a Directional Pad set up as JoyShockMapper's NO_MOUSE",
     "Created N [FaceButtonNorth]: a ButtonAction bound to FaceButtonNorth",
     "Created R [RightShoulder]: a ButtonAction bound to RightShoulder",
     "Created R3 [RightStickClick]: a ButtonAction bound to RightStickClick",
+    "Created Right stick [RightStick]: a Flick Stick set up as JoyShockMapper's FLICK",
     "Created S [FaceButtonSouth]: a ButtonAction bound to FaceButtonSouth",
     "Created W [FaceButtonWest]: a ButtonAction bound to FaceButtonWest",
     "Created ZL [LeftTrigger]: a TriggerButtonAction for the left trigger (app default threshold; TRIGGER_THRESHOLD arrives in Step 13)"

@@ -207,10 +207,15 @@ namespace DS4MapperUnitTests.Jsm
             JObject pad = PayloadOf(created.Model, UniversalInputId.LeftStick);
             Assert.AreEqual("StickPadAction", (string)pad["ActionMode"]);
             Assert.AreEqual("W", (string)pad["Bindings"]["Up"]["Functions"][0]["OutputActions"][0]["Code"]);
-            StringAssert.Contains(created.Report.Render(), "Created LUP [LeftStick]: a StickPadAction for the left stick (app defaults)");
+            // Step 12a: the stick merge sets the pad up as JoyShockMapper's NO_MOUSE stick (it was the app's defaults).
+            StringAssert.Contains(created.Report.Render(), "Created Left stick [LeftStick]: a Directional Pad set up as JoyShockMapper's NO_MOUSE");
+            Assert.AreEqual(0.15, (double)pad["Settings"]["DeadZone"]);
+            Assert.AreEqual(true, (bool)pad["Settings"]["CircularDeadZone"]);
+            Assert.AreEqual(37, (int)pad["Settings"]["DiagonalRange"]);
 
+            // In AIM the stick is a Joystick Mouse (Step 12a) and the direction lines change nothing.
             JsmMergeResult otherMode = Merge(Baseline(), "LEFT_STICK_MODE = AIM\nLUP = W");
-            Assert.IsNull(PayloadOf(otherMode.Model, UniversalInputId.LeftStick));
+            Assert.AreEqual("StickMouseAction", (string)PayloadOf(otherMode.Model, UniversalInputId.LeftStick)["ActionMode"]);
             StringAssert.Contains(otherMode.Report.Render(), "inert while LEFT_STICK_MODE is AIM");
 
             UniversalProfile mouse = Baseline();

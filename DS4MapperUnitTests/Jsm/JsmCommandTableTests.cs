@@ -113,9 +113,13 @@ namespace DS4MapperUnitTests.Jsm
                 "IN_GAME_SENS", "LIGHT_BAR", "MAX_GYRO_SENS", "MAX_GYRO_THRESHOLD",
                 "MIN_GYRO_SENS", "MIN_GYRO_THRESHOLD", "MOUSE_X_FROM_GYRO_AXIS", "MOUSE_Y_FROM_GYRO_AXIS",
                 "REAL_WORLD_CALIBRATION", "VIRTUAL_CONTROLLER",
+                // Sticks (Step 12a).
+                "LEFT_STICK_MODE", "RIGHT_STICK_MODE", "STICK_SENS", "STICK_DEADZONE_INNER", "STICK_DEADZONE_OUTER",
+                "LEFT_STICK_DEADZONE_INNER", "LEFT_STICK_DEADZONE_OUTER", "RIGHT_STICK_DEADZONE_INNER", "RIGHT_STICK_DEADZONE_OUTER",
+                "FLICK_TIME", "FLICK_TIME_EXPONENT", "FLICK_SNAP_MODE", "FLICK_SNAP_STRENGTH", "FLICK_DEADZONE_ANGLE", "ROTATE_SMOOTH_OVERRIDE",
             };
             CollectionAssert.AreEqual(expected.OrderBy(name => name).ToArray(), implemented);
-            Assert.AreEqual(58, implemented.Length);
+            Assert.AreEqual(73, implemented.Length);
             Assert.AreEqual(JsmSupport.Implemented, Info("MOUSE_X_FROM_GYRO_AXIS").Support, "Part 2 (G6)");
             Assert.AreEqual(JsmSupport.Implemented, Info("MOUSE_Y_FROM_GYRO_AXIS").Support, "Part 2 (G6)");
             Assert.IsTrue(Table.All.Any(command => command.Info.Support == JsmSupport.Pending));
@@ -130,6 +134,7 @@ namespace DS4MapperUnitTests.Jsm
             string[][] consumers =
             {
                 JsmMergeCompiler.ImplementedCommands, JsmGyroProjection.ImplementedCommands, JsmProfileSettingsProjection.ImplementedCommands,
+                JsmStickProjection.ImplementedCommands,
             };
             string[] declared = consumers.SelectMany(names => names).OrderBy(name => name, StringComparer.Ordinal).ToArray();
             string[] implemented = Table.All.Where(command => command.Info.Support == JsmSupport.Implemented)
@@ -167,6 +172,21 @@ namespace DS4MapperUnitTests.Jsm
                 ["SIM_PRESS_WINDOW"] = ("L+R = Q", "SIM_PRESS_WINDOW = 60"),
                 ["DBL_PRESS_WINDOW"] = ("E,E = Q", "DBL_PRESS_WINDOW = 200"),
                 ["RESET_MAPPINGS"] = ("E = Q\nGYRO_SENS = 2", "RESET_MAPPINGS"),
+                ["LEFT_STICK_MODE"] = ("", "LEFT_STICK_MODE = AIM"),
+                ["RIGHT_STICK_MODE"] = ("", "RIGHT_STICK_MODE = FLICK"),
+                ["STICK_SENS"] = ("RIGHT_STICK_MODE = AIM", "STICK_SENS = 400 300"),
+                ["STICK_DEADZONE_INNER"] = ("RIGHT_STICK_MODE = AIM", "STICK_DEADZONE_INNER = 0.2"),
+                ["STICK_DEADZONE_OUTER"] = ("RIGHT_STICK_MODE = AIM", "STICK_DEADZONE_OUTER = 0.2"),
+                ["LEFT_STICK_DEADZONE_INNER"] = ("LEFT_STICK_MODE = AIM", "LEFT_STICK_DEADZONE_INNER = 0.2"),
+                ["LEFT_STICK_DEADZONE_OUTER"] = ("LEFT_STICK_MODE = AIM", "LEFT_STICK_DEADZONE_OUTER = 0.2"),
+                ["RIGHT_STICK_DEADZONE_INNER"] = ("RIGHT_STICK_MODE = FLICK", "RIGHT_STICK_DEADZONE_INNER = 0.2"),
+                ["RIGHT_STICK_DEADZONE_OUTER"] = ("RIGHT_STICK_MODE = FLICK", "RIGHT_STICK_DEADZONE_OUTER = 0.2"),
+                ["FLICK_TIME"] = ("RIGHT_STICK_MODE = FLICK", "FLICK_TIME = 0.2"),
+                ["FLICK_TIME_EXPONENT"] = ("RIGHT_STICK_MODE = FLICK", "FLICK_TIME_EXPONENT = 0.5"),
+                ["FLICK_SNAP_MODE"] = ("RIGHT_STICK_MODE = FLICK", "FLICK_SNAP_MODE = FOUR"),
+                ["FLICK_SNAP_STRENGTH"] = ("RIGHT_STICK_MODE = FLICK", "FLICK_SNAP_STRENGTH = 0.5"),
+                ["FLICK_DEADZONE_ANGLE"] = ("RIGHT_STICK_MODE = FLICK", "FLICK_DEADZONE_ANGLE = 10"),
+                ["ROTATE_SMOOTH_OVERRIDE"] = ("RIGHT_STICK_MODE = ROTATE_ONLY", "ROTATE_SMOOTH_OVERRIDE = 0.05"),
             };
             foreach (string button in JsmMergeCompiler.ImplementedCommands.Where(name => Info(name).Kind == JsmCommandKind.Button))
             {
@@ -309,7 +329,8 @@ namespace DS4MapperUnitTests.Jsm
             Assert.AreEqual(JsmSupport.Implemented, Info("REAL_WORLD_CALIBRATION").Support);
             Assert.AreEqual(JsmSupport.Implemented, Info("VIRTUAL_CONTROLLER").Support);
             Assert.AreEqual(JsmSupport.Implemented, Info("LIGHT_BAR").Support);
-            Assert.AreEqual(12, Info("LEFT_STICK_MODE").PendingStep);
+            Assert.AreEqual(JsmSupport.Implemented, Info("LEFT_STICK_MODE").Support, "Step 12a");
+            Assert.AreEqual(12, Info("LEFT_RING_MODE").PendingStep, "Step 12b");
             Assert.AreEqual(13, Info("ZL_MODE").PendingStep);
             Assert.AreEqual(14, Info("GYRO_CUTOFF_SPEED").PendingStep);
             Assert.AreEqual(15, Info("T3").PendingStep);

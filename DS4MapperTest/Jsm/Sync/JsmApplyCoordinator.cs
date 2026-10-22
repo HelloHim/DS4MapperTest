@@ -24,7 +24,8 @@ namespace DS4MapperTest.Jsm.Sync
     //   4. merge onto B (JsmMergeCompiler: only what JSM can express changes, residue is kept, a
     //      projection whose line is gone goes back to its default);
     //   5. validate; a failure is JSM0700, logged, and nothing is applied;
-    //   6. more than ConfirmResetsAbove resets caused only by missing lines need confirmation;
+    //   6. more than ConfirmResetsAbove resets caused only by missing lines need confirmation; so does a
+    //      stick mode change that would replace settings the text cannot describe;
     //   7. switch the runtime (IJsmRuntimeSwitch); only after it succeeds does the session move on
     //      (applied text, Baseline = M', UndoModel = B). A merge that changes nothing observable is
     //      not switched.
@@ -144,6 +145,13 @@ namespace DS4MapperTest.Jsm.Sync
                 bool noChanges = JsmModelEquivalence.AreEquivalent(UniversalProfileSerializer.ToJObject(merged.Model), UniversalProfileSerializer.ToJObject(baseModel));
                 List<JsmDiagnostic> all = document.Diagnostics.Concat(run.Diagnostics).Concat(merged.Diagnostics).ToList();
                 JsmApplySummary summary = new JsmApplySummary(merged.Report, all, policy == JsmApplyPolicy.SkipInvalidLines ? errorLines : null, noChanges);
+
+                if (summary.ReplacedUiOnly.Count > 0 && !confirmResets)
+                {
+                    // A stick mode change would replace settings the text cannot describe: never silently.
+                    return new JsmApplyOutcome(JsmApplyStatus.NeedsConfirmation,
+                        string.Join(" ", summary.ReplacedUiOnly) + " Continue?", summary, all);
+                }
 
                 if (summary.ResetBecauseLineGone.Count > ConfirmResetsAbove && !confirmResets)
                 {
