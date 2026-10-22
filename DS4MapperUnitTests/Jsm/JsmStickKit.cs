@@ -103,7 +103,7 @@ namespace DS4MapperUnitTests.Jsm
             string subMode = config.Mode == JsmStickReference.Mode.FlickOnly ? "FlickOnly"
                 : config.Mode == JsmStickReference.Mode.RotateOnly ? "RotateOnly" : "Standard";
             string snap = config.SnapMode == 4 ? "Ninety" : config.SnapMode == 8 ? "FortyFive" : "Off";
-            return new JObject
+            JObject payload = new JObject
             {
                 ["ActionMode"] = "StickFlickStickAction",
                 ["Settings"] = new JObject
@@ -120,6 +120,20 @@ namespace DS4MapperUnitTests.Jsm
                     ["SweepSensitivity"] = 1.0,
                 },
             };
+            if (config.JsmRelease)
+            {
+                payload["Settings"]["ReleaseThreshold"] = JsmReleaseThreshold(config);
+            }
+
+            return payload;
+        }
+
+        // JoyShockMapper ends a flick when the deadzone-processed length drops below 0.9: a raw length of
+        // inner + 0.9 * (outer edge - inner), 0.825 with the default zones (G22).
+        public static double JsmReleaseThreshold(JsmStickParityTests.Config config)
+        {
+            double inner = Decimal(config.Inner), outerEdge = 1.0 - Decimal(config.Outer);
+            return inner + 0.9 * (outerEdge - inner);
         }
 
         // The loaded action holds what the payload says (so the harness compares what it means to).
@@ -153,6 +167,8 @@ namespace DS4MapperUnitTests.Jsm
                             : config.Mode == JsmStickReference.Mode.RotateOnly ? FlickStickSubMode.RotateOnly : FlickStickSubMode.Standard;
                         Assert.AreEqual(subMode, flick.SubMode);
                         Assert.AreEqual(1.0 - config.Outer, flick.FlickThreshold, tolerance);
+                        Assert.AreEqual(config.JsmRelease, flick.HasReleaseThreshold);
+                        Assert.AreEqual(config.JsmRelease ? JsmReleaseThreshold(config) : flick.FlickThreshold, flick.ReleaseThreshold, tolerance);
                         Assert.AreEqual(config.FlickTime, flick.FlickTime, tolerance);
                         Assert.AreEqual(config.FlickTimeExponent, flick.FlickTimeExponent, tolerance);
                         Assert.AreEqual(config.SnapMode == 4 ? FlickSnapAngle.Ninety : config.SnapMode == 8 ? FlickSnapAngle.FortyFive : FlickSnapAngle.Off, flick.SnapAngle);

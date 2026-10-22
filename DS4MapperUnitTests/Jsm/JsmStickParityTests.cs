@@ -93,6 +93,8 @@ namespace DS4MapperUnitTests.Jsm
             public float Inner = 0.15f, Outer = 0.1f;
             // The stick action's "Circular dead zone" setting (AIM only).
             public bool Circular;
+            // The flick stick's release threshold set to JoyShockMapper's (G22); off, the flick ends at the flick threshold.
+            public bool JsmRelease;
         }
 
         // ---- one run --------------------------------------------------------------------------------
@@ -286,6 +288,21 @@ namespace DS4MapperUnitTests.Jsm
             DeadzoneAngle = 10.0f,
             RotateSmoothOverride = 0.05f,
         };
+        internal static readonly Config FlickJsmRelease = new Config { Name = "FLICK jsm release", Mode = JsmStickReference.Mode.Flick, JsmRelease = true };
+        internal static readonly Config FlickOnlyJsmRelease = new Config { Name = "FLICK_ONLY jsm release", Mode = JsmStickReference.Mode.FlickOnly, JsmRelease = true };
+        internal static readonly Config RotateOnlyJsmRelease = new Config { Name = "ROTATE_ONLY jsm release", Mode = JsmStickReference.Mode.RotateOnly, JsmRelease = true };
+        internal static readonly Config FlickTunedJsmRelease = new Config
+        {
+            Name = "FLICK tuned jsm release",
+            Mode = JsmStickReference.Mode.Flick,
+            FlickTime = 0.2f,
+            FlickTimeExponent = 0.5f,
+            SnapMode = 4,
+            SnapStrength = 0.5f,
+            DeadzoneAngle = 10.0f,
+            RotateSmoothOverride = 0.05f,
+            JsmRelease = true,
+        };
 
         private static List<Result> table;
 
@@ -294,7 +311,7 @@ namespace DS4MapperUnitTests.Jsm
             if (table != null) return table;
 
             List<Result> results = new List<Result>();
-            foreach (Config config in new[] { Aim, AimCircular, Flick, FlickOnly, RotateOnly })
+            foreach (Config config in new[] { Aim, AimCircular, Flick, FlickOnly, RotateOnly, FlickJsmRelease, FlickOnlyJsmRelease, RotateOnlyJsmRelease })
             {
                 foreach (Stream stream in Streams)
                 {
@@ -311,7 +328,7 @@ namespace DS4MapperUnitTests.Jsm
                 }
             }
 
-            foreach (Config config in new[] { AimScaled, AimScaledCircular, FlickTuned })
+            foreach (Config config in new[] { AimScaled, AimScaledCircular, FlickTuned, FlickTunedJsmRelease })
             {
                 foreach (Stream stream in Streams)
                 {
@@ -350,7 +367,7 @@ namespace DS4MapperUnitTests.Jsm
             }
 
             TestContext.WriteLine(summary.ToString());
-            Assert.AreEqual(5 * Streams.Length * Rates.Length * Calibrations.Length * InGameSensitivities.Length + 3 * Streams.Length * Rates.Length,
+            Assert.AreEqual(8 * Streams.Length * Rates.Length * Calibrations.Length * InGameSensitivities.Length + 4 * Streams.Length * Rates.Length,
                 results.Count);
         }
 
@@ -550,6 +567,75 @@ namespace DS4MapperUnitTests.Jsm
             int[] rotateOnly = Rates.Select(rate => Rows("ROTATE_ONLY", "circular sweep").Single(r => r.Label.EndsWith(rate + " Hz, RWC 40, sens 1")))
                 .Select(r => r.AppX - r.JsmX).ToArray();
             CollectionAssert.AreEqual(diffs, rotateOnly, "ROTATE_ONLY turns exactly like FLICK during a sweep");
+        }
+
+        // The flick modes with JoyShockMapper's release threshold (inner + 0.9 * (outer edge - inner) = 0.825, G22):
+        // none of the table's streams turns the stick between 0.825 and 0.9, so every run gives the same counts as with
+        // the flick ending at the flick threshold, and the sweep keeps only the smoothing window difference (G21).
+        [TestMethod]
+        public void Flick_JsmReleaseThreshold_GivesTheSameTotals()
+        {
+            foreach ((string off, string on) in new[]
+            {
+                ("FLICK", "FLICK jsm release"), ("FLICK_ONLY", "FLICK_ONLY jsm release"),
+                ("ROTATE_ONLY", "ROTATE_ONLY jsm release"), ("FLICK tuned", "FLICK tuned jsm release"),
+            })
+            {
+                List<Result> offRows = Rows(off).ToList(), onRows = Rows(on).ToList();
+                Assert.AreEqual(offRows.Count, onRows.Count);
+                for (int i = 0; i < offRows.Count; i++)
+                {
+                    Assert.AreEqual(offRows[i].Stream, onRows[i].Stream);
+                    Assert.AreEqual(offRows[i].AppX, onRows[i].AppX, onRows[i].ToString());
+                    Assert.AreEqual(offRows[i].AppY, onRows[i].AppY, onRows[i].ToString());
+                    if (onRows[i].Stream != "circular sweep") Assert.IsTrue(onRows[i].TotalsWithinTolerance, onRows[i].ToString());
+                }
+            }
+        }
+
+        // G22 with the release threshold: out to the edge, a quarter turn at radius 0.86 over 250 ms (between JSM's 0.825
+        // and the flick threshold 0.9), then held there for 300 ms so both smoothing windows empty (G21). Ending at the
+        // flick threshold the app turns nothing; with JoyShockMapper's release threshold it turns what JSM turns.
+        [TestMethod]
+        [DataRow("ROTATE_ONLY")]
+        [DataRow("FLICK")]
+        public void Flick_JsmReleaseThreshold_KeepsTurningLikeJsm(string mode)
+        {
+            Config off = mode == "FLICK" ? Flick : RotateOnly;
+            Config on = mode == "FLICK" ? FlickJsmRelease : RotateOnlyJsmRelease;
+            (int appOff, int _) = QuarterTurnBetweenTheThresholds(off);
+            (int appOn, int jsm) = QuarterTurnBetweenTheThresholds(on);
+            TestContext.WriteLine(mode + ": flick threshold " + appOff + ", JSM release threshold " + appOn + ", JSM " + jsm);
+            Assert.AreEqual(0, appOff, "ending at the flick threshold, the app does not turn below it");
+            Assert.IsTrue(jsm > 3000, "JSM turns with the stick: " + jsm);
+            Assert.AreEqual(jsm, appOn, 1);
+        }
+
+        private static (int App, int Jsm) QuarterTurnBetweenTheThresholds(Config config)
+        {
+            const int rate = 1000;
+            UniversalProfile model = JsmStickKit.ProfileWithRightStick(40, 1, JsmStickKit.Payload(config));
+            JsmStickReference jsm = new JsmStickReference { StickMode = config.Mode };
+            using (StickAppRig rig = new StickAppRig(model, rate))
+            {
+                JsmStickKit.AssertConfigured(rig.Action, config, 40, 1);
+                void Step(double x, double y)
+                {
+                    rig.Step(x, y);
+                    jsm.Step((float)(UniversalLegacyBindingMap.ScaleStickAxis(x) / 30000.0),
+                        (float)(UniversalLegacyBindingMap.ScaleStickAxis(y) / 30000.0), 1.0f / rate);
+                }
+
+                Step(0.0, 1.0);
+                for (int i = 1; i <= 250; i++)
+                {
+                    double a = Math.PI / 2 * i / 250;
+                    Step(0.86 * Math.Sin(a), 0.86 * Math.Cos(a));
+                }
+
+                for (int i = 0; i < 300; i++) Step(0.86, 0.0);
+                return (rig.TotalX, jsm.TotalX);
+            }
         }
     }
 }

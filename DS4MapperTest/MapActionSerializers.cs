@@ -6312,6 +6312,27 @@ namespace DS4MapperTest
                 return flickAction.ChangedProperties.Contains(StickFlickStick.PropertyKeyStrings.FLICK_THRESHOLD);
             }
 
+            // Unset means the flick ends at the flick threshold (the behaviour before this
+            // setting existed), so it is written only when it says something else.
+            public double ReleaseThreshold
+            {
+                get => flickAction.ReleaseThreshold;
+                set
+                {
+                    flickAction.ReleaseThreshold = value;
+                    ReleaseThresholdChanged?.Invoke(this, EventArgs.Empty);
+                }
+            }
+            public event EventHandler ReleaseThresholdChanged;
+
+            public bool ShouldSerializeReleaseThreshold()
+            {
+                return flickAction.HasReleaseThreshold &&
+                    (flickAction.ReleaseThreshold != flickAction.FlickThreshold ||
+                    (flickAction.ParentAction != null &&
+                    flickAction.ChangedProperties.Contains(StickFlickStick.PropertyKeyStrings.RELEASE_THRESHOLD)));
+            }
+
             public double FlickTime
             {
                 get => flickAction.FlickTime;
@@ -6475,6 +6496,7 @@ namespace DS4MapperTest
             settings.SubModeChanged += Settings_SubModeChanged;
             settings.RealWorldCalibrationChanged += Settings_RealWorldCalibrationChanged;
             settings.FlickThresholdChanged += Settings_FlickThresholdChanged;
+            settings.ReleaseThresholdChanged += Settings_ReleaseThresholdChanged;
             settings.FlickTimeChanged += Settings_FlickTimeChanged;
             settings.FlickTimeExponentChanged += Settings_FlickTimeExponentChanged;
             settings.MinAngleThresholdChanged += Settings_MinAngleThresholdChanged;
@@ -6487,6 +6509,11 @@ namespace DS4MapperTest
             settings.FrontAngleDeadzoneChanged += Settings_FrontAngleDeadzoneChanged;
             settings.SnapAngleChanged += Settings_SnapAngleChanged;
             settings.SnapStrengthChanged += Settings_SnapStrengthChanged;
+        }
+
+        private void Settings_ReleaseThresholdChanged(object sender, EventArgs e)
+        {
+            flickAction.ChangedProperties.Add(StickFlickStick.PropertyKeyStrings.RELEASE_THRESHOLD);
         }
 
         private void Settings_SnapAngleChanged(object sender, EventArgs e)

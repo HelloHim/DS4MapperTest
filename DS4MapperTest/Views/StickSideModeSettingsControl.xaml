@@ -1434,6 +1434,21 @@
                     </Grid>
                 </Border>
 
+                <Border Style="{StaticResource ModeRowBorder}">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="170"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Grid.Column="0" Text="Release threshold" Style="{StaticResource JsmccLabelText}"
+                                   ToolTip="How far back towards the centre the stick has to move before a flick ends."/>
+                        <hc:NumericUpDown Grid.Column="1" Minimum="0" Maximum="1" DecimalPlaces="3" Increment="0.05"
+                                          Width="90" Style="{StaticResource JsmccNumericUpDownStyle}"
+                                          ToolTip="How far back towards the centre the stick has to move before a flick ends."
+                                          Value="{Binding ReleaseThreshold, UpdateSourceTrigger=LostFocus}"/>
+                    </Grid>
+                </Border>
+
                 <Border Style="{StaticResource ModeRowBorder}"
                         Visibility="{Binding ShowFlickSettings, Converter={StaticResource BoolToVis}}">
                     <Grid>

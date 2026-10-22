@@ -40,6 +40,7 @@ namespace DS4MapperTest.StickActions
             public const string SNAP_STRENGTH = "SnapStrength";
             public const string SWEEP_SENSITIVITY = "SweepSensitivity";
             public const string FRONT_ANGLE_DEADZONE = "FrontAngleDeadzone";
+            public const string RELEASE_THRESHOLD = "ReleaseThreshold";
         }
 
         private HashSet<string> fullPropertySet = new HashSet<string>()
@@ -60,6 +61,7 @@ namespace DS4MapperTest.StickActions
             PropertyKeyStrings.SNAP_STRENGTH,
             PropertyKeyStrings.SWEEP_SENSITIVITY,
             PropertyKeyStrings.FRONT_ANGLE_DEADZONE,
+            PropertyKeyStrings.RELEASE_THRESHOLD,
         };
 
         public class FlickStickMappingData
@@ -140,6 +142,20 @@ namespace DS4MapperTest.StickActions
         {
             get => flickThreshold; set => flickThreshold = value;
         }
+
+        // How far back towards the centre the stick has to move before a flick ends (the
+        // stick stops turning the camera). Unset, it is the flick threshold itself, which is
+        // how a flick stick always behaved; a lower value keeps a flick going while the thumb
+        // relaxes a little (JoyShockMapper ends it at 90 % of the way from the inner dead zone
+        // to the flick threshold). A value above the flick threshold acts as the threshold.
+        private double? releaseThreshold;
+        public double ReleaseThreshold
+        {
+            get => releaseThreshold ?? flickThreshold;
+            set => releaseThreshold = double.IsFinite(value) ? Math.Clamp(value, 0.0, 1.0) : null;
+        }
+
+        public bool HasReleaseThreshold => releaseThreshold.HasValue;
 
         private double flickTime = 0.1;
         public double FlickTime
@@ -252,6 +268,7 @@ namespace DS4MapperTest.StickActions
 
         private FlickStickMappingData tempFlickData;
 
+        private bool flicking;
         private int prevAxisXVal;
         private int prevAxisYVal;
 
@@ -348,9 +365,16 @@ namespace DS4MapperTest.StickActions
                 }
             }
 
-            if (length >= testLength)
+            // A flick starts when the stick reaches the flick threshold and lasts until it drops
+            // below the release threshold. Without a release threshold of its own the two are the
+            // same radius, so the last poll's length tells whether a flick was going on.
+            bool wasFlicking = HasReleaseThreshold ? flicking : lastLength >= testLength;
+            double releaseRadius = Math.Min(ReleaseThreshold, flickThreshold);
+            double holdLength = wasFlicking ? releaseRadius * releaseRadius : testLength;
+            flicking = length >= holdLength;
+            if (flicking)
             {
-                if (lastLength < testLength)
+                if (!wasFlicking)
                 {
                     if (subMode != FlickStickSubMode.RotateOnly)
                     {
@@ -489,6 +513,7 @@ namespace DS4MapperTest.StickActions
             copy.snapStrength = snapStrength;
             copy.sweepSensitivity = sweepSensitivity;
             copy.frontAngleDeadzone = frontAngleDeadzone;
+            copy.releaseThreshold = releaseThreshold;
             return copy;
         }
 
@@ -570,6 +595,9 @@ namespace DS4MapperTest.StickActions
                         case PropertyKeyStrings.FRONT_ANGLE_DEADZONE:
                             frontAngleDeadzone = tempFlickAction.frontAngleDeadzone;
                             break;
+                        case PropertyKeyStrings.RELEASE_THRESHOLD:
+                            releaseThreshold = tempFlickAction.releaseThreshold;
+                            break;
                         default:
                             break;
                     }
@@ -646,6 +674,9 @@ namespace DS4MapperTest.StickActions
                     break;
                 case PropertyKeyStrings.FRONT_ANGLE_DEADZONE:
                     frontAngleDeadzone = tempFlickAction.frontAngleDeadzone;
+                    break;
+                case PropertyKeyStrings.RELEASE_THRESHOLD:
+                    releaseThreshold = tempFlickAction.releaseThreshold;
                     break;
                 default:
                     break;

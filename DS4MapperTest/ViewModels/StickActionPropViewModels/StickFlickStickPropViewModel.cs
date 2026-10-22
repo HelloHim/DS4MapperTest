@@ -124,6 +124,19 @@ namespace DS4MapperTest.ViewModels.StickActionPropViewModels
         }
         public event EventHandler FlickThresholdChanged;
 
+        public double ReleaseThreshold
+        {
+            get => action.ReleaseThreshold;
+            set
+            {
+                if (action.ReleaseThreshold == value) return;
+                action.ReleaseThreshold = value;
+                ReleaseThresholdChanged?.Invoke(this, EventArgs.Empty);
+                ActionPropertyChanged?.Invoke(this, EventArgs.Empty);
+            }
+        }
+        public event EventHandler ReleaseThresholdChanged;
+
         public double FlickTime
         {
             get => action.FlickTime * 1000.0;
@@ -353,6 +366,7 @@ namespace DS4MapperTest.ViewModels.StickActionPropViewModels
             NameChanged += StickFlickStickPropViewModel_NameChanged;
             SubModeChanged += StickFlickStickPropViewModel_SubModeChanged;
             FlickThresholdChanged += StickFlickStickPropViewModel_FlickThresholdChanged;
+            ReleaseThresholdChanged += StickFlickStickPropViewModel_ReleaseThresholdChanged;
             FlickTimeChanged += StickFlickStickPropViewModel_FlickTimeChanged;
             FlickTimeExponentChanged += StickFlickStickPropViewModel_FlickTimeExponentChanged;
             MinAngleThresholdChanged += StickFlickStickPropViewModel_MinAngleThresholdChanged;
@@ -474,6 +488,22 @@ namespace DS4MapperTest.ViewModels.StickActionPropViewModels
 
             action.RaiseNotifyPropertyChange(mapper, StickFlickStick.PropertyKeyStrings.FLICK_THRESHOLD);
             HighlightFlickThresholdChanged?.Invoke(this, EventArgs.Empty);
+            if (!action.HasReleaseThreshold)
+            {
+                // Unset, the release threshold is the flick threshold, so the panel shows the new value.
+                PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(ReleaseThreshold)));
+            }
+        }
+
+        private void StickFlickStickPropViewModel_ReleaseThresholdChanged(object sender, EventArgs e)
+        {
+            if (!action.ChangedProperties.Contains(StickFlickStick.PropertyKeyStrings.RELEASE_THRESHOLD))
+            {
+                action.ChangedProperties.Add(StickFlickStick.PropertyKeyStrings.RELEASE_THRESHOLD);
+            }
+
+            action.RaiseNotifyPropertyChange(mapper, StickFlickStick.PropertyKeyStrings.RELEASE_THRESHOLD);
+            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(ReleaseThreshold)));
         }
 
         private void StickFlickStickPropViewModel_NameChanged(object sender, EventArgs e)
