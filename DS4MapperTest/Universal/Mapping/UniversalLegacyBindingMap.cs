@@ -265,6 +265,36 @@ namespace DS4MapperTest.Universal.Mapping
             return result;
         }
 
+        // Full pull is a runtime input on every analogue trigger. Capabilities still
+        // describe the hardware, so a real click always takes precedence over position.
+        public static bool SupportsRuntimeInput(ControllerCapabilities capabilities, UniversalInputId input)
+        {
+            return capabilities?.Supports(input) == true ||
+                TryGetFullPullAxis(input, out UniversalInputId axis) && capabilities?.Supports(axis) == true;
+        }
+
+        public static bool IsRuntimeButtonPressed(
+            UniversalControllerStateSnapshot state, ControllerCapabilities capabilities, UniversalInputId input)
+        {
+            if (TryGetFullPullAxis(input, out UniversalInputId axis) && capabilities?.Supports(input) != true)
+            {
+                return capabilities?.Supports(axis) == true && state != null &&
+                    state.TryGetValue(axis, out UniversalInputValue value) &&
+                    value.Status == UniversalInputValueStatus.Available &&
+                    value.Kind == UniversalInputValueKind.AnalogAxis1D &&
+                    ScaleAxisToByte(value.AxisValue) == 255;
+            }
+
+            return IsPressed(state, input);
+        }
+
+        private static bool TryGetFullPullAxis(UniversalInputId input, out UniversalInputId axis)
+        {
+            axis = input == UniversalInputId.RightTriggerFullPull
+                ? UniversalInputId.RightTrigger : UniversalInputId.LeftTrigger;
+            return input == UniversalInputId.LeftTriggerFullPull || input == UniversalInputId.RightTriggerFullPull;
+        }
+
         public static bool IsPressed(UniversalControllerStateSnapshot state, UniversalInputId input)
         {
             return state != null &&

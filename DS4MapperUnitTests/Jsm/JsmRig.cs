@@ -60,14 +60,14 @@ namespace DS4MapperUnitTests.Jsm
         public int Now { get; private set; } = -1;
         public IReadOnlyList<JsmSpikeRig.Edge> Timeline => timeline;
 
-        private JsmRig(UniversalProfile model)
+        private JsmRig(UniversalProfile model, ControllerCapabilities capabilities = null)
         {
             TestMapper.KeyReferenceCountDict.Clear();
             TestMapper.MouseButtonReferenceCountDict.Clear();
             SendInputMapping mapping = new SendInputMapping();
             ProfileSerializer.EventInputMapper = mapping;
 
-            ControllerCapabilities capabilities = Capabilities();
+            capabilities = capabilities ?? Capabilities();
             UniversalController controller = new UniversalController(
                 new UniversalControllerIdentity(Guid.NewGuid(), UniversalControllerBackendIds.Sdl3, "rig",
                     new UniversalDeviceIdentity(UniversalControllerBackendIds.Sdl3, "rig"), DateTimeOffset.UnixEpoch),
@@ -92,9 +92,9 @@ namespace DS4MapperUnitTests.Jsm
                 UniversalInputCatalog.All.Select(metadata => new ControllerInputDescriptor(metadata.Id, metadata.ValueKind)));
         }
 
-        public static JsmRig FromModel(UniversalProfile model)
+        public static JsmRig FromModel(UniversalProfile model, ControllerCapabilities capabilities = null)
         {
-            return new JsmRig(model);
+            return new JsmRig(model, capabilities);
         }
 
         public static JsmRig FromText(string text, UniversalProfile baseModel = null)

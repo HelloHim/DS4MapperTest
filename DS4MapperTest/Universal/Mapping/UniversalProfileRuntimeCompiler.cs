@@ -161,7 +161,7 @@ namespace DS4MapperTest.Universal.Mapping
             foreach (UniversalProfileBinding binding in bindings
                 .OrderBy(item => UniversalInputToken.Format(item.Input), StringComparer.Ordinal))
             {
-                if (!capabilities.Supports(binding.Input))
+                if (!UniversalLegacyBindingMap.SupportsRuntimeInput(capabilities, binding.Input))
                 {
                     unsupportedBindings.Add(binding.Clone());
                     continue;

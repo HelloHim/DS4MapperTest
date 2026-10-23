@@ -242,6 +242,11 @@ namespace DS4MapperTest.Universal.Mapping
                     return TryGetAvailable(input, out UniversalInputValue value) && value.AxisValue > 0.0;
                 }
 
+                if (input == UniversalInputId.LeftTriggerFullPull || input == UniversalInputId.RightTriggerFullPull)
+                {
+                    return UniversalLegacyBindingMap.IsRuntimeButtonPressed(currentSnapshot, Controller.Capabilities, input);
+                }
+
                 return UniversalLegacyBindingMap.IsPressed(currentSnapshot, input) ||
                     TryGetAvailable(input, out UniversalInputValue activeValue) && activeValue.IsActive;
             }
@@ -310,7 +315,7 @@ namespace DS4MapperTest.Universal.Mapping
             ControllerCapabilities capabilities = Controller.Capabilities;
             foreach ((JoypadActionCodes code, UniversalInputId input) in ActivationCandidates)
             {
-                if (capabilities?.Supports(input) != true) continue;
+                if (!UniversalLegacyBindingMap.SupportsRuntimeInput(capabilities, input)) continue;
                 string label = ActivationLabelOverrides.TryGetValue(code, out string overrideLabel)
                     ? overrideLabel
                     : ControllerLabelProvider.GetLabel(input, capabilities);
@@ -400,7 +405,7 @@ namespace DS4MapperTest.Universal.Mapping
                 axisValue = TryGetAvailable(axisInput, out UniversalInputValue value)
                     ? UniversalLegacyBindingMap.ScaleAxisToByte(value.AxisValue)
                     : (short)0,
-                fullClick = UniversalLegacyBindingMap.IsPressed(currentSnapshot, fullPullInput),
+                fullClick = UniversalLegacyBindingMap.IsRuntimeButtonPressed(currentSnapshot, Controller.Capabilities, fullPullInput),
             };
             action.Prepare(this, ref frame);
             if (action.active) action.Event(this);
@@ -421,8 +426,8 @@ namespace DS4MapperTest.Universal.Mapping
                     continue;
                 }
 
-                bool pressed = UniversalLegacyBindingMap.IsPressed(currentSnapshot, binding.UniversalInput);
-                bool wasPressed = UniversalLegacyBindingMap.IsPressed(previousSnapshot, binding.UniversalInput);
+                bool pressed = UniversalLegacyBindingMap.IsRuntimeButtonPressed(currentSnapshot, Controller.Capabilities, binding.UniversalInput);
+                bool wasPressed = UniversalLegacyBindingMap.IsRuntimeButtonPressed(previousSnapshot, Controller.Capabilities, binding.UniversalInput);
                 if (pressed || pressed != wasPressed)
                 {
                     action.Prepare(this, pressed);
