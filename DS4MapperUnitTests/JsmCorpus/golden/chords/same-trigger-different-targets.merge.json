@@ -26,7 +26,6 @@
         },
         "Settings": {
           "DeadZone": 0.15,
-          "CircularDeadZone": true,
           "DiagonalRange": 37
         }
       }

@@ -141,7 +141,6 @@ namespace DS4MapperUnitTests.Jsm
         [TestMethod]
         public void Read_UiOnly_Aim()
         {
-            AssertUiOnly(Aim(s => s.Remove("CircularDeadZone")), "uses the original dead zone shape");
             AssertUiOnly(Aim(s => s["OutputCurve"] = "Quadratic"), "output curve Quadratic");
             AssertUiOnly(Aim(s => s["DeltaSettings"]["Enabled"] = true), "delta acceleration");
             AssertUiOnly(Aim(s => s["DiagonalRange"] = 60), "diagonal range 60");
@@ -168,9 +167,9 @@ namespace DS4MapperUnitTests.Jsm
         [TestMethod]
         public void Read_UiOnly_PadAndOtherActions()
         {
-            AssertUiOnly(Pad(s => s.Remove("CircularDeadZone")), "uses the original dead zone shape");
             AssertUiOnly(Pad(s => s["DiagonalRange"] = 45), "over 45 degrees");
-            AssertUiOnly(Pad(s => s.Remove("DiagonalRange")), "over 45 degrees");
+            Assert.AreEqual(JsmReadKind.Default, ReadEntry(With(Pad(s => s.Remove("DiagonalRange"))), "RIGHT_STICK_MODE").Kind,
+                "a pad without a diagonal range has the new default, 37");
             AssertUiOnly(Pad(s => s["PadMode"] = "EightWay"), "EightWay mode");
             AssertUiOnly(Pad(s => s["Rotation"] = 15), "rotated");
             AssertUiOnly(Pad(s => s["CounterMovementReleasePressEnabled"] = true), "counter movement");
@@ -199,14 +198,14 @@ namespace DS4MapperUnitTests.Jsm
             Assert.AreEqual("LEFT_STICK_MODE = AIM | RIGHT_STICK_MODE = AIM | LEFT_STICK_DEADZONE_INNER = 0.2 | RIGHT_STICK_DEADZONE_INNER = 0.25", Lines(model));
 
             // A UI only stick that uses the dead zone: the shared form is UI only, the other stick writes its own.
-            model = With(Aim(s => s["DeadZone"] = 0.2), Aim(s => { s["DeadZone"] = 0.2; s.Remove("CircularDeadZone"); }));
+            model = With(Aim(s => s["DeadZone"] = 0.2), Aim(s => { s["DeadZone"] = 0.2; s["OutputCurve"] = "Quadratic"; }));
             Assert.AreEqual(JsmReadKind.UiOnly, ReadEntry(model, "STICK_DEADZONE_INNER").Kind);
             Assert.AreEqual(JsmReadKind.UiOnly, ReadEntry(model, "LEFT_STICK_DEADZONE_INNER").Kind);
             Assert.AreEqual("RIGHT_STICK_MODE = AIM | RIGHT_STICK_DEADZONE_INNER = 0.2", Lines(model));
             Assert.IsNull(JsmExportTestKit.Check(model).Problem);
 
             // A setting only UI only sticks use reads UI only (a line left from before stays as it is).
-            model = With(Aim(s => { s["DegreesPerSecond"] = 500.0; s.Remove("CircularDeadZone"); }));
+            model = With(Aim(s => { s["DegreesPerSecond"] = 500.0; s["OutputCurve"] = "Quadratic"; }));
             Assert.AreEqual(JsmReadKind.UiOnly, ReadEntry(model, "STICK_SENS").Kind);
         }
 
@@ -220,7 +219,8 @@ namespace DS4MapperUnitTests.Jsm
             Assert.AreEqual(400.0, (double)left["DegreesPerSecond"]);
             Assert.AreEqual(0.2, (double)left["DeadZone"]);
             Assert.AreEqual(JsmStickProjection.OuterEdge(0.05), (double)left["MaxZone"]);
-            Assert.AreEqual(true, (bool)left["CircularDeadZone"]);
+            Assert.IsFalse(left.ContainsKey("CircularDeadZone"));
+            Assert.IsFalse(left.ContainsKey("SeparateAxisDeadZones"), "a stick the text sets up has one dead zone");
             Assert.AreEqual(0.2, (double)right["FlickTime"]);
             Assert.AreEqual(JsmStickProjection.OuterEdge(0.05), (double)right["FlickThreshold"]);
             Assert.AreEqual(JsmStickProjection.ReleaseThreshold(0.1, JsmStickProjection.OuterEdge(0.05)), (double)right["ReleaseThreshold"]);
@@ -311,28 +311,26 @@ namespace DS4MapperUnitTests.Jsm
             Assert.AreEqual("S", (string)bindings["Down"]["Functions"][0]["OutputActions"][0]["Code"]);
         }
 
+        // A profile saved while the app still had the "Circular dead zone" option may hold the key, on or off:
+        // it means nothing now, the stick reads as any other, and the text neither adds nor changes it.
         [TestMethod]
-        public void Merge_TheTextTurnsTheCircularDeadZoneOn_AndTheSummarySaysSo()
+        public void Merge_ALeftoverCircularDeadZoneKey_IsReadAsAnyStick_AndLeftAlone()
         {
-            UniversalProfile start = With(Aim(s => { s.Remove("CircularDeadZone"); s["OutputCurve"] = "Quadratic"; s["DegreesPerSecond"] = 500.0; }));
-            JsmMergeResult result = JsmMergeTestKit.Merge(start, "RIGHT_STICK_MODE = AIM");
-            JObject settings = Settings(result.Model, UniversalInputId.RightStick);
-            Assert.AreEqual(true, (bool)settings["CircularDeadZone"]);
-            Assert.AreEqual("Quadratic", (string)settings["OutputCurve"], "UI only content is kept");
-            Assert.AreEqual(500.0, (double)settings["DegreesPerSecond"], "a UI only stick keeps the values that have no line");
-            JsmApplySummary summary = new JsmApplySummary(result.Report, result.Diagnostics, null, false);
-            Assert.IsTrue(summary.Changed.Any(item => item.Contains("Right stick: the dead zone now applies to the stick's distance from the centre.")), summary.Render());
-            Assert.IsTrue(summary.KeptUiOnly.Any(item => item.Contains("output curve Quadratic")), summary.Render());
+            foreach (bool leftover in new[] { false, true })
+            {
+                UniversalProfile start = With(Aim(s => { s["CircularDeadZone"] = leftover; s["DegreesPerSecond"] = 500.0; }),
+                    Pad(s => { s["CircularDeadZone"] = leftover; s["DeadZone"] = 0.2; }));
+                Assert.AreEqual("RIGHT_STICK_MODE = AIM | STICK_SENS = 500 | LEFT_STICK_DEADZONE_INNER = 0.2", Lines(start), "leftover " + leftover);
+                Assert.IsNull(JsmExportTestKit.Check(start).Problem);
 
-            // A dead zone line for the stick does the same; nothing does it without a line.
-            result = JsmMergeTestKit.Merge(start, "RIGHT_STICK_DEADZONE_INNER = 0.2");
-            Assert.AreEqual(JsmMergeTestKit.Json(start).ToString(), JsmMergeTestKit.Json(result.Model).ToString(),
-                "without its mode line the text says NO_MOUSE, which is not this Aim stick: left alone");
-            UniversalProfile padStart = With(null, Pad(s => s.Remove("CircularDeadZone")));
-            result = JsmMergeTestKit.Merge(padStart, "LEFT_STICK_DEADZONE_INNER = 0.2");
-            Assert.AreEqual(true, (bool)Settings(result.Model, UniversalInputId.LeftStick)["CircularDeadZone"]);
-            Assert.AreEqual(0.2, (double)Settings(result.Model, UniversalInputId.LeftStick)["DeadZone"]);
-            Assert.AreEqual(JsmMergeTestKit.Json(padStart).ToString(), JsmMergeTestKit.Json(JsmMergeTestKit.Merge(padStart, "").Model).ToString());
+                JsmMergeResult result = JsmMergeTestKit.Merge(start, "RIGHT_STICK_MODE = AIM\nSTICK_SENS = 400\nLEFT_STICK_DEADZONE_INNER = 0.25");
+                Assert.AreEqual(leftover, (bool)Settings(result.Model, UniversalInputId.RightStick)["CircularDeadZone"]);
+                Assert.AreEqual(leftover, (bool)Settings(result.Model, UniversalInputId.LeftStick)["CircularDeadZone"]);
+                Assert.AreEqual(400.0, (double)Settings(result.Model, UniversalInputId.RightStick)["DegreesPerSecond"]);
+                Assert.AreEqual(0.25, (double)Settings(result.Model, UniversalInputId.LeftStick)["DeadZone"]);
+                JsmApplySummary summary = new JsmApplySummary(result.Report, result.Diagnostics, null, false);
+                Assert.IsFalse(summary.Render().Contains("distance from the centre"), summary.Render());
+            }
         }
 
         // ---- lines that are gone ------------------------------------------------------------------------------
@@ -412,7 +410,8 @@ namespace DS4MapperUnitTests.Jsm
                 JObject settings = Settings(fresh, stick);
                 Assert.AreEqual("StickPadAction", Type(fresh, stick));
                 Assert.AreEqual(0.15, (double)settings["DeadZone"]);
-                Assert.AreEqual(true, (bool)settings["CircularDeadZone"]);
+                Assert.IsNull(settings["CircularDeadZone"]);
+                Assert.IsNull(settings["SeparateAxisDeadZones"], "Split Axes off");
                 Assert.AreEqual(37, (int)settings["DiagonalRange"]);
             }
 
@@ -613,9 +612,9 @@ namespace DS4MapperUnitTests.Jsm
         {
             Dictionary<string, string[]> owned = new Dictionary<string, string[]>
             {
-                ["StickMouseAction"] = new[] { "DegreesPerSecond", "VerticalScale", "DeadZone", "MaxZone", "CircularDeadZone" },
+                ["StickMouseAction"] = new[] { "DegreesPerSecond", "VerticalScale", "DeadZone", "MaxZone" },
                 ["StickFlickStickAction"] = new[] { "SubMode", "FlickThreshold", "ReleaseThreshold", "FlickTime", "FlickTimeExponent", "SnapAngle", "SnapStrength", "FrontAngleDeadzone", "RotateSmoothOverride" },
-                ["StickPadAction"] = new[] { "DeadZone", "CircularDeadZone" },
+                ["StickPadAction"] = new[] { "DeadZone" },
             };
             Random random = new Random(1202);
             List<string> failures = new List<string>();
@@ -699,7 +698,6 @@ namespace DS4MapperUnitTests.Jsm
                 "Ring mode INNER is not supported in the app yet, so this line has no effect.",
                 "Inverted stick aiming (a negative STICK_SENS) is not supported in the app yet, so this line has no effect.",
                 "A vertical stick speed with no horizontal speed is not supported in the app yet, so this line has no effect.",
-                "Right stick: the dead zone now applies to the stick's distance from the centre.",
                 "The right stick is set up as Flick Stick with settings JoyShockMapper cannot describe (release dampening). Changing it to Joystick Mouse replaces those settings.",
                 "Apply changes a stick's mode and replaces settings that JoyShockMapper cannot describe.",
                 "Auto apply paused: this change would replace stick settings that JoyShockMapper cannot describe. Press Apply to confirm.",

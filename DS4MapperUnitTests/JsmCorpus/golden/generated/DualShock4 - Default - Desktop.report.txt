@@ -1,8 +1,7 @@
-Lines written: 19
-Not written: UI only (4)
+Lines written: 20
+Not written: UI only (3)
   REAL_WORLD_CALIBRATION [ProfileSettings.CalibRwc, CalibInGameSens, CalibCounts, CalibMode, CalibPreset]: the profile stores no calibration; the app takes it from its gyro, camera turn or flick stick actions
-  Left stick mode [set 0, layer 0: LeftStick stick action (the action type, SubMode, CircularDeadZone)]: The left stick uses the original dead zone shape (Circular dead zone is off), which applies the dead zone to each direction separately; The left stick holds two directions over 45 degrees; JoyShockMapper holds them over 37 (diagonal range 37) {affects feel in JSM}
-  Right stick mode [set 0, layer 0: RightStick stick action (the action type, SubMode, CircularDeadZone)]: The right stick uses the original dead zone shape (Circular dead zone is off), which applies the dead zone to each direction separately; The right stick uses delta acceleration, which JoyShockMapper does not have {affects feel in JSM}
+  Right stick mode [set 0, layer 0: RightStick stick action (the action type, SubMode)]: The right stick uses delta acceleration, which JoyShockMapper does not have {affects feel in JSM}
   Button CAPTURE [set 0, layer 0: Capture and PrimaryTouchSurfaceClick]: its inputs hold different bindings {affects feel in JSM}
 Not written yet: the projection arrives later (3)
   TRIGGER_THRESHOLD [set 0, layer 0: LeftTrigger TriggerButtonAction]: the ZL binding is written; the trigger's threshold and other settings arrive with the trigger projection (Step 13) {affects feel in JSM}

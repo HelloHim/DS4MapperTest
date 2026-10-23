@@ -88,8 +88,9 @@ namespace DS4MapperTest.Jsm.Commands
             "Sticks: the stick commands still Pending with Step 12 are the second half of that step (12b): STICK_POWER, " +
                 "the stick acceleration, the stick axis inversion, ring mode INNER, the MOUSE_RING, MOUSE_AREA, SCROLL_WHEEL, " +
                 "HYBRID_AIM and virtual stick modes, and stick settings used as mode shifts.",
-            "Sticks: the text sets up AIM and NO_MOUSE sticks with the app's \"Circular dead zone\" option, which applies the dead " +
-                "zone to the stick's distance from the centre as JoyShockMapper does; a stick without it is described in the app only.",
+            "Sticks: the app's stick dead zone applies to the stick's distance from the centre, as JoyShockMapper's does. The app's " +
+                "\"Split Axes\" option, which JoyShockMapper does not have, gives the horizontal and vertical directions their own " +
+                "sizes and makes the dead zone an oval.",
             "FLICK, FLICK_ONLY (G20): a new flick turns from the poll in which the stick reaches the flick threshold; JoyShockMapper " +
                 "turns from the next poll. The flick is the same, one poll earlier (8 ms at 125 Hz, 1 ms at 1000 Hz).",
             "FLICK, ROTATE_ONLY (G21): the smoothing of small rotations averages 64 ms of polls in the app; JoyShockMapper averages " +

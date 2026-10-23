@@ -43,13 +43,13 @@ namespace DS4MapperUnitTests.Jsm
         //   residue:    JSM has no line for it and it does not change what the owned lines mean (kept
         //               untouched by the text).
         // Owned is the candidate list: whether each owned property is EXACT is what the parity harness
-        // measures (JsmStickParityTests). Its verdict for 12a: the AIM deadzones are not exact off the
-        // axes and the flick timing and smoothing differ, see spikes b and d.
+        // measures (JsmStickParityTests). Its verdict for 12a: the AIM deadzones were not exact off the
+        // axes until G19 made them radial, and the flick timing and smoothing differ, see spikes b and d.
         private static readonly string[] MouseOwned = { "DegreesPerSecond", "VerticalScale", "DeadZone", "MaxZone" };
         // OutputCurve Linear (STICK_POWER 1, G8), DeltaSettings off, DiagonalRange 90, MultiplierCompensation off,
         // and the dead zone shape (DeadZone covers the type, SeparateAxisDeadZones and DeadZoneX/Y in the serializer).
-        // CircularDeadZone (added after these spikes, G19): only on gives JSM's radial dead zone.
-        private static readonly string[] MouseCondition = { "OutputCurve", "DeltaSettings", "DiagonalRange", "MultiplierCompensation", "CircularDeadZone" };
+        // Since G19 the dead zone itself is always JSM's radial one (spike b).
+        private static readonly string[] MouseCondition = { "OutputCurve", "DeltaSettings", "DiagonalRange", "MultiplierCompensation" };
         // Only read when MultiplierCompensation is on; directions are bindings of the direction slots.
         private static readonly string[] MouseResidue = { "Name", "DirUp", "DirDown", "DirLeft", "DirRight",
             "AccelerationMultiplier", "VerticalAccelerationMultiplier", "VerticalAccelerationScaleMode" };
@@ -69,7 +69,7 @@ namespace DS4MapperUnitTests.Jsm
         private static readonly string[] PadOwned = { "DirUp", "DirDown", "DirLeft", "DirRight", "OuterRingButton", "UseOuterRing", "DeadZone" };
         // JSM's four overlapping directions are PadMode Standard; see SpikeA_NoMouseDirections for the angles.
         private static readonly string[] PadCondition = { "PadMode", "DeadZoneType", "SeparateAxisDeadZones", "DeadZoneX", "DeadZoneY",
-            "Rotation", "DiagonalRange", "OuterRingDeadZone", "UseAsOuterRing", "CounterMovementReleasePressEnabled", "CircularDeadZone" };
+            "Rotation", "DiagonalRange", "OuterRingDeadZone", "UseAsOuterRing", "CounterMovementReleasePressEnabled" };
         private static readonly string[] PadResidue = { "Name", "MaxZone", "DirUpLeft", "DirUpRight", "DirDownLeft", "DirDownRight",
             "UseArrowKeysForCounterMovementPresses", "CounterMovementPressLengthPreset", "CounterPressLengthMode", "CounterPressLengthMs",
             "CounterPressLengthVariancePercent", "CounterPressLengthMinimumMs", "CounterPressLengthMaximumMs", "CounterPressStartDelayMode",
@@ -92,16 +92,16 @@ namespace DS4MapperUnitTests.Jsm
         // NO_MOUSE directions: JoyShockMapper presses left when x < -0.5|y| (and so on) on the deadzone-processed
         // vector, so each direction covers 63.4 degrees either side of its axis and two directions are held
         // together between 26.6 and 63.4 degrees, from a radius of STICK_DEADZONE_INNER (0.15). The app's
-        // StickPadAction (Standard mode, diagonal range 45) takes the angle AFTER its per-axis deadzone, which bends
-        // it: with the pad the merge creates today (no settings: DeadZone 0.3) the bands match JSM's at every whole
-        // degree at full deflection, but a direction presses from a radius of 0.3, not 0.15. With DeadZone 0.15 the
-        // bands no longer match. Measured at every whole degree through the real mapper.
+        // StickPadAction (Standard mode) takes the angle after its dead zone, which keeps the direction (G19), and a
+        // new pad's diagonal range is 37 degrees: with no settings (DeadZone 0.3) the bands match JSM's at every
+        // whole degree at full deflection, and a direction presses from a radius of 0.3, not 0.15. With DeadZone
+        // 0.15 the bands still match. Measured at every whole degree through the real mapper.
         [TestMethod]
         public void SpikeA_NoMouseDirections()
         {
-            // Since Step 12a the merge sets this pad up as JoyShockMapper's NO_MOUSE stick (circular dead zone,
-            // DeadZone 0.15, diagonal range 37; JsmStickParityTests.NoMouse_CircularDeadZone_MatchesJsmDirections).
-            // The pad the merge created before, with no settings (the app's defaults), is built here by hand.
+            // The merge sets this pad up as JoyShockMapper's NO_MOUSE stick (DeadZone 0.15, diagonal range 37;
+            // JsmStickParityTests.NoMouse_MatchesJsmDirections). A pad with no settings (the app's defaults) is
+            // built here by hand.
             UniversalProfile appDefaults = JsmRig.FromText("LUP = W\nLDOWN = S\nLLEFT = A\nLRIGHT = D").Model.Clone();
             JObject pad = JsmMergeTestKit.PayloadOf(appDefaults, UniversalInputId.LeftStick);
             Assert.AreEqual("StickPadAction", (string)pad["ActionMode"]);
@@ -109,7 +109,7 @@ namespace DS4MapperUnitTests.Jsm
             JsmRig rig = JsmRig.FromModel(appDefaults);
             StickPadAction runtime = (StickPadAction)rig.Mapper.ActionProfile.CurrentActionSet.CurrentActionLayer.stickActionDict["LeftStick"];
             Assert.AreEqual(0.3, runtime.DeadMod.DeadZone);
-            Assert.AreEqual(45, runtime.DiagonalRange);
+            Assert.AreEqual(37, runtime.DiagonalRange);
             Assert.AreEqual(StickPadAction.DPadMode.Standard, runtime.CurrentMode);
 
             List<int> differing = DifferingDegrees(rig, out string ranges);
@@ -126,7 +126,7 @@ namespace DS4MapperUnitTests.Jsm
             Assert.AreEqual("D", PressedAt(narrow, 0.16));
             differing = DifferingDegrees(narrow, out ranges);
             TestContext.WriteLine("DeadZone 0.15: " + differing.Count + " of 360 degrees differ at full deflection: " + ranges);
-            Assert.AreEqual(16, differing.Count, ranges);
+            Assert.AreEqual(0, differing.Count, ranges);
         }
 
         internal static string PressedAt(JsmRig rig, double radius)
@@ -170,11 +170,10 @@ namespace DS4MapperUnitTests.Jsm
         // JSM (processDeadZones, outer = 1 - STICK_DEADZONE_OUTER): radial. Length <= inner gives 0; length >= outer
         // gives the unit vector; between, the vector keeps its direction and its length becomes
         // (length - inner) / (outer - inner).
-        // App (StickDeadZone, Radial, DeadZone = inner, MaxZone = 1 - outer): per axis. Each axis is clamped to
-        // MaxZone on its own and rescaled on its own, (|v| - inner * |cos|) / (MaxZone - inner * |cos|) for x (sin for
-        // y), with the edges truncated to whole stick units of the +-30000 axis. So MaxZone = 1 - outer and
-        // DeadZone = inner are the right numbers, and the result is the same ON the axes; off the axes the app's
-        // vector is longer, up to sqrt(2) at a square gate corner, and is not scaled radially.
+        // App (StickDeadZone, DeadZone = inner, MaxZone = 1 - outer): the same since G19. Until then it worked per
+        // axis, (|v| - inner * |cos|) / (MaxZone - inner * |cos|) for x, which matched JSM only on the axes (at 45
+        // degrees it gave 0.4410 at half deflection and 1.0706 at full, sqrt(2) at a square gate corner, and bent the
+        // direction: 28.32 degrees for 30). Now the vector keeps its direction and is scaled radially everywhere.
         [TestMethod]
         public void SpikeB_DeadzoneSemantics()
         {
@@ -188,7 +187,8 @@ namespace DS4MapperUnitTests.Jsm
 
             (double X, double Y) Jsm(double x, double y)
             {
-                float fx = (float)x, fy = (float)y;
+                // The same whole stick units the app reads.
+                float fx = (float)(UniversalLegacyBindingMap.ScaleStickAxis(x) / 30000.0), fy = (float)(UniversalLegacyBindingMap.ScaleStickAxis(y) / 30000.0);
                 JsmStickReference.ProcessDeadZones(ref fx, ref fy, 0.15f, 0.9f);
                 return (fx, fy);
             }
@@ -200,35 +200,34 @@ namespace DS4MapperUnitTests.Jsm
                 Assert.AreEqual(Jsm(0, v).Y, App(0, v).Y, 1e-6, "y " + v);
             }
 
-            // Off the axis. Half deflection at 45 degrees: JSM length 0.4667, app 0.4410 per axis 0.3118 (slower).
+            // Off the axis. Half deflection at 45 degrees: length 0.4667 in both.
             (double ax, double ay) = App(0.5 * Math.Sqrt(0.5), 0.5 * Math.Sqrt(0.5));
             (double jx, double jy) = Jsm(0.5 * Math.Sqrt(0.5), 0.5 * Math.Sqrt(0.5));
             Assert.AreEqual(0.4667, Math.Sqrt(jx * jx + jy * jy), 1e-3);
-            Assert.AreEqual(0.4410, Math.Sqrt(ax * ax + ay * ay), 1e-3);
+            Assert.AreEqual(Math.Sqrt(jx * jx + jy * jy), Math.Sqrt(ax * ax + ay * ay), 1e-6);
 
-            // Full deflection at 45 degrees on the unit circle: JSM length 1, app 1.0706 (7.1 % faster).
+            // Full deflection at 45 degrees on the unit circle: length 1 in both.
             (ax, ay) = App(Math.Sqrt(0.5), Math.Sqrt(0.5));
             (jx, jy) = Jsm(Math.Sqrt(0.5), Math.Sqrt(0.5));
             Assert.AreEqual(1.0, Math.Sqrt(jx * jx + jy * jy), 1e-6);
-            Assert.AreEqual(1.0706, Math.Sqrt(ax * ax + ay * ay), 1e-3);
+            Assert.AreEqual(1.0, Math.Sqrt(ax * ax + ay * ay), 1e-6);
 
-            // Full deflection at 20 degrees from the x axis: JSM (0.940, 0.342), app (1, 0.343): x is clamped at
-            // MaxZone on its own, length 1.057.
+            // Full deflection at 20 degrees from the x axis: (0.940, 0.342) in both.
             (ax, ay) = App(Math.Cos(20 * Math.PI / 180), Math.Sin(20 * Math.PI / 180));
-            Assert.AreEqual(1.0, ax, 1e-9);
-            Assert.AreEqual(0.343, ay, 1e-3);
-            Assert.AreEqual(1.057, Math.Sqrt(ax * ax + ay * ay), 1e-3);
+            (jx, jy) = Jsm(Math.Cos(20 * Math.PI / 180), Math.Sin(20 * Math.PI / 180));
+            Assert.AreEqual(jx, ax, 1e-6);
+            Assert.AreEqual(jy, ay, 1e-6);
+            Assert.AreEqual(0.342, ay, 1e-3);
 
-            // A square gate corner (both axes full): JSM length 1, app sqrt(2).
+            // A square gate corner (both axes full): length 1 in both.
             (ax, ay) = App(1.0, 1.0);
-            Assert.AreEqual(Math.Sqrt(2.0), Math.Sqrt(ax * ax + ay * ay), 1e-9);
+            Assert.AreEqual(1.0, Math.Sqrt(ax * ax + ay * ay), 1e-9);
 
-            // Between inner and outer the direction is kept by JSM and bent by the app: at 30 degrees from x,
-            // length 0.5, the app's output points 28.3 degrees from x.
+            // Between inner and outer the direction is kept: at 30 degrees from x, length 0.5, both point at 30 degrees.
             (ax, ay) = App(0.5 * Math.Cos(Math.PI / 6), 0.5 * Math.Sin(Math.PI / 6));
             (jx, jy) = Jsm(0.5 * Math.Cos(Math.PI / 6), 0.5 * Math.Sin(Math.PI / 6));
-            Assert.AreEqual(30.0, Math.Atan2(jy, jx) * 180 / Math.PI, 1e-4);
-            Assert.AreEqual(28.32, Math.Atan2(ay, ax) * 180 / Math.PI, 0.01);
+            Assert.AreEqual(30.0, Math.Atan2(jy, jx) * 180 / Math.PI, 0.01, "30 degrees in whole stick units");
+            Assert.AreEqual(Math.Atan2(jy, jx) * 180 / Math.PI, Math.Atan2(ay, ax) * 180 / Math.PI, 1e-4);
         }
 
         // ---- spike c: STICK_SENS -----------------------------------------------------------------

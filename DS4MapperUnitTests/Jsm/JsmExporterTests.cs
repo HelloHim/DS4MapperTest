@@ -317,8 +317,8 @@ namespace DS4MapperUnitTests.Jsm
         public void NotExportedYet_ListsSticksTriggersAndChords()
         {
             UniversalProfile profile = JsmMergeTestKit.Baseline();
-            SetPayload(profile, UniversalInputId.RightStick, JObject.Parse(@"{""ActionMode"":""StickMouseAction"",""Settings"":{}}"));
-            SetPayload(profile, UniversalInputId.LeftStick, JObject.Parse(@"{""ActionMode"":""StickPadAction"",""Bindings"":{}}"));
+            SetPayload(profile, UniversalInputId.RightStick, JObject.Parse(@"{""ActionMode"":""StickMouseAction"",""Settings"":{""OutputCurve"":""Quadratic""}}"));
+            SetPayload(profile, UniversalInputId.LeftStick, JObject.Parse(@"{""ActionMode"":""StickPadAction"",""Bindings"":{},""Settings"":{""PadMode"":""EightWay""}}"));
             SetPayload(profile, UniversalInputId.LeftTrigger, JObject.Parse(@"{""ActionMode"":""TriggerDualStageAction"",""SoftPull"":{""Functions"":[]},""FullPull"":{""Functions"":[]}}"));
             SetPayload(profile, UniversalInputId.RightTrigger, JObject.Parse(@"{""ActionMode"":""TriggerButtonAction"",""Functions"":[]}"));
             SetPayload(profile, UniversalInputId.DPadUp, JObject.Parse(@"{""ActionMode"":""DPadTranslateAction""}"));
@@ -328,10 +328,10 @@ namespace DS4MapperUnitTests.Jsm
             (string text, JsmGenerationReport report) = JsmExporter.Generate(profile);
             TestContext.WriteLine(report.Render());
             Assert.IsTrue(report.Succeeded, report.Render());
-            // Step 12a: the sticks are read by their mode projections. These two keep the original dead zone shape,
-            // so they are UI only, each reported once by its mode (they were "not exported yet" before).
-            Assert.IsTrue(report.UiOnly.Any(item => item.Feature == "Right stick mode" && item.Reason.Contains("original dead zone shape")), report.Render());
-            Assert.IsTrue(report.UiOnly.Any(item => item.Feature == "Left stick mode" && item.Reason.Contains("original dead zone shape")), report.Render());
+            // Step 12a: the sticks are read by their mode projections. These two use settings JoyShockMapper does not
+            // have, so they are UI only, each reported once by its mode (they were "not exported yet" before).
+            Assert.IsTrue(report.UiOnly.Any(item => item.Feature == "Right stick mode" && item.Reason.Contains("output curve Quadratic")), report.Render());
+            Assert.IsTrue(report.UiOnly.Any(item => item.Feature == "Left stick mode" && item.Reason.Contains("EightWay mode")), report.Render());
             Assert.IsFalse(report.NotExportedYet.Any(item => item.Feature.Contains("STICK_MODE")));
             Assert.IsTrue(report.NotExportedYet.Any(item => item.Feature == "ZL_MODE" && item.Step == 13));
             Assert.IsTrue(report.NotExportedYet.Any(item => item.Feature == "TRIGGER_THRESHOLD" && item.Step == 13));

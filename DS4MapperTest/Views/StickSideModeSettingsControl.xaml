@@ -394,24 +394,6 @@
                     <Grid>
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="170"/>
-                            <ColumnDefinition Width="*"/>
-                        </Grid.ColumnDefinitions>
-                        <TextBlock Grid.Column="0" Text="Dead Zone Type" Style="{StaticResource JsmccLabelText}"/>
-                        <ComboBox Grid.Column="1"
-                                  ItemsSource="{Binding DeadZoneModesChoices}"
-                                  DisplayMemberPath="DisplayName"
-                                  SelectedValuePath="ChoiceValue"
-                                  SelectedValue="{Binding DeadZoneType}"
-                                  Style="{StaticResource JsmccComboBoxStyle}"
-                                  HorizontalAlignment="Left"
-                                  MinWidth="150"/>
-                    </Grid>
-                </Border>
-
-                <Border Style="{StaticResource ModeRowBorder}">
-                    <Grid>
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="170"/>
                             <ColumnDefinition Width="Auto"/>
                         </Grid.ColumnDefinitions>
                         <TextBlock Grid.Column="0" Text="Dead Zone" Style="{StaticResource JsmccLabelText}"/>
@@ -575,24 +557,6 @@
                 </Border>
 
                 <Border Style="{StaticResource ModeRowBorder}">
-                    <Grid>
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="170"/>
-                            <ColumnDefinition Width="*"/>
-                        </Grid.ColumnDefinitions>
-                        <TextBlock Grid.Column="0" Text="Dead Zone Type" Style="{StaticResource JsmccLabelText}"/>
-                        <ComboBox Grid.Column="1"
-                                  ItemsSource="{Binding DeadZoneModesChoices}"
-                                  DisplayMemberPath="DisplayName"
-                                  SelectedValuePath="ChoiceValue"
-                                  SelectedValue="{Binding DeadZoneType}"
-                                  Style="{StaticResource JsmccComboBoxStyle}"
-                                  HorizontalAlignment="Left"
-                                  MinWidth="150"/>
-                    </Grid>
-                </Border>
-
-                <Border Style="{StaticResource ModeRowBorder}">
                     <StackPanel>
                         <Grid>
                             <Grid.ColumnDefinitions>
@@ -610,10 +574,6 @@
                                                 <Setter Property="IsEnabled" Value="False"/>
                                                 <Setter Property="Opacity" Value="0.5"/>
                                             </DataTrigger>
-                                            <DataTrigger Binding="{Binding CircularDeadZone}" Value="True">
-                                                <Setter Property="IsEnabled" Value="True"/>
-                                                <Setter Property="Opacity" Value="1"/>
-                                            </DataTrigger>
                                         </Style.Triggers>
                                     </Style>
                                 </hc:NumericUpDown.Style>
@@ -625,30 +585,9 @@
                                 <ColumnDefinition Width="170"/>
                                 <ColumnDefinition Width="Auto"/>
                             </Grid.ColumnDefinitions>
-                            <TextBlock Grid.Column="0" Text="Circular dead zone" Style="{StaticResource JsmccLabelText}"
-                                       ToolTip="Applies the dead zone to how far the stick is from the centre, instead of to each direction separately. Diagonal pushes then feel the same as straight ones."/>
-                            <CheckBox Grid.Column="1" IsChecked="{Binding CircularDeadZone}" Style="{StaticResource JsmccToggleStyle}" VerticalAlignment="Center"
-                                      ToolTip="Applies the dead zone to how far the stick is from the centre, instead of to each direction separately. Diagonal pushes then feel the same as straight ones."/>
-                        </Grid>
-
-                        <Grid Margin="0,6,0,0">
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="170"/>
-                                <ColumnDefinition Width="Auto"/>
-                            </Grid.ColumnDefinitions>
-                            <TextBlock Grid.Column="0" Text="Split Axes" Style="{StaticResource JsmccLabelText}"/>
-                            <CheckBox Grid.Column="1" IsChecked="{Binding SeparateAxisDeadZones}" VerticalAlignment="Center">
-                                <CheckBox.Style>
-                                    <Style TargetType="CheckBox" BasedOn="{StaticResource JsmccToggleStyle}">
-                                        <Style.Triggers>
-                                            <DataTrigger Binding="{Binding CircularDeadZone}" Value="True">
-                                                <Setter Property="IsEnabled" Value="False"/>
-                                                <Setter Property="Opacity" Value="0.5"/>
-                                            </DataTrigger>
-                                        </Style.Triggers>
-                                    </Style>
-                                </CheckBox.Style>
-                            </CheckBox>
+                            <TextBlock Grid.Column="0" Text="Split Axes" Style="{StaticResource JsmccLabelText}" ToolTip="Use different dead zone sizes for the horizontal and vertical directions. The dead zone becomes an oval."/>
+                            <CheckBox Grid.Column="1" IsChecked="{Binding SeparateAxisDeadZones}" Style="{StaticResource JsmccToggleStyle}" VerticalAlignment="Center"
+                                      ToolTip="Use different dead zone sizes for the horizontal and vertical directions. The dead zone becomes an oval."/>
                         </Grid>
 
                         <Grid Margin="0,6,0,0" Visibility="{Binding SeparateAxisDeadZones, Converter={StaticResource BoolToVis}}">
@@ -1007,10 +946,6 @@
                                                 <Setter Property="IsEnabled" Value="False"/>
                                                 <Setter Property="Opacity" Value="0.5"/>
                                             </DataTrigger>
-                                            <DataTrigger Binding="{Binding CircularDeadZone}" Value="True">
-                                                <Setter Property="IsEnabled" Value="True"/>
-                                                <Setter Property="Opacity" Value="1"/>
-                                            </DataTrigger>
                                         </Style.Triggers>
                                     </Style>
                                 </hc:NumericUpDown.Style>
@@ -1022,30 +957,9 @@
                                 <ColumnDefinition Width="170"/>
                                 <ColumnDefinition Width="Auto"/>
                             </Grid.ColumnDefinitions>
-                            <TextBlock Grid.Column="0" Text="Circular dead zone" Style="{StaticResource JsmccLabelText}"
-                                       ToolTip="Applies the dead zone to how far the stick is from the centre, instead of to each direction separately. Diagonal pushes then feel the same as straight ones."/>
-                            <CheckBox Grid.Column="1" IsChecked="{Binding CircularDeadZone}" Style="{StaticResource JsmccToggleStyle}" VerticalAlignment="Center"
-                                      ToolTip="Applies the dead zone to how far the stick is from the centre, instead of to each direction separately. Diagonal pushes then feel the same as straight ones."/>
-                        </Grid>
-
-                        <Grid Margin="0,6,0,0">
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="170"/>
-                                <ColumnDefinition Width="Auto"/>
-                            </Grid.ColumnDefinitions>
-                            <TextBlock Grid.Column="0" Text="Split Axes" Style="{StaticResource JsmccLabelText}"/>
-                            <CheckBox Grid.Column="1" IsChecked="{Binding SeparateAxisDeadZones}" VerticalAlignment="Center">
-                                <CheckBox.Style>
-                                    <Style TargetType="CheckBox" BasedOn="{StaticResource JsmccToggleStyle}">
-                                        <Style.Triggers>
-                                            <DataTrigger Binding="{Binding CircularDeadZone}" Value="True">
-                                                <Setter Property="IsEnabled" Value="False"/>
-                                                <Setter Property="Opacity" Value="0.5"/>
-                                            </DataTrigger>
-                                        </Style.Triggers>
-                                    </Style>
-                                </CheckBox.Style>
-                            </CheckBox>
+                            <TextBlock Grid.Column="0" Text="Split Axes" Style="{StaticResource JsmccLabelText}" ToolTip="Use different dead zone sizes for the horizontal and vertical directions. The dead zone becomes an oval."/>
+                            <CheckBox Grid.Column="1" IsChecked="{Binding SeparateAxisDeadZones}" Style="{StaticResource JsmccToggleStyle}" VerticalAlignment="Center"
+                                      ToolTip="Use different dead zone sizes for the horizontal and vertical directions. The dead zone becomes an oval."/>
                         </Grid>
 
                         <Grid Margin="0,6,0,0" Visibility="{Binding SeparateAxisDeadZones, Converter={StaticResource BoolToVis}}">
@@ -1837,24 +1751,6 @@
                     </Grid>
                 </Border>
                 <Border Style="{StaticResource ModeRowBorder}">
-                    <Grid>
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="170"/>
-                            <ColumnDefinition Width="*"/>
-                        </Grid.ColumnDefinitions>
-                        <TextBlock Grid.Column="0" Text="Dead Zone Type" Style="{StaticResource JsmccLabelText}"/>
-                        <ComboBox Grid.Column="1"
-                                  ItemsSource="{Binding DeadZoneModesChoices}"
-                                  DisplayMemberPath="DisplayName"
-                                  SelectedValuePath="ChoiceValue"
-                                  SelectedValue="{Binding DeadZoneType}"
-                                  Style="{StaticResource JsmccComboBoxStyle}"
-                                  HorizontalAlignment="Left"
-                                  MinWidth="150"/>
-                    </Grid>
-                </Border>
-
-                <Border Style="{StaticResource ModeRowBorder}">
                     <StackPanel>
                         <Grid>
                             <Grid.ColumnDefinitions>
@@ -1883,8 +1779,9 @@
                                 <ColumnDefinition Width="170"/>
                                 <ColumnDefinition Width="Auto"/>
                             </Grid.ColumnDefinitions>
-                            <TextBlock Grid.Column="0" Text="Split Axes" Style="{StaticResource JsmccLabelText}"/>
-                            <CheckBox Grid.Column="1" IsChecked="{Binding SeparateAxisDeadZones}" Style="{StaticResource JsmccToggleStyle}" VerticalAlignment="Center"/>
+                            <TextBlock Grid.Column="0" Text="Split Axes" Style="{StaticResource JsmccLabelText}" ToolTip="Use different dead zone sizes for the horizontal and vertical directions. The dead zone becomes an oval."/>
+                            <CheckBox Grid.Column="1" IsChecked="{Binding SeparateAxisDeadZones}" Style="{StaticResource JsmccToggleStyle}" VerticalAlignment="Center"
+                                      ToolTip="Use different dead zone sizes for the horizontal and vertical directions. The dead zone becomes an oval."/>
                         </Grid>
 
                         <Grid Margin="0,6,0,0" Visibility="{Binding SeparateAxisDeadZones, Converter={StaticResource BoolToVis}}">

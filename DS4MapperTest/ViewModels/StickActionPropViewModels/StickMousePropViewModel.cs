@@ -84,20 +84,6 @@ namespace DS4MapperTest.ViewModels.StickActionPropViewModels
         }
         public event EventHandler SeparateAxisDeadZonesChanged;
 
-        public bool CircularDeadZone
-        {
-            get => action.DeadMod.CircularDeadZone;
-            set
-            {
-                if (action.DeadMod.CircularDeadZone == value) return;
-                action.DeadMod.CircularDeadZone = value;
-                CircularDeadZoneChanged?.Invoke(this, EventArgs.Empty);
-                ActionPropertyChanged?.Invoke(this, EventArgs.Empty);
-                PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(CircularDeadZone)));
-            }
-        }
-        public event EventHandler CircularDeadZoneChanged;
-
         public double DeadZoneX
         {
             get => action.DeadMod.DeadZoneX;
@@ -524,7 +510,6 @@ namespace DS4MapperTest.ViewModels.StickActionPropViewModels
             NameChanged += StickMousePropViewModel_NameChanged;
             DeadZoneChanged += StickMousePropViewModel_DeadZoneChanged;
             SeparateAxisDeadZonesChanged += StickMousePropViewModel_SeparateAxisDeadZonesChanged;
-            CircularDeadZoneChanged += StickMousePropViewModel_CircularDeadZoneChanged;
             DeadZoneXChanged += StickMousePropViewModel_DeadZoneXChanged;
             DeadZoneYChanged += StickMousePropViewModel_DeadZoneYChanged;
             DegreesPerSecondChanged += StickMousePropViewModel_DegreesPerSecondChanged;
@@ -700,17 +685,6 @@ namespace DS4MapperTest.ViewModels.StickActionPropViewModels
         private void StickMousePropViewModel_SeparateAxisDeadZonesChanged(object sender, EventArgs e)
         {
             MarkDeadZoneChanged();
-        }
-
-        private void StickMousePropViewModel_CircularDeadZoneChanged(object sender, EventArgs e)
-        {
-            if (!action.ChangedProperties.Contains(StickMouse.PropertyKeyStrings.CIRCULAR_DEAD_ZONE))
-            {
-                action.ChangedProperties.Add(StickMouse.PropertyKeyStrings.CIRCULAR_DEAD_ZONE);
-            }
-
-            action.RaiseNotifyPropertyChange(mapper, StickMouse.PropertyKeyStrings.CIRCULAR_DEAD_ZONE);
-            HighlightDeadZoneChanged?.Invoke(this, EventArgs.Empty);
         }
 
         private void StickMousePropViewModel_DeadZoneXChanged(object sender, EventArgs e)

@@ -58,7 +58,7 @@ namespace DS4MapperUnitTests.Jsm
             switch (config.Mode)
             {
                 case JsmStickReference.Mode.Aim:
-                    return AimPayload(Decimal(config.SensX), Decimal(config.SensY), Decimal(config.Inner), Decimal(config.Outer), config.Circular);
+                    return AimPayload(Decimal(config.SensX), Decimal(config.SensY), Decimal(config.Inner), Decimal(config.Outer));
                 case JsmStickReference.Mode.Flick:
                 case JsmStickReference.Mode.FlickOnly:
                 case JsmStickReference.Mode.RotateOnly:
@@ -74,9 +74,9 @@ namespace DS4MapperUnitTests.Jsm
             return double.Parse(value.ToString("R", CultureInfo.InvariantCulture), CultureInfo.InvariantCulture);
         }
 
-        public static JObject AimPayload(double sensX, double sensY, double inner, double outer, bool circular = false)
+        public static JObject AimPayload(double sensX, double sensY, double inner, double outer)
         {
-            JObject payload = new JObject
+            return new JObject
             {
                 ["ActionMode"] = "StickMouseAction",
                 ["Settings"] = new JObject
@@ -90,12 +90,6 @@ namespace DS4MapperUnitTests.Jsm
                     ["DeltaSettings"] = new JObject { ["Enabled"] = false },
                 },
             };
-            if (circular)
-            {
-                payload["Settings"]["CircularDeadZone"] = true;
-            }
-
-            return payload;
         }
 
         public static JObject FlickPayload(JsmStickParityTests.Config config)
@@ -152,7 +146,6 @@ namespace DS4MapperUnitTests.Jsm
                         Assert.AreEqual(0.0, mouse.DeadMod.AntiDeadZone, tolerance);
                         Assert.AreEqual(StickDeadZone.DeadZoneTypes.Radial, mouse.DeadMod.DeadZoneType);
                         Assert.IsFalse(mouse.DeadMod.SeparateAxisDeadZones);
-                        Assert.AreEqual(config.Circular, mouse.DeadMod.CircularDeadZone);
                         Assert.AreEqual(StickOutCurve.Curve.Linear, mouse.OutputCurve);
                         Assert.IsFalse(mouse.MouseDeltaSettings.Enabled);
                         Assert.IsFalse(mouse.MultiplierCompensation);

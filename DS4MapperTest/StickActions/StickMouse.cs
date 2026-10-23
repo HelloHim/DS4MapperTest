@@ -38,7 +38,6 @@ namespace DS4MapperTest.StickActions
             public const string ACCELERATION_MULTIPLIER = "AccelerationMultiplier";
             public const string VERTICAL_ACCELERATION_MULTIPLIER = "VerticalAccelerationMultiplier";
             public const string VERTICAL_ACCELERATION_SCALE_MODE = "VerticalAccelerationScaleMode";
-            public const string CIRCULAR_DEAD_ZONE = "CircularDeadZone";
         }
 
         private HashSet<string> fullPropertySet = new HashSet<string>()
@@ -59,7 +58,6 @@ namespace DS4MapperTest.StickActions
             PropertyKeyStrings.ACCELERATION_MULTIPLIER,
             PropertyKeyStrings.VERTICAL_ACCELERATION_MULTIPLIER,
             PropertyKeyStrings.VERTICAL_ACCELERATION_SCALE_MODE,
-            PropertyKeyStrings.CIRCULAR_DEAD_ZONE,
         };
 
         public const double DefaultDegreesPerSecond = 360.0;
@@ -603,9 +601,6 @@ namespace DS4MapperTest.StickActions
                         case PropertyKeyStrings.MAX_ZONE:
                             deadMod.MaxZone = tempMouseAction.deadMod.MaxZone;
                             break;
-                        case PropertyKeyStrings.CIRCULAR_DEAD_ZONE:
-                            deadMod.CircularDeadZone = tempMouseAction.deadMod.CircularDeadZone;
-                            break;
                         case PropertyKeyStrings.DIR_UP:
                             CopyDirButton((int)DirSlot.Up, tempMouseAction);
                             break;
@@ -682,9 +677,6 @@ namespace DS4MapperTest.StickActions
                     break;
                 case PropertyKeyStrings.MAX_ZONE:
                     deadMod.MaxZone = tempMouseAction.deadMod.MaxZone;
-                    break;
-                case PropertyKeyStrings.CIRCULAR_DEAD_ZONE:
-                    deadMod.CircularDeadZone = tempMouseAction.deadMod.CircularDeadZone;
                     break;
                 case PropertyKeyStrings.DIR_UP:
                     CopyDirButton((int)DirSlot.Up, tempMouseAction);

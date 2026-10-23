@@ -29,7 +29,7 @@ namespace DS4MapperTest.Jsm.Projection
     // Standard, FlickOnly and RotateOnly.
     //
     // A stick action is text-readable when every setting it has that JoyShockMapper has no line for
-    // behaves as JoyShockMapper does (the circular dead zone is on, no output curve, no release
+    // behaves as JoyShockMapper does (no output curve, no release
     // dampening, ...) and every value its mode uses is a number JoyShockMapper can say exactly. A
     // stick that is not text-readable is wholly UI only: no mode line and no setting lines are read
     // from it, and the text never touches it unless the text states its mode.
@@ -78,8 +78,8 @@ namespace DS4MapperTest.Jsm.Projection
         // JoyShockMapper ends a flick when the deadzone-processed length drops below 0.9 (G22).
         internal const double FlickReleaseShare = 0.9;
 
-        // With the circular dead zone JoyShockMapper holds two NO_MOUSE directions over 36.87 degrees
-        // (x < -0.5|y| and so on); the app's whole-degree diagonal range closest to it (G19).
+        // JoyShockMapper holds two NO_MOUSE directions over 36.87 degrees (x < -0.5|y| and so on); the
+        // app's whole-degree diagonal range closest to it, and a new Directional Pad's default (G19).
         internal const int NoMouseDiagonalRange = 37;
 
         // The app's own limits, where JoyShockMapper allows more.
@@ -339,11 +339,6 @@ namespace DS4MapperTest.Jsm.Projection
         private static void ReadMouse(StickRead read, JObject payload)
         {
             JObject settings = read.Settings ?? new JObject();
-            if (!Bool(settings, "CircularDeadZone", false))
-            {
-                Because(read, "uses the original dead zone shape (Circular dead zone is off), which applies the dead zone to each direction separately");
-            }
-
             string curve = Text(settings, "OutputCurve", "Linear");
             if (curve != "Linear") Because(read, "has the output curve " + curve + "; JoyShockMapper's STICK_POWER is not supported in the text yet");
             if (DeltaEnabled(settings)) Because(read, "uses delta acceleration, which JoyShockMapper does not have");
@@ -377,14 +372,9 @@ namespace DS4MapperTest.Jsm.Projection
         private static void ReadPad(StickRead read, JObject payload)
         {
             JObject settings = read.Settings ?? new JObject();
-            if (!Bool(settings, "CircularDeadZone", false))
-            {
-                Because(read, "uses the original dead zone shape (Circular dead zone is off), which applies the dead zone to each direction separately");
-            }
-
             string padMode = Text(settings, "PadMode", "Standard");
             if (padMode != "Standard") Because(read, "is a directional pad in its " + padMode + " mode; JoyShockMapper's directions overlap as in the Standard mode");
-            int diagonal = Integer(settings, "DiagonalRange", 45);
+            int diagonal = Integer(settings, "DiagonalRange", NoMouseDiagonalRange);
             if (diagonal != NoMouseDiagonalRange)
             {
                 Because(read, "holds two directions over " + Show(diagonal) + " degrees; JoyShockMapper holds them over 37 (diagonal range 37)");
@@ -459,7 +449,7 @@ namespace DS4MapperTest.Jsm.Projection
             foreach (JsmStick stick in Sticks)
             {
                 JsmStick side = stick;
-                yield return new JsmProjectionEntry(ModeCommand(side), Title(side) + " mode", Location(side, "the action type, SubMode, CircularDeadZone"),
+                yield return new JsmProjectionEntry(ModeCommand(side), Title(side) + " mode", Location(side, "the action type, SubMode"),
                     JsmProjectionSection.Sticks, new[] { new JsmEntryKey(ModeCommand(side)) },
                     (model, context) => ReadMode(Read(model), side), model => ModeRegion(model, side));
             }
@@ -578,7 +568,6 @@ namespace DS4MapperTest.Jsm.Projection
             {
                 ["Type"] = read.Unbound ? NoActionType : read.Type,
                 ["SubMode"] = read.Type == FlickType ? SubModeName(settings) : null,
-                ["CircularDeadZone"] = read.Type == MouseType || read.Type == PadType ? Bool(settings, "CircularDeadZone", false) : (bool?)null,
             };
         }
 
@@ -804,15 +793,6 @@ namespace DS4MapperTest.Jsm.Projection
                 JObject settings = Settings(payload);
                 if (!fresh)
                 {
-                    bool zoneLine = ZoneSettings.Any(zone => state.Settings.TryGetExplicit(ZoneKey(stick, zone), JsmButton.NONE, out _));
-                    if ((type == MouseType || type == PadType) && !Bool(settings, "CircularDeadZone", false) && (hasModeLine || zoneLine))
-                    {
-                        settings["CircularDeadZone"] = true;
-                        Report(new JsmMergeEntry(JsmMergeEntryKind.Changed, Title(stick), input,
-                            Title(stick) + ": the dead zone now applies to the stick's distance from the centre.", 0,
-                            hasModeLine ? modeLine : ZoneSettings.Select(zone => LineOf(ZoneKey(stick, zone))).FirstOrDefault(line => line > 0)));
-                    }
-
                     if (type == FlickType && SubModeName(settings) != SubModeOf(mode))
                     {
                         string from = TypeTitle(type, before.Mode);
@@ -843,8 +823,8 @@ namespace DS4MapperTest.Jsm.Projection
                         : new JsmMergeEntry(JsmMergeEntryKind.Reset, subject, input, "its line is gone: back to JoyShockMapper's default (" + DefaultText(setting) + ")"));
                 }
 
-                // A stick the text could not describe that its lines have just made describable (the mode line
-                // turned the circular dead zone on): its settings without lines take the text's values now, as
+                // A stick the text could not describe that its lines have just made describable (a shared setting
+                // no longer differs from the other stick's): its settings without lines take the text's values now, as
                 // the next Apply would, so one Apply does what two would.
                 if (!fresh && !resets && ReadStick(model, stick).Readable)
                 {
@@ -1087,7 +1067,7 @@ namespace DS4MapperTest.Jsm.Projection
         // A stick action with JoyShockMapper's defaults (main.cpp initJsmSettings): STICK_SENS 360,
         // STICK_DEADZONE_INNER 0.15, STICK_DEADZONE_OUTER 0.1, FLICK_TIME 0.1, no snapping, no front dead
         // zone angle, the default rotation smoothing; and the app's own options at what JoyShockMapper
-        // does: the circular dead zone, no output curve or delta acceleration, no release dampening.
+        // does: one dead zone (Split Axes off), no output curve or delta acceleration, no release dampening.
         internal static JObject BaselinePayload(string mode)
         {
             double edge = OuterEdge(0.1);
@@ -1104,7 +1084,6 @@ namespace DS4MapperTest.Jsm.Projection
                             ["VerticalScale"] = 1.0,
                             ["DeadZone"] = 0.15,
                             ["MaxZone"] = edge,
-                            ["CircularDeadZone"] = true,
                             ["OutputCurve"] = "Linear",
                             ["DiagonalRange"] = 90,
                             // As the app saves them: every field of the delta settings, at its default.
@@ -1150,7 +1129,6 @@ namespace DS4MapperTest.Jsm.Projection
                         ["Settings"] = new JObject
                         {
                             ["DeadZone"] = 0.15,
-                            ["CircularDeadZone"] = true,
                             ["DiagonalRange"] = NoMouseDiagonalRange,
                         },
                     };
@@ -1227,7 +1205,7 @@ namespace DS4MapperTest.Jsm.Projection
                     break;
                 case PadType:
                     if (Text(settings, "PadMode", "Standard") != "Standard") lost.Add("pad mode");
-                    Check("DiagonalRange", 45, NoMouseDiagonalRange, "diagonal range");
+                    Check("DiagonalRange", NoMouseDiagonalRange, NoMouseDiagonalRange, "diagonal range");
                     if (Integer(settings, "Rotation", 0) != 0) lost.Add("rotation");
                     if (Bool(settings, "CounterMovementReleasePressEnabled", false)) lost.Add("counter movement presses");
                     if (Bool(settings, "SeparateAxisDeadZones", false)) lost.Add("split axes");

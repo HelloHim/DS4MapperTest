@@ -91,8 +91,6 @@ namespace DS4MapperUnitTests.Jsm
             public float FlickTime = 0.1f, FlickTimeExponent, SnapStrength = 1.0f, DeadzoneAngle, RotateSmoothOverride = -1.0f;
             public int SnapMode;
             public float Inner = 0.15f, Outer = 0.1f;
-            // The stick action's "Circular dead zone" setting (AIM only).
-            public bool Circular;
             // The flick stick's release threshold set to JoyShockMapper's (G22); off, the flick ends at the flick threshold.
             public bool JsmRelease;
         }
@@ -272,8 +270,6 @@ namespace DS4MapperUnitTests.Jsm
 
         internal static readonly Config Aim = new Config { Name = "AIM", Mode = JsmStickReference.Mode.Aim };
         internal static readonly Config AimScaled = new Config { Name = "AIM 450 225", Mode = JsmStickReference.Mode.Aim, SensX = 450.0f, SensY = 225.0f };
-        internal static readonly Config AimCircular = new Config { Name = "AIM circular", Mode = JsmStickReference.Mode.Aim, Circular = true };
-        internal static readonly Config AimScaledCircular = new Config { Name = "AIM 450 225 circular", Mode = JsmStickReference.Mode.Aim, SensX = 450.0f, SensY = 225.0f, Circular = true };
         internal static readonly Config Flick = new Config { Name = "FLICK", Mode = JsmStickReference.Mode.Flick };
         internal static readonly Config FlickOnly = new Config { Name = "FLICK_ONLY", Mode = JsmStickReference.Mode.FlickOnly };
         internal static readonly Config RotateOnly = new Config { Name = "ROTATE_ONLY", Mode = JsmStickReference.Mode.RotateOnly };
@@ -311,7 +307,7 @@ namespace DS4MapperUnitTests.Jsm
             if (table != null) return table;
 
             List<Result> results = new List<Result>();
-            foreach (Config config in new[] { Aim, AimCircular, Flick, FlickOnly, RotateOnly, FlickJsmRelease, FlickOnlyJsmRelease, RotateOnlyJsmRelease })
+            foreach (Config config in new[] { Aim, Flick, FlickOnly, RotateOnly, FlickJsmRelease, FlickOnlyJsmRelease, RotateOnlyJsmRelease })
             {
                 foreach (Stream stream in Streams)
                 {
@@ -328,7 +324,7 @@ namespace DS4MapperUnitTests.Jsm
                 }
             }
 
-            foreach (Config config in new[] { AimScaled, AimScaledCircular, FlickTuned, FlickTunedJsmRelease })
+            foreach (Config config in new[] { AimScaled, FlickTuned, FlickTunedJsmRelease })
             {
                 foreach (Stream stream in Streams)
                 {
@@ -367,7 +363,7 @@ namespace DS4MapperUnitTests.Jsm
             }
 
             TestContext.WriteLine(summary.ToString());
-            Assert.AreEqual(8 * Streams.Length * Rates.Length * Calibrations.Length * InGameSensitivities.Length + 4 * Streams.Length * Rates.Length,
+            Assert.AreEqual(7 * Streams.Length * Rates.Length * Calibrations.Length * InGameSensitivities.Length + 3 * Streams.Length * Rates.Length,
                 results.Count);
         }
 
@@ -395,40 +391,9 @@ namespace DS4MapperUnitTests.Jsm
             Assert.IsTrue(rows.Where(r => r.Stream == "full push").All(r => r.PollMismatches == 0));
         }
 
-        // AIM off the axes: the deadzones are applied per axis in the app (spike b), radially in JSM. At the rim the
-        // app is faster: full deflection at 45 degrees gives 7.05 % more counts (1436 more in 2 s at RWC 40, STICK_SENS
-        // 360), and a polled circle differs by up to 10 % per poll (the circle sums to zero, so its totals hide it).
-        // Between the inner and outer zones it is slower: the quick flicks to 90, -135, 30 and 180 degrees give about
-        // 3.5 % fewer counts (52 to 55 fewer of about 1470 on X, 65 to 69 of about 1555 on Y).
-        [TestMethod]
-        public void Aim_OffTheAxes_TheDeadzoneShapeDiffers()
-        {
-            foreach (Result row in Rows("AIM", "full push diagonal").Where(r => r.Label.Contains("RWC 40,")))
-            {
-                Assert.AreEqual(1.0705, (double)row.AppX / row.JsmX, 0.001, row.ToString());
-                Assert.AreEqual(-row.AppX, row.AppY, row.ToString());
-            }
-
-            Assert.AreEqual(1436, Rows("AIM", "full push diagonal").Single(r => r.Label.EndsWith("1000 Hz, RWC 40, sens 1")).AppX
-                - Rows("AIM", "full push diagonal").Single(r => r.Label.EndsWith("1000 Hz, RWC 40, sens 1")).JsmX);
-
-            foreach (Result row in Rows("AIM", "circular sweep"))
-            {
-                Assert.AreEqual(0.0999, row.MaxRelative, 0.001, row.ToString());
-                Assert.IsTrue(row.TotalsWithinTolerance, row.ToString());
-            }
-
-            foreach (Result row in Rows("AIM", "quick flick and return").Where(r => r.Label.Contains("RWC 40, sens 1")))
-            {
-                double ratioX = (double)row.AppX / row.JsmX, ratioY = (double)row.AppY / row.JsmY;
-                Assert.IsTrue(ratioX > 0.96 && ratioX < 0.97, row.ToString());
-                Assert.IsTrue(ratioY > 0.95 && ratioY < 0.96, row.ToString());
-            }
-        }
-
-        // AIM with the "Circular dead zone" setting on (JSM_PLAN.md G19): the dead zone is applied to the stick's
-        // distance from the centre and the direction is kept, as JSM's processDeadZones does. Every stream, the 45
-        // degree full push, the quick flicks and the circle on the rim included, then matches JSM per poll before
+        // AIM everywhere (JSM_PLAN.md G19): the dead zone is applied to the stick's distance from the centre and the
+        // direction is kept, as JSM's processDeadZones does. Every stream, the 45 degree full push, the quick flicks
+        // and the circle on the rim included, matches JSM per poll before
         // rounding within 1e-6 (worst measured 9.1e-7), and the whole counts lose only the mouse remainder (G18: at most
         // 20 in 2 s, at 1000 Hz and RWC 5.3333; the full pushes never send more than JSM). The streams that sit just
         // above the inner dead zone (the start of the slow push, the line through the centre, the noise) are JSM's single
@@ -436,11 +401,11 @@ namespace DS4MapperUnitTests.Jsm
         // 0.15), so a poll that moves a ten-thousandth of a count can be 1e-3 apart (measured: slow push 1.3e-5, line
         // 4.6e-6, noise 1.1e-3), with no effect on the whole counts beyond G18.
         [TestMethod]
-        public void Aim_CircularDeadZone_MatchesJsm()
+        public void Aim_MatchesJsm()
         {
-            List<Result> rows = Rows("AIM circular").Concat(Rows("AIM 450 225 circular")).ToList();
+            List<Result> rows = Rows("AIM").Concat(Rows("AIM 450 225")).ToList();
             Assert.AreEqual(Streams.Length * Rates.Length * (Calibrations.Length * InGameSensitivities.Length + 1), rows.Count);
-            Print(rows, "AIM with the circular dead zone");
+            Print(rows, "AIM");
             string[] innerEdge = { "slow push", "return through the deadzone", "noise around the deadzone" };
             foreach (Result row in rows)
             {
@@ -453,8 +418,8 @@ namespace DS4MapperUnitTests.Jsm
                 }
             }
 
-            // The diagonal that was 7.05 % fast with the setting off is JSM's count (G18 aside).
-            Result diagonal = Rows("AIM circular", "full push diagonal").Single(r => r.Label.EndsWith("125 Hz, RWC 40, sens 1"));
+            // The diagonal that was 7.05 % fast with the old per-axis dead zone is JSM's count (G18 aside).
+            Result diagonal = Rows("AIM", "full push diagonal").Single(r => r.Label.EndsWith("125 Hz, RWC 40, sens 1"));
             Assert.AreEqual(diagonal.JsmX, diagonal.AppX, 2);
 
             // JSM's single precision next to the inner dead zone: at length 0.15003 its processed length differs from
@@ -464,22 +429,22 @@ namespace DS4MapperUnitTests.Jsm
             Assert.IsTrue(Math.Abs(jsmLength - exact) / exact > 1e-4);
         }
 
-        // NO_MOUSE with the "Circular dead zone" setting on, DeadZone = STICK_DEADZONE_INNER (0.15) and DiagonalRange 37
+        // NO_MOUSE with DeadZone = STICK_DEADZONE_INNER (0.15) and a new Directional Pad's default DiagonalRange, 37
         // (G19, G23): a direction presses from just above the inner dead zone, as in JSM, and the directions match JSM's
         // at every whole degree at full, half and near-inner deflection. JSM holds two directions between 26.565 and
         // 63.435 degrees from an axis (x < -0.5|y| and so on), a diagonal range of 36.87 degrees; the app's range is a
         // whole number of degrees, so with 37 the two directions are held from 0.065 degrees before each of the eight edges
         // (measured in steps of 0.01 degrees: 7 steps an edge, nothing else).
         [TestMethod]
-        public void NoMouse_CircularDeadZone_MatchesJsmDirections()
+        public void NoMouse_MatchesJsmDirections()
         {
             JsmRig rig = JsmRig.FromText("LUP = W\nLDOWN = S\nLLEFT = A\nLRIGHT = D");
             UniversalProfile model = rig.Model.Clone();
-            JsmMergeTestKit.PayloadOf(model, UniversalInputId.LeftStick)["Settings"] =
-                new JObject { ["DeadZone"] = 0.15, ["DiagonalRange"] = 37, ["CircularDeadZone"] = true };
+            JsmMergeTestKit.PayloadOf(model, UniversalInputId.LeftStick)["Settings"] = new JObject { ["DeadZone"] = 0.15 };
             JsmRig circular = JsmRig.FromModel(model);
             StickPadAction runtime = (StickPadAction)circular.Mapper.ActionProfile.CurrentActionSet.CurrentActionLayer.stickActionDict["LeftStick"];
-            Assert.IsTrue(runtime.DeadMod.CircularDeadZone);
+            Assert.AreEqual(37, runtime.DiagonalRange);
+            Assert.IsFalse(runtime.DeadMod.SeparateAxisDeadZones);
 
             Assert.AreEqual("", JsmStickSpikeTests.PressedAt(circular, 0.149));
             Assert.AreEqual("D", JsmStickSpikeTests.PressedAt(circular, 0.151));

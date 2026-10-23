@@ -3,6 +3,8 @@
 # The generation report lists what was left out and why.
 RESET_MAPPINGS
 
+LEFT_STICK_DEADZONE_INNER = 0.1
+
 UP = SCROLLUP
 DOWN = SCROLLDOWN
 L = SCROLLUP

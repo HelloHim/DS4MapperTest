@@ -524,6 +524,22 @@ namespace DS4MapperUnitTests.Jsm
                     bool isBinding = JsmButtonMap.Targets.Any(target => target.Name == owner);
                     missing.RemoveAll(l => (isBinding && JsmTimingSettings.Commands.Contains(OwnerOf(l))) || (ownerHasOtherLines && OwnerOf(l) == owner));
                     extra.RemoveAll(l => ownerHasOtherLines && OwnerOf(l) == owner);
+                    // And the stick modes: removing a stick's mode line makes it NO_MOUSE, which uses only the inner
+                    // dead zone, so that stick's other setting lines (its own or a shared form) may go or change
+                    // form; every other line stays, and the other stick is left exactly as it was.
+                    bool stickMode = owner == "LEFT_STICK_MODE" || owner == "RIGHT_STICK_MODE";
+                    if (stickMode)
+                    {
+                        bool StickSetting(string l) => JsmStickProjection.ImplementedCommands.Contains(OwnerOf(l)) && !OwnerOf(l).EndsWith("_STICK_MODE", StringComparison.Ordinal);
+                        missing.RemoveAll(StickSetting);
+                        extra.RemoveAll(StickSetting);
+                        UniversalInputId other = owner == "LEFT_STICK_MODE" ? UniversalInputId.RightStick : UniversalInputId.LeftStick;
+                        if (!JToken.DeepEquals(PayloadOf(profile, other), PayloadOf(result.Model, other)))
+                        {
+                            failures.Add(name + ": removing '" + line + "' changes the other stick");
+                        }
+                    }
+
                     if ((extra.Count > 0 || missing.Count > 0) && !dependentSource)
                     {
                         failures.Add(name + ": removing '" + line + "' regenerates extra [" + string.Join(" | ", extra) + "], missing [" + string.Join(" | ", missing) + "]");

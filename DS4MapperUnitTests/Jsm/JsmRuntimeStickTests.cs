@@ -99,13 +99,17 @@ namespace DS4MapperUnitTests.Jsm
             released.Tick(50);
             Assert.AreEqual(x, released.MouseX, "no counts after the stick is centred");
 
-            // Mutation control: the original dead zone shape is 7 % fast on the diagonal and must fail the check.
+            // Mutation control: an oval dead zone (Split Axes, vertical 0.45) is 16 % slow at half deflection 30 degrees
+            // from up and must fail the check.
             JsmRig broken = JsmRig.FromText(text);
             UniversalProfile model = broken.Model.Clone();
-            ((JObject)JsmMergeTestKit.PayloadOf(model, UniversalInputId.RightStick)["Settings"]).Remove("CircularDeadZone");
+            JObject settings = (JObject)JsmMergeTestKit.PayloadOf(model, UniversalInputId.RightStick)["Settings"];
+            settings["SeparateAxisDeadZones"] = true;
+            settings["DeadZoneX"] = 0.15;
+            settings["DeadZoneY"] = 0.45;
             List<((int, int), (int, int))> wrong = Run(JsmRig.FromModel(model), new JsmStickReference { StickMode = JsmStickReference.Mode.Aim, StickSensY = 180.0f },
-                t => Polar(1.0, 45.0), 200);
-            Assert.IsNotNull(Mismatch(wrong, 2), "the check must fail for the original dead zone shape");
+                t => Polar(0.5, 30.0), 200);
+            Assert.IsNotNull(Mismatch(wrong, 2), "the check must fail for an oval dead zone");
         }
 
         // ---- the flick modes -------------------------------------------------------------------------------

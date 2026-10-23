@@ -210,7 +210,7 @@ namespace DS4MapperUnitTests.Jsm
             // Step 12a: the stick merge sets the pad up as JoyShockMapper's NO_MOUSE stick (it was the app's defaults).
             StringAssert.Contains(created.Report.Render(), "Created Left stick [LeftStick]: a Directional Pad set up as JoyShockMapper's NO_MOUSE");
             Assert.AreEqual(0.15, (double)pad["Settings"]["DeadZone"]);
-            Assert.AreEqual(true, (bool)pad["Settings"]["CircularDeadZone"]);
+            Assert.IsNull(pad["Settings"]["CircularDeadZone"]);
             Assert.AreEqual(37, (int)pad["Settings"]["DiagonalRange"]);
 
             // In AIM the stick is a Joystick Mouse (Step 12a) and the direction lines change nothing.
@@ -219,7 +219,7 @@ namespace DS4MapperUnitTests.Jsm
             StringAssert.Contains(otherMode.Report.Render(), "inert while LEFT_STICK_MODE is AIM");
 
             UniversalProfile mouse = Baseline();
-            mouse.ActionSets[0].Layers[0].Actions.Add(JObject.Parse("{\"id\":1,\"type\":\"StickMouseAction\",\"payload\":{\"Id\":1,\"ActionMode\":\"StickMouseAction\"}}"));
+            mouse.ActionSets[0].Layers[0].Actions.Add(JObject.Parse("{\"id\":1,\"type\":\"StickMouseAction\",\"payload\":{\"Id\":1,\"ActionMode\":\"StickMouseAction\",\"Settings\":{\"OutputCurve\":\"Quadratic\"}}}"));
             mouse.Bindings.Add(new UniversalProfileBinding { Input = UniversalInputId.LeftStick, ValueKind = UniversalInputValueKind.Stick2D, Action = 1 });
             JsmMergeResult blocked = Merge(mouse, "LUP = W");
             Assert.IsTrue(blocked.Report.NoChanges);

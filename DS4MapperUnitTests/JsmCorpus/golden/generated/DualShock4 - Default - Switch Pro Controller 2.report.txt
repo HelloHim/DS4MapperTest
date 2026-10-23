@@ -2,8 +2,8 @@ Lines written: 0
 Not written: UI only (16)
   VIRTUAL_CONTROLLER [ProfileSettings.OutputGamepadSettings]: the virtual controller is a SwitchPro2; JoyShockMapper can only make XBOX or DS4 {affects feel in JSM}
   REAL_WORLD_CALIBRATION [ProfileSettings.CalibRwc, CalibInGameSens, CalibCounts, CalibMode, CalibPreset]: the profile stores no calibration; the app takes it from its gyro, camera turn or flick stick actions
-  Left stick mode [set 0, layer 0: LeftStick stick action (the action type, SubMode, CircularDeadZone)]: The left stick is a Joystick, which the text cannot describe yet {affects feel in JSM}
-  Right stick mode [set 0, layer 0: RightStick stick action (the action type, SubMode, CircularDeadZone)]: The right stick is a Joystick, which the text cannot describe yet {affects feel in JSM}
+  Left stick mode [set 0, layer 0: LeftStick stick action (the action type, SubMode)]: The left stick is a Joystick, which the text cannot describe yet {affects feel in JSM}
+  Right stick mode [set 0, layer 0: RightStick stick action (the action type, SubMode)]: The right stick is a Joystick, which the text cannot describe yet {affects feel in JSM}
   Button L [set 0, layer 0: LeftShoulder]: virtual controller output is SwitchPro2, which JSM cannot express {affects feel in JSM}
   Button - [set 0, layer 0: View]: virtual controller output is SwitchPro2, which JSM cannot express {affects feel in JSM}
   Button E [set 0, layer 0: FaceButtonEast]: virtual controller output is SwitchPro2, which JSM cannot express {affects feel in JSM}
