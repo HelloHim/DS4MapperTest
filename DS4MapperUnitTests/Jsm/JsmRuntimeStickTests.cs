@@ -185,6 +185,99 @@ namespace DS4MapperUnitTests.Jsm
             Assert.IsFalse(broken.IsDown("D"), "the check must fail for the app's default pad");
         }
 
+        // ---- Split Axes ------------------------------------------------------------------------------------
+
+        private static JObject LeftSettings(UniversalProfile model) =>
+            (JObject)JsmMergeTestKit.PayloadOf(model, UniversalInputId.LeftStick)["Settings"];
+
+        // What the left stick holds at 'radius' along the axis (x right, y up), released after.
+        private static string PressedAlong(JsmRig rig, double x, double y)
+        {
+            rig.SetStick(UniversalInputId.LeftStick, x, y).Tick(3);
+            string held = string.Concat(new[] { "W", "A", "S", "D" }.Where(rig.IsDown));
+            rig.SetStick(UniversalInputId.LeftStick, 0.0, 0.0).Tick(3);
+            return held;
+        }
+
+        // A NO_MOUSE stick from the text, then Split Axes turned on in the app with sizes of its own (0.1 wide,
+        // 0.4 tall). The oval decides where the directions press; an unrelated Apply leaves it alone; a new
+        // STICK_DEADZONE_INNER only changes the kept value (with a warning on its line); turning Split Axes off
+        // makes that value the dead zone.
+        [TestMethod]
+        public void NoMouse_SplitAxes_TheAppsOvalWins_UntilItIsTurnedOff()
+        {
+            const string text = "LEFT_STICK_MODE = NO_MOUSE\nLUP = W\nLDOWN = S\nLLEFT = A\nLRIGHT = D\nSTICK_DEADZONE_INNER = 0.2";
+            UniversalProfile model = JsmRig.FromText(text).Model.Clone();
+            JObject settings = LeftSettings(model);
+            settings["SeparateAxisDeadZones"] = true;
+            settings["DeadZoneX"] = 0.1;
+            settings["DeadZoneY"] = 0.4;
+
+            void AssertTheOval(JsmRig rig, string when)
+            {
+                Assert.AreEqual("D", PressedAlong(rig, 0.12, 0.0), when + ": wider than the oval's 0.1, inside the line's 0.2");
+                Assert.AreEqual("", PressedAlong(rig, 0.08, 0.0), when);
+                Assert.AreEqual("", PressedAlong(rig, 0.0, 0.38), when + ": inside the oval's 0.4, past the line's value");
+                Assert.AreEqual("W", PressedAlong(rig, 0.0, 0.42), when);
+                Assert.AreEqual("S", PressedAlong(rig, 0.0, -0.42), when);
+            }
+
+            AssertTheOval(JsmRig.FromModel(model), "Split Axes on");
+
+            // An unrelated Apply: the text with a new binding on the other stick.
+            JsmMergeResult unrelated = JsmMergeTestKit.Merge(model, text + "\nRUP = E");
+            Assert.IsTrue(unrelated.Succeeded);
+            JObject kept = LeftSettings(unrelated.Model);
+            Assert.AreEqual(true, (bool)kept["SeparateAxisDeadZones"]);
+            Assert.AreEqual(0.1, (double)kept["DeadZoneX"]);
+            Assert.AreEqual(0.4, (double)kept["DeadZoneY"]);
+            Assert.AreEqual(0.2, (double)kept["DeadZone"]);
+            Assert.AreEqual(1, unrelated.Diagnostics.Count(d => d.Code == JsmDiagnosticCodes.DormantDeadZone), "the line is kept but not active");
+            AssertTheOval(JsmRig.FromModel(unrelated.Model), "after an unrelated Apply");
+
+            // A new inner dead zone from the text: saved, not active, the oval still decides.
+            JsmMergeResult changed = JsmMergeTestKit.Merge(unrelated.Model, text.Replace("STICK_DEADZONE_INNER = 0.2", "STICK_DEADZONE_INNER = 0.3") + "\nRUP = E");
+            Assert.AreEqual(0.3, (double)LeftSettings(changed.Model)["DeadZone"]);
+            JsmDiagnostic warning = changed.Diagnostics.Single(d => d.Code == JsmDiagnosticCodes.DormantDeadZone);
+            Assert.AreEqual(6, warning.Line);
+            StringAssert.Contains(warning.Message, "the left stick uses separate horizontal and vertical dead zones");
+            AssertTheOval(JsmRig.FromModel(changed.Model), "after the text changed the kept value");
+
+            // Split Axes off in the app: the text's 0.3 is the dead zone, all round, and the line is active.
+            UniversalProfile off = changed.Model.Clone();
+            LeftSettings(off)["SeparateAxisDeadZones"] = false;
+            JsmRig circle = JsmRig.FromModel(off);
+            Assert.AreEqual("", PressedAlong(circle, 0.28, 0.0));
+            Assert.AreEqual("D", PressedAlong(circle, 0.32, 0.0));
+            Assert.AreEqual("", PressedAlong(circle, 0.0, 0.28));
+            Assert.AreEqual("W", PressedAlong(circle, 0.0, 0.32));
+            Assert.AreEqual(0, JsmMergeTestKit.Merge(off, text.Replace("0.2", "0.3") + "\nRUP = E").Diagnostics.Count(d => d.Code == JsmDiagnosticCodes.DormantDeadZone));
+        }
+
+        // AIM with Split Axes on and both sizes equal to STICK_DEADZONE_INNER is the circle: the mouse moves as
+        // JoyShockMapper's does, off the axes too.
+        [TestMethod]
+        public void Aim_SplitAxesWithEqualSizes_MovesTheMouseAsJsm()
+        {
+            const string text = "RIGHT_STICK_MODE = AIM\nSTICK_SENS = 360 180\nSTICK_DEADZONE_INNER = 0.15";
+            UniversalProfile model = JsmRig.FromText(text).Model.Clone();
+            JObject settings = (JObject)JsmMergeTestKit.PayloadOf(model, UniversalInputId.RightStick)["Settings"];
+            settings["SeparateAxisDeadZones"] = true;
+            settings["DeadZoneX"] = 0.15;
+            settings["DeadZoneY"] = 0.15;
+            foreach ((string name, Path path) in new (string, Path)[]
+            {
+                ("full push up and right", t => Polar(1.0, 45.0)),
+                ("half push at 30 degrees", t => Polar(0.5, 30.0)),
+            })
+            {
+                List<((int, int), (int, int))> windows = Run(JsmRig.FromModel(model), new JsmStickReference { StickMode = JsmStickReference.Mode.Aim, StickSensY = 180.0f }, path, 200);
+                Assert.IsNull(Mismatch(windows, 2), name + ": " + Show(windows));
+            }
+
+            Assert.AreEqual(0, JsmMergeTestKit.Merge(model, text).Diagnostics.Count(d => d.Code == JsmDiagnosticCodes.DormantDeadZone), "the line is active");
+        }
+
         // ---- changing the mode with a second Apply ---------------------------------------------------------
 
         [TestMethod]
@@ -251,6 +344,22 @@ namespace DS4MapperUnitTests.Jsm
             UniversalProfile reloaded = UniversalProfileSerializer.Deserialize(json);
             Assert.IsTrue(DS4MapperTest.Jsm.Projection.JsmModelEquivalence.AreEquivalent(JsmMergeTestKit.Json(result.Model), JsmMergeTestKit.Json(reloaded)), name);
             JsmRig.FromModel(reloaded).Tick(5);
+
+            // The sticks the config sets up have one dead zone (Split Axes off) and no key the app no longer has;
+            // a NO_MOUSE pad holds two directions over JoyShockMapper's nearest whole-degree range.
+            foreach (UniversalInputId stick in new[] { UniversalInputId.LeftStick, UniversalInputId.RightStick })
+            {
+                JObject settings = JsmMergeTestKit.PayloadOf(reloaded, stick)?["Settings"] as JObject;
+                if (settings == null) continue;
+                Assert.IsNull(settings["SeparateAxisDeadZones"], name + " " + stick);
+                Assert.IsNull(settings["CircularDeadZone"], name + " " + stick);
+                if ((string)JsmMergeTestKit.PayloadOf(reloaded, stick)["ActionMode"] == "StickPadAction")
+                {
+                    Assert.AreEqual(37, (int)settings["DiagonalRange"], name + " " + stick);
+                }
+            }
+
+            Assert.AreEqual(0, result.Diagnostics.Count(d => d.Code == JsmDiagnosticCodes.DormantDeadZone), name);
 
             if (name.EndsWith("_3Dmouse.txt", StringComparison.Ordinal))
             {
