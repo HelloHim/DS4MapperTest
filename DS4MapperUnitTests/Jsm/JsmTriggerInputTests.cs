@@ -20,6 +20,11 @@ namespace DS4MapperUnitTests.Jsm
 
         internal static void Put(UniversalProfile model, UniversalInputId input, JObject payload)
         {
+            if ((string)payload["ActionMode"] == "TriggerButtonAction" && payload["Functions"] == null)
+            {
+                payload["Functions"] = new JArray();
+            }
+
             UniversalProfileActionLayer layer = model.ActionSets.Single(s => s.Index == 0).Layers.Single(l => l.Index == 0);
             UniversalProfileBinding binding = model.Bindings.SingleOrDefault(b => b.ActionSet == 0 && b.ActionLayer == 0 && b.Input == input);
             if (binding != null)
@@ -143,6 +148,129 @@ namespace DS4MapperUnitTests.Jsm
             Assert.IsTrue(rig.IsDown("Q"));
             rig.SetTrigger(UniversalInputId.LeftTrigger, 0).Tick();
             Assert.AreEqual("Q down@2, Q up@4", rig.Describe());
+        }
+
+        [TestMethod]
+        [DataRow(false)]
+        [DataRow(true)]
+        public void SoftPull_ChordRespectsThresholdInTheSamePoll(bool triggerTarget)
+        {
+            UniversalProfile model = Baseline();
+            Put(model, UniversalInputId.RightTrigger, new JObject
+            {
+                ["ActionMode"] = "TriggerButtonAction", ["Settings"] = new JObject { ["DeadZone"] = 0.5 },
+            });
+            JObject chord = (JObject)Key("C")[0];
+            chord["Type"] = "ChordedPress";
+            chord["Settings"] = new JObject { ["Trigger"] = "AxisRTrigger" };
+            Put(model, triggerTarget ? UniversalInputId.LeftTrigger : UniversalInputId.FaceButtonEast, new JObject
+            {
+                ["ActionMode"] = triggerTarget ? "TriggerButtonAction" : "ButtonAction", ["Functions"] = new JArray(chord),
+            });
+            JsmRig rig = JsmRig.FromModel(model, Capabilities(false));
+            rig.Tick().SetTrigger(UniversalInputId.RightTrigger, 127 / 255.0);
+            if (triggerTarget) rig.SetTrigger(UniversalInputId.LeftTrigger, 1);
+            else rig.Press(UniversalInputId.FaceButtonEast);
+            rig.Tick();
+            Assert.IsFalse(rig.IsDown("C"), "A resting or partly pulled trigger below its threshold cannot claim a chord.");
+            if (triggerTarget) rig.SetTrigger(UniversalInputId.LeftTrigger, 0);
+            else rig.Release(UniversalInputId.FaceButtonEast);
+            rig.Tick();
+            rig.SetTrigger(UniversalInputId.RightTrigger, 128 / 255.0);
+            if (triggerTarget) rig.SetTrigger(UniversalInputId.LeftTrigger, 1);
+            else rig.Press(UniversalInputId.FaceButtonEast);
+            rig.Tick();
+            Assert.IsTrue(rig.IsDown("C"), "The trigger's new press state is visible in this poll.");
+            if (triggerTarget) rig.SetTrigger(UniversalInputId.LeftTrigger, 0);
+            else rig.Release(UniversalInputId.FaceButtonEast);
+            rig.Tick();
+            Assert.AreEqual("C down@3, C up@4", rig.Describe());
+        }
+
+        [TestMethod]
+        [DataRow(false)]
+        [DataRow(true)]
+        public void SoftPull_GyroActivationAndSensitivityOverrideRespectThreshold(bool sensitivityOverride)
+        {
+            // A digital shoulder is an independent control for the gyro's activation
+            // and override paths, including their fractional mouse-count carry.
+            List<int> Counts(string activation)
+            {
+                UniversalProfile model = Merge(Baseline(), sensitivityOverride
+                    ? "GYRO_SENS = 1\n" + activation + ",GYRO_SENS = 2"
+                    : "GYRO_SENS = 1\nGYRO_ON = " + activation).Model;
+                Put(model, UniversalInputId.LeftTrigger, new JObject
+                {
+                    ["ActionMode"] = "TriggerButtonAction", ["Settings"] = new JObject { ["DeadZone"] = 0.5 },
+                });
+                JsmRig rig = JsmRig.FromModel(model, Capabilities(false)).SetGyro(Math.PI / 2, 0, 0);
+                rig.Tick(200);
+                List<int> counts = new List<int>();
+                foreach (int raw in new[] { 127, 128, 0 })
+                {
+                    rig.SetTrigger(UniversalInputId.LeftTrigger, raw / 255.0);
+                    if (raw > 127) rig.Press(UniversalInputId.LeftShoulder);
+                    else rig.Release(UniversalInputId.LeftShoulder);
+                    for (int poll = 0; poll < 100; poll++)
+                    {
+                        int before = rig.MouseX;
+                        rig.Tick();
+                        counts.Add(rig.MouseX - before);
+                    }
+                }
+
+                return counts;
+            }
+
+            List<int> control = Counts("L");
+            Assert.IsTrue(control.Skip(100).Take(100).Sum() > control.Take(100).Sum());
+            CollectionAssert.AreEqual(control, Counts("ZL"), "Every poll below, above and back below the threshold");
+        }
+
+        [TestMethod]
+        [DataRow("TriggerTranslateAction")]
+        [DataRow("TriggerMouseAction")]
+        [DataRow("TriggerNoAction")]
+        public void OtherModes_KeepPhysicalActivation(string actionMode)
+        {
+            UniversalProfile model = Baseline();
+            Put(model, UniversalInputId.LeftTrigger, new JObject
+            {
+                ["ActionMode"] = actionMode, ["Settings"] = new JObject { ["DeadZone"] = 0.5 },
+            });
+            JsmRig rig = JsmRig.FromModel(model, Capabilities(false));
+            rig.Tick().SetTrigger(UniversalInputId.LeftTrigger, 1 / 255.0).Tick();
+            Assert.IsTrue(rig.Mapper.IsButtonActive(JoypadActionCodes.AxisLTrigger));
+            Assert.IsFalse(rig.Mapper.IsButtonActive(JoypadActionCodes.LTFullPull));
+            rig.SetTrigger(UniversalInputId.LeftTrigger, 1).Tick();
+            Assert.IsTrue(rig.Mapper.IsButtonActive(JoypadActionCodes.LTFullPull));
+            rig.SetTrigger(UniversalInputId.LeftTrigger, 0).Tick();
+            Assert.IsFalse(rig.Mapper.IsButtonActive(JoypadActionCodes.AxisLTrigger));
+            Assert.IsFalse(rig.Mapper.IsButtonActive(JoypadActionCodes.LTFullPull));
+        }
+
+        [TestMethod]
+        public void ButtonHasNoFullStageAndDualStageActivationFollowsItsMode()
+        {
+            UniversalProfile model = Baseline();
+            Put(model, UniversalInputId.LeftTrigger, new JObject { ["ActionMode"] = "TriggerButtonAction" });
+            Put(model, UniversalInputId.RightTrigger, new JObject
+            {
+                ["ActionMode"] = "TriggerDualStageAction", ["Settings"] = new JObject { ["DualStageMode"] = "ExclusiveButtons", ["DeadZone"] = 0.5 },
+            });
+            JsmRig rig = JsmRig.FromModel(model, Capabilities(false));
+            rig.Tick().SetTrigger(UniversalInputId.LeftTrigger, 1).SetTrigger(UniversalInputId.RightTrigger, 0.75).Tick(2);
+            Assert.IsTrue(rig.Mapper.IsButtonActive(JoypadActionCodes.AxisLTrigger));
+            Assert.IsFalse(rig.Mapper.IsButtonActive(JoypadActionCodes.LTFullPull));
+            Assert.IsTrue(rig.Mapper.IsButtonActive(JoypadActionCodes.AxisRTrigger));
+            Assert.IsFalse(rig.Mapper.IsButtonActive(JoypadActionCodes.RTFullPull));
+            rig.SetTrigger(UniversalInputId.RightTrigger, 1).Tick(2);
+            Assert.IsFalse(rig.Mapper.IsButtonActive(JoypadActionCodes.AxisRTrigger), "The full stage replaces the soft stage.");
+            Assert.IsTrue(rig.Mapper.IsButtonActive(JoypadActionCodes.RTFullPull));
+            rig.Mapper.Stop(true);
+            Assert.IsFalse(rig.Mapper.IsButtonActive(JoypadActionCodes.AxisLTrigger));
+            Assert.IsFalse(rig.Mapper.IsButtonActive(JoypadActionCodes.AxisRTrigger));
+            Assert.IsFalse(rig.Mapper.IsButtonActive(JoypadActionCodes.RTFullPull));
         }
 
         [TestMethod]

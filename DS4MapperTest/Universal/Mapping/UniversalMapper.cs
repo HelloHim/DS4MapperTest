@@ -195,6 +195,9 @@ namespace DS4MapperTest.Universal.Mapping
             ProcessCycleChecks();
 
             ActionLayer currentLayer = actionProfile.CurrentActionSet.CurrentActionLayer;
+            // Evaluate both trigger stages before any binding can use either as a
+            // chord or gyro activation button, including a binding on the other trigger.
+            PrepareTriggers(currentLayer);
             ProcessActionSetButton(currentLayer);
             ProcessSticks(currentLayer);
             ProcessTriggers(currentLayer);
@@ -232,19 +235,16 @@ namespace DS4MapperTest.Universal.Mapping
             if (code == JoypadActionCodes.AlwaysOn) return true;
             if (TryMapActivationCode(code, out UniversalInputId input))
             {
-                if (input == UniversalInputId.LeftTrigger)
+                if (input == UniversalInputId.LeftTrigger || input == UniversalInputId.LeftTriggerFullPull)
                 {
-                    return TryGetAvailable(input, out UniversalInputValue value) && value.AxisValue > 0.0;
+                    return IsTriggerStagePressed("LeftTrigger", UniversalInputId.LeftTrigger,
+                        UniversalInputId.LeftTriggerFullPull, input == UniversalInputId.LeftTriggerFullPull);
                 }
 
-                if (input == UniversalInputId.RightTrigger)
+                if (input == UniversalInputId.RightTrigger || input == UniversalInputId.RightTriggerFullPull)
                 {
-                    return TryGetAvailable(input, out UniversalInputValue value) && value.AxisValue > 0.0;
-                }
-
-                if (input == UniversalInputId.LeftTriggerFullPull || input == UniversalInputId.RightTriggerFullPull)
-                {
-                    return UniversalLegacyBindingMap.IsRuntimeButtonPressed(currentSnapshot, Controller.Capabilities, input);
+                    return IsTriggerStagePressed("RightTrigger", UniversalInputId.RightTrigger,
+                        UniversalInputId.RightTriggerFullPull, input == UniversalInputId.RightTriggerFullPull);
                 }
 
                 return UniversalLegacyBindingMap.IsPressed(currentSnapshot, input) ||
@@ -252,6 +252,25 @@ namespace DS4MapperTest.Universal.Mapping
             }
 
             return false;
+        }
+
+        private bool IsTriggerStagePressed(string bindingId, UniversalInputId axis, UniversalInputId fullPull, bool full)
+        {
+            actionProfile.CurrentActionSet.CurrentActionLayer.triggerActionDict.TryGetValue(bindingId, out TriggerMapAction action);
+            if (action is TriggerButtonAction button)
+            {
+                return !full && button.SoftPullPressed;
+            }
+
+            if (action is TriggerDualStageAction dualStage)
+            {
+                return full ? dualStage.fullPullActActive : dualStage.softPullActActive;
+            }
+
+            // Translate, Mouse and No Action have no button stages. Their physical
+            // positions remain available as activation buttons.
+            return full ? UniversalLegacyBindingMap.IsRuntimeButtonPressed(currentSnapshot, Controller.Capabilities, fullPull)
+                : TryGetAvailable(axis, out UniversalInputValue value) && value.AxisValue > 0.0;
         }
 
         public override bool IsButtonsActiveDraft(IEnumerable<JoypadActionCodes> codes, bool andEval = true)
@@ -389,11 +408,24 @@ namespace DS4MapperTest.Universal.Mapping
 
         private void ProcessTriggers(ActionLayer currentLayer)
         {
-            ProcessTrigger(currentLayer, "LeftTrigger", UniversalInputId.LeftTrigger, UniversalInputId.LeftTriggerFullPull);
-            ProcessTrigger(currentLayer, "RightTrigger", UniversalInputId.RightTrigger, UniversalInputId.RightTriggerFullPull);
+            if (currentLayer.triggerActionDict.TryGetValue("LeftTrigger", out TriggerMapAction left) && left.active)
+            {
+                left.Event(this);
+            }
+
+            if (currentLayer.triggerActionDict.TryGetValue("RightTrigger", out TriggerMapAction right) && right.active)
+            {
+                right.Event(this);
+            }
         }
 
-        private void ProcessTrigger(
+        private void PrepareTriggers(ActionLayer currentLayer)
+        {
+            PrepareTrigger(currentLayer, "LeftTrigger", UniversalInputId.LeftTrigger, UniversalInputId.LeftTriggerFullPull);
+            PrepareTrigger(currentLayer, "RightTrigger", UniversalInputId.RightTrigger, UniversalInputId.RightTriggerFullPull);
+        }
+
+        private void PrepareTrigger(
             ActionLayer currentLayer,
             string bindingId,
             UniversalInputId axisInput,
@@ -408,7 +440,6 @@ namespace DS4MapperTest.Universal.Mapping
                 fullClick = UniversalLegacyBindingMap.IsRuntimeButtonPressed(currentSnapshot, Controller.Capabilities, fullPullInput),
             };
             action.Prepare(this, ref frame);
-            if (action.active) action.Event(this);
         }
 
         private void ProcessButtons(ActionLayer currentLayer)

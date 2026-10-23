@@ -29,6 +29,7 @@ namespace DS4MapperTest.TriggerActions
         public const string ACTION_TYPE_NAME = "TriggerButtonAction";
 
         private bool inputStatus;
+        public bool SoftPullPressed => inputStatus;
         private AxisDirButton eventButton = new AxisDirButton();
         public AxisDirButton EventButton
         {
@@ -64,15 +65,14 @@ namespace DS4MapperTest.TriggerActions
             int maxDir = triggerDefinition.trigAxis.max;
             deadZone.CalcOutValues((int)eventFrame.axisValue, maxDir, out axisNorm);
 
-            eventButton.PrepareAnalog(mapper, axisNorm, 1.0);
-
             inputStatus = axisNorm > 0.0;
-            active = eventButton.active;
+            active = true;
             activeEvent = true;
         }
 
         public override void Event(Mapper mapper)
         {
+            eventButton.PrepareAnalog(mapper, axisNorm, 1.0);
             if (eventButton.active) eventButton.Event(mapper);
 
             active = axisNorm > 0.0;

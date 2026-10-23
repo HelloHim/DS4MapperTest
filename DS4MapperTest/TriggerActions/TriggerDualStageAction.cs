@@ -306,6 +306,7 @@ namespace DS4MapperTest.TriggerActions
             }
 
             axisNorm = 0.0;
+            softPullActActive = fullPullActActive = false;
             currentActiveButtons = ActiveZoneButtons.None;
             previousActiveButtons = currentActiveButtons;
             fullPullClick = false;
@@ -340,6 +341,7 @@ namespace DS4MapperTest.TriggerActions
             }
 
             axisNorm = 0.0;
+            softPullActActive = fullPullActActive = false;
             currentActiveButtons = ActiveZoneButtons.None;
             previousActiveButtons = currentActiveButtons;
             fullPullClick = false;
