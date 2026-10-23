@@ -342,9 +342,17 @@ namespace DS4MapperTest.Jsm.Projection
             string curve = Text(settings, "OutputCurve", "Linear");
             if (curve != "Linear") Because(read, "has the output curve " + curve + "; JoyShockMapper's STICK_POWER is not supported in the text yet");
             if (DeltaEnabled(settings)) Because(read, "uses delta acceleration, which JoyShockMapper does not have");
-            int diagonal = Integer(settings, "DiagonalRange", 90);
-            if (diagonal != 90) Because(read, "limits diagonal movement (diagonal range " + Show(diagonal) + " degrees), which JoyShockMapper does not do");
             if (Bool(settings, "MultiplierCompensation", false)) Because(read, "uses multiplier compensation, which JoyShockMapper does not have");
+
+            // The app's own: never in the text, so they never stop it describing the stick.
+            int diagonal = Integer(settings, "DiagonalRange", 90);
+            if (diagonal != 90)
+            {
+                read.Residue.Add(new JsmUiOnlyReason("Diagonal range", "the " + Name(read.Stick) + " limits diagonal movement (diagonal range " +
+                    Show(diagonal) + " degrees), which JoyShockMapper does not do", true));
+            }
+
+            NoteSplitAxes(read, settings, MouseType);
 
             double inner = Number(settings, "DeadZone", 0.1);
             double edge = Number(settings, "MaxZone", 1.0);
@@ -377,9 +385,11 @@ namespace DS4MapperTest.Jsm.Projection
             int diagonal = Integer(settings, "DiagonalRange", NoMouseDiagonalRange);
             if (diagonal != NoMouseDiagonalRange)
             {
-                Because(read, "holds two directions over " + Show(diagonal) + " degrees; JoyShockMapper holds them over 37 (diagonal range 37)");
+                read.Residue.Add(new JsmUiOnlyReason("Diagonal range", "the " + Name(read.Stick) + " holds two directions over " + Show(diagonal) +
+                    " degrees; JoyShockMapper holds them over 37 (diagonal range 37)", true));
             }
 
+            NoteSplitAxes(read, settings, PadType);
             if (Integer(settings, "Rotation", 0) != 0) Because(read, "is rotated, which JoyShockMapper does not do");
             if (Bool(settings, "CounterMovementReleasePressEnabled", false)) Because(read, "uses counter movement presses, which JoyShockMapper does not have");
             if (Bool(settings, "UseOuterRing", false) && HasFunctions(payload["OuterRingBinding"]))
@@ -395,6 +405,44 @@ namespace DS4MapperTest.Jsm.Projection
                 read.Residue.Add(new JsmUiOnlyReason("Name", "the " + Name(read.Stick) + "'s name is kept", false));
             }
         }
+
+        // ---- Split Axes ---------------------------------------------------------------------------------
+        //
+        // Split Axes is the app's own: the dead zone becomes an oval of DeadZoneX by DeadZoneY. The text never
+        // changes it or the two sizes. STICK_DEADZONE_INNER stays the action's DeadZone, which the stick uses
+        // only while Split Axes is off (or the two sizes are both the DeadZone): otherwise the line is dormant,
+        // kept for when Split Axes is turned off, and the editor says so on the line.
+
+        // The DeadZone default of each action type, which is also what DeadZoneX and DeadZoneY start at.
+        private static double DeadZoneDefault(string type) => type == PadType ? 0.3 : 0.1;
+
+        // True when the action's DeadZone has no effect because of Split Axes.
+        internal static bool DeadZoneDormant(JObject settings, string type)
+        {
+            if ((type != MouseType && type != PadType) || settings == null || !Bool(settings, "SeparateAxisDeadZones", false)) return false;
+            double fallback = DeadZoneDefault(type);
+            double deadZone = Number(settings, "DeadZone", fallback);
+            return Number(settings, "DeadZoneX", fallback) != deadZone || Number(settings, "DeadZoneY", fallback) != deadZone;
+        }
+
+        private static void NoteSplitAxes(StickRead read, JObject settings, string type)
+        {
+            if (!DeadZoneDormant(settings, type)) return;
+            read.Residue.Add(new JsmUiOnlyReason("Split Axes", "the " + Name(read.Stick) + " uses separate horizontal and vertical dead zones (" +
+                Show(Number(settings, "DeadZoneX", DeadZoneDefault(type))) + " and " + Show(Number(settings, "DeadZoneY", DeadZoneDefault(type))) +
+                "), which JoyShockMapper does not have; its " + Inner + " line is kept for when Split Axes is off", true));
+        }
+
+        // The editor's note on a dead zone line that is not active because of Split Axes.
+        internal static string DormantMessage(IReadOnlyCollection<JsmStick> sticks)
+        {
+            string who = sticks.Count > 1 ? "both sticks use" : "the " + Name(sticks.First()) + " uses";
+            return "Not active right now: " + who + " separate horizontal and vertical dead zones (Split Axes is on), which takes priority. " +
+                "The value is kept and applies again when Split Axes is turned off.";
+        }
+
+        // The Apply summary's note when the text changed a dormant dead zone.
+        internal static string DormantSavedMessage(JsmStick stick) => Title(stick) + ": dead zone saved, but not active while Split Axes is on.";
 
         private static void ReadFlick(StickRead read)
         {
@@ -648,6 +696,7 @@ namespace DS4MapperTest.Jsm.Projection
             }
 
             merging.ReportInertLines();
+            merging.ReportDormantLines();
         }
 
         private static string StickJson(UniversalProfile model)
@@ -699,6 +748,10 @@ namespace DS4MapperTest.Jsm.Projection
             // The merge runs until nothing changes (Merge), so an entry, a note or a line count is kept once.
             private readonly HashSet<string> reported = new HashSet<string>(StringComparer.Ordinal);
             private readonly HashSet<string> noted = new HashSet<string>(StringComparer.Ordinal);
+
+            // The sticks whose DeadZone the text changed, and those that took an inner dead zone line.
+            private readonly HashSet<JsmStick> innerWritten = new HashSet<JsmStick>();
+            private readonly HashSet<JsmStick> innerTaken = new HashSet<JsmStick>();
 
             public Merging(UniversalProfile model, JsmScriptState state, JsmMergeReport report, List<JsmDiagnostic> diagnostics)
             {
@@ -812,10 +865,12 @@ namespace DS4MapperTest.Jsm.Projection
                     if (ZoneSettings.Contains(setting) && hasLine)
                     {
                         NoteZoneLine(stick, setting, inert: false);
+                        if (setting == Inner) innerTaken.Add(stick);
                     }
 
                     if (!fresh && !hasLine && !resets) continue;
                     string written = Write(settings, type, setting, stick);
+                    if (written != null && setting == Inner) innerWritten.Add(stick);
                     if (written == null || fresh) continue;
                     string subject = ZoneSettings.Contains(setting) ? ZoneKey(stick, setting) : setting;
                     Report(hasLine
@@ -833,6 +888,7 @@ namespace DS4MapperTest.Jsm.Projection
                     foreach (string setting in GlobalSettings.Concat(new[] { Outer, Inner }).Where(setting => Uses(mode, setting)))
                     {
                         string written = Write(settings, type, setting, stick);
+                        if (written != null && setting == Inner) innerWritten.Add(stick);
                         if (written == null || HasLine(stick, setting)) continue;
                         string subject = ZoneSettings.Contains(setting) ? ZoneKey(stick, setting) : setting;
                         Report(new JsmMergeEntry(JsmMergeEntryKind.Changed, subject, input, "now " + written + ", JoyShockMapper's default (the text has no line)"));
@@ -1046,6 +1102,51 @@ namespace DS4MapperTest.Jsm.Projection
                     KeyValuePair<(int Line, string Key), (bool Inert, JsmOrigin Origin, string Message)> first = line.OrderBy(pair => pair.Key.Key, StringComparer.Ordinal).First();
                     Diagnose(JsmDiagnosticCodes.CreateWithMessage(JsmDiagnosticCodes.Inert, first.Value.Origin.Span, first.Value.Message + ".")
                         .WithLine(line.Key));
+                }
+            }
+
+            // Dead zone lines a stick keeps but does not use because of Split Axes, judged on the merged
+            // model: a warning on the line (one for a line both sticks take), and a note in the summary
+            // when the text changed the value.
+            public void ReportDormantLines()
+            {
+                Dictionary<int, (JsmOrigin Origin, List<JsmStick> Sticks)> lines = new Dictionary<int, (JsmOrigin, List<JsmStick>)>();
+                foreach (JsmStick stick in Sticks)
+                {
+                    StickRead read = ReadStick(model, stick);
+                    bool dormant;
+                    try
+                    {
+                        dormant = DeadZoneDormant(read.Settings, read.Type);
+                    }
+                    catch (FormatException)
+                    {
+                        continue;
+                    }
+
+                    if (!dormant) continue;
+                    string key = ZoneKey(stick, Inner);
+                    if (innerWritten.Contains(stick))
+                    {
+                        Report(new JsmMergeEntry(JsmMergeEntryKind.Note, DormantSavedMessage(stick), string.Empty, string.Empty, 0, LineOf(key)));
+                    }
+
+                    if (innerTaken.Contains(stick) && state.Origins.TryGetSetting(key, JsmButton.NONE, out JsmOrigin origin) && origin.File == null)
+                    {
+                        if (!lines.TryGetValue(origin.Line, out (JsmOrigin Origin, List<JsmStick> Sticks) entry))
+                        {
+                            entry = (origin, new List<JsmStick>());
+                            lines[origin.Line] = entry;
+                        }
+
+                        entry.Sticks.Add(stick);
+                    }
+                }
+
+                foreach (KeyValuePair<int, (JsmOrigin Origin, List<JsmStick> Sticks)> line in lines.OrderBy(pair => pair.Key))
+                {
+                    Diagnose(JsmDiagnosticCodes.CreateWithMessage(JsmDiagnosticCodes.DormantDeadZone, line.Value.Origin.Span,
+                        DormantMessage(line.Value.Sticks)).WithLine(line.Key));
                 }
             }
 

@@ -165,6 +165,79 @@ namespace DS4MapperUnitTests.Jsm
             }
         }
 
+        // ---- Split Axes: a dead zone line that is kept but not active ---------------------------------
+
+        private static Newtonsoft.Json.Linq.JObject LeftStickSettings(UniversalProfile profile) =>
+            (Newtonsoft.Json.Linq.JObject)JsmMergeTestKit.PayloadOf(profile, DS4MapperTest.Universal.UniversalInputId.LeftStick)["Settings"];
+
+        private static JsmDiagnosticRow[] Dormant(Rig rig) =>
+            rig.Vm.AllDiagnostics.Where(row => row.Code == JsmDiagnosticCodes.DormantDeadZone).ToArray();
+
+        // The warning is judged on the app's profile as it is now: Split Axes turned on or off in the app
+        // changes no line, and the warning comes and goes when the editor is shown again. Apply keeps the
+        // two sizes and saves the text's value for when Split Axes is off.
+        [TestMethod]
+        public void SplitAxes_TheDormantDeadZoneWarningFollowsTheApp()
+        {
+            UniversalProfile profile = JsmMergeTestKit.Merge(JsmMergeTestKit.Baseline(), "LUP = W\nLEFT_STICK_DEADZONE_INNER = 0.2").Model;
+            Newtonsoft.Json.Linq.JObject settings = LeftStickSettings(profile);
+            settings["SeparateAxisDeadZones"] = true;
+            settings["DeadZoneX"] = 0.1;
+            settings["DeadZoneY"] = 0.3;
+            Rig rig = new Rig(profile);
+            string draft = rig.Vm.DraftText;
+            StringAssert.Contains(draft, "LEFT_STICK_DEADZONE_INNER = 0.2");
+            int line = draft.Split("\r\n").ToList().IndexOf("LEFT_STICK_DEADZONE_INNER = 0.2") + 1;
+
+            JsmDiagnosticRow warning = Dormant(rig).Single();
+            Assert.AreEqual(line, warning.Line);
+            Assert.AreEqual(JsmMarkLevel.Warning, JsmEditorText.LevelOf(warning));
+            Assert.AreEqual("Not active right now: the left stick uses separate horizontal and vertical dead zones (Split Axes is on), which takes priority. " +
+                "The value is kept and applies again when Split Axes is turned off.", JsmEditorText.Message(warning));
+            Assert.IsFalse(JsmEditorText.HasBannedTerm(JsmEditorText.Message(warning)));
+
+            // Off in the app: the same text, no warning.
+            rig.Runtime.Edit(running => LeftStickSettings(running)["SeparateAxisDeadZones"] = false);
+            rig.Vm.SyncWithApp();
+            Assert.AreEqual(draft, rig.Vm.DraftText, "turning Split Axes off writes no line");
+            Assert.AreEqual(0, Dormant(rig).Length);
+
+            // On again, with the two sizes equal to the dead zone: the oval is the dead zone's circle, so the line is active.
+            rig.Runtime.Edit(running =>
+            {
+                LeftStickSettings(running)["SeparateAxisDeadZones"] = true;
+                LeftStickSettings(running)["DeadZoneX"] = 0.2;
+                LeftStickSettings(running)["DeadZoneY"] = 0.2;
+            });
+            rig.Vm.SyncWithApp();
+            Assert.AreEqual(draft, rig.Vm.DraftText);
+            Assert.AreEqual(0, Dormant(rig).Length);
+
+            // Different sizes: the warning is back, and editing the sizes changes no line either.
+            rig.Runtime.Edit(running => LeftStickSettings(running)["DeadZoneY"] = 0.35);
+            rig.Vm.SyncWithApp();
+            Assert.AreEqual(draft, rig.Vm.DraftText);
+            Assert.AreEqual(line, Dormant(rig).Single().Line);
+
+            // A new value from the text: saved, the sizes untouched, and the summary says it is not active.
+            rig.Type(draft.Replace("LEFT_STICK_DEADZONE_INNER = 0.2", "LEFT_STICK_DEADZONE_INNER = 0.25"));
+            Assert.AreEqual(1, Dormant(rig).Length);
+            JsmApplyOutcome outcome = rig.Vm.Apply(JsmApplyPolicy.Strict);
+            Assert.AreEqual(JsmApplyStatus.Applied, outcome.Status, outcome.Message);
+            Newtonsoft.Json.Linq.JObject live = LeftStickSettings(rig.Runtime.Running);
+            Assert.AreEqual(0.25, (double)live["DeadZone"]);
+            Assert.AreEqual(true, (bool)live["SeparateAxisDeadZones"]);
+            Assert.AreEqual(0.2, (double)live["DeadZoneX"]);
+            Assert.AreEqual(0.35, (double)live["DeadZoneY"]);
+            Assert.IsTrue(outcome.Summary.Render().Contains("Left stick: dead zone saved, but not active while Split Axes is on."), outcome.Summary.Render());
+
+            // Split Axes off in the app: the text's value is the one the stick uses, and the warning is gone.
+            rig.Runtime.Edit(r => LeftStickSettings(r)["SeparateAxisDeadZones"] = false);
+            rig.Vm.SyncWithApp();
+            Assert.AreEqual(0, Dormant(rig).Length);
+            Assert.AreEqual(0.25, (double)LeftStickSettings(rig.Runtime.Running)["DeadZone"]);
+        }
+
         private static UniversalProfile UiProfile()
         {
             UniversalProfile profile = JsmMergeTestKit.Merge(JsmMergeTestKit.Baseline(),

@@ -64,6 +64,10 @@ namespace DS4MapperTest.Jsm.Document
         // binding, a side button the app cannot drive yet.
         public const string MergedWithDifference = "JSM0411";
 
+        // A stick dead zone line that is kept but not active, because the stick uses its own horizontal
+        // and vertical dead zones (Split Axes) in the app.
+        public const string DormantDeadZone = "JSM0412";
+
         // Support status (Step 3)
         public const string Pending = "JSM0501";
         public const string Preserved = "JSM0502";
@@ -117,6 +121,7 @@ namespace DS4MapperTest.Jsm.Document
             [Inert] = new Info(JsmSeverity.Warning, "{0} has no effect while {1}."),
             [NotAGyroTrigger] = new Info(JsmSeverity.Warning, "{0} cannot be used as a gyro trigger in the app."),
             [MergedWithDifference] = new Info(JsmSeverity.Info, "{0} is applied, but the app differs from JoyShockMapper: {1}"),
+            [DormantDeadZone] = new Info(JsmSeverity.Warning, "{0} is kept but not active while Split Axes is on."),
             [SyncConflict] = new Info(JsmSeverity.Info, "The UI value is {0}; Apply will use the text value."),
             [ChordedCalibration] = new Info(JsmSeverity.Warning, "{0} is one value for the whole profile; a chord cannot change it."),
             [ChordRemovalOfNothing] = new Info(JsmSeverity.Info, "There is no {0} to remove."),

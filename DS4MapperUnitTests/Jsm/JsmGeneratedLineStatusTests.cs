@@ -1,6 +1,7 @@
 using DS4MapperTest.Jsm.Commands;
 using DS4MapperTest.Jsm.Document;
 using DS4MapperTest.Jsm.Interpretation;
+using DS4MapperTest.Jsm.Projection;
 using DS4MapperTest.Jsm.Sync;
 using DS4MapperTest.Jsm.Translation;
 using DS4MapperTest.Universal.Profiles;
@@ -16,6 +17,24 @@ namespace DS4MapperUnitTests.Jsm
     public class JsmGeneratedLineStatusTests
     {
         public TestContext TestContext { get; set; }
+
+        // The one warning a generated line may carry: an inner dead zone line kept but not active because the
+        // profile's stick uses Split Axes with sizes of its own. Checked against the profile on its own terms,
+        // and the message must name exactly those sticks.
+        private static bool IsDormantLine(UniversalProfile profile, string raw, string message)
+        {
+            string command = raw.Contains('=') ? raw.Substring(0, raw.IndexOf('=')).Trim() : string.Empty;
+            JsmStick[] sticks = command == "LEFT_STICK_DEADZONE_INNER" ? new[] { JsmStick.Left }
+                : command == "RIGHT_STICK_DEADZONE_INNER" ? new[] { JsmStick.Right }
+                : command == "STICK_DEADZONE_INNER" ? new[] { JsmStick.Left, JsmStick.Right }
+                : Array.Empty<JsmStick>();
+            List<JsmStick> dormant = sticks.Where(stick =>
+            {
+                Newtonsoft.Json.Linq.JObject payload = JsmMergeTestKit.PayloadOf(profile, JsmStickProjection.Input(stick));
+                return payload != null && JsmStickProjection.DeadZoneDormant(payload["Settings"] as Newtonsoft.Json.Linq.JObject, (string)payload["ActionMode"]);
+            }).ToList();
+            return dormant.Count > 0 && message == JsmStickProjection.DormantMessage(dormant);
+        }
 
         // What is wrong with the generated text of a profile, one entry per finding; empty when clean.
         private static List<string> Findings(UniversalProfile profile, out int lines)
@@ -48,6 +67,7 @@ namespace DS4MapperUnitTests.Jsm
             foreach (JsmDiagnostic diagnostic in document.Diagnostics.Concat(run.Diagnostics).Concat(merged.Diagnostics))
             {
                 string raw = diagnostic.Line > 0 && diagnostic.Line <= document.Lines.Count ? document.Lines[diagnostic.Line - 1].Raw : string.Empty;
+                if (diagnostic.Code == JsmDiagnosticCodes.DormantDeadZone && IsDormantLine(profile, raw, diagnostic.Message)) continue;
                 findings.Add(diagnostic.Severity + " " + diagnostic.Code + " line " + diagnostic.Line + " '" + raw + "': " + diagnostic.Message);
             }
 

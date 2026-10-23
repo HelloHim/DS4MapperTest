@@ -763,12 +763,11 @@ namespace DS4MapperTest.ViewModels.Jsm
                 savedText = session.DraftText;
             }
 
-            if (!string.Equals(lastSeenDraft, session.DraftText, StringComparison.Ordinal) || !ReferenceEquals(lastSeenConflicts, session.Conflicts))
-            {
-                lastSeenDraft = session.DraftText;
-                lastSeenConflicts = session.Conflicts;
-                AnalyzeNow(force: true);
-            }
+            // Always analysed again, even when the text is the same: a change in the app that writes no line
+            // (Split Axes turned on or off) can still change what the lines mean (JsmStickProjection).
+            lastSeenDraft = session.DraftText;
+            lastSeenConflicts = session.Conflicts;
+            AnalyzeNow(force: true);
         }
 
         private static string WithSyncedLines(string text, JsmSyncOutcome sync)
@@ -869,6 +868,12 @@ namespace DS4MapperTest.ViewModels.Jsm
                 profile = projectClassicEditor();
                 JsmSyncOutcome sync = session.SyncFromModel(profile);
                 syncedLinesAtSave = sync.DraftLinesChanged;
+
+                // The saved model's lines may read differently now (Split Axes): the editor shows it after the save.
+                scheduler.Post(() =>
+                {
+                    if (!disposed) AnalyzeNow(force: true);
+                });
             }
 
             session.StampInto(profile);

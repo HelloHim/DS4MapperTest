@@ -143,7 +143,6 @@ namespace DS4MapperUnitTests.Jsm
         {
             AssertUiOnly(Aim(s => s["OutputCurve"] = "Quadratic"), "output curve Quadratic");
             AssertUiOnly(Aim(s => s["DeltaSettings"]["Enabled"] = true), "delta acceleration");
-            AssertUiOnly(Aim(s => s["DiagonalRange"] = 60), "diagonal range 60");
             AssertUiOnly(Aim(s => s["MultiplierCompensation"] = true), "multiplier compensation");
             AssertUiOnly(Aim(s => s["DeadZone"] = 0.123456789), "dead zone 0.1235");
             AssertUiOnly(Aim(s => s["MaxZone"] = 0.123456789012), "max zone");
@@ -167,9 +166,6 @@ namespace DS4MapperUnitTests.Jsm
         [TestMethod]
         public void Read_UiOnly_PadAndOtherActions()
         {
-            AssertUiOnly(Pad(s => s["DiagonalRange"] = 45), "over 45 degrees");
-            Assert.AreEqual(JsmReadKind.Default, ReadEntry(With(Pad(s => s.Remove("DiagonalRange"))), "RIGHT_STICK_MODE").Kind,
-                "a pad without a diagonal range has the new default, 37");
             AssertUiOnly(Pad(s => s["PadMode"] = "EightWay"), "EightWay mode");
             AssertUiOnly(Pad(s => s["Rotation"] = 15), "rotated");
             AssertUiOnly(Pad(s => s["CounterMovementReleasePressEnabled"] = true), "counter movement");
@@ -502,6 +498,29 @@ namespace DS4MapperUnitTests.Jsm
             if (random.Next(4) != 0) settings[key] = value;
         }
 
+        // Split Axes, sometimes: off, on with the two sizes equal to the dead zone (active), or on with sizes of their own.
+        private static void MaybeSplit(Random random, JObject settings)
+        {
+            switch (random.Next(5))
+            {
+                case 0:
+                    settings["SeparateAxisDeadZones"] = true;
+                    JToken deadZone = settings["DeadZone"] ?? 0.1;
+                    settings["DeadZoneX"] = deadZone.DeepClone();
+                    settings["DeadZoneY"] = deadZone.DeepClone();
+                    break;
+                case 1:
+                    settings["SeparateAxisDeadZones"] = true;
+                    settings["DeadZoneX"] = Pick(random, Zones);
+                    settings["DeadZoneY"] = Pick(random, 0.05, 0.4);
+                    break;
+                case 2:
+                    settings["SeparateAxisDeadZones"] = false;
+                    settings["DeadZoneX"] = 0.25;
+                    break;
+            }
+        }
+
         // A stick payload of any kind the projection reads, readable or not.
         internal static JObject RandomStickPayload(Random random)
         {
@@ -521,6 +540,7 @@ namespace DS4MapperUnitTests.Jsm
                     if (random.Next(6) == 0) settings["DiagonalRange"] = 60;
                     if (random.Next(6) == 0) settings["DeltaSettings"] = new JObject { ["Enabled"] = true };
                     if (random.Next(6) == 0) payload["Name"] = "aim";
+                    MaybeSplit(random, settings);
                     break;
                 case 2:
                 case 3:
@@ -546,6 +566,7 @@ namespace DS4MapperUnitTests.Jsm
                     Maybe(random, settings, "CircularDeadZone", random.Next(4) != 0);
                     Maybe(random, settings, "DiagonalRange", Pick(random, 37, 37, 45));
                     if (random.Next(6) == 0) settings["PadMode"] = "EightWay";
+                    MaybeSplit(random, settings);
                     break;
                 default:
                     payload["ActionMode"] = Pick(random, "StickNoAction", "StickTranslateAction");
@@ -701,6 +722,11 @@ namespace DS4MapperUnitTests.Jsm
                 "The right stick is set up as Flick Stick with settings JoyShockMapper cannot describe (release dampening). Changing it to Joystick Mouse replaces those settings.",
                 "Apply changes a stick's mode and replaces settings that JoyShockMapper cannot describe.",
                 "Auto apply paused: this change would replace stick settings that JoyShockMapper cannot describe. Press Apply to confirm.",
+                JsmStickProjection.DormantMessage(new[] { JsmStick.Left }),
+                JsmStickProjection.DormantMessage(new[] { JsmStick.Right }),
+                JsmStickProjection.DormantMessage(new[] { JsmStick.Left, JsmStick.Right }),
+                JsmStickProjection.DormantSavedMessage(JsmStick.Left),
+                JsmStickProjection.DormantSavedMessage(JsmStick.Right),
             })
             {
                 Assert.IsFalse(JsmEditorText.HasBannedTerm(message), message);

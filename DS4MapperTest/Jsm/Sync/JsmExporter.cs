@@ -306,7 +306,9 @@ namespace DS4MapperTest.Jsm.Sync
                 IEnumerable<JsmDiagnostic> diagnostics = line.Diagnostics
                     .Concat(run.Diagnostics.Where(diagnostic => diagnostic.File == null && diagnostic.Line == number))
                     .Concat(merged.Diagnostics.Where(diagnostic => diagnostic.File == null && diagnostic.Line == number));
-                problems.AddRange(diagnostics.Where(diagnostic => diagnostic.Severity == JsmSeverity.Error || diagnostic.Severity == JsmSeverity.Warning)
+                // A dead zone line the model keeps but does not use (Split Axes) is still the model's value.
+                problems.AddRange(diagnostics.Where(diagnostic => (diagnostic.Severity == JsmSeverity.Error || diagnostic.Severity == JsmSeverity.Warning) &&
+                        diagnostic.Code != JsmDiagnosticCodes.DormantDeadZone)
                     .Select(diagnostic => diagnostic.Code + " " + diagnostic.Message));
                 problems.AddRange(merged.Report.Of(JsmMergeEntryKind.NotMerged).Where(entry => entry.Line == number)
                     .Select(entry => "not merged: " + entry.Detail));
@@ -366,7 +368,9 @@ namespace DS4MapperTest.Jsm.Sync
                     uiOnly.Add(new JsmUiOnlyItem(projection.Feature, projection.Location, read.Reason,
                         read.Reasons.Any(reason => reason.AffectsFeel)));
                 }
-                else if (read.Kind == JsmReadKind.Exact)
+                // A stick at JoyShockMapper's defaults writes no line but can still hold the app's own settings
+                // (a diagonal range, Split Axes), so its notes are listed too.
+                else if (read.Kind == JsmReadKind.Exact || (read.Kind == JsmReadKind.Default && projection.Section == JsmProjectionSection.Sticks))
                 {
                     foreach (JsmUiOnlyReason note in read.ResidueNotes)
                     {
