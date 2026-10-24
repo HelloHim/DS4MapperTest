@@ -100,6 +100,8 @@ namespace DS4MapperTest.ViewModels.TriggerActionPropViewModels
         }
         public event EventHandler MaxZoneChanged;
 
+        public bool ShowSkipDelay => TriggerModeOptions.UsesSkipDelay(TriggerModeOptions.Read(action));
+
         public string TriggerSkipDelay
         {
             get => action.TriggerSkipDelay.ToString();

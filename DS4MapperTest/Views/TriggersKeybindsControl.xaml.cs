@@ -14,6 +14,15 @@ namespace DS4MapperTest.Views
             InitializeComponent();
         }
 
+        private void TriggerMode_Loaded(object sender, RoutedEventArgs e)
+        {
+            if (sender is ComboBox { DataContext: TriggerKeybindItem item })
+            {
+                item.ConfirmModeChange = message => MessageBox.Show(Window.GetWindow(this), message,
+                    "Change trigger mode", MessageBoxButton.OKCancel, MessageBoxImage.Warning) == MessageBoxResult.OK;
+            }
+        }
+
         private void AddExtraBindingButton_Click(object sender, RoutedEventArgs e)
         {
             if (sender is Button button && button.ContextMenu != null)

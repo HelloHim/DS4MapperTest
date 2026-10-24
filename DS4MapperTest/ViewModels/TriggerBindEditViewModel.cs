@@ -58,38 +58,7 @@ namespace DS4MapperTest.ViewModels
 
         public TriggerMapAction PrepareNewAction(int ind)
         {
-            TriggerMapAction result = null;
-            switch (ind)
-            {
-                case 0:
-                    result = new TriggerNoAction();
-                    break;
-                case 1:
-                    {
-                        TriggerTranslate tempAction = new TriggerTranslate();
-                        result = tempAction;
-                    }
-
-                    break;
-                case 2:
-                    {
-                        TriggerDualStageAction tempAction = new TriggerDualStageAction();
-                        result = tempAction;
-                    }
-
-                    break;
-                case 3:
-                    {
-                        TriggerButtonAction tempAction = new TriggerButtonAction();
-                        result = tempAction;
-                    }
-
-                    break;
-                default:
-                    break;
-            }
-
-            return result;
+            return TriggerModeOptions.Create(action, (TriggerBindingMode)ind);
         }
 
         public void SwitchAction(TriggerMapAction action)

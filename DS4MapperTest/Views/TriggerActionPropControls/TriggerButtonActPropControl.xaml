@@ -32,8 +32,8 @@
             </StackPanel>
 
             <StackPanel Orientation="Horizontal"  Margin="0,8,0,0">
-                <Label Content="Dead Zone" />
-                <TextBox Text="{Binding DeadZone, UpdateSourceTrigger=LostFocus}" Width="100" Margin="8,0,0,0">
+                <Label Content="Trigger Threshold" ToolTip="How far to pull before the light press starts. Text applies values below 0.02 as 0.02 to avoid constant presses." />
+                <TextBox IsEnabled="{Binding ThresholdEnabled}" Text="{Binding DeadZone, UpdateSourceTrigger=LostFocus}" Width="100" Margin="8,0,0,0">
                     <TextBox.Style>
                         <Style TargetType="TextBox" BasedOn="{StaticResource TextBoxBaseStyle}">
                             <Style.Triggers>
@@ -44,6 +44,8 @@
                         </Style>
                     </TextBox.Style>
                 </TextBox>
+                <CheckBox Content="Hair trigger" IsChecked="{Binding HairTrigger}" Margin="12,0,0,0"
+                          ToolTip="Press while the trigger moves in; release while it moves out. The fixed threshold is ignored."/>
             </StackPanel>
 
         </StackPanel>

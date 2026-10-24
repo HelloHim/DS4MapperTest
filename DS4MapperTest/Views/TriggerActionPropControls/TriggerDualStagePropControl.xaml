@@ -7,6 +7,7 @@
              xmlns:local1="clr-namespace:DS4MapperTest.Views"
              mc:Ignorable="d" 
              d:DesignHeight="450" d:DesignWidth="800">
+    <UserControl.Resources><BooleanToVisibilityConverter x:Key="BoolToVis"/></UserControl.Resources>
     <DockPanel>
         <StackPanel>
             <local1:TriggerActionSelectControl x:Name="triggerSelectControl" />
@@ -34,8 +35,8 @@
                 <Button x:Name="btnEditOpenSoftTest" Content="{Binding SoftBtnDisplayBind,Mode=OneTime,FallbackValue='Test Soft Bind'}" Click="btnEditOpenSoftTest_Click"  Margin="8,0,0,0" MinWidth="60" />
             </StackPanel>
             <StackPanel Orientation="Horizontal"  Margin="0,8,0,0">
-                <Label Content="Dead Zone" />
-                <TextBox Text="{Binding DeadZone, UpdateSourceTrigger=LostFocus}" Width="100" Margin="8,0,0,0">
+                <Label Content="Trigger Threshold" ToolTip="How far to pull before the light press starts. Text applies values below 0.02 as 0.02 to avoid constant presses." />
+                <TextBox IsEnabled="{Binding ThresholdEnabled}" Text="{Binding DeadZone, UpdateSourceTrigger=LostFocus}" Width="100" Margin="8,0,0,0">
                     <TextBox.Style>
                         <Style TargetType="TextBox" BasedOn="{StaticResource TextBoxBaseStyle}">
                             <Style.Triggers>
@@ -46,39 +47,11 @@
                         </Style>
                     </TextBox.Style>
                 </TextBox>
+                <CheckBox Content="Hair trigger" IsChecked="{Binding HairTrigger}" Margin="12,0,0,0"
+                          ToolTip="Press while the trigger moves in; release while it moves out. The fixed threshold is ignored."/>
             </StackPanel>
 
-            <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
-                <Label Content="_AntiDead Zone" />
-                <TextBox Text="{Binding AntiDeadZone, UpdateSourceTrigger=LostFocus}" Width="100" Margin="8,0,0,0">
-                    <TextBox.Style>
-                        <Style TargetType="TextBox" BasedOn="{StaticResource TextBoxBaseStyle}">
-                            <Style.Triggers>
-                                <DataTrigger Binding="{Binding HighlightAntiDeadZone}" Value="False">
-                                    <Setter Property="Opacity" Value="0.7" />
-                                </DataTrigger>
-                            </Style.Triggers>
-                        </Style>
-                    </TextBox.Style>
-                </TextBox>
-            </StackPanel>
-
-            <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
-                <Label Content="Soft Max Zone" />
-                <TextBox Text="{Binding MaxZone, UpdateSourceTrigger=LostFocus}" Width="100" Margin="8,0,0,0">
-                    <TextBox.Style>
-                        <Style TargetType="TextBox" BasedOn="{StaticResource TextBoxBaseStyle}">
-                            <Style.Triggers>
-                                <DataTrigger Binding="{Binding HighlightMaxZone}" Value="False">
-                                    <Setter Property="Opacity" Value="0.7" />
-                                </DataTrigger>
-                            </Style.Triggers>
-                        </Style>
-                    </TextBox.Style>
-                </TextBox>
-            </StackPanel>
-
-            <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
+            <StackPanel Visibility="{Binding ShowSkipDelay, Converter={StaticResource BoolToVis}}" Orientation="Horizontal" Margin="0,8,0,0">
                 <Label Content="Trigger Skip Delay (ms)" />
                 <TextBox Text="{Binding TriggerSkipDelay, UpdateSourceTrigger=LostFocus}" Width="100" Margin="8,0,0,0">
                     <TextBox.Style>
@@ -92,76 +65,91 @@
                     </TextBox.Style>
                 </TextBox>
             </StackPanel>
+            <Expander Header="App only" IsExpanded="False">
+                <StackPanel>
+                    <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
+                        <Label Content="_AntiDead Zone" />
+                        <TextBox Text="{Binding AntiDeadZone, UpdateSourceTrigger=LostFocus}" Width="100" Margin="8,0,0,0">
+                            <TextBox.Style>
+                                <Style TargetType="TextBox" BasedOn="{StaticResource TextBoxBaseStyle}">
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding HighlightAntiDeadZone}" Value="False">
+                                            <Setter Property="Opacity" Value="0.7" />
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </TextBox.Style>
+                        </TextBox>
+                    </StackPanel>
 
-            <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
-                <Label Content="Force Hip Fire Delay" />
-                <CheckBox IsChecked="{Binding ForceHipFireDelay}" Margin="8,0,0,0">
-                    <CheckBox.Style>
-                        <Style TargetType="CheckBox" BasedOn="{StaticResource CheckBoxBaseStyle}">
-                            <Style.Triggers>
-                                <DataTrigger Binding="{Binding HighlightForceHipFireDelay}" Value="False">
-                                    <Setter Property="Opacity" Value="0.7" />
-                                </DataTrigger>
-                            </Style.Triggers>
-                        </Style>
-                    </CheckBox.Style>
-                </CheckBox>
-            </StackPanel>
+                    <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
+                        <Label Content="Soft Max Zone" />
+                        <TextBox Text="{Binding MaxZone, UpdateSourceTrigger=LostFocus}" Width="100" Margin="8,0,0,0">
+                            <TextBox.Style>
+                                <Style TargetType="TextBox" BasedOn="{StaticResource TextBoxBaseStyle}">
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding HighlightMaxZone}" Value="False">
+                                            <Setter Property="Opacity" Value="0.7" />
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </TextBox.Style>
+                        </TextBox>
+                    </StackPanel>
 
-            <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
-                <Label Content="Soft Pull Haptics" />
-                <ComboBox ItemsSource="{Binding HapticsIntensityItems}" DisplayMemberPath="DisplayName"
-SelectedValuePath="ChoiceValue" SelectedValue="{Binding SoftPullHapticsChoice}" MinWidth="100" Margin="8,0,0,0">
-                    <ComboBox.Style>
-                        <Style TargetType="ComboBox" BasedOn="{StaticResource ComboBoxBaseStyle}">
-                            <Style.Triggers>
-                                <DataTrigger Binding="{Binding HighlightSoftPullHapticsIntensity}" Value="False">
-                                    <Setter Property="Opacity" Value="0.7" />
-                                </DataTrigger>
-                            </Style.Triggers>
-                        </Style>
-                    </ComboBox.Style>
-                </ComboBox>
-            </StackPanel>
 
-            <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
-                <Label Content="Full Pull Haptics" />
-                <ComboBox ItemsSource="{Binding HapticsIntensityItems}" DisplayMemberPath="DisplayName"
-SelectedValuePath="ChoiceValue" SelectedValue="{Binding HapticsChoice}" MinWidth="100" Margin="8,0,0,0">
-                    <ComboBox.Style>
-                        <Style TargetType="ComboBox" BasedOn="{StaticResource ComboBoxBaseStyle}">
-                            <Style.Triggers>
-                                <DataTrigger Binding="{Binding HighlightHapticsIntensity}" Value="False">
-                                    <Setter Property="Opacity" Value="0.7" />
-                                </DataTrigger>
-                            </Style.Triggers>
-                        </Style>
-                    </ComboBox.Style>
-                </ComboBox>
-            </StackPanel>
 
-            <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
-                <Label Content="Dual Stage Mode" />
-                <ComboBox SelectedIndex="{Binding SelectedDSModeIndex}" MinWidth="200">
-                    <ComboBoxItem>NO_SKIP</ComboBoxItem>
-                    <ComboBoxItem>NO_SKIP_EXCLUSIVE</ComboBoxItem>
-                    <ComboBoxItem>MAY_SKIP</ComboBoxItem>
-                    <ComboBoxItem>MUST_SKIP</ComboBoxItem>
-                    <ComboBoxItem>MAY_SKIP_R</ComboBoxItem>
-                    <ComboBoxItem>MUST_SKIP_R</ComboBoxItem>
+                    <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
+                        <Label Content="Force Hip Fire Delay" />
+                        <CheckBox IsChecked="{Binding ForceHipFireDelay}" Margin="8,0,0,0">
+                            <CheckBox.Style>
+                                <Style TargetType="CheckBox" BasedOn="{StaticResource CheckBoxBaseStyle}">
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding HighlightForceHipFireDelay}" Value="False">
+                                            <Setter Property="Opacity" Value="0.7" />
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </CheckBox.Style>
+                        </CheckBox>
+                    </StackPanel>
 
-                    <ComboBox.Style>
-                        <Style TargetType="ComboBox" BasedOn="{StaticResource ComboBoxBaseStyle}">
-                            <Style.Triggers>
-                                <DataTrigger Binding="{Binding HighlightDSMode}" Value="False">
-                                    <Setter Property="Opacity" Value="0.7" />
-                                </DataTrigger>
-                            </Style.Triggers>
-                        </Style>
-                    </ComboBox.Style>
-                </ComboBox>
-            </StackPanel>
+                    <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
+                        <Label Content="Soft Pull Haptics" />
+                        <ComboBox ItemsSource="{Binding HapticsIntensityItems}" DisplayMemberPath="DisplayName"
+        SelectedValuePath="ChoiceValue" SelectedValue="{Binding SoftPullHapticsChoice}" MinWidth="100" Margin="8,0,0,0">
+                            <ComboBox.Style>
+                                <Style TargetType="ComboBox" BasedOn="{StaticResource ComboBoxBaseStyle}">
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding HighlightSoftPullHapticsIntensity}" Value="False">
+                                            <Setter Property="Opacity" Value="0.7" />
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </ComboBox.Style>
+                        </ComboBox>
+                    </StackPanel>
 
+                    <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
+                        <Label Content="Full Pull Haptics" />
+                        <ComboBox ItemsSource="{Binding HapticsIntensityItems}" DisplayMemberPath="DisplayName"
+        SelectedValuePath="ChoiceValue" SelectedValue="{Binding HapticsChoice}" MinWidth="100" Margin="8,0,0,0">
+                            <ComboBox.Style>
+                                <Style TargetType="ComboBox" BasedOn="{StaticResource ComboBoxBaseStyle}">
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding HighlightHapticsIntensity}" Value="False">
+                                            <Setter Property="Opacity" Value="0.7" />
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </ComboBox.Style>
+                        </ComboBox>
+                    </StackPanel>
+
+
+
+                </StackPanel>
+            </Expander>
         </StackPanel>
     </DockPanel>
 </UserControl>

@@ -13,15 +13,6 @@ using DS4MapperTest.ViewModels.TriggerActionPropViewModels;
 
 namespace DS4MapperTest.ViewModels
 {
-    public enum TriggerBindingMode
-    {
-        NoAction,
-        Button,
-        DualStage,
-        TriggerTranslate,
-        TriggerMouse,
-    }
-
     public class TriggerKeybindItem : INotifyPropertyChanged
     {
         private readonly ProfileEditorTestViewModel owner;
@@ -30,15 +21,7 @@ namespace DS4MapperTest.ViewModels
             new ObservableCollection<TriggerButtonFuncItem>();
         private readonly TriggerDualStageBindItem fullPullBindItem;
         private readonly TriggerDualStageBindItem softPullBindItem;
-        private readonly List<EnumChoiceSelection<TriggerBindingMode>> modeItems =
-            new List<EnumChoiceSelection<TriggerBindingMode>>
-            {
-                new EnumChoiceSelection<TriggerBindingMode>("No Action", TriggerBindingMode.NoAction),
-                new EnumChoiceSelection<TriggerBindingMode>("Button", TriggerBindingMode.Button),
-                new EnumChoiceSelection<TriggerBindingMode>("Dual Stage", TriggerBindingMode.DualStage),
-                new EnumChoiceSelection<TriggerBindingMode>("Trigger Translate", TriggerBindingMode.TriggerTranslate),
-                new EnumChoiceSelection<TriggerBindingMode>("Trigger Mouse", TriggerBindingMode.TriggerMouse),
-            };
+
         private readonly List<OutputTriggerItem> outputTriggerItems =
             new List<OutputTriggerItem>
             {
@@ -66,7 +49,7 @@ namespace DS4MapperTest.ViewModels
         // pairing onto whichever button is picked as its trigger (and back).
         internal JoypadActionCodes OwnTriggerCode => owner.FindTriggerCodeForBindingName(BindingName);
         public ObservableCollection<TriggerButtonFuncItem> FunctionItems => functionItems;
-        public List<EnumChoiceSelection<TriggerBindingMode>> ModeItems => modeItems;
+        public IReadOnlyList<TriggerModeChoice> ModeItems => TriggerModeOptions.All;
         public List<OutputTriggerItem> OutputTriggerItems => outputTriggerItems;
         public List<EnumChoiceSelection<MapAction.HapticsIntensity>> HapticsIntensityItems => hapticsIntensityItems;
         public TriggerDualStageBindItem FullPullBindItem => fullPullBindItem;
@@ -98,44 +81,28 @@ namespace DS4MapperTest.ViewModels
         public bool CanAddStartPress => IsButtonMode && !HasStartPress;
         public bool CanAddReleasePress => IsButtonMode && !HasReleasePress;
 
+        public Func<string, bool> ConfirmModeChange { get; set; }
+        public string ModeDescription => TriggerModeOptions.Choice(CurrentMode).Description;
+        public bool ShowThreshold => TriggerModeOptions.UsesThreshold(CurrentMode);
+        public bool ShowSkipDelay => TriggerModeOptions.UsesSkipDelay(CurrentMode);
+
         public TriggerBindingMode CurrentMode
         {
-            get
-            {
-                return mappedAction switch
-                {
-                    TriggerDualStageAction => TriggerBindingMode.DualStage,
-                    TriggerTranslate => TriggerBindingMode.TriggerTranslate,
-                    TriggerMouse => TriggerBindingMode.TriggerMouse,
-                    TriggerNoAction => TriggerBindingMode.NoAction,
-                    _ => TriggerBindingMode.Button,
-                };
-            }
+            get => TriggerModeOptions.Read(mappedAction);
             set
             {
-                if (CurrentMode == value) return;
-
-                TriggerMapAction newAction = value switch
+                if (CurrentMode == value || !Enum.IsDefined(value)) return;
+                string warning = TriggerModeOptions.BindingLossWarning(mappedAction, value);
+                if (warning != null && ConfirmModeChange?.Invoke(warning) != true)
                 {
-                    TriggerBindingMode.DualStage => new TriggerDualStageAction(),
-                    TriggerBindingMode.TriggerTranslate => new TriggerTranslate(),
-                    TriggerBindingMode.TriggerMouse => new TriggerMouse(),
-                    TriggerBindingMode.NoAction => new TriggerNoAction(),
-                    _ => new TriggerButtonAction(),
-                };
-
-                newAction.CopyBaseMapProps(mappedAction);
-                newAction.Id = owner.GetNextTriggerActionId(mappedAction);
-
-                if (newAction is TriggerMouse mouseAction)
-                {
-                    mouseAction.DirectionDegrees = TriggerMouse.DefaultDirectionForSide(mouseAction.TriggerDef.trigCode);
+                    OnPropertyChanged(nameof(CurrentMode));
+                    return;
                 }
-
+                TriggerMapAction newAction = TriggerModeOptions.Create(mappedAction, value);
+                newAction.Id = owner.GetNextTriggerActionId(mappedAction);
                 owner.UpdateTriggerKeybindAction(this, newAction);
             }
         }
-
         public string Name
         {
             get => mappedAction.Name;
@@ -170,7 +137,17 @@ namespace DS4MapperTest.ViewModels
             }
         }
 
-        public bool ThresholdEnabled => !HairTrigger;
+        public bool ThresholdEnabled => ShowThreshold && !HairTrigger;
+        public double TriggerThreshold
+        {
+            get => ButtonAction?.DeadZone.DeadZone ?? DualStageAction?.DeadMod.DeadZone ?? 0;
+            set
+            {
+                if (IsButtonMode) ButtonDeadZone = value;
+                else if (IsDualStageMode) DualDeadZone = value;
+                OnPropertyChanged(nameof(TriggerThreshold));
+            }
+        }
 
         public double ButtonDeadZone
         {
@@ -184,9 +161,8 @@ namespace DS4MapperTest.ViewModels
                     action.DeadZone.DeadZone = Math.Clamp(value, 0.0, 1.0);
                     MarkChanged(action, TriggerButtonAction.PropertyKeyStrings.DEAD_ZONE);
                 });
-                OnPropertyChanged(nameof(HairTrigger));
-            OnPropertyChanged(nameof(ThresholdEnabled));
-            OnPropertyChanged(nameof(ButtonDeadZone));
+                OnPropertyChanged(nameof(ButtonDeadZone));
+                OnPropertyChanged(nameof(TriggerThreshold));
             }
         }
 
@@ -294,6 +270,9 @@ namespace DS4MapperTest.ViewModels
         public string FullPullDisplayBind => DualStageAction?.FullPullActButton.DescribeActions(owner.DeviceMapper) ?? "Unbound";
         public string SoftPullDisplayBind => DualStageAction?.SoftPullActButton.DescribeActions(owner.DeviceMapper) ?? "Unbound";
 
+        public string OutputTriggerCaption => OutputTrigger == JoypadActionCodes.X360_LT ? "Virtual left trigger" :
+            OutputTrigger == JoypadActionCodes.X360_RT ? "Virtual right trigger" : "Unbound";
+
         public JoypadActionCodes OutputTrigger
         {
             get => TranslateAction?.OutputData.JoypadCode ?? JoypadActionCodes.Empty;
@@ -307,6 +286,7 @@ namespace DS4MapperTest.ViewModels
                     MarkChanged(action, TriggerTranslate.PropertyKeyStrings.OUTPUT_TRIGGER);
                 });
                 OnPropertyChanged(nameof(OutputTrigger));
+                OnPropertyChanged(nameof(OutputTriggerCaption));
             }
         }
 
@@ -777,6 +757,9 @@ namespace DS4MapperTest.ViewModels
             RefreshFunctions();
             OnPropertyChanged(nameof(MappedAction));
             OnPropertyChanged(nameof(CurrentMode));
+            OnPropertyChanged(nameof(ModeDescription));
+            OnPropertyChanged(nameof(ShowThreshold));
+            OnPropertyChanged(nameof(ShowSkipDelay));
             OnPropertyChanged(nameof(IsButtonMode));
             OnPropertyChanged(nameof(IsDualStageMode));
             OnPropertyChanged(nameof(IsTriggerTranslateMode));
@@ -786,6 +769,7 @@ namespace DS4MapperTest.ViewModels
             OnPropertyChanged(nameof(HairTrigger));
             OnPropertyChanged(nameof(ThresholdEnabled));
             OnPropertyChanged(nameof(ButtonDeadZone));
+            OnPropertyChanged(nameof(TriggerThreshold));
             OnPropertyChanged(nameof(DualDeadZone));
             OnPropertyChanged(nameof(DualAntiDeadZone));
             OnPropertyChanged(nameof(DualMaxZone));
@@ -799,6 +783,7 @@ namespace DS4MapperTest.ViewModels
             fullPullBindItem.Refresh();
             softPullBindItem.Refresh();
             OnPropertyChanged(nameof(OutputTrigger));
+            OnPropertyChanged(nameof(OutputTriggerCaption));
             OnPropertyChanged(nameof(TranslateDeadZone));
             OnPropertyChanged(nameof(TranslateAntiDeadZone));
             OnPropertyChanged(nameof(TranslateMaxZone));
