@@ -4,6 +4,7 @@ using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
 using DS4MapperTest.AxisModifiers;
+using DS4MapperTest.MapperUtil;
 using DS4MapperTest.ButtonActions;
 
 namespace DS4MapperTest.TriggerActions
@@ -14,6 +15,7 @@ namespace DS4MapperTest.TriggerActions
         {
             public const string NAME = "Name";
             public const string DEAD_ZONE = "DeadZone";
+            public const string HAIR_TRIGGER = "HairTrigger";
             public const string OUTPUT_BINDING = "OutputBinding";
         }
 
@@ -21,6 +23,7 @@ namespace DS4MapperTest.TriggerActions
         {
             PropertyKeyStrings.NAME,
             PropertyKeyStrings.DEAD_ZONE,
+            PropertyKeyStrings.HAIR_TRIGGER,
             PropertyKeyStrings.OUTPUT_BINDING,
             //PropertyKeyStrings.MAX_ZONE,
             //PropertyKeyStrings.ANTIDEAD_ZONE,
@@ -28,6 +31,7 @@ namespace DS4MapperTest.TriggerActions
 
         public const string ACTION_TYPE_NAME = "TriggerButtonAction";
 
+        private readonly TriggerHairFilter hairFilter = new TriggerHairFilter();
         private bool inputStatus;
         public bool SoftPullPressed => inputStatus;
         private AxisDirButton eventButton = new AxisDirButton();
@@ -43,6 +47,8 @@ namespace DS4MapperTest.TriggerActions
             get => useParentEventButton;
             set => useParentEventButton = value;
         }
+
+        public bool HairTrigger { get; set; }
 
         private double axisNorm = 0.0;
         private AxisDeadZone deadZone;
@@ -65,17 +71,17 @@ namespace DS4MapperTest.TriggerActions
             int maxDir = triggerDefinition.trigAxis.max;
             deadZone.CalcOutValues((int)eventFrame.axisValue, maxDir, out axisNorm);
 
-            inputStatus = axisNorm > 0.0;
+            inputStatus = HairTrigger ? hairFilter.IsPressed(eventFrame.axisValue / (float)maxDir, inputStatus) : axisNorm > 0.0;
             active = true;
             activeEvent = true;
         }
 
         public override void Event(Mapper mapper)
         {
-            eventButton.PrepareAnalog(mapper, axisNorm, 1.0);
+            eventButton.PrepareAnalog(mapper, inputStatus ? (axisNorm > 0.0 ? axisNorm : 1.0) : 0.0, 1.0);
             if (eventButton.active) eventButton.Event(mapper);
 
-            active = axisNorm > 0.0;
+            active = inputStatus;
             activeEvent = false;
         }
 
@@ -85,6 +91,7 @@ namespace DS4MapperTest.TriggerActions
 
             axisNorm = 0.0;
             inputStatus = false;
+            hairFilter.Reset();
             active = activeEvent = false;
         }
 
@@ -98,6 +105,7 @@ namespace DS4MapperTest.TriggerActions
 
             axisNorm = 0.0;
             inputStatus = false;
+            hairFilter.Reset();
             active = activeEvent = false;
         }
 
@@ -123,6 +131,9 @@ namespace DS4MapperTest.TriggerActions
                     {
                         case PropertyKeyStrings.NAME:
                             name = tempBtnAction.name;
+                            break;
+                        case PropertyKeyStrings.HAIR_TRIGGER:
+                            HairTrigger = tempBtnAction.HairTrigger;
                             break;
                         case PropertyKeyStrings.DEAD_ZONE:
                             deadZone.DeadZone = tempBtnAction.deadZone.DeadZone;
@@ -163,6 +174,9 @@ namespace DS4MapperTest.TriggerActions
             {
                 case PropertyKeyStrings.NAME:
                     name = tempBtnAction.name;
+                    break;
+                case PropertyKeyStrings.HAIR_TRIGGER:
+                    HairTrigger = tempBtnAction.HairTrigger;
                     break;
                 case PropertyKeyStrings.DEAD_ZONE:
                     deadZone.DeadZone = tempBtnAction.deadZone.DeadZone;

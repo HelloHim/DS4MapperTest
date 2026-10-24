@@ -48,6 +48,8 @@ namespace DS4MapperTest.Jsm.Commands
             text.Append("\n");
 
             text.Append("## Known differences\n");
+            text.Append("\n- Triggers: NO_SKIP_EXCLUSIVE follows JoyShockMapper's README: soft pull stays held until full pull replaces it, then returns below full. The upstream code instead releases soft after one poll. This is a deliberate difference.\n");
+            text.Append("- Triggers: any negative threshold enables hair trigger. The app does not turn hair trigger off on DualSense when adaptive triggers are on, because adaptive trigger commands are not supported.\n");
             text.Append("\n");
             foreach (string note in KnownDifferences)
             {

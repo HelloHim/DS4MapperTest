@@ -79,12 +79,12 @@
             </StackPanel>
 
             <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
-                <Label Content="Hip Fire Delay (ms)" />
-                <TextBox Text="{Binding HipFireDelay, UpdateSourceTrigger=LostFocus}" Width="100" Margin="8,0,0,0">
+                <Label Content="Trigger Skip Delay (ms)" />
+                <TextBox Text="{Binding TriggerSkipDelay, UpdateSourceTrigger=LostFocus}" Width="100" Margin="8,0,0,0">
                     <TextBox.Style>
                         <Style TargetType="TextBox" BasedOn="{StaticResource TextBoxBaseStyle}">
                             <Style.Triggers>
-                                <DataTrigger Binding="{Binding HighlightHipFireDelay}" Value="False">
+                                <DataTrigger Binding="{Binding HighlightTriggerSkipDelay}" Value="False">
                                     <Setter Property="Opacity" Value="0.7" />
                                 </DataTrigger>
                             </Style.Triggers>
@@ -143,11 +143,12 @@ SelectedValuePath="ChoiceValue" SelectedValue="{Binding HapticsChoice}" MinWidth
             <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
                 <Label Content="Dual Stage Mode" />
                 <ComboBox SelectedIndex="{Binding SelectedDSModeIndex}" MinWidth="200">
-                    <ComboBoxItem>Threshold</ComboBoxItem>
-                    <ComboBoxItem>Exclusive Buttons</ComboBoxItem>
-                    <ComboBoxItem>Hair Trigger</ComboBoxItem>
-                    <ComboBoxItem>Hip Fire</ComboBoxItem>
-                    <ComboBoxItem>Hip Fire Exclusive Buttons</ComboBoxItem>
+                    <ComboBoxItem>NO_SKIP</ComboBoxItem>
+                    <ComboBoxItem>NO_SKIP_EXCLUSIVE</ComboBoxItem>
+                    <ComboBoxItem>MAY_SKIP</ComboBoxItem>
+                    <ComboBoxItem>MUST_SKIP</ComboBoxItem>
+                    <ComboBoxItem>MAY_SKIP_R</ComboBoxItem>
+                    <ComboBoxItem>MUST_SKIP_R</ComboBoxItem>
 
                     <ComboBox.Style>
                         <Style TargetType="ComboBox" BasedOn="{StaticResource ComboBoxBaseStyle}">

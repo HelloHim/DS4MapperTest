@@ -152,6 +152,26 @@ namespace DS4MapperTest.ViewModels
             }
         }
 
+        public bool HairTrigger
+        {
+            get => ButtonAction?.HairTrigger ?? DualStageAction?.HairTrigger ?? false;
+            set
+            {
+                TriggerMapAction action = EnsureEditableAction();
+                owner.DeviceMapper.ProcessMappingChangeAction(() =>
+                {
+                    if (action is TriggerButtonAction button) button.HairTrigger = value;
+                    else if (action is TriggerDualStageAction dual) dual.HairTrigger = value;
+                    else return;
+                    MarkChanged(action, TriggerButtonAction.PropertyKeyStrings.HAIR_TRIGGER);
+                });
+                OnPropertyChanged(nameof(HairTrigger));
+                OnPropertyChanged(nameof(ThresholdEnabled));
+            }
+        }
+
+        public bool ThresholdEnabled => !HairTrigger;
+
         public double ButtonDeadZone
         {
             get => ButtonAction?.DeadZone.DeadZone ?? 0.0;
@@ -164,7 +184,9 @@ namespace DS4MapperTest.ViewModels
                     action.DeadZone.DeadZone = Math.Clamp(value, 0.0, 1.0);
                     MarkChanged(action, TriggerButtonAction.PropertyKeyStrings.DEAD_ZONE);
                 });
-                OnPropertyChanged(nameof(ButtonDeadZone));
+                OnPropertyChanged(nameof(HairTrigger));
+            OnPropertyChanged(nameof(ThresholdEnabled));
+            OnPropertyChanged(nameof(ButtonDeadZone));
             }
         }
 
@@ -189,19 +211,19 @@ namespace DS4MapperTest.ViewModels
                 action => action.DeadMod.MaxZone = Math.Clamp(value, 0.0, 1.0));
         }
 
-        public int HipFireDelay
+        public double TriggerSkipDelay
         {
-            get => DualStageAction?.HipFireMS ?? 0;
+            get => DualStageAction?.TriggerSkipDelay ?? 0;
             set
             {
                 if (DualStageAction == null) return;
                 TriggerDualStageAction action = EnsureEditableAction() as TriggerDualStageAction;
                 owner.DeviceMapper.ProcessMappingChangeAction(() =>
                 {
-                    action.HipFireMS = Math.Clamp(value, 0, 10000);
-                    MarkChanged(action, TriggerDualStageAction.PropertyKeyStrings.HIPFIRE_DELAY);
+                    action.TriggerSkipDelay = Math.Clamp(value, 0, 10000);
+                    MarkChanged(action, TriggerDualStageAction.PropertyKeyStrings.TRIGGER_SKIP_DELAY);
                 });
-                OnPropertyChanged(nameof(HipFireDelay));
+                OnPropertyChanged(nameof(TriggerSkipDelay));
             }
         }
 
@@ -230,7 +252,7 @@ namespace DS4MapperTest.ViewModels
                 TriggerDualStageAction action = EnsureEditableAction() as TriggerDualStageAction;
                 owner.DeviceMapper.ProcessMappingChangeAction(() =>
                 {
-                    action.TriggerStateMode = (TriggerDualStageAction.DualStageMode)Math.Clamp(value, 0, 4);
+                    action.TriggerStateMode = (TriggerDualStageAction.DualStageMode)Math.Clamp(value, 0, 5);
                     MarkChanged(action, TriggerDualStageAction.PropertyKeyStrings.DUALSTAGE_MODE);
                 });
                 OnPropertyChanged(nameof(SelectedDualStageModeIndex));
@@ -761,11 +783,13 @@ namespace DS4MapperTest.ViewModels
             OnPropertyChanged(nameof(IsTriggerMouseMode));
             OnPropertyChanged(nameof(IsNoActionMode));
             OnPropertyChanged(nameof(Name));
+            OnPropertyChanged(nameof(HairTrigger));
+            OnPropertyChanged(nameof(ThresholdEnabled));
             OnPropertyChanged(nameof(ButtonDeadZone));
             OnPropertyChanged(nameof(DualDeadZone));
             OnPropertyChanged(nameof(DualAntiDeadZone));
             OnPropertyChanged(nameof(DualMaxZone));
-            OnPropertyChanged(nameof(HipFireDelay));
+            OnPropertyChanged(nameof(TriggerSkipDelay));
             OnPropertyChanged(nameof(ForceHipFireDelay));
             OnPropertyChanged(nameof(SelectedDualStageModeIndex));
             OnPropertyChanged(nameof(HapticsChoice));

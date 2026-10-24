@@ -956,7 +956,7 @@ namespace DS4MapperTest
                             Id = legacyAction.Id,
                             MappingId = bindingId,
                             Name = legacyAction.Name,
-                            ActivationStyle = TriggerDualStageAction.DualStageMode.Threshold,
+                            ActivationStyle = TriggerDualStageAction.DualStageMode.NoSkip,
                             SoftPressThreshold = TouchpadPressureDualStageAction.DEFAULT_SOFT_THRESHOLD,
                             FullPressThreshold = TouchpadPressureDualStageAction.DEFAULT_FULL_THRESHOLD,
                         };

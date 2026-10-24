@@ -32,6 +32,7 @@
   <ItemGroup>
     <EmbeddedResource Include="JsmCorpus\**\*.txt" LogicalName="JsmCorpus/%(RecursiveDir)%(Filename)%(Extension)" />
     <EmbeddedResource Include="JsmCorpus\LICENSE-JoyShockMapper.md" LogicalName="JsmCorpus/LICENSE-JoyShockMapper.md" />
+    <EmbeddedResource Include="TestData\trigger-template-baseline.json" LogicalName="TriggerTemplateBaseline.json" />
   </ItemGroup>
 
   <PropertyGroup>

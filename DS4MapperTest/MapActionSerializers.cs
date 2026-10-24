@@ -910,7 +910,7 @@ namespace DS4MapperTest
             }
             public event EventHandler AntiDeadZoneChanged;
 
-            [JsonConverter(typeof(StringEnumConverter))]
+            [JsonConverter(typeof(DualStageModeConverter))]
             public TriggerDualStageAction.DualStageMode DualStageMode
             {
                 get => triggerDualAction.TriggerStateMode;
@@ -922,12 +922,13 @@ namespace DS4MapperTest
             }
             public event EventHandler DualStageModeChanged;
 
-            public int HipFireDelay
+            [JsonConverter(typeof(TriggerSkipDelayConverter))]
+            public double HipFireDelay
             {
-                get => triggerDualAction.HipFireMS;
+                get => triggerDualAction.TriggerSkipDelay;
                 set
                 {
-                    triggerDualAction.HipFireMS = value;
+                    triggerDualAction.TriggerSkipDelay = value;
                     HipFireDelayChanged?.Invoke(this, EventArgs.Empty);
                 }
             }
@@ -974,6 +975,21 @@ namespace DS4MapperTest
             public bool ShouldSerializeFullPullHapticsIntensity()
             {
                 return triggerDualAction.ChangedProperties.Contains(TriggerDualStageAction.PropertyKeyStrings.FULL_PULL_HAPTICS_INTENSITY);
+            }
+
+            public bool HairTrigger
+            {
+                get => triggerDualAction.HairTrigger;
+                set
+                {
+                    triggerDualAction.HairTrigger = value;
+                    triggerDualAction.ChangedProperties.Add(TriggerDualStageAction.PropertyKeyStrings.HAIR_TRIGGER);
+                }
+            }
+
+            public bool ShouldSerializeHairTrigger()
+            {
+                return triggerDualAction.HairTrigger || triggerDualAction.ChangedProperties.Contains(TriggerDualStageAction.PropertyKeyStrings.HAIR_TRIGGER);
             }
 
             public TriggerDualStageSettings(TriggerDualStageAction action)
@@ -1095,7 +1111,7 @@ namespace DS4MapperTest
 
         private void Settings_HipFireDelayChanged(object sender, EventArgs e)
         {
-            triggerDualAction.ChangedProperties.Add(TriggerDualStageAction.PropertyKeyStrings.HIPFIRE_DELAY);
+            triggerDualAction.ChangedProperties.Add(TriggerDualStageAction.PropertyKeyStrings.TRIGGER_SKIP_DELAY);
         }
 
         private void Settings_DualStageModeChanged(object sender, EventArgs e)
@@ -1195,7 +1211,7 @@ namespace DS4MapperTest
         {
             private TouchpadPressureDualStageAction touchDualAction;
 
-            [JsonConverter(typeof(StringEnumConverter))]
+            [JsonConverter(typeof(DualStageModeConverter))]
             public TriggerDualStageAction.DualStageMode ActivationStyle
             {
                 get => touchDualAction.ActivationStyle;
@@ -1460,6 +1476,21 @@ namespace DS4MapperTest
                 }
             }
             public event EventHandler DeadZoneChanged;
+
+            public bool HairTrigger
+            {
+                get => _action.HairTrigger;
+                set
+                {
+                    _action.HairTrigger = value;
+                    _action.ChangedProperties.Add(TriggerButtonAction.PropertyKeyStrings.HAIR_TRIGGER);
+                }
+            }
+
+            public bool ShouldSerializeHairTrigger()
+            {
+                return _action.HairTrigger || _action.ChangedProperties.Contains(TriggerButtonAction.PropertyKeyStrings.HAIR_TRIGGER);
+            }
 
             public TriggerButtonActionSettings(TriggerButtonAction action)
             {

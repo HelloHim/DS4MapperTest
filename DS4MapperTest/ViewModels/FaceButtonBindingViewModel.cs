@@ -97,7 +97,7 @@ namespace DS4MapperTest.ViewModels
 
         public TriggerDualStageAction.DualStageMode ActivationStyle
         {
-            get => TouchPressureAction?.ActivationStyle ?? TriggerDualStageAction.DualStageMode.Threshold;
+            get => TouchPressureAction?.ActivationStyle ?? TriggerDualStageAction.DualStageMode.NoSkip;
             set
             {
                 TouchpadPressureDualStageAction action = owner.EnsureEditableTouchpadPressureAction(this);
@@ -194,11 +194,12 @@ namespace DS4MapperTest.ViewModels
         public List<ActivationStyleChoice> ActivationStyleItems { get; } =
             new List<ActivationStyleChoice>
             {
-                new ActivationStyleChoice("Threshold", TriggerDualStageAction.DualStageMode.Threshold),
-                new ActivationStyleChoice("Exclusive Buttons", TriggerDualStageAction.DualStageMode.ExclusiveButtons),
-                new ActivationStyleChoice("Hair Trigger", TriggerDualStageAction.DualStageMode.HairTrigger),
-                new ActivationStyleChoice("Hip Fire", TriggerDualStageAction.DualStageMode.HipFire),
-                new ActivationStyleChoice("Hip Fire Exclusive Buttons", TriggerDualStageAction.DualStageMode.HipFireExclusiveButtons),
+                new ActivationStyleChoice("NO_SKIP", TriggerDualStageAction.DualStageMode.NoSkip),
+                new ActivationStyleChoice("NO_SKIP_EXCLUSIVE", TriggerDualStageAction.DualStageMode.NoSkipExclusive),
+                new ActivationStyleChoice("MAY_SKIP_R", TriggerDualStageAction.DualStageMode.MaySkipR),
+                new ActivationStyleChoice("MUST_SKIP_R", TriggerDualStageAction.DualStageMode.MustSkipR),
+                new ActivationStyleChoice("MAY_SKIP", TriggerDualStageAction.DualStageMode.MaySkip),
+                new ActivationStyleChoice("MUST_SKIP", TriggerDualStageAction.DualStageMode.MustSkip),
             };
 
         // Resolves the ButtonAction that actually owns a given activator kind's ActionFuncs.

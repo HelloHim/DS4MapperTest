@@ -16,11 +16,12 @@ namespace DS4MapperTest.TriggerActions
         {
             public const string NAME = "Name";
             public const string DEAD_ZONE = "DeadZone";
+            public const string HAIR_TRIGGER = "HairTrigger";
             public const string MAX_ZONE = "MaxZone";
             public const string SOFTPULL_BUTTON = "SoftPullButton";
             public const string FULLPULL_BUTTON = "FullPullButton";
             public const string DUALSTAGE_MODE = "DualStageMode";
-            public const string HIPFIRE_DELAY = "HipFireDelay";
+            public const string TRIGGER_SKIP_DELAY = "HipFireDelay";
             public const string ANTIDEAD_ZONE = "AntiDeadZone";
             public const string FORCE_HIP_FIRE_TIME = "ForceHipFireTime";
             public const string SOFT_PULL_HAPTICS_INTENSITY = "SoftPullHapticsIntensity";
@@ -31,11 +32,12 @@ namespace DS4MapperTest.TriggerActions
         {
             PropertyKeyStrings.NAME,
             PropertyKeyStrings.DEAD_ZONE,
+            PropertyKeyStrings.HAIR_TRIGGER,
             PropertyKeyStrings.MAX_ZONE,
             PropertyKeyStrings.SOFTPULL_BUTTON,
             PropertyKeyStrings.FULLPULL_BUTTON,
             PropertyKeyStrings.DUALSTAGE_MODE,
-            PropertyKeyStrings.HIPFIRE_DELAY,
+            PropertyKeyStrings.TRIGGER_SKIP_DELAY,
             PropertyKeyStrings.ANTIDEAD_ZONE,
             PropertyKeyStrings.FORCE_HIP_FIRE_TIME,
             PropertyKeyStrings.SOFT_PULL_HAPTICS_INTENSITY,
@@ -43,13 +45,6 @@ namespace DS4MapperTest.TriggerActions
             //PropertyKeyStrings.OUTPUT_TRIGGER,
         };
 
-        public enum EngageButtonsMode : ushort
-        {
-            None,
-            SoftPullOnly,
-            FullPullOnly,
-            Both,
-        }
 
         [Flags]
         public enum ActiveZoneButtons : ushort
@@ -61,15 +56,18 @@ namespace DS4MapperTest.TriggerActions
 
         public enum DualStageMode : ushort
         {
-            Threshold,
-            ExclusiveButtons,
-            HairTrigger,
-            HipFire,
-            HipFireExclusiveButtons
+            NoSkip,
+            NoSkipExclusive,
+            MaySkip,
+            MustSkip,
+            MaySkipR,
+            MustSkipR,
         }
 
         public const string ACTION_TYPE_NAME = "TriggerDualStageAction";
-        public const int DEFAULT_HIPFIRE_DELAY_MS = 100;
+        public const int DEFAULT_TRIGGER_SKIP_DELAY_MS = 150;
+
+        public bool HairTrigger { get; set; }
 
         private double axisNorm;
         private AxisDeadZone deadMod;
@@ -81,7 +79,7 @@ namespace DS4MapperTest.TriggerActions
         public ActiveZoneButtons previousActiveButtons = ActiveZoneButtons.None;
 
         private DualStageMode triggerStageMode;
-        private int hipFireMs = DEFAULT_HIPFIRE_DELAY_MS;
+        private double hipFireMs = DEFAULT_TRIGGER_SKIP_DELAY_MS;
         private bool fullPullClick;
         private bool forceHipTime;
         public bool ForceHipTime
@@ -124,7 +122,7 @@ namespace DS4MapperTest.TriggerActions
             set => triggerStageMode = value;
         }
 
-        public int HipFireMS
+        public double TriggerSkipDelay
         {
             get => hipFireMs;
             set => hipFireMs = value;
@@ -179,13 +177,13 @@ namespace DS4MapperTest.TriggerActions
             }
             else
             {
-                // Use interpolated soft axis range for now with normal triggers
-                fullPullClick = axisNorm == 1.0;
+                // Full pull is the physical end, independent of the soft max zone.
+                fullPullClick = eventFrame.axisValue == maxDir;
             }
 
             ActiveZoneButtons currentStageBtns = DualStageEvaluator.ProcessCurrentStage(
                 triggerStageMode, axisNorm, fullPullClick, forceHipTime, hipFireMs,
-                this.fullPullActActive, stageState);
+                stageState, HairTrigger, eventFrame.axisValue / (float)maxDir);
 
             this.softPullActActive = this.fullPullActActive = false;
 
@@ -242,7 +240,7 @@ namespace DS4MapperTest.TriggerActions
 
             if (softPullActActive)
             {
-                softPullActButton.PrepareAnalog(mapper, axisNorm, 1.0);
+                softPullActButton.PrepareAnalog(mapper, axisNorm > 0.0 ? axisNorm : 1.0, 1.0);
                 if (softPullActButton.active) softPullActButton.Event(mapper);
 
                 if (!wasSoftPullFeedbackActive)
@@ -260,7 +258,7 @@ namespace DS4MapperTest.TriggerActions
 
             if (fullPullActActive)
             {
-                fullPullActButton.PrepareAnalog(mapper, axisNorm, 1.0);
+                fullPullActButton.PrepareAnalog(mapper, axisNorm > 0.0 ? axisNorm : 1.0, 1.0);
                 if (fullPullActButton.active) fullPullActButton.Event(mapper);
 
                 if (!wasFeedbackActive)
@@ -374,6 +372,9 @@ namespace DS4MapperTest.TriggerActions
                         case PropertyKeyStrings.NAME:
                             name = tempDualTrigAction.name;
                             break;
+                        case PropertyKeyStrings.HAIR_TRIGGER:
+                            HairTrigger = tempDualTrigAction.HairTrigger;
+                            break;
                         case PropertyKeyStrings.DEAD_ZONE:
                             deadMod.DeadZone = tempDualTrigAction.deadMod.DeadZone;
                             break;
@@ -396,7 +397,7 @@ namespace DS4MapperTest.TriggerActions
                         case PropertyKeyStrings.DUALSTAGE_MODE:
                             triggerStageMode = tempDualTrigAction.triggerStageMode;
                             break;
-                        case PropertyKeyStrings.HIPFIRE_DELAY:
+                        case PropertyKeyStrings.TRIGGER_SKIP_DELAY:
                             hipFireMs = tempDualTrigAction.hipFireMs;
                             break;
                         case PropertyKeyStrings.FORCE_HIP_FIRE_TIME:
@@ -440,6 +441,9 @@ namespace DS4MapperTest.TriggerActions
                 case PropertyKeyStrings.NAME:
                     name = tempDualTrigAction.name;
                     break;
+                case PropertyKeyStrings.HAIR_TRIGGER:
+                    HairTrigger = tempDualTrigAction.HairTrigger;
+                    break;
                 case PropertyKeyStrings.DEAD_ZONE:
                     deadMod.DeadZone = tempDualTrigAction.deadMod.DeadZone;
                     break;
@@ -462,7 +466,7 @@ namespace DS4MapperTest.TriggerActions
                 case PropertyKeyStrings.DUALSTAGE_MODE:
                     triggerStageMode = tempDualTrigAction.triggerStageMode;
                     break;
-                case PropertyKeyStrings.HIPFIRE_DELAY:
+                case PropertyKeyStrings.TRIGGER_SKIP_DELAY:
                     hipFireMs = tempDualTrigAction.hipFireMs;
                     break;
                 case PropertyKeyStrings.FORCE_HIP_FIRE_TIME:

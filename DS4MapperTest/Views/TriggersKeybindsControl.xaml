@@ -496,11 +496,12 @@
                                                     <ComboBox SelectedIndex="{Binding SelectedDualStageModeIndex}"
                                                               Width="190"
                                                               Style="{StaticResource JsmccComboBoxStyle}">
-                                                        <ComboBoxItem>Threshold</ComboBoxItem>
-                                                        <ComboBoxItem>Exclusive Buttons</ComboBoxItem>
-                                                        <ComboBoxItem>Hair Trigger</ComboBoxItem>
-                                                        <ComboBoxItem>Hip Fire</ComboBoxItem>
-                                                        <ComboBoxItem>Hip Fire Exclusive Buttons</ComboBoxItem>
+                                                        <ComboBoxItem>NO_SKIP</ComboBoxItem>
+                    <ComboBoxItem>NO_SKIP_EXCLUSIVE</ComboBoxItem>
+                    <ComboBoxItem>MAY_SKIP</ComboBoxItem>
+                    <ComboBoxItem>MUST_SKIP</ComboBoxItem>
+                    <ComboBoxItem>MAY_SKIP_R</ComboBoxItem>
+                    <ComboBoxItem>MUST_SKIP_R</ComboBoxItem>
                                                     </ComboBox>
                                                 </StackPanel>
                                             </Border>
@@ -578,11 +579,11 @@
 
                                             <Border Style="{StaticResource TriggerChipBorder}">
                                                 <StackPanel Orientation="Horizontal">
-                                                    <TextBlock Text="Hip Fire Delay" Style="{StaticResource TriggerControlLabel}"/>
+                                                    <TextBlock Text="Trigger Skip Delay (ms)" Style="{StaticResource TriggerControlLabel}"/>
                                                     <hc:NumericUpDown Minimum="0" Maximum="10000" DecimalPlaces="0"
                                                                       Increment="10" Width="108"
                                                                       Style="{StaticResource JsmccNumericUpDownStyle}"
-                                                                      Value="{Binding HipFireDelay, UpdateSourceTrigger=LostFocus}"/>
+                                                                      Value="{Binding TriggerSkipDelay, UpdateSourceTrigger=LostFocus}"/>
                                                     <TextBlock Text="ms"
                                                                Style="{StaticResource JsmccMutedText}"
                                                                Margin="6,0,0,0"

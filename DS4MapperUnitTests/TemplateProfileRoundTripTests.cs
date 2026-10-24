@@ -78,7 +78,14 @@ namespace DS4MapperUnitTests
                             actions++;
                             int id = int.Parse(action["Id"].ToString());
                             JObject savedAction = savedActions.OfType<JObject>().SingleOrDefault(candidate => (int)candidate["Id"] == id);
-                            string loss = savedAction == null ? "the action is gone" : JsmModelEquivalence.FirstLoss(savedAction, action);
+                            JObject expected = (JObject)action.DeepClone();
+                            if ((string)expected["ActionMode"] == "TriggerDualStageAction" &&
+                                expected["Settings"]?["DualStageMode"] is JValue oldMode)
+                            {
+                                string renamed = (string)oldMode == "HipFireExclusiveButtons" ? "MustSkip" : (string)oldMode;
+                                oldMode.Value = renamed;
+                            }
+                            string loss = savedAction == null ? "the action is gone" : JsmModelEquivalence.FirstLoss(savedAction, expected);
                             if (loss != null) failures.Add(Name(file) + " action " + id + ": " + loss);
                         }
                     }

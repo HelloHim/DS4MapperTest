@@ -262,6 +262,14 @@ namespace DS4MapperUnitTests.Jsm
         private static readonly FieldInfo StartField =
             typeof(Stopwatch).GetField("_startTimeStamp", BindingFlags.Instance | BindingFlags.NonPublic);
 
+        internal sealed class ReplayTimeProvider : TimeProvider
+        {
+            public long Ticks;
+            public override long TimestampFrequency => TimeSpan.TicksPerSecond;
+            public override long GetTimestamp() => Ticks;
+        }
+
+        private readonly ReplayTimeProvider triggerClock = new ReplayTimeProvider();
         private readonly List<Stopwatch> watches = new List<Stopwatch>();
 
         // Virtual milliseconds each running watch was set to before the last
@@ -300,6 +308,7 @@ namespace DS4MapperUnitTests.Jsm
         // last report was (re)started during that report, at its time.
         public void Advance(int deltaMs)
         {
+            triggerClock.Ticks += deltaMs * TimeSpan.TicksPerMillisecond;
             foreach (Stopwatch watch in watches)
             {
                 if (!watch.IsRunning)
@@ -348,6 +357,12 @@ namespace DS4MapperUnitTests.Jsm
 
             if (!type.IsValueType && !seen.Add(value))
             {
+                return;
+            }
+
+            if (value is DS4MapperTest.MapperUtil.DualStageEvaluatorState triggerState)
+            {
+                triggerState.Clock = triggerClock;
                 return;
             }
 

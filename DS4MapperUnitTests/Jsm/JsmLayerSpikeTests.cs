@@ -164,8 +164,8 @@ namespace DS4MapperUnitTests.Jsm
         //  - L released and R pressed in the same report: L's layer is never removed. After R
         //    is released E gives X and W gives Z with nothing held (a stuck modeshift), until
         //    L is pressed and released again;
-        //  - a dual stage trigger with a hold-layer func on both pulls, released from a full
-        //    pull to zero in one report: the soft pull's layer stays applied.
+        // A NoSkip trigger now releases its full and soft stages on successive polls,
+        // so releasing it directly to zero no longer queues two layer removals together.
         // JSM has no such limit. No key is left down in any of these; the wrong layer is.
         // Recorded as deviation D7 (JSM_PLAN.md "Step 11a results").
         [TestMethod]
@@ -193,7 +193,7 @@ namespace DS4MapperUnitTests.Jsm
             rig.Press(E).Tick(10).Release(E).Tick(10);
             rig.SetTrigger(UniversalInputId.LeftTrigger, 0.0).Release(UniversalInputId.LeftTriggerFullPull).Tick(10);
             rig.Press(E).Tick(10).Release(E).Tick(10);
-            Assert.AreEqual("Y down@20, Y up@30, X down@50, X up@60", rig.Describe(), "the soft pull's layer is stuck");
+            Assert.AreEqual("Y down@20, Y up@30, C down@50, C up@60", rig.Describe(), "successive full and soft releases remove both layers");
         }
 
         // SPIKE 4. Release behaviour (deviation D2). JSM fixes a button's binding at its own

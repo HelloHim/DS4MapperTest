@@ -1,257 +1,208 @@
-using System.Diagnostics;
-using DS4MapperTest.TriggerActions;
+// Ports JoyShockMapper's handleTriggerChange / DstState from JoyShock.cpp at
+// bb69784488937e0a5e21988b966eccd9f04d504e (MIT licence).
+// https://github.com/Electronicks/JoyShockMapper
+// NO_SKIP_EXCLUSIVE deliberately follows the README: hold soft until full.
+using System;
+using static DS4MapperTest.TriggerActions.TriggerDualStageAction;
 
 namespace DS4MapperTest.MapperUtil
 {
-    // Mutable per-instance state consumed by DualStageEvaluator.ProcessCurrentStage.
-    // Extracted from TriggerDualStageAction so the same state machine can drive both
-    // trigger dual-stage pull and touchpad dual-stage pressure evaluation.
     public class DualStageEvaluatorState
     {
-        public bool startCheck;
-        public Stopwatch checkTimeWatch = new Stopwatch();
-        public bool outputActive;
-        public TriggerDualStageAction.EngageButtonsMode actionStateMode =
-            TriggerDualStageAction.EngageButtonsMode.Both;
-
-        public void StartStageProcessing(bool useTime = true)
+        internal enum DstState
         {
-            startCheck = true;
-            if (useTime)
-            {
-                checkTimeWatch.Restart();
-            }
+            NoPress, PressStart, PressStartResp, QuickSoftTap, QuickFullPress,
+            QuickFullRelease, SoftPress, DelayFullPress, ExclFullPress,
+        }
 
-            outputActive = false;
-            actionStateMode = TriggerDualStageAction.EngageButtonsMode.None;
+        internal DstState Stage;
+        internal ActiveZoneButtons Buttons;
+        internal readonly TriggerHairFilter Hair = new TriggerHairFilter();
+        public TimeProvider Clock { get; set; } = TimeProvider.System;
+        private long pressTimestamp;
+        internal double ElapsedMilliseconds => Clock.GetElapsedTime(pressTimestamp).TotalMilliseconds;
+
+        internal void StartTimer()
+        {
+            pressTimestamp = Clock.GetTimestamp();
         }
 
         public void ResetStageState()
         {
-            startCheck = false;
-            if (checkTimeWatch.IsRunning)
-            {
-                checkTimeWatch.Reset();
-            }
+            Stage = DstState.NoPress;
+            Buttons = ActiveZoneButtons.None;
+            pressTimestamp = 0;
+            Hair.Reset();
+        }
 
-            outputActive = false;
-            actionStateMode = TriggerDualStageAction.EngageButtonsMode.None;
+        internal void Soft(bool pressed)
+        {
+            if (pressed) Buttons |= ActiveZoneButtons.SoftPull;
+            else Buttons &= ~ActiveZoneButtons.SoftPull;
+        }
+
+        internal void Full(bool pressed)
+        {
+            if (pressed) Buttons |= ActiveZoneButtons.FullPull;
+            else Buttons &= ~ActiveZoneButtons.FullPull;
         }
     }
 
     public static class DualStageEvaluator
     {
-        // Body moved verbatim from TriggerDualStageAction.ProcessCurrentStage. The only
-        // change is that all mutable state formerly held on "this" is now read/written on
-        // "state", and the HairTrigger branch's read of the previous frame's full-pull-active
-        // flag is passed in explicitly as previousFullPullActive.
-        public static TriggerDualStageAction.ActiveZoneButtons ProcessCurrentStage(
-            TriggerDualStageAction.DualStageMode mode,
-            double axisNorm,
-            bool fullPullClick,
-            bool forceHipTime,
-            int hipFireMs,
-            bool previousFullPullActive,
-            DualStageEvaluatorState state)
+        public static ActiveZoneButtons ProcessCurrentStage(DualStageMode mode, double axisNorm,
+            bool fullPullClick, bool forceHipTime, double skipDelayMs, DualStageEvaluatorState state,
+            bool hairTrigger = false, float position = 0)
         {
-            TriggerDualStageAction.ActiveZoneButtons result = TriggerDualStageAction.ActiveZoneButtons.None;
+            return Evaluate(mode, axisNorm > 0, fullPullClick, forceHipTime, skipDelayMs,
+                state, state.ElapsedMilliseconds, hairTrigger, position);
+        }
 
-            switch (mode)
+        // The elapsed-time argument also lets replay callers use their own monotonic
+        // clock. The wrapper uses monotonic timestamps from TimeProvider in the live mapper.
+        internal static ActiveZoneButtons Evaluate(DualStageMode mode, bool aboveThreshold,
+            bool full, bool forceDelay, double skipDelayMs, DualStageEvaluatorState state,
+            double elapsedMs, bool hairTrigger = false, float position = 0)
+        {
+            bool SoftPressed()
             {
-                case TriggerDualStageAction.DualStageMode.Threshold:
+                return hairTrigger ? state.Hair.IsPressed(position,
+                    state.Stage != DualStageEvaluatorState.DstState.NoPress &&
+                    state.Stage != DualStageEvaluatorState.DstState.QuickSoftTap) : aboveThreshold;
+            }
+
+            switch (state.Stage)
+            {
+                case DualStageEvaluatorState.DstState.NoPress:
+                    if (SoftPressed())
                     {
-                        if (fullPullClick)
+                        if (mode == DualStageMode.MaySkip || mode == DualStageMode.MustSkip)
                         {
-                            result = TriggerDualStageAction.ActiveZoneButtons.SoftPull |
-                                TriggerDualStageAction.ActiveZoneButtons.FullPull;
+                            state.Stage = DualStageEvaluatorState.DstState.PressStart;
+                            state.StartTimer();
                         }
-                        else if (axisNorm != 0.0)
+                        else if (mode == DualStageMode.MaySkipR || mode == DualStageMode.MustSkipR)
                         {
-                            result = TriggerDualStageAction.ActiveZoneButtons.SoftPull;
+                            state.Stage = DualStageEvaluatorState.DstState.PressStartResp;
+                            state.StartTimer();
+                            state.Soft(true);
                         }
                         else
                         {
-                            result = TriggerDualStageAction.ActiveZoneButtons.None;
+                            state.Stage = DualStageEvaluatorState.DstState.SoftPress;
+                            state.Soft(true);
                         }
                     }
-
+                    else state.Soft(false);
                     break;
-                case TriggerDualStageAction.DualStageMode.ExclusiveButtons:
+                case DualStageEvaluatorState.DstState.PressStart:
+                    if (!SoftPressed())
                     {
-                        if (fullPullClick)
-                        {
-                            state.actionStateMode = TriggerDualStageAction.EngageButtonsMode.FullPullOnly;
-                            result = TriggerDualStageAction.ActiveZoneButtons.FullPull;
-                        }
-                        else if (axisNorm != 0.0 &&
-                            state.actionStateMode != TriggerDualStageAction.EngageButtonsMode.FullPullOnly)
-                        {
-                            state.actionStateMode = TriggerDualStageAction.EngageButtonsMode.Both;
-                            result = TriggerDualStageAction.ActiveZoneButtons.SoftPull;
-                        }
-                        else if (axisNorm == 0.0)
-                        {
-                            state.actionStateMode = TriggerDualStageAction.EngageButtonsMode.None;
-                            result = TriggerDualStageAction.ActiveZoneButtons.None;
-                        }
+                        state.Stage = DualStageEvaluatorState.DstState.QuickSoftTap;
+                        state.Soft(true);
                     }
-
+                    else if (full && (!forceDelay || elapsedMs >= skipDelayMs))
+                    {
+                        state.Stage = DualStageEvaluatorState.DstState.QuickFullPress;
+                        state.Full(true);
+                    }
+                    else if (elapsedMs >= skipDelayMs)
+                    {
+                        state.Stage = DualStageEvaluatorState.DstState.SoftPress;
+                        state.StartTimer();
+                        state.Soft(true);
+                    }
                     break;
-                case TriggerDualStageAction.DualStageMode.HairTrigger:
+                case DualStageEvaluatorState.DstState.PressStartResp:
+                    if (!SoftPressed())
                     {
-                        if (fullPullClick)
-                        {
-                            // Full pull now activates both. Soft pull action
-                            // no longer engaged with threshold
-                            result = TriggerDualStageAction.ActiveZoneButtons.SoftPull |
-                                TriggerDualStageAction.ActiveZoneButtons.FullPull;
-                        }
-                        else if (axisNorm != 0.0 && previousFullPullActive)
-                        {
-                            // Full pull not engaged yet. Activate Soft pull action.
-                            result = TriggerDualStageAction.ActiveZoneButtons.SoftPull;
-                        }
-                        else if (axisNorm == 0.0 && state.outputActive)
-                        {
-                            state.ResetStageState();
-                        }
+                        state.Stage = DualStageEvaluatorState.DstState.NoPress;
+                        state.Soft(false);
                     }
-
+                    else if (full && (!forceDelay || elapsedMs >= skipDelayMs))
+                    {
+                        state.Stage = DualStageEvaluatorState.DstState.QuickFullPress;
+                        state.Soft(false);
+                        state.Full(true);
+                    }
+                    else
+                    {
+                        if (elapsedMs >= skipDelayMs) state.Stage = DualStageEvaluatorState.DstState.SoftPress;
+                        state.Soft(true);
+                    }
                     break;
-                case TriggerDualStageAction.DualStageMode.HipFire:
-                    {
-                        if (axisNorm != 0.0 && !state.startCheck)
-                        {
-                            state.StartStageProcessing();
-                        }
-                        else if (axisNorm != 0.0 && !state.outputActive)
-                        {
-                            // Consider action active depending on timer
-                            // or whether full pull is achieved
-                            bool nowActive = (!forceHipTime && fullPullClick) ||
-                                state.checkTimeWatch.ElapsedMilliseconds > hipFireMs;
-
-                            if (nowActive)
-                            {
-                                state.checkTimeWatch.Stop();
-                                state.outputActive = nowActive;
-
-                                if (fullPullClick)
-                                {
-                                    state.actionStateMode = TriggerDualStageAction.EngageButtonsMode.FullPullOnly;
-                                }
-                                else if (axisNorm != 0.0)
-                                {
-                                    state.actionStateMode = TriggerDualStageAction.EngageButtonsMode.Both;
-                                }
-                            }
-                        }
-                        else if (state.outputActive)
-                        {
-                            if (fullPullClick)
-                            {
-                                result = TriggerDualStageAction.ActiveZoneButtons.FullPull;
-
-                                if (state.actionStateMode == TriggerDualStageAction.EngageButtonsMode.Both)
-                                {
-                                    result = result | TriggerDualStageAction.ActiveZoneButtons.SoftPull;
-                                }
-                            }
-                            else if (axisNorm != 0.0 &&
-                                state.actionStateMode == TriggerDualStageAction.EngageButtonsMode.Both)
-                            {
-                                result = TriggerDualStageAction.ActiveZoneButtons.SoftPull;
-                            }
-                            else if (axisNorm == 0.0)
-                            {
-                                state.ResetStageState();
-                            }
-                        }
-                        else if (state.startCheck)
-                        {
-                            state.ResetStageState();
-                        }
-                    }
-
+                case DualStageEvaluatorState.DstState.QuickSoftTap:
+                    state.Stage = DualStageEvaluatorState.DstState.NoPress;
+                    state.Soft(false);
                     break;
-                case TriggerDualStageAction.DualStageMode.HipFireExclusiveButtons:
+                case DualStageEvaluatorState.DstState.QuickFullPress:
+                    if (!full)
                     {
-                        if (axisNorm == 0.0)
+                        state.Stage = DualStageEvaluatorState.DstState.QuickFullRelease;
+                        state.Full(false);
+                    }
+                    else state.Full(true);
+                    break;
+                case DualStageEvaluatorState.DstState.QuickFullRelease:
+                    if (!SoftPressed()) state.Stage = DualStageEvaluatorState.DstState.NoPress;
+                    else if (full)
+                    {
+                        state.Stage = DualStageEvaluatorState.DstState.QuickFullPress;
+                        state.Full(true);
+                    }
+                    break;
+                case DualStageEvaluatorState.DstState.SoftPress:
+                    if (!SoftPressed())
+                    {
+                        state.Soft(false);
+                        state.Stage = DualStageEvaluatorState.DstState.NoPress;
+                    }
+                    else if (mode == DualStageMode.NoSkip || mode == DualStageMode.MaySkip || mode == DualStageMode.MaySkipR)
+                    {
+                        state.Soft(true);
+                        if (full)
                         {
-                            if (state.startCheck)
-                            {
-                                state.ResetStageState();
-                            }
-
-                            state.actionStateMode = TriggerDualStageAction.EngageButtonsMode.None;
-                            result = TriggerDualStageAction.ActiveZoneButtons.None;
-                        }
-                        else if (axisNorm != 0.0 && !state.startCheck)
-                        {
-                            state.actionStateMode = TriggerDualStageAction.EngageButtonsMode.None;
-
-                            if (!forceHipTime && fullPullClick)
-                            {
-                                state.StartStageProcessing(false);
-                            }
-                            else if (axisNorm != 0.0)
-                            {
-                                state.StartStageProcessing();
-                            }
-                        }
-
-                        if (axisNorm != 0.0)
-                        {
-                            if (state.startCheck && !state.outputActive)
-                            {
-                                // Consider action active depending on timer
-                                // or whether full pull is achieved
-                                bool nowActive = (!forceHipTime && fullPullClick) ||
-                                    state.checkTimeWatch.ElapsedMilliseconds > hipFireMs;
-
-                                if (nowActive)
-                                {
-                                    if (state.checkTimeWatch.IsRunning)
-                                    {
-                                        state.checkTimeWatch.Stop();
-                                    }
-
-                                    state.outputActive = nowActive;
-
-                                    if (fullPullClick)
-                                    {
-                                        state.actionStateMode = TriggerDualStageAction.EngageButtonsMode.FullPullOnly;
-                                        result = TriggerDualStageAction.ActiveZoneButtons.FullPull;
-                                    }
-                                    else if (axisNorm != 0.0)
-                                    {
-                                        state.actionStateMode = TriggerDualStageAction.EngageButtonsMode.SoftPullOnly;
-                                        result = TriggerDualStageAction.ActiveZoneButtons.SoftPull;
-                                    }
-                                }
-                            }
-                            else if (state.startCheck && state.outputActive)
-                            {
-                                if (fullPullClick &&
-                                    state.actionStateMode == TriggerDualStageAction.EngageButtonsMode.FullPullOnly)
-                                {
-                                    result = TriggerDualStageAction.ActiveZoneButtons.FullPull;
-                                }
-                                else if (axisNorm != 0.0 &&
-                                    state.actionStateMode == TriggerDualStageAction.EngageButtonsMode.SoftPullOnly)
-                                {
-                                    result = TriggerDualStageAction.ActiveZoneButtons.SoftPull;
-                                }
-                            }
+                            state.Stage = DualStageEvaluatorState.DstState.DelayFullPress;
+                            state.Full(true);
                         }
                     }
-
+                    else if (mode == DualStageMode.NoSkipExclusive)
+                    {
+                        // The upstream code releases soft on every SoftPress poll.
+                        // Our stated deviation implements the README's held soft stage.
+                        state.Soft(!full);
+                        if (full)
+                        {
+                            state.Stage = DualStageEvaluatorState.DstState.ExclFullPress;
+                            state.Full(true);
+                        }
+                    }
+                    else state.Soft(true);
+                    break;
+                case DualStageEvaluatorState.DstState.DelayFullPress:
+                    if (!full)
+                    {
+                        state.Stage = DualStageEvaluatorState.DstState.SoftPress;
+                        state.Full(false);
+                    }
+                    else state.Full(true);
+                    state.Soft(true);
+                    break;
+                case DualStageEvaluatorState.DstState.ExclFullPress:
+                    if (!full)
+                    {
+                        state.Stage = DualStageEvaluatorState.DstState.SoftPress;
+                        state.Full(false);
+                        state.Soft(true);
+                    }
+                    else state.Full(true);
                     break;
                 default:
+                    state.ResetStageState();
                     break;
             }
 
-            return result;
+            return state.Buttons;
         }
     }
 }

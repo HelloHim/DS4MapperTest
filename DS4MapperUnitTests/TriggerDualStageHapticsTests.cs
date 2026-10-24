@@ -26,7 +26,7 @@ namespace DS4MapperUnitTests
             {
                 MappingId = "LT",
                 TriggerDef = mapper.KnownTriggerDefinitions["LT"],
-                TriggerStateMode = TriggerDualStageAction.DualStageMode.Threshold,
+                TriggerStateMode = TriggerDualStageAction.DualStageMode.NoSkip,
                 SoftPullActionHapticsIntensity = MapAction.HapticsIntensity.Heavy,
             };
             TriggerEventFrame eventFrame = new TriggerEventFrame
@@ -69,7 +69,7 @@ namespace DS4MapperUnitTests
             {
                 MappingId = "LT",
                 TriggerDef = mapper.KnownTriggerDefinitions["LT"],
-                TriggerStateMode = TriggerDualStageAction.DualStageMode.Threshold,
+                TriggerStateMode = TriggerDualStageAction.DualStageMode.NoSkip,
             };
             action.FullPullActButton.ActionFuncs.Add(new DS4MapperTest.ActionUtil.HoldPressFunc());
 
@@ -82,6 +82,10 @@ namespace DS4MapperUnitTests
             action.Prepare(mapper, ref eventFrame);
             action.Event(mapper);
 
+            Assert.IsFalse(action.FullPullActButton.StateData.elapsed.IsRunning,
+                "NoSkip presses soft first, even on an instant full pull.");
+            action.Prepare(mapper, ref eventFrame);
+            action.Event(mapper);
             Assert.IsTrue(action.FullPullActButton.StateData.elapsed.IsRunning,
                 "The full-pull button must start its hold timer when the stage activates.");
         }

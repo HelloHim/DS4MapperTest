@@ -1,175 +1,98 @@
-using System.Threading;
 using DS4MapperTest.MapperUtil;
-using DS4MapperTest.TriggerActions;
 using static DS4MapperTest.TriggerActions.TriggerDualStageAction;
 
 namespace DS4MapperUnitTests
 {
-    // DualStageEvaluator.ProcessCurrentStage was extracted verbatim from
-    // TriggerDualStageAction.ProcessCurrentStage so touchpad pressure could reuse the exact
-    // same activation-style state machine. These tests pin down that behaviour directly
-    // against the shared evaluator (independent of any Trigger or Touchpad action wrapper)
-    // for all five activation styles.
+    // Replaces the five old mode tests by design: the state machine now follows
+    // JSM's poll ordering, with held soft in NoSkipExclusive (the README contract).
     [TestClass]
     public class DualStageEvaluatorTests
     {
-        [TestMethod]
-        public void Threshold_NoneBelowZero()
+        private static ActiveZoneButtons Tick(DualStageEvaluatorState state, DualStageMode mode,
+            double elapsed, bool soft = true, bool full = false, double delay = 150, bool force = false)
         {
-            DualStageEvaluatorState state = new DualStageEvaluatorState();
-            ActiveZoneButtons result = DualStageEvaluator.ProcessCurrentStage(
-                DualStageMode.Threshold, 0.0, false, false, 0, false, state);
-            Assert.AreEqual(ActiveZoneButtons.None, result);
+            return DualStageEvaluator.Evaluate(mode, soft, full, force, delay, state, elapsed);
         }
 
         [TestMethod]
-        public void Threshold_SoftPullWhenNonZero()
+        public void NoSkip_NoneBelowThreshold()
         {
-            DualStageEvaluatorState state = new DualStageEvaluatorState();
-            ActiveZoneButtons result = DualStageEvaluator.ProcessCurrentStage(
-                DualStageMode.Threshold, 0.5, false, false, 0, false, state);
-            Assert.AreEqual(ActiveZoneButtons.SoftPull, result);
+            Assert.AreEqual(ActiveZoneButtons.None, Tick(new DualStageEvaluatorState(), DualStageMode.NoSkip, 0, false));
         }
 
         [TestMethod]
-        public void Threshold_BothOnFullClick()
+        public void NoSkip_SoftFirstThenFullOnTheNextPoll()
         {
             DualStageEvaluatorState state = new DualStageEvaluatorState();
-            ActiveZoneButtons result = DualStageEvaluator.ProcessCurrentStage(
-                DualStageMode.Threshold, 1.0, true, false, 0, false, state);
-            Assert.AreEqual(ActiveZoneButtons.SoftPull | ActiveZoneButtons.FullPull, result);
+            Assert.AreEqual(ActiveZoneButtons.SoftPull, Tick(state, DualStageMode.NoSkip, 0, full: true));
+            Assert.AreEqual(ActiveZoneButtons.SoftPull | ActiveZoneButtons.FullPull, Tick(state, DualStageMode.NoSkip, 1, full: true));
+            Assert.AreEqual(ActiveZoneButtons.SoftPull, Tick(state, DualStageMode.NoSkip, 2, false));
+            Assert.AreEqual(ActiveZoneButtons.None, Tick(state, DualStageMode.NoSkip, 3, false));
         }
 
         [TestMethod]
-        public void ExclusiveButtons_SoftThenFullThenStaysNoneUntilFullRelease()
+        public void NoSkipExclusive_HoldsSoftUntilFullAndRestoresItBelowFull()
         {
             DualStageEvaluatorState state = new DualStageEvaluatorState();
-
-            ActiveZoneButtons soft = DualStageEvaluator.ProcessCurrentStage(
-                DualStageMode.ExclusiveButtons, 0.3, false, false, 0, false, state);
-            Assert.AreEqual(ActiveZoneButtons.SoftPull, soft);
-
-            ActiveZoneButtons full = DualStageEvaluator.ProcessCurrentStage(
-                DualStageMode.ExclusiveButtons, 1.0, true, false, 0, false, state);
-            Assert.AreEqual(ActiveZoneButtons.FullPull, full);
-
-            // Dropping back to a partial pull without ever hitting exactly 0 does NOT
-            // re-engage Soft - this is the real trigger implementation's behaviour
-            // (actionStateMode stays FullPullOnly until axisNorm hits 0.0) and touchpad
-            // pressure must match it exactly rather than inventing friendlier semantics.
-            ActiveZoneButtons partialAfterFull = DualStageEvaluator.ProcessCurrentStage(
-                DualStageMode.ExclusiveButtons, 0.3, false, false, 0, false, state);
-            Assert.AreEqual(ActiveZoneButtons.None, partialAfterFull);
-
-            ActiveZoneButtons released = DualStageEvaluator.ProcessCurrentStage(
-                DualStageMode.ExclusiveButtons, 0.0, false, false, 0, false, state);
-            Assert.AreEqual(ActiveZoneButtons.None, released);
-
-            ActiveZoneButtons softAgain = DualStageEvaluator.ProcessCurrentStage(
-                DualStageMode.ExclusiveButtons, 0.3, false, false, 0, false, state);
-            Assert.AreEqual(ActiveZoneButtons.SoftPull, softAgain);
+            Assert.AreEqual(ActiveZoneButtons.SoftPull, Tick(state, DualStageMode.NoSkipExclusive, 0));
+            Assert.AreEqual(ActiveZoneButtons.SoftPull, Tick(state, DualStageMode.NoSkipExclusive, 1));
+            Assert.AreEqual(ActiveZoneButtons.FullPull, Tick(state, DualStageMode.NoSkipExclusive, 2, full: true));
+            Assert.AreEqual(ActiveZoneButtons.SoftPull, Tick(state, DualStageMode.NoSkipExclusive, 3));
+            Assert.AreEqual(ActiveZoneButtons.None, Tick(state, DualStageMode.NoSkipExclusive, 4, false));
+            Assert.AreEqual(ActiveZoneButtons.SoftPull, Tick(state, DualStageMode.NoSkipExclusive, 5));
         }
 
         [TestMethod]
-        public void HairTrigger_SoftNeverEngagesWithoutPriorFullPull()
+        [DataRow(DualStageMode.MaySkip)]
+        [DataRow(DualStageMode.MustSkip)]
+        public void Skip_DecidesOnTheDelayPollAndFullWinsATie(DualStageMode mode)
         {
-            DualStageEvaluatorState state = new DualStageEvaluatorState();
-
-            ActiveZoneButtons result = DualStageEvaluator.ProcessCurrentStage(
-                DualStageMode.HairTrigger, 0.4, false, false, 0, previousFullPullActive: false, state);
-            Assert.AreEqual(ActiveZoneButtons.None, result);
+            DualStageEvaluatorState slow = new DualStageEvaluatorState();
+            Assert.AreEqual(ActiveZoneButtons.None, Tick(slow, mode, 0));
+            Assert.AreEqual(ActiveZoneButtons.None, Tick(slow, mode, 149));
+            Assert.AreEqual(ActiveZoneButtons.SoftPull, Tick(slow, mode, 150));
+            Assert.AreEqual(mode == DualStageMode.MaySkip ? ActiveZoneButtons.SoftPull | ActiveZoneButtons.FullPull : ActiveZoneButtons.SoftPull,
+                Tick(slow, mode, 151, full: true));
+            DualStageEvaluatorState fast = new DualStageEvaluatorState();
+            Tick(fast, mode, 0);
+            Assert.AreEqual(ActiveZoneButtons.FullPull, Tick(fast, mode, 150, full: true));
+            Assert.AreEqual(ActiveZoneButtons.None, Tick(fast, mode, 151));
+            Assert.AreEqual(ActiveZoneButtons.None, Tick(fast, mode, 152));
+            Assert.AreEqual(ActiveZoneButtons.FullPull, Tick(fast, mode, 153, full: true));
         }
 
         [TestMethod]
-        public void HairTrigger_FullClickThenSoftFollowsOnNextFrame()
+        [DataRow(DualStageMode.MaySkip)]
+        [DataRow(DualStageMode.MustSkip)]
+        public void QuickSoftTap_PressesOnReleaseForOnePoll(DualStageMode mode)
         {
             DualStageEvaluatorState state = new DualStageEvaluatorState();
-
-            ActiveZoneButtons full = DualStageEvaluator.ProcessCurrentStage(
-                DualStageMode.HairTrigger, 1.0, true, false, 0, previousFullPullActive: false, state);
-            Assert.AreEqual(ActiveZoneButtons.SoftPull | ActiveZoneButtons.FullPull, full);
-
-            // Caller passes last frame's full-pull-active flag explicitly (the wrapper
-            // action tracks this, not the evaluator state object).
-            ActiveZoneButtons softFollow = DualStageEvaluator.ProcessCurrentStage(
-                DualStageMode.HairTrigger, 0.4, false, false, 0, previousFullPullActive: true, state);
-            Assert.AreEqual(ActiveZoneButtons.SoftPull, softFollow);
+            Assert.AreEqual(ActiveZoneButtons.None, Tick(state, mode, 0));
+            Assert.AreEqual(ActiveZoneButtons.SoftPull, Tick(state, mode, 60, false));
+            Assert.AreEqual(ActiveZoneButtons.None, Tick(state, mode, 61, false));
         }
 
         [TestMethod]
-        public void HipFire_ArmsThenActivatesBothViaTimer()
+        [DataRow(DualStageMode.MaySkipR)]
+        [DataRow(DualStageMode.MustSkipR)]
+        public void ResponsiveSkip_PressesAtOnceAndRetractsForFastFull(DualStageMode mode)
         {
             DualStageEvaluatorState state = new DualStageEvaluatorState();
-
-            // Frame 1: arms the Hip Fire timer, produces no activation yet.
-            ActiveZoneButtons arm = DualStageEvaluator.ProcessCurrentStage(
-                DualStageMode.HipFire, 0.5, false, false, 0, false, state);
-            Assert.AreEqual(ActiveZoneButtons.None, arm);
-
-            Thread.Sleep(5);
-
-            // Frame 2: timer has elapsed past hipFireMs (0), latches outputActive/Both.
-            ActiveZoneButtons latch = DualStageEvaluator.ProcessCurrentStage(
-                DualStageMode.HipFire, 0.5, false, false, 0, false, state);
-            Assert.AreEqual(ActiveZoneButtons.None, latch);
-
-            // Frame 3: now resolves to SoftPull under EngageButtonsMode.Both.
-            ActiveZoneButtons resolved = DualStageEvaluator.ProcessCurrentStage(
-                DualStageMode.HipFire, 0.5, false, false, 0, false, state);
-            Assert.AreEqual(ActiveZoneButtons.SoftPull, resolved);
-
-            // Releasing drops back to None with no stuck state.
-            ActiveZoneButtons released = DualStageEvaluator.ProcessCurrentStage(
-                DualStageMode.HipFire, 0.0, false, false, 0, false, state);
-            Assert.AreEqual(ActiveZoneButtons.None, released);
+            Assert.AreEqual(ActiveZoneButtons.SoftPull, Tick(state, mode, 0));
+            Assert.AreEqual(ActiveZoneButtons.FullPull, Tick(state, mode, 20, full: true));
+            Assert.AreEqual(ActiveZoneButtons.None, Tick(state, mode, 21));
+            Assert.AreEqual(ActiveZoneButtons.None, Tick(state, mode, 22, false));
         }
 
         [TestMethod]
-        public void HipFire_FullClickLatchesFullPullOnlyImmediately()
+        public void ForceDelay_RemainsAnAppOnlyExtra()
         {
             DualStageEvaluatorState state = new DualStageEvaluatorState();
-
-            DualStageEvaluator.ProcessCurrentStage(
-                DualStageMode.HipFire, 0.5, false, false, 0, false, state); // arm
-
-            DualStageEvaluator.ProcessCurrentStage(
-                DualStageMode.HipFire, 1.0, true, false, 0, false, state); // latch FullPullOnly
-
-            ActiveZoneButtons result = DualStageEvaluator.ProcessCurrentStage(
-                DualStageMode.HipFire, 1.0, true, false, 0, false, state); // resolve
-            Assert.AreEqual(ActiveZoneButtons.FullPull, result);
-        }
-
-        [TestMethod]
-        public void HipFireExclusiveButtons_FullClickLatchesFullPullOnlyExclusively()
-        {
-            DualStageEvaluatorState state = new DualStageEvaluatorState();
-
-            DualStageEvaluator.ProcessCurrentStage(
-                DualStageMode.HipFireExclusiveButtons, 1.0, true, false, 0, false, state); // arm+latch (no restart)
-
-            ActiveZoneButtons result = DualStageEvaluator.ProcessCurrentStage(
-                DualStageMode.HipFireExclusiveButtons, 1.0, true, false, 0, false, state);
-            Assert.AreEqual(ActiveZoneButtons.FullPull, result);
-
-            ActiveZoneButtons released = DualStageEvaluator.ProcessCurrentStage(
-                DualStageMode.HipFireExclusiveButtons, 0.0, false, false, 0, false, state);
-            Assert.AreEqual(ActiveZoneButtons.None, released);
-        }
-
-        [TestMethod]
-        public void HipFireExclusiveButtons_PartialPullLatchesSoftPullOnlyExclusively()
-        {
-            DualStageEvaluatorState state = new DualStageEvaluatorState();
-
-            DualStageEvaluator.ProcessCurrentStage(
-                DualStageMode.HipFireExclusiveButtons, 0.4, false, false, 0, false, state); // arm
-
-            Thread.Sleep(5);
-
-            ActiveZoneButtons result = DualStageEvaluator.ProcessCurrentStage(
-                DualStageMode.HipFireExclusiveButtons, 0.4, false, false, 0, false, state); // latch + resolve
-            Assert.AreEqual(ActiveZoneButtons.SoftPull, result);
+            Tick(state, DualStageMode.MaySkip, 0, force: true);
+            Assert.AreEqual(ActiveZoneButtons.None, Tick(state, DualStageMode.MaySkip, 20, full: true, force: true));
+            Assert.AreEqual(ActiveZoneButtons.FullPull, Tick(state, DualStageMode.MaySkip, 150, full: true, force: true));
+            state.ResetStageState();
+            Assert.AreEqual(ActiveZoneButtons.None, Tick(state, DualStageMode.MaySkip, 0, false));
         }
     }
 }
