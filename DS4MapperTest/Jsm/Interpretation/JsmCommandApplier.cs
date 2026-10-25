@@ -83,6 +83,8 @@ namespace DS4MapperTest.Jsm.Interpretation
                 if (!isChord)
                 {
                     ResetSetting(state, key, defaultValue);
+                    if (key == "TRIGGER_THRESHOLD")
+                        state.Report(JsmDiagnosticCodes.Create(JsmDiagnosticCodes.TriggerThresholdRaised, ReportSpan(line)));
                 }
                 else
                 {
@@ -127,6 +129,13 @@ namespace DS4MapperTest.Jsm.Interpretation
             {
                 KeepNewChord(state, key, context, defaultValue);
                 return;
+            }
+
+            // Keep the interpreter's official value and the typed text. The model
+            // applies the safety minimum; a setting modeshift is not applied at all.
+            if (!isChord && key == "TRIGGER_THRESHOLD" && filtered.Value.X >= 0 && filtered.Value.X < (double)0.02f)
+            {
+                state.Report(JsmDiagnosticCodes.Create(JsmDiagnosticCodes.TriggerThresholdRaised, ReportSpan(line)));
             }
 
             JsmValue previous = isChord ? null : store.Get(key);

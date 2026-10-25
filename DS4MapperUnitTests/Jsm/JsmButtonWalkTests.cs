@@ -25,7 +25,7 @@ namespace DS4MapperUnitTests.Jsm
 
         private static string Script()
         {
-            StringBuilder text = new StringBuilder("LEFT_STICK_MODE = NO_MOUSE\nRIGHT_STICK_MODE = NO_MOUSE\n");
+            StringBuilder text = new StringBuilder("LEFT_STICK_MODE = NO_MOUSE\nRIGHT_STICK_MODE = NO_MOUSE\nZL_MODE = NO_SKIP\nZR_MODE = NO_SKIP\n");
             for (int i = 0; i < JsmButtonMap.Targets.Count; i++)
             {
                 text.Append(JsmButtonMap.Targets[i].Name).Append(" = ").Append(Keys[i]).Append('\n');
@@ -90,7 +90,8 @@ namespace DS4MapperUnitTests.Jsm
                 {
                     string timeline = Drive(merge.Model, target, input);
                     string own = string.Join(", ", timeline.Split(", ").Where(edge => edge.StartsWith(key + " ", StringComparison.Ordinal)));
-                    Assert.AreEqual(key + " down@10, " + key + " up@100", own, target.Name + " via " + input + ": " + timeline);
+                    int down = target.Kind == JsmSlotKind.TriggerFullPull ? 11 : 10;
+                    Assert.AreEqual(key + " down@" + down + ", " + key + " up@100", own, target.Name + " via " + input + ": " + timeline);
 
                     // A full pull is also a soft pull: the soft pull key may fire with it.
                     string companion = target.Button == JsmButton.ZLF ? KeyOf(Target(JsmButton.ZL))

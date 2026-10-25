@@ -39,6 +39,7 @@ namespace DS4MapperTest.Jsm.Translation
         {
             UniversalProfile profile = CreateProfile(name);
             Projection.JsmStickProjection.AddBaselineSticks(profile);
+            Projection.JsmTriggerProjection.AddBaselineTriggers(profile);
             return profile;
         }
     }

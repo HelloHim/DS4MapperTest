@@ -124,7 +124,7 @@ namespace DS4MapperUnitTests.Jsm
                 "LRING = X", "MUP = X", "T7 = X", "TUP = X", "RUMBLE = ON", "TICK_TIME = 3", "MOTION_STICK_MODE = AIM",
                 "LEFT_STICK_MODE = AIM\r\nLUP = X", "S = X_A", "GYRO_ON = TOUCH", "GYRO_SPACE = YAW_PLUS_ROLL",
                 "ZL,REAL_WORLD_CALIBRATION = 3", "STICK_AXIS_X = INVERTED", "HOLD_PRESS_TIME = 10", "LIGHT_BAR = 300 0 0",
-                "TRIGGER_THRESHOLD = 2", "GYRO_SENS = 1e40", "RESET_MAPPINGS", "NO_GYRO_BUTTON", "E = R E", "E = NONE",
+                "TRIGGER_THRESHOLD = 0", "L,TRIGGER_THRESHOLD = -1", "L,ZL_MODE = MAY_SKIP", "L,TRIGGER_SKIP_DELAY = 50", "ZL_MODE = X_LT", "TRIGGER_THRESHOLD = 2", "GYRO_SENS = 1e40", "RESET_MAPPINGS", "NO_GYRO_BUTTON", "E = R E", "E = NONE",
                 "L,E = X Y", "L,E = ^X\\", "L,E = GYRO_OFF", "UP,E = X", "L,T1 = X", "L,E = X\r\nR,E = Z", "LEFT_STICK_MODE = AIM\r\nL,LUP = X",
             };
 
@@ -140,7 +140,7 @@ namespace DS4MapperUnitTests.Jsm
             TestContext.WriteLine("codes seen: " + string.Join(", ", codes.OrderBy(code => code)));
             foreach (string code in new[] { JsmDiagnosticCodes.UnknownCommand, JsmDiagnosticCodes.Pending, JsmDiagnosticCodes.Preserved,
                 JsmDiagnosticCodes.Ignored, JsmDiagnosticCodes.Overridden, JsmDiagnosticCodes.MergedWithDifference, JsmDiagnosticCodes.OutOfRange,
-                JsmDiagnosticCodes.Inert, JsmDiagnosticCodes.NameNotUpperCase, JsmDiagnosticCodes.NeedsVirtualController })
+                JsmDiagnosticCodes.Inert, JsmDiagnosticCodes.NameNotUpperCase, JsmDiagnosticCodes.NeedsVirtualController, JsmDiagnosticCodes.TriggerThresholdRaised })
             {
                 Assert.IsTrue(codes.Contains(code), "the samples raise " + code);
             }

@@ -113,13 +113,14 @@ namespace DS4MapperUnitTests.Jsm
                 "IN_GAME_SENS", "LIGHT_BAR", "MAX_GYRO_SENS", "MAX_GYRO_THRESHOLD",
                 "MIN_GYRO_SENS", "MIN_GYRO_THRESHOLD", "MOUSE_X_FROM_GYRO_AXIS", "MOUSE_Y_FROM_GYRO_AXIS",
                 "REAL_WORLD_CALIBRATION", "VIRTUAL_CONTROLLER",
+                "ZL_MODE", "ZR_MODE", "TRIGGER_THRESHOLD", "TRIGGER_SKIP_DELAY",
                 // Sticks (Step 12a).
                 "LEFT_STICK_MODE", "RIGHT_STICK_MODE", "STICK_SENS", "STICK_DEADZONE_INNER", "STICK_DEADZONE_OUTER",
                 "LEFT_STICK_DEADZONE_INNER", "LEFT_STICK_DEADZONE_OUTER", "RIGHT_STICK_DEADZONE_INNER", "RIGHT_STICK_DEADZONE_OUTER",
                 "FLICK_TIME", "FLICK_TIME_EXPONENT", "FLICK_SNAP_MODE", "FLICK_SNAP_STRENGTH", "FLICK_DEADZONE_ANGLE", "ROTATE_SMOOTH_OVERRIDE",
             };
             CollectionAssert.AreEqual(expected.OrderBy(name => name).ToArray(), implemented);
-            Assert.AreEqual(73, implemented.Length);
+            Assert.AreEqual(77, implemented.Length);
             Assert.AreEqual(JsmSupport.Implemented, Info("MOUSE_X_FROM_GYRO_AXIS").Support, "Part 2 (G6)");
             Assert.AreEqual(JsmSupport.Implemented, Info("MOUSE_Y_FROM_GYRO_AXIS").Support, "Part 2 (G6)");
             Assert.IsTrue(Table.All.Any(command => command.Info.Support == JsmSupport.Pending));
@@ -134,7 +135,7 @@ namespace DS4MapperUnitTests.Jsm
             string[][] consumers =
             {
                 JsmMergeCompiler.ImplementedCommands, JsmGyroProjection.ImplementedCommands, JsmProfileSettingsProjection.ImplementedCommands,
-                JsmStickProjection.ImplementedCommands,
+                JsmStickProjection.ImplementedCommands, JsmTriggerProjection.ImplementedCommands,
             };
             string[] declared = consumers.SelectMany(names => names).OrderBy(name => name, StringComparer.Ordinal).ToArray();
             string[] implemented = Table.All.Where(command => command.Info.Support == JsmSupport.Implemented)
@@ -150,6 +151,10 @@ namespace DS4MapperUnitTests.Jsm
         {
             Dictionary<string, (string Before, string Line)> samples = new Dictionary<string, (string, string)>(StringComparer.Ordinal)
             {
+                ["ZL_MODE"] = ("", "ZL_MODE = MAY_SKIP"),
+                ["ZR_MODE"] = ("", "ZR_MODE = MUST_SKIP_R"),
+                ["TRIGGER_THRESHOLD"] = ("ZL_MODE = NO_FULL", "TRIGGER_THRESHOLD = 0.2"),
+                ["TRIGGER_SKIP_DELAY"] = ("ZL_MODE = MAY_SKIP", "TRIGGER_SKIP_DELAY = 250"),
                 ["GYRO_SENS"] = ("", "GYRO_SENS = 2"),
                 ["MIN_GYRO_SENS"] = ("GYRO_SENS = 2", "MIN_GYRO_SENS = 1"),
                 ["MAX_GYRO_SENS"] = ("GYRO_SENS = 2", "MAX_GYRO_SENS = 3"),
@@ -190,7 +195,7 @@ namespace DS4MapperUnitTests.Jsm
             };
             foreach (string button in JsmMergeCompiler.ImplementedCommands.Where(name => Info(name).Kind == JsmCommandKind.Button))
             {
-                samples.Add(button, ("", button + " = Q"));
+                samples.Add(button, (button == "ZLF" ? "ZL_MODE = NO_SKIP" : button == "ZRF" ? "ZR_MODE = NO_SKIP" : "", button + " = Q"));
             }
 
             string[] implemented = Table.All.Where(command => command.Info.Support == JsmSupport.Implemented)
@@ -331,7 +336,8 @@ namespace DS4MapperUnitTests.Jsm
             Assert.AreEqual(JsmSupport.Implemented, Info("LIGHT_BAR").Support);
             Assert.AreEqual(JsmSupport.Implemented, Info("LEFT_STICK_MODE").Support, "Step 12a");
             Assert.AreEqual(12, Info("LEFT_RING_MODE").PendingStep, "Step 12b");
-            Assert.AreEqual(13, Info("ZL_MODE").PendingStep);
+            Assert.AreEqual(0, Info("ZL_MODE").PendingStep);
+            Assert.AreEqual(JsmSupport.Implemented, Info("ZL_MODE").Support);
             Assert.AreEqual(14, Info("GYRO_CUTOFF_SPEED").PendingStep);
             Assert.AreEqual(15, Info("T3").PendingStep);
             Assert.AreEqual(15, Info("TOUCHPAD_MODE").PendingStep);

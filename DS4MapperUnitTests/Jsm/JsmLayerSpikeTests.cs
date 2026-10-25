@@ -249,8 +249,8 @@ namespace DS4MapperUnitTests.Jsm
             JsmLayerKit.AddLayer(zl, 1, "JSM chord ZL");
             JsmLayerKit.Bind(zl, 1, E, P(Press("X")));
             ((JArray)JsmLayerKit.PayloadIn(zl, 0, UniversalInputId.LeftTrigger)["Functions"]).Add(JObject.Parse(JsmLayerKit.HoldLayer(1)));
-            Assert.AreEqual("{\"Id\":1,\"ActionMode\":\"TriggerButtonAction\",\"Functions\":[{\"Type\":\"NormalPress\",\"OutputActions\":[{\"Type\":\"MouseButton\",\"Code\":\"RightButton\"}],\"Settings\":{\"Interruptable\":false}},{\"Type\":\"NormalPress\",\"OutputActions\":[{\"Type\":\"HoldActionLayer\",\"Layer\":1}]}]}",
-                JsmLayerKit.PayloadIn(zl, 0, UniversalInputId.LeftTrigger).ToString(Formatting.None));
+            Assert.IsTrue(JToken.DeepEquals(JObject.Parse("{\"Id\":0,\"ActionMode\":\"TriggerButtonAction\",\"Settings\":{\"DeadZone\":0.02,\"HairTrigger\":false},\"Functions\":[{\"Type\":\"NormalPress\",\"OutputActions\":[{\"Type\":\"MouseButton\",\"Code\":\"RightButton\"}],\"Settings\":{\"Interruptable\":false}},{\"Type\":\"NormalPress\",\"OutputActions\":[{\"Type\":\"HoldActionLayer\",\"Layer\":1}]}]}"),
+                JsmLayerKit.PayloadIn(zl, 0, UniversalInputId.LeftTrigger)));
             Assert.AreEqual("Mouse3 down@0, X down@10, X up@20, Mouse3 up@30, C down@40, C up@50", Analog(zl, UniversalInputId.LeftTrigger, 0.5, null));
 
             UniversalProfile alone = JsmLayerKit.Base("E = C");

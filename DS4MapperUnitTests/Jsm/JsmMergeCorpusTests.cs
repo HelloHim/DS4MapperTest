@@ -104,6 +104,7 @@ namespace DS4MapperUnitTests.Jsm
                 string golden = Golden(MergeConfig(name));
                 Assert.AreEqual(golden, Golden(MergeConfig(name)), name + ": the merge is deterministic");
                 string path = Path.Combine(directory, Path.GetFileNameWithoutExtension(name) + ".buttons.json");
+                JsmGoldenPreview.Write(path, golden);
                 if (update)
                 {
                     Directory.CreateDirectory(directory);

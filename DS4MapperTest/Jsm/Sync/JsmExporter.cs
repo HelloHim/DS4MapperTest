@@ -238,7 +238,7 @@ namespace DS4MapperTest.Jsm.Sync
             Dictionary<string, JsmSettingLine> timing = JsmProjectionRegistry.TimingLines(consensus, written);
 
             foreach (JsmProjectionSection section in new[] { JsmProjectionSection.Output, JsmProjectionSection.Calibration, JsmProjectionSection.Gyro,
-                JsmProjectionSection.Sticks, JsmProjectionSection.Timing, JsmProjectionSection.Bindings })
+                JsmProjectionSection.Sticks, JsmProjectionSection.Triggers, JsmProjectionSection.Timing, JsmProjectionSection.Bindings })
             {
                 List<(JsmProjectionEntry Owner, JsmSettingLine Line)> block = new List<(JsmProjectionEntry, JsmSettingLine)>();
                 foreach (JsmProjectionEntry projection in projections.Where(projection => projection.Section == section))
@@ -391,7 +391,7 @@ namespace DS4MapperTest.Jsm.Sync
             uiOnly.AddRange(scan.ProfileWideOutputs());
             uiOnly.AddRange(scan.LayerOutputs());
 
-            notYet.InsertRange(0, scan.DPad().Concat(scan.Triggers()).Concat(GyroNotYet(gyro)));
+            notYet.InsertRange(0, scan.DPad().Concat(GyroNotYet(gyro)));
 
             // A full pull line is written, but JoyShockMapper's default trigger mode (NO_FULL) never fires it.
             foreach ((string fullPull, string mode) in new[] { ("ZLF", "ZL_MODE"), ("ZRF", "ZR_MODE") })
@@ -625,36 +625,6 @@ namespace DS4MapperTest.Jsm.Sync
                 "the D-pad is " + (diagonal ? "in its four way diagonal mode" : "a " + mode) +
                 "; without UP, DOWN, LEFT and RIGHT lines JoyShockMapper reads it as four unbound buttons; D-pad modes arrive with the stick projection",
                 true, 12);
-        }
-
-        public IEnumerable<JsmUiOnlyItem> Triggers()
-        {
-            foreach ((UniversalInputId input, string name) in new[] { (UniversalInputId.LeftTrigger, "ZL"), (UniversalInputId.RightTrigger, "ZR") })
-            {
-                string mode = ModeOf(PayloadOf(input));
-                string where = "set 0, layer 0: " + input + " " + mode;
-                switch (mode)
-                {
-                    case null:
-                    case "TriggerNoAction":
-                    case "ButtonAction":
-                    case "ButtonNoAction":
-                        break;
-                    case "TriggerButtonAction":
-                        yield return new JsmUiOnlyItem("TRIGGER_THRESHOLD", where,
-                            "the " + name + " binding is written; the trigger's threshold and other settings arrive with the trigger projection", true, 13);
-                        break;
-                    case "TriggerDualStageAction":
-                        yield return new JsmUiOnlyItem(name + "_MODE", where,
-                            "the " + name + " and " + name + "F bindings are written; the dual stage mode arrives with the trigger projection (without " +
-                            name + "_MODE JoyShockMapper never fires " + name + "F)", true, 13);
-                        break;
-                    default:
-                        yield return new JsmUiOnlyItem(name + "_MODE", where,
-                            "the trigger is a " + mode + "; trigger modes arrive with the trigger projection", true, 13);
-                        break;
-                }
-            }
         }
 
         // Outputs that hold or change one of the app's layers: the text describes set 0, layer 0 only

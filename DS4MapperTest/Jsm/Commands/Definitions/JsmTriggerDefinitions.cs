@@ -10,25 +10,25 @@ namespace DS4MapperTest.Jsm.Commands
     {
         public static void Register(JsmCommandTableBuilder t)
         {
-            t.Pending("TRIGGER_THRESHOLD", 13, valueKind: JsmValueKind.Float,
+            t.Implemented("TRIGGER_THRESHOLD", valueKind: JsmValueKind.Float,
                 category: "Triggers",
                 help: "Set this to a value between 0 and 1. This is the threshold at which a soft press binding is triggered. Or set the value to -1 to use hair trigger mode",
                 syntax: "x",
                 example: "TRIGGER_THRESHOLD = 0",
                 defaultText: "0");
-            t.Pending("ZL_MODE", 13, valueKind: JsmValueKind.TriggerMode,
+            t.Implemented("ZL_MODE", valueKind: JsmValueKind.TriggerMode,
                 category: "Triggers",
                 help: "Controllers with a right analog trigger can use one of the following dual stage trigger modes: NO_FULL, NO_SKIP, MAY_SKIP, MUST_SKIP, MAY_SKIP_R, MUST_SKIP_R, NO_SKIP_EXCLUSIVE, X_LT, X_RT, PS_L2, PS_R2",
                 syntax: "MODE",
                 example: "ZL_MODE = NO_FULL",
                 defaultText: "NO_FULL");
-            t.Pending("ZR_MODE", 13, valueKind: JsmValueKind.TriggerMode,
+            t.Implemented("ZR_MODE", valueKind: JsmValueKind.TriggerMode,
                 category: "Triggers",
                 help: "Controllers with a left analog trigger can use one of the following dual stage trigger modes: NO_FULL, NO_SKIP, MAY_SKIP, MUST_SKIP, MAY_SKIP_R, MUST_SKIP_R, NO_SKIP_EXCLUSIVE, X_LT, X_RT, PS_L2, PS_R2",
                 syntax: "MODE",
                 example: "ZR_MODE = NO_FULL",
                 defaultText: "NO_FULL");
-            t.Pending("TRIGGER_SKIP_DELAY", 13, valueKind: JsmValueKind.Float,
+            t.Implemented("TRIGGER_SKIP_DELAY", valueKind: JsmValueKind.Float,
                 category: "Triggers",
                 help: "Sets the amount of time in milliseconds within which the user needs to reach the full press to skip the soft pull binding of the trigger.",
                 syntax: "x",

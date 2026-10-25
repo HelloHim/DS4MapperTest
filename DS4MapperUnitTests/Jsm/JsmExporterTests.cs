@@ -167,6 +167,8 @@ namespace DS4MapperUnitTests.Jsm
                 (string text, JsmGenerationReport report) = JsmExporter.Generate(profile);
                 string textPath = Path.Combine(directory, GoldenName(name) + ".generated.txt");
                 string reportPath = Path.Combine(directory, GoldenName(name) + ".report.txt");
+                JsmGoldenPreview.Write(textPath, text);
+                JsmGoldenPreview.Write(reportPath, report.Render());
                 if (update)
                 {
                     Directory.CreateDirectory(directory);
@@ -314,7 +316,7 @@ namespace DS4MapperUnitTests.Jsm
         }
 
         [TestMethod]
-        public void NotExportedYet_ListsSticksTriggersAndChords()
+        public void GenerationReport_ListsAppOnlyTriggers_AndRemainingFeatures()
         {
             UniversalProfile profile = JsmMergeTestKit.Baseline();
             SetPayload(profile, UniversalInputId.RightStick, JObject.Parse(@"{""ActionMode"":""StickMouseAction"",""Settings"":{""OutputCurve"":""Quadratic""}}"));
@@ -333,8 +335,9 @@ namespace DS4MapperUnitTests.Jsm
             Assert.IsTrue(report.UiOnly.Any(item => item.Feature == "Right stick mode" && item.Reason.Contains("output curve Quadratic")), report.Render());
             Assert.IsTrue(report.UiOnly.Any(item => item.Feature == "Left stick mode" && item.Reason.Contains("EightWay mode")), report.Render());
             Assert.IsFalse(report.NotExportedYet.Any(item => item.Feature.Contains("STICK_MODE")));
-            Assert.IsTrue(report.NotExportedYet.Any(item => item.Feature == "ZL_MODE" && item.Step == 13));
-            Assert.IsTrue(report.NotExportedYet.Any(item => item.Feature == "TRIGGER_THRESHOLD" && item.Step == 13));
+            Assert.IsTrue(report.UiOnly.Any(item => item.Feature == "Left trigger mode" && item.Reason.Contains("below the safe minimum")));
+            Assert.IsFalse(report.NotExportedYet.Any(item => item.Feature == "ZL_MODE"));
+            Assert.IsTrue(report.UiOnly.Any(item => item.Feature == "TRIGGER_THRESHOLD" && item.Step == 0));
             // The app's layers stay in the app (the text's chords are Chorded presses): UI only, not "later".
             Assert.IsTrue(report.UiOnly.Any(item => item.Feature == "Layer outputs" && item.Step == 0 && item.Location.Contains("LeftShoulder")));
             Assert.IsFalse(report.NotExportedYet.Any(item => item.Location.Contains("LeftShoulder")));
@@ -346,7 +349,7 @@ namespace DS4MapperUnitTests.Jsm
         }
 
         [TestMethod]
-        public void AFullPullLine_IsWritten_AndTheMissingTriggerModeIsReported()
+        public void ASeparateFullPullButton_StaysUiOnly_WithoutADualStageTrigger()
         {
             UniversalProfile profile = JsmMergeTestKit.Baseline();
             SetPayload(profile, UniversalInputId.RightTriggerFullPull, JObject.Parse(
@@ -354,10 +357,10 @@ namespace DS4MapperUnitTests.Jsm
 
             RoundTrip result = Check(profile);
             Assert.IsNull(result.Problem, result.Text);
-            StringAssert.Contains(result.Text, "\r\nZRF = F\r\n");
-            JsmUiOnlyItem mode = result.Report.NotExportedYet.Single(item => item.Feature == "ZR_MODE");
-            Assert.AreEqual(13, mode.Step);
-            StringAssert.Contains(mode.Reason, "never fires ZRF");
+            Assert.IsFalse(result.Text.Contains("ZRF = F"));
+            JsmUiOnlyItem button = result.Report.UiOnly.Single(item => item.Feature == "Button ZRF");
+            Assert.AreEqual(0, button.Step);
+            StringAssert.Contains(button.Reason, "separate full pull button stays in the app");
         }
 
         [TestMethod]

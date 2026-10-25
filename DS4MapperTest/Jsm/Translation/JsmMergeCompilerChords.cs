@@ -51,6 +51,9 @@ namespace DS4MapperTest.Jsm.Translation
                 return new JsmChordRead(JsmReadKind.Default, null, null);
             }
 
+            if (target.Kind == JsmSlotKind.TriggerFullPull && Read(model, button).Kind == JsmReadKind.UiOnly)
+                return new JsmChordRead(JsmReadKind.UiOnly, null, "the full pull stays in the app because its trigger mode cannot be written exactly");
+
             List<JsmChordValue> chords = new List<JsmChordValue>();
             foreach (Slot slot in Slot.All(layer, target))
             {
@@ -120,6 +123,15 @@ namespace DS4MapperTest.Jsm.Translation
                     .OrderBy(chord => LineOf(button, JsmChordKind.Chord, chord))
                     .ThenBy(chord => chord)
                     .ToList();
+
+                string inert = JsmTriggerProjection.InertReason(state, button);
+                if (inert != null)
+                {
+                    foreach (JsmButton chord in lines)
+                        report.Add(new JsmMergeEntry(JsmMergeEntryKind.NotMerged, chord + "," + target.Name, target.Inputs[0].ToString(), inert,
+                            0, LineOf(button, JsmChordKind.Chord, chord)));
+                    return;
+                }
 
                 foreach (JsmButton extra in lines.Skip(1))
                 {

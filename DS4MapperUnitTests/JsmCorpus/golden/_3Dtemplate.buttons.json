@@ -101,24 +101,28 @@
     },
     {
       "id": 2,
-      "type": "ButtonAction",
+      "type": "TriggerButtonAction",
       "payload": {
-        "Id": 2,
-        "ActionMode": "ButtonAction",
+        "ActionMode": "TriggerButtonAction",
+        "Settings": {
+          "DeadZone": 0.02,
+          "HairTrigger": false
+        },
         "Functions": [
           {
             "Type": "NormalPress",
             "OutputActions": [
               {
                 "Type": "Keyboard",
-                "Code": "Q"
+                "Code": "LeftShift"
               }
             ],
             "Settings": {
               "Interruptable": false
             }
           }
-        ]
+        ],
+        "Id": 2
       }
     },
     {
@@ -133,7 +137,7 @@
             "OutputActions": [
               {
                 "Type": "Keyboard",
-                "Code": "C"
+                "Code": "Q"
               }
             ],
             "Settings": {
@@ -155,7 +159,7 @@
             "OutputActions": [
               {
                 "Type": "Keyboard",
-                "Code": "Space"
+                "Code": "C"
               }
             ],
             "Settings": {
@@ -170,6 +174,28 @@
       "type": "ButtonAction",
       "payload": {
         "Id": 5,
+        "ActionMode": "ButtonAction",
+        "Functions": [
+          {
+            "Type": "NormalPress",
+            "OutputActions": [
+              {
+                "Type": "Keyboard",
+                "Code": "Space"
+              }
+            ],
+            "Settings": {
+              "Interruptable": false
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": 6,
+      "type": "ButtonAction",
+      "payload": {
+        "Id": 6,
         "ActionMode": "ButtonAction",
         "Functions": [
           {
@@ -202,28 +228,6 @@
       }
     },
     {
-      "id": 6,
-      "type": "ButtonAction",
-      "payload": {
-        "Id": 6,
-        "ActionMode": "ButtonAction",
-        "Functions": [
-          {
-            "Type": "NormalPress",
-            "OutputActions": [
-              {
-                "Type": "MouseButton",
-                "Code": "RightButton"
-              }
-            ],
-            "Settings": {
-              "Interruptable": false
-            }
-          }
-        ]
-      }
-    },
-    {
       "id": 7,
       "type": "ButtonAction",
       "payload": {
@@ -235,7 +239,7 @@
             "OutputActions": [
               {
                 "Type": "MouseButton",
-                "Code": "LeftButton"
+                "Code": "RightButton"
               }
             ],
             "Settings": {
@@ -256,8 +260,8 @@
             "Type": "NormalPress",
             "OutputActions": [
               {
-                "Type": "Keyboard",
-                "Code": "Tab"
+                "Type": "MouseButton",
+                "Code": "LeftButton"
               }
             ],
             "Settings": {
@@ -279,7 +283,7 @@
             "OutputActions": [
               {
                 "Type": "Keyboard",
-                "Code": "Escape"
+                "Code": "Tab"
               }
             ],
             "Settings": {
@@ -301,7 +305,7 @@
             "OutputActions": [
               {
                 "Type": "Keyboard",
-                "Code": "LeftControl"
+                "Code": "Escape"
               }
             ],
             "Settings": {
@@ -323,7 +327,7 @@
             "OutputActions": [
               {
                 "Type": "Keyboard",
-                "Code": "V"
+                "Code": "LeftControl"
               }
             ],
             "Settings": {
@@ -335,17 +339,17 @@
     },
     {
       "id": 12,
-      "type": "TriggerButtonAction",
+      "type": "ButtonAction",
       "payload": {
         "Id": 12,
-        "ActionMode": "TriggerButtonAction",
+        "ActionMode": "ButtonAction",
         "Functions": [
           {
             "Type": "NormalPress",
             "OutputActions": [
               {
                 "Type": "Keyboard",
-                "Code": "LeftShift"
+                "Code": "V"
               }
             ],
             "Settings": {
@@ -398,20 +402,20 @@
     }
   ],
   "bindings": [
-    "FaceButtonEast -> 3",
-    "FaceButtonNorth -> 2",
-    "FaceButtonSouth -> 4",
-    "FaceButtonWest -> 5",
+    "FaceButtonEast -> 4",
+    "FaceButtonNorth -> 3",
+    "FaceButtonSouth -> 5",
+    "FaceButtonWest -> 6",
     "Gyroscope -> 13",
-    "LeftShoulder -> 6",
+    "LeftShoulder -> 7",
     "LeftStick -> 0",
-    "LeftStickClick -> 10",
-    "LeftTrigger -> 12",
-    "Menu -> 9",
-    "RightShoulder -> 7",
+    "LeftStickClick -> 11",
+    "LeftTrigger -> 2",
+    "Menu -> 10",
+    "RightShoulder -> 8",
     "RightStick -> 1",
-    "RightStickClick -> 11",
-    "View -> 8"
+    "RightStickClick -> 12",
+    "View -> 9"
   ],
   "report": [
     "Changed + [Menu]: now ESC",
@@ -444,7 +448,7 @@
     "Created Right stick [RightStick]: a Flick Stick set up as JoyShockMapper's FLICK",
     "Created S [FaceButtonSouth]: a ButtonAction bound to FaceButtonSouth",
     "Created W [FaceButtonWest]: a ButtonAction bound to FaceButtonWest",
-    "Created ZL [LeftTrigger]: a TriggerButtonAction for the left trigger (app default threshold; TRIGGER_THRESHOLD arrives in Step 13)"
+    "Created ZL_MODE [LeftTrigger]: Left trigger changed from unbound to NO_FULL"
   ],
   "diagnostics": []
 }

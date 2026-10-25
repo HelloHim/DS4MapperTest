@@ -410,6 +410,15 @@ namespace DS4MapperTest.Jsm.Interpretation
             {
                 CheckStick("LEFT_STICK_MODE", JsmButton.LUP, JsmButton.LDOWN, JsmButton.LLEFT, JsmButton.LRIGHT);
                 CheckStick("RIGHT_STICK_MODE", JsmButton.RUP, JsmButton.RDOWN, JsmButton.RLEFT, JsmButton.RRIGHT);
+                CheckTrigger("ZL_MODE", JsmButton.ZL, JsmButton.ZLF);
+                CheckTrigger("ZR_MODE", JsmButton.ZR, JsmButton.ZRF);
+            }
+
+            private void CheckTrigger(string modeKey, JsmButton soft, JsmButton full)
+            {
+                string mode = state.Settings.Get(modeKey)?.Name ?? "NO_FULL";
+                if (mode == "NO_FULL") CheckInert(modeKey, mode, new[] { full });
+                else if (mode == "X_LT" || mode == "X_RT") CheckInert(modeKey, mode, new[] { soft, full });
             }
 
             private void CheckStick(string modeKey, params JsmButton[] directions)
@@ -421,6 +430,11 @@ namespace DS4MapperTest.Jsm.Interpretation
                     return;
                 }
 
+                CheckInert(modeKey, name, directions);
+            }
+
+            private void CheckInert(string modeKey, string name, IEnumerable<JsmButton> directions)
+            {
                 HashSet<JsmOrigin> reported = new HashSet<JsmOrigin>();
                 foreach (JsmButton direction in directions)
                 {

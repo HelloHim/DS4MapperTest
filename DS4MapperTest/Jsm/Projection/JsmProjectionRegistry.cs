@@ -17,6 +17,7 @@ namespace DS4MapperTest.Jsm.Projection
         Calibration,
         Gyro,
         Sticks,
+        Triggers,
         Timing,
         Bindings,
     }
@@ -372,6 +373,11 @@ namespace DS4MapperTest.Jsm.Projection
 
             // The sticks' modes and settings (Step 12a).
             foreach (JsmProjectionEntry entry in JsmStickProjection.Entries())
+            {
+                yield return entry;
+            }
+
+            foreach (JsmProjectionEntry entry in JsmTriggerProjection.Entries())
             {
                 yield return entry;
             }

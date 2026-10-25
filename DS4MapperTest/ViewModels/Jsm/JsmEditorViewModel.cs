@@ -559,7 +559,7 @@ namespace DS4MapperTest.ViewModels.Jsm
                 if (automatic)
                 {
                     ShowNotice(JsmBannerKind.Notice, replaced.Count > 0
-                        ? "Auto apply paused: this change would replace stick settings that JoyShockMapper cannot describe. Press Apply to confirm."
+                        ? "Auto apply paused: this change would replace settings that JoyShockMapper cannot describe. Press Apply to confirm."
                         : "Auto apply paused: this change would reset " +
                         JsmEditorText.Count(resets, "setting", "settings") + " to JoyShockMapper defaults. Press Apply to confirm.", AppliedBannerTime);
                     RefreshAll();
@@ -567,7 +567,7 @@ namespace DS4MapperTest.ViewModels.Jsm
                 }
 
                 bool confirmed = replaced.Count > 0
-                    ? dialogs.ConfirmResets("Apply changes a stick's mode and replaces settings that JoyShockMapper cannot describe.",
+                    ? dialogs.ConfirmResets("Apply changes an action's mode and replaces settings that JoyShockMapper cannot describe.",
                         replaced.Concat(outcome.Summary.ResetBecauseLineGone.Count > JsmApplyCoordinator.ConfirmResetsAbove
                             ? new[] { ConfirmResetsText(resets) } : Array.Empty<string>()).ToList())
                     : dialogs.ConfirmResets(ConfirmResetsText(resets), outcome.Summary?.ResetBecauseLineGone ?? Array.Empty<string>());

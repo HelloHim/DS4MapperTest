@@ -84,6 +84,7 @@ namespace DS4MapperUnitTests.Jsm
                 string golden = JsmMergeCorpusTests.Golden(Merge(start(), text));
                 Assert.AreEqual(golden, JsmMergeCorpusTests.Golden(Merge(start(), text)), name + ": the merge is deterministic");
                 string path = Path.Combine(directory, name + ".merge.json");
+                JsmGoldenPreview.Write(path, golden);
                 if (update)
                 {
                     Directory.CreateDirectory(directory);
@@ -192,7 +193,7 @@ namespace DS4MapperUnitTests.Jsm
         [TestMethod]
         public void EveryChordTarget_TakesTheChordedPress()
         {
-            JsmMergeResult result = Merge(Baseline(), "L,UP = U\nL,ZL = V\nL,ZRF = T\nL,LUP = W\nL,CAPTURE = Q\nL,R3 = P");
+            JsmMergeResult result = Merge(Baseline(), "ZR_MODE = NO_SKIP\nL,UP = U\nL,ZL = V\nL,ZRF = T\nL,LUP = W\nL,CAPTURE = Q\nL,R3 = P");
             Assert.AreEqual(0, result.Diagnostics.Count(d => d.Severity != JsmSeverity.Info), string.Join("; ", result.Diagnostics.Select(d => d.Message)));
             foreach (JsmButton button in new[] { JsmButton.UP, JsmButton.ZL, JsmButton.ZRF, JsmButton.LUP, JsmButton.CAPTURE, JsmButton.R3 })
             {
@@ -534,7 +535,7 @@ namespace DS4MapperUnitTests.Jsm
                     {
                         if (!JToken.DeepEquals(JsmMergeCompiler.ChordSnapshot(result.Model, target.Button), JsmMergeCompiler.ChordSnapshot(again.Model, target.Button)))
                         {
-                            failures.Add(script + ": the chord of " + target.Name + " changes on a second merge");
+                            failures.Add(script + ": the chord of " + target.Name + " changes on a second merge: " + Show(JsmMergeCompiler.ChordSnapshot(result.Model, target.Button)) + " -> " + Show(JsmMergeCompiler.ChordSnapshot(again.Model, target.Button)));
                         }
                     }
 

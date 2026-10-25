@@ -272,7 +272,10 @@ namespace DS4MapperUnitTests.Jsm
             JsmApplyOutcome confirmed = session.Apply(confirmResets: true);
             Assert.AreEqual(JsmApplyStatus.Applied, confirmed.Status, confirmed.Message);
             CollectionAssert.AreEqual(ask.Summary.ResetBecauseLineGone.ToArray(), confirmed.Summary.ResetBecauseLineGone.ToArray());
-            Assert.AreEqual(0, JsmExporter.Generate(runtime.Running).Report.LinesWritten, "nothing expressible is left");
+            var resetText = JsmExporter.Generate(runtime.Running);
+            Assert.AreEqual(2, resetText.Report.LinesWritten, "the existing light press trigger writes its explicit safe defaults");
+            StringAssert.Contains(resetText.Text, "ZL_MODE = NO_FULL");
+            StringAssert.Contains(resetText.Text, "TRIGGER_THRESHOLD = 0.02");
             foreach (string key in JsmRemovedLineTests.GyroResidueKeys)
             {
                 Assert.IsTrue(JToken.DeepEquals(Gyro(profile)[key], Gyro(runtime.Running)[key]), key);

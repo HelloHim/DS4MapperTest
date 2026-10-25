@@ -1,11 +1,12 @@
 Lines written: 16
-Not written: UI only (3)
+Not written: UI only (6)
   REAL_WORLD_CALIBRATION [ProfileSettings.CalibRwc, CalibInGameSens, CalibCounts, CalibMode, CalibPreset]: the profile stores no calibration; the app takes it from its gyro, camera turn or flick stick actions
   Right stick mode [set 0, layer 0: RightStick stick action (the action type, SubMode)]: The right stick has the output curve EnhancedPrecision; JoyShockMapper's STICK_POWER is not supported in the text yet {affects feel in JSM}
+  Left trigger mode [set 0, layer 0: LeftTrigger]: Left trigger TRIGGER_THRESHOLD cannot be written exactly as a trigger threshold {affects feel in JSM}
+  Right trigger mode [set 0, layer 0: RightTrigger]: Right trigger TRIGGER_THRESHOLD cannot be written exactly as a trigger threshold {affects feel in JSM}
+  TRIGGER_THRESHOLD [both triggers in set 0, layer 0]: Left trigger TRIGGER_THRESHOLD cannot be written exactly as a trigger threshold; Right trigger TRIGGER_THRESHOLD cannot be written exactly as a trigger threshold {affects feel in JSM}
   Input QuickAccessMenu [set 0, layer 0: QuickAccessMenu ButtonAction]: JoyShockMapper has no button name for this input {affects feel in JSM}
-Not written yet: the projection arrives later (4)
-  TRIGGER_THRESHOLD [set 0, layer 0: LeftTrigger TriggerButtonAction]: the ZL binding is written; the trigger's threshold and other settings arrive with the trigger projection (Step 13) {affects feel in JSM}
-  TRIGGER_THRESHOLD [set 0, layer 0: RightTrigger TriggerButtonAction]: the ZR binding is written; the trigger's threshold and other settings arrive with the trigger projection (Step 13) {affects feel in JSM}
+Not written yet: the projection arrives later (2)
   Touchpad LeftTouchSurface [set 0, layer 0: LeftTouchSurface TouchPassthruAction]: touchpad modes arrive with the touchpad projection (Step 15) {affects feel in JSM}
   Touchpad RightTouchSurface [set 0, layer 0: RightTouchSurface TouchPassthruAction]: touchpad modes arrive with the touchpad projection (Step 15) {affects feel in JSM}
 Removed by the self check (0)

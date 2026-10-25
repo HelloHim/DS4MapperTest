@@ -188,16 +188,17 @@ namespace DS4MapperUnitTests.Jsm
             JObject soft = PayloadOf(created.Model, UniversalInputId.LeftTrigger);
             Assert.AreEqual("TriggerButtonAction", (string)soft["ActionMode"]);
             Assert.AreEqual("RightButton", (string)soft["Functions"][0]["OutputActions"][0]["Code"]);
-            Assert.AreEqual("LeftButton", (string)FuncsOf(created.Model, UniversalInputId.LeftTriggerFullPull)[0]["OutputActions"][0]["Code"]);
-            StringAssert.Contains(created.Report.Render(), "ZL_MODE = NO_FULL JoyShockMapper never fires ZLF");
+            Assert.IsFalse(created.Model.Bindings.Any(binding => binding.Input == UniversalInputId.LeftTriggerFullPull));
+            Assert.AreEqual(0.02, (double)soft["Settings"]["DeadZone"]);
+            StringAssert.Contains(created.Report.Render(), "ZLF has no effect while ZL_MODE is NO_FULL");
 
             UniversalProfile dual = Baseline();
             dual.ActionSets[0].Layers[0].Actions.Add(JObject.Parse("{\"id\":1,\"type\":\"TriggerDualStageAction\",\"payload\":{\"Id\":1,\"ActionMode\":\"TriggerDualStageAction\",\"SoftPull\":{\"Functions\":[]},\"Settings\":{\"DualStageMode\":\"Threshold\"}}}"));
             dual.Bindings.Add(new UniversalProfileBinding { Input = UniversalInputId.LeftTrigger, ValueKind = UniversalInputValueKind.AnalogAxis1D, Action = 1 });
-            JObject merged = PayloadOf(Merge(dual, "ZL = RMOUSE\nZLF = LMOUSE").Model, UniversalInputId.LeftTrigger);
+            JObject merged = PayloadOf(Merge(dual, "ZL_MODE = MAY_SKIP\nZL = RMOUSE\nZLF = LMOUSE").Model, UniversalInputId.LeftTrigger);
             Assert.AreEqual("RightButton", (string)merged["SoftPull"]["Functions"][0]["OutputActions"][0]["Code"]);
             Assert.AreEqual("LeftButton", (string)merged["FullPull"]["Functions"][0]["OutputActions"][0]["Code"]);
-            Assert.AreEqual("Threshold", (string)merged["Settings"]["DualStageMode"], "trigger settings are residue");
+            Assert.AreEqual("MaySkip", (string)merged["Settings"]["DualStageMode"], "the text owns the trigger mode");
         }
 
         [TestMethod]

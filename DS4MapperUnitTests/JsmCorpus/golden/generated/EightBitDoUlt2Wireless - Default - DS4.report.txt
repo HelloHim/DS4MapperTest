@@ -1,9 +1,9 @@
-Lines written: 17
-Not written: UI only (3)
+Lines written: 19
+Not written: UI only (5)
   REAL_WORLD_CALIBRATION [ProfileSettings.CalibRwc, CalibInGameSens, CalibCounts, CalibMode, CalibPreset]: the profile stores no calibration; the app takes it from its gyro, camera turn or flick stick actions
   Left stick mode [set 0, layer 0: LeftStick stick action (the action type, SubMode)]: The left stick is a Joystick, which the text cannot describe yet {affects feel in JSM}
   Right stick mode [set 0, layer 0: RightStick stick action (the action type, SubMode)]: The right stick is a Joystick, which the text cannot describe yet {affects feel in JSM}
-Not written yet: the projection arrives later (2)
-  ZL_MODE [set 0, layer 0: LeftTrigger TriggerTranslateAction]: the trigger is a TriggerTranslateAction; trigger modes arrive with the trigger projection (Step 13) {affects feel in JSM}
-  ZR_MODE [set 0, layer 0: RightTrigger TriggerTranslateAction]: the trigger is a TriggerTranslateAction; trigger modes arrive with the trigger projection (Step 13) {affects feel in JSM}
+  Button ZL [set 0, layer 0: LeftTrigger soft pull]: the left trigger uses a mode without a light press binding {affects feel in JSM}
+  Button ZR [set 0, layer 0: RightTrigger soft pull]: the right trigger uses a mode without a light press binding {affects feel in JSM}
+Not written yet: the projection arrives later (0)
 Removed by the self check (0)

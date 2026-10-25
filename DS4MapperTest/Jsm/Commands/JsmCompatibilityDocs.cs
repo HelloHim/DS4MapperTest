@@ -50,6 +50,9 @@ namespace DS4MapperTest.Jsm.Commands
             text.Append("## Known differences\n");
             text.Append("\n- Triggers: NO_SKIP_EXCLUSIVE follows JoyShockMapper's README: soft pull stays held until full pull replaces it, then returns below full. The upstream code instead releases soft after one poll. This is a deliberate difference.\n");
             text.Append("- Triggers: any negative threshold enables hair trigger. The app does not turn hair trigger off on DualSense when adaptive triggers are on, because adaptive trigger commands are not supported.\n");
+            text.Append("- Triggers: text thresholds from 0 up to (but not including) 0.02 apply as 0.02, with Info JSM0404; the typed text stays unchanged. Lower non-negative UI values stay UI-only.\n");
+            text.Append("- Triggers: threshold and skip delay are global in the text. Apply writes every text-readable trigger that uses the setting. Unequal UI values keep their left-first consensus for reporting, but generation omits the shared line so applying the generated text cannot change either trigger.\n");
+            text.Append("- Trigger setting mode shifts are not applied yet. Adaptive trigger commands and TOUCHPAD_DUAL_STAGE_MODE are preserved without a text mapping.\n");
             text.Append("\n");
             foreach (string note in KnownDifferences)
             {

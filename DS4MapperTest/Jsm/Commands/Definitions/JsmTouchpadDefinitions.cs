@@ -63,7 +63,7 @@ namespace DS4MapperTest.Jsm.Commands
                 syntax: "x",
                 example: "TOUCH_DEADZONE_INNER = 0.3",
                 defaultText: "0.3");
-            t.Preserved("TOUCHPAD_DUAL_STAGE_MODE", "The touchpad click has no dual stage mode in the app (JSM_PLAN.md 2.9).", valueKind: JsmValueKind.TriggerMode,
+            t.Preserved("TOUCHPAD_DUAL_STAGE_MODE", "Touchpad pressure modes have no text mapping in the app yet.", valueKind: JsmValueKind.TriggerMode,
                 category: "Touchpad",
                 help: "Dual stage mode for the touchpad TOUCH and CAPTURE (i.e. click) bindings.",
                 syntax: "MODE",

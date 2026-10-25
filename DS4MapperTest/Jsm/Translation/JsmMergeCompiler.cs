@@ -133,6 +133,7 @@ namespace DS4MapperTest.Jsm.Translation
 
             // The sticks first: a stick the text sets to NO_MOUSE gets the directional pad its direction lines land in.
             JsmStickProjection.Merge(model, state, report, diagnostics);
+            JsmTriggerProjection.Merge(model, state, report, diagnostics);
             merger.ReportWhatIsNotMerged();
             foreach (JsmButtonTarget target in JsmButtonMap.Targets)
             {
@@ -184,6 +185,16 @@ namespace DS4MapperTest.Jsm.Translation
             if (layer == null)
             {
                 return new JsmButtonRead(button, JsmReadKind.Default, null, null, null);
+            }
+
+            if (target.Kind == JsmSlotKind.TriggerFullPull)
+            {
+                JsmTrigger side = button == JsmButton.ZLF ? JsmTrigger.Left : JsmTrigger.Right;
+                JsmTriggerProjection.TriggerRead trigger = JsmTriggerProjection.ReadTrigger(model, side);
+                JsmProjectionRead mode = JsmTriggerProjection.ReadMode(trigger);
+                bool hasFullContent = (trigger.Payload?["FullPull"]?["Functions"] as JArray)?.Count > 0;
+                if (mode.Kind == JsmReadKind.UiOnly && hasFullContent)
+                    return new JsmButtonRead(button, JsmReadKind.UiOnly, null, null, "the full pull stays in the app because its trigger mode cannot be written exactly");
             }
 
             timing = timing ?? Consensus(layer);
@@ -386,12 +397,14 @@ namespace DS4MapperTest.Jsm.Translation
                         string subject = JsmButtons.NameOf(chord) + "," + key;
                         int line = state.Origins.TryGetSetting(key, chord, out JsmOrigin origin) ? origin.Line : 0;
                         bool stick = state.Table.TryGet(key, out JsmCommand command) && command.Info.Category == "Sticks";
+                        bool trigger = JsmTriggerProjection.ImplementedCommands.Contains(key);
+                        string shiftMessage = stick ? StickModeShiftMessage : trigger ? JsmTriggerProjection.ModeShiftMessage : null;
                         report.Add(new JsmMergeEntry(JsmMergeEntryKind.NotMerged, subject, null,
-                            stick ? StickModeShiftMessage : "mode shifts of this setting are not supported yet", 0, line));
+                            shiftMessage ?? "mode shifts of this setting are not supported yet", 0, line));
                         if (line > 0 && noted.Add((origin.File, line)))
                         {
                             diagnostics.Add(JsmDiagnosticCodes.CreateWithMessage(JsmDiagnosticCodes.Pending, origin.Span,
-                                subject + (stick ? ": " + StickModeShiftMessage : ": the app cannot change this setting while a button is held yet."))
+                                subject + (shiftMessage != null ? ": " + shiftMessage : ": the app cannot change this setting while a button is held yet."))
                                 .WithLine(origin.Line).WithFile(origin.File));
                         }
                     }
@@ -422,6 +435,14 @@ namespace DS4MapperTest.Jsm.Translation
 
                         return;
                     }
+                }
+
+                string inert = JsmTriggerProjection.InertReason(state, button);
+                if (inert != null)
+                {
+                    if (hasLine) report.Add(new JsmMergeEntry(JsmMergeEntryKind.NotMerged, target.Name, target.Inputs[0].ToString(), inert,
+                        0, LineOf(button, JsmChordKind.None, JsmButton.NONE)));
+                    return;
                 }
 
                 List<JsmSimultaneousSource> simultaneous = new List<JsmSimultaneousSource>();
@@ -627,17 +648,6 @@ namespace DS4MapperTest.Jsm.Translation
                     {
                         notes.Add((JsmChordKind.Chord, target.Button, target.Name + "," + target.Name,
                             "next to a regular binding the app also fires the regular binding on the second press, or delays the first"));
-                    }
-                }
-
-                if (target.Kind == JsmSlotKind.TriggerFullPull)
-                {
-                    string modeKey = target.Button == JsmButton.ZLF ? "ZL_MODE" : "ZR_MODE";
-                    string mode = state.Settings.Get(modeKey)?.Name ?? "NO_FULL";
-                    if (mode == "NO_FULL")
-                    {
-                        notes.Add((JsmChordKind.None, JsmButton.NONE, target.Name,
-                            "with " + modeKey + " = NO_FULL JoyShockMapper never fires " + target.Name + "; the app fires the full pull on its own (trigger modes arrive in Step 13)"));
                     }
                 }
 
@@ -1008,8 +1018,10 @@ namespace DS4MapperTest.Jsm.Translation
 
                 if (fullPull)
                 {
-                    // Not a dual stage trigger: the full pull is its own button input.
-                    return ButtonSlot(layer, target.Inputs[1], target);
+                    UniversalProfileBinding separate = layer.Binding(target.Inputs[1]);
+                    if (separate == null)
+                        return new Slot { Input = trigger, Empty = new JObject { ["Functions"] = new JArray() } };
+                    return Blocking(trigger, what + " has no full stage in the text; its separate full pull button stays in the app", 0);
                 }
 
                 if (mode == "ButtonAction" || mode == "ButtonNoAction")
@@ -1034,25 +1046,25 @@ namespace DS4MapperTest.Jsm.Translation
 
                 if (mode != null && mode != "TriggerNoAction")
                 {
-                    return Blocking(trigger, what + " is a " + mode + " in the profile", 13);
+                    return Blocking(trigger, what + " uses a mode without a light press binding", 0);
                 }
 
                 return new Slot
                 {
                     Input = trigger,
                     Current = null,
-                    Empty = new JObject { ["Id"] = 0, ["ActionMode"] = "TriggerButtonAction", ["Functions"] = new JArray() },
+                    Empty = JsmTriggerProjection.BaselinePayload("NO_FULL"),
                     Write = joined =>
                     {
                         if (action != null)
                         {
                             Layer.SetPayload(action, joined);
-                            return "a TriggerButtonAction in place of the TriggerNoAction (app default threshold; TRIGGER_THRESHOLD arrives in Step 13)";
+                            return "a light press binding with Trigger Threshold 0.02";
                         }
 
                         JObject added = layer.AddAction(joined);
                         layer.Bind(trigger, Layer.ActionId(added));
-                        return "a TriggerButtonAction for " + what + " (app default threshold; TRIGGER_THRESHOLD arrives in Step 13)";
+                        return "a light press binding for " + what + " with Trigger Threshold 0.02";
                     },
                 };
             }

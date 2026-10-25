@@ -120,6 +120,7 @@ namespace DS4MapperTest.Jsm.Document
             [Overridden] = new Info(JsmSeverity.Info, "Overridden by {0}."),
             [Inert] = new Info(JsmSeverity.Warning, "{0} has no effect while {1}."),
             [NotAGyroTrigger] = new Info(JsmSeverity.Warning, "{0} cannot be used as a gyro trigger in the app."),
+            [TriggerThresholdRaised] = new Info(JsmSeverity.Info, "Applied as 0.02: a threshold below this can make a controller that rests slightly pulled press constantly."),
             [MergedWithDifference] = new Info(JsmSeverity.Info, "{0} is applied, but the app differs from JoyShockMapper: {1}"),
             [DormantDeadZone] = new Info(JsmSeverity.Warning, "{0} is kept but not active while Split Axes is on."),
             [SyncConflict] = new Info(JsmSeverity.Info, "The UI value is {0}; Apply will use the text value."),

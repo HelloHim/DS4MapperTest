@@ -177,7 +177,7 @@ namespace DS4MapperUnitTests.Jsm
         [DataRow("N,N = H", "N")]
         public void Row_Binding_EverySlotKind_ResetsAlone(string line, string projection)
         {
-            const string text = "UP = A\nZL = B\nZRF = C\nLUP = D\nRLEFT = F\nE = G\nN,N = H";
+            const string text = "ZR_MODE = NO_SKIP\nUP = A\nZL = B\nZRF = C\nLUP = D\nRLEFT = F\nE = G\nN,N = H";
             UniversalProfile profile = Merge(Baseline(), text).Model;
             Assert.IsTrue(Merge(profile, text).Report.NoChanges);
 
@@ -540,6 +540,32 @@ namespace DS4MapperUnitTests.Jsm
                         }
                     }
 
+                    bool? triggerReset = null;
+                    if (owner == "ZL_MODE" || owner == "ZR_MODE")
+                    {
+                        JsmTrigger side = owner == "ZL_MODE" ? JsmTrigger.Left : JsmTrigger.Right;
+                        JsmTrigger other = side == JsmTrigger.Left ? JsmTrigger.Right : JsmTrigger.Left;
+                        Assert.AreEqual("NO_FULL", JsmTriggerProjection.ReadTrigger(result.Model, side).Mode, name + ": " + line);
+                        Assert.IsTrue(JToken.DeepEquals(JsmTriggerProjection.Action(profile, other), JsmTriggerProjection.Action(result.Model, other)), name + ": the other trigger stays unchanged");
+                        triggerReset = JsmTriggerProjection.ReadTrigger(profile, side).Mode != "NO_FULL";
+                        extra.RemoveAll(l => l == owner + " = NO_FULL");
+                        // The new NO_FULL action uses the threshold, and no longer uses the skip delay.
+                        bool SharedTriggerSetting(string l) => OwnerOf(l) == "TRIGGER_THRESHOLD" || OwnerOf(l) == "TRIGGER_SKIP_DELAY";
+                        missing.RemoveAll(SharedTriggerSetting);
+                        extra.RemoveAll(SharedTriggerSetting);
+                        string full = side == JsmTrigger.Left ? "ZLF" : "ZRF";
+                        missing.RemoveAll(l => OwnerOf(l) == full);
+                    }
+                    else if (owner == "TRIGGER_THRESHOLD" || owner == "TRIGGER_SKIP_DELAY")
+                    {
+                        string value = owner == "TRIGGER_THRESHOLD" ? "0.02" : "150";
+                        extra.RemoveAll(l => l == owner + " = " + value);
+                        var users = JsmTriggerProjection.Read(result.Model).Where(read => read.Readable && JsmTriggerProjection.Uses(read.Mode, owner)).ToArray();
+                        Assert.IsTrue(users.Length > 0, name + ": setting still has a user");
+                        foreach (var user in users) Assert.AreEqual(value, user.Values[owner], name + ": removed " + line);
+                        triggerReset = JsmTriggerProjection.Read(profile).Any(read => read.Readable && JsmTriggerProjection.Uses(read.Mode, owner) && read.Values[owner] != value);
+                    }
+
                     if ((extra.Count > 0 || missing.Count > 0) && !dependentSource)
                     {
                         failures.Add(name + ": removing '" + line + "' regenerates extra [" + string.Join(" | ", extra) + "], missing [" + string.Join(" | ", missing) + "]");
@@ -547,7 +573,7 @@ namespace DS4MapperUnitTests.Jsm
                     }
 
                     string[] resets = result.Report.ResetBecauseLineGone.ToArray();
-                    string[] expectedResets = ownerHasOtherLines ? Array.Empty<string>() : new[] { owner };
+                    string[] expectedResets = ownerHasOtherLines || triggerReset == false ? Array.Empty<string>() : new[] { owner };
                     if (!resets.SequenceEqual(expectedResets))
                     {
                         failures.Add(name + ": removing '" + line + "' reports resets [" + string.Join(", ", resets) + "], expected [" + string.Join(", ", expectedResets) + "]");
@@ -555,7 +581,7 @@ namespace DS4MapperUnitTests.Jsm
                 }
             }
 
-            foreach (string failure in failures.Take(5)) TestContext.WriteLine(failure);
+            foreach (string failure in failures) TestContext.WriteLine(failure);
             TestContext.WriteLine(profileCount + " profiles, " + removed + " lines removed one at a time, " + dependent + " skipped (VIRTUAL_CONTROLLER with X_* lines)");
             Assert.IsTrue(removed > 300, "lines checked: " + removed);
             Assert.AreEqual(0, failures.Count, string.Join(" || ", failures.Take(5)));
