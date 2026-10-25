@@ -44,14 +44,14 @@ namespace DS4MapperUnitTests.Jsm
         private readonly Dictionary<UniversalInputId, double> axes = new Dictionary<UniversalInputId, double>();
         private readonly Dictionary<UniversalInputId, (double X, double Y)> sticks = new Dictionary<UniversalInputId, (double, double)>();
         private readonly List<JsmSpikeRig.Edge> timeline = new List<JsmSpikeRig.Edge>();
-        private readonly JsmVirtualClock clock;
+        private JsmVirtualClock clock;
         private readonly SilentOutput output = new SilentOutput();
         private (double Yaw, double Pitch, double Roll) gyro;
         private HashSet<string> held = new HashSet<string>(StringComparer.Ordinal);
         private long sequence;
 
         public UniversalMapper Mapper { get; }
-        public UniversalProfile Model { get; }
+        public UniversalProfile Model { get; private set; }
 
         // The merge that built the model, when the rig was made from text.
         public JsmMergeResult Merge { get; private set; }
@@ -103,6 +103,17 @@ namespace DS4MapperUnitTests.Jsm
             JsmRig rig = new JsmRig(merge.Model);
             rig.Merge = merge;
             return rig;
+        }
+
+        // Exercise the same release/load path used by Apply, retaining held hardware inputs.
+        public void ActivateProfile(UniversalProfile model)
+        {
+            Mapper.ActivateProfile(model);
+            Model = model;
+            JsmMergeTestKit.EndStartupGyroCalibration(Mapper);
+            clock = new JsmVirtualClock(Mapper.ActionProfile);
+            if (Now > 0) clock.Advance(Now);
+            RecordEdges();
         }
 
         public JsmRig Press(UniversalInputId input)
