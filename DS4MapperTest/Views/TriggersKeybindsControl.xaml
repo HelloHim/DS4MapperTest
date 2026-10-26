@@ -42,7 +42,7 @@
                             <StackPanel Orientation="Horizontal"><TextBlock Text="Turbo" Style="{StaticResource TriggerControlLabel}"/><CheckBox IsChecked="{Binding TurboEnabled}" Style="{StaticResource JsmccToggleStyle}" VerticalAlignment="Center"/></StackPanel>
                         </Border>
                         <Border Style="{StaticResource TriggerChipBorder}" Visibility="{Binding IsTurboEnabled, Converter={StaticResource BoolToVis}}">
-                            <StackPanel Orientation="Horizontal"><TextBlock Text="Repeat Time" Style="{StaticResource TriggerControlLabel}"/><hc:NumericUpDown Minimum="0" Maximum="60000" DecimalPlaces="0" Increment="10" Width="108" Style="{StaticResource JsmccNumericUpDownStyle}" Value="{Binding TurboDurationMs, UpdateSourceTrigger=LostFocus}"/><TextBlock Text="ms" Style="{StaticResource JsmccMutedText}" Margin="6,0,0,0" VerticalAlignment="Center"/></StackPanel>
+                            <StackPanel Orientation="Horizontal"><TextBlock Text="Repeat Time" Style="{StaticResource TriggerControlLabel}"/><hc:NumericUpDown Minimum="0" Maximum="60000" DecimalPlaces="0" Increment="10" Width="108" Style="{StaticResource JsmccNumericUpDownStyle}" ToolTip="Regular press: the output switches between down and up every repeat time. Hold press: each repeat time starts by letting the output go for 40 ms, beginning when the hold fires." Value="{Binding TurboDurationMs, UpdateSourceTrigger=LostFocus}"/><TextBlock Text="ms" Style="{StaticResource JsmccMutedText}" Margin="6,0,0,0" VerticalAlignment="Center"/></StackPanel>
                         </Border>
                         <Border Style="{StaticResource TriggerChipBorder}" Visibility="{Binding SupportsFireDelay, Converter={StaticResource BoolToVis}}">
                             <StackPanel Orientation="Horizontal"><TextBlock Text="Fire Delay" Style="{StaticResource TriggerControlLabel}"/><hc:NumericUpDown Minimum="0" Maximum="60000" DecimalPlaces="0" Increment="10" Width="108" Style="{StaticResource JsmccNumericUpDownStyle}" Value="{Binding FireDelayMs, UpdateSourceTrigger=LostFocus}"/><TextBlock Text="ms" Style="{StaticResource JsmccMutedText}" Margin="6,0,0,0" VerticalAlignment="Center"/></StackPanel>
@@ -290,7 +290,7 @@
                                                                                   Increment="10"
                                                                                   Width="108"
                                                                                   Style="{StaticResource JsmccNumericUpDownStyle}"
-                                                                                  Value="{Binding TurboDurationMs, UpdateSourceTrigger=LostFocus}"/>
+                                                                                  ToolTip="Regular press: the output switches between down and up every repeat time. Hold press: each repeat time starts by letting the output go for 40 ms, beginning when the hold fires." Value="{Binding TurboDurationMs, UpdateSourceTrigger=LostFocus}"/>
                                                                                   <TextBlock Text="ms"
                                                                                              Style="{StaticResource JsmccMutedText}"
                                                                                              Margin="6,0,0,0"

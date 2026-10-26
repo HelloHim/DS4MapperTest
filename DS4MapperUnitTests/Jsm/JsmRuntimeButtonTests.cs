@@ -38,9 +38,8 @@ namespace DS4MapperUnitTests.Jsm
 
         // -,S = SPACE+ is a chord whose turbo hold the Chorded press cannot run: not merged, reported,
         // and S does nothing.
-        // The same turbo without the chord shows the documented turbo difference (spike 8):
-        // JSM lifts SPACE for 40 ms every TURBO_PERIOD from the hold: down@201 up@240 down@281
-        // up@320 ...; the app holds it down first and flips every TURBO_PERIOD.
+        // The same turbo without the chord: JSM lifts SPACE for 40 ms every TURBO_PERIOD from the
+        // hold: down@201 up@240 down@281 up@320 ...; the app the same.
         [TestMethod]
         public void Turbo_FromText()
         {
@@ -49,7 +48,7 @@ namespace DS4MapperUnitTests.Jsm
             StringAssert.Contains(chord.Merge.Report.Render(), "NotMerged -,S: This chord uses tap or hold items, which the app cannot run yet.");
 
             JsmRig turbo = JsmRig.FromText("S = SPACE+");
-            Assert.AreEqual("Space down@160, Space up@240, Space down@320, Space up@400, Space down@480, Space up@510",
+            Assert.AreEqual("Space down@201, Space up@240, Space down@281, Space up@320, Space down@361, Space up@400, Space down@441, Space up@480",
                 turbo.Run(600, (UniversalInputId.FaceButtonSouth, 10, 510)).Describe());
             Assert.IsTrue(turbo.Merge.Diagnostics.Any(d => d.Code == JsmDiagnosticCodes.MergedWithDifference && d.Message.Contains("turbo")));
         }
@@ -99,7 +98,7 @@ namespace DS4MapperUnitTests.Jsm
         [TestMethod]
         public void InstantTurboAndRelease_R3()
         {
-            Assert.AreEqual("N1 down@10, N1 up@51, Mouse1 down@160, Mouse1 up@240, Mouse1 down@320, Mouse1 up@400, Mouse1 down@480, Q down@500, Mouse1 up@500, Q up@540",
+            Assert.AreEqual("N1 down@10, N1 up@51, Mouse1 down@201, Mouse1 up@240, Mouse1 down@281, Mouse1 up@320, Mouse1 down@361, Mouse1 up@400, Mouse1 down@441, Mouse1 up@480, Q down@500, Q up@540",
                 JsmRig.FromText(@"R3 = !1\ LMOUSE+ !Q/").Run(600, (UniversalInputId.RightStickClick, 10, 500)).Describe());
         }
 

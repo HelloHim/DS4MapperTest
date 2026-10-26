@@ -2203,7 +2203,7 @@
                                                                                       Increment="10"
                                                                                       Width="108"
                                                                                       Style="{StaticResource JsmccNumericUpDownStyle}"
-                                                                                      Value="{Binding TurboDurationMs, UpdateSourceTrigger=LostFocus}"/>
+                                                                                      ToolTip="Regular press: the output switches between down and up every repeat time. Hold press: each repeat time starts by letting the output go for 40 ms, beginning when the hold fires." Value="{Binding TurboDurationMs, UpdateSourceTrigger=LostFocus}"/>
                                                                     <TextBlock Text="ms"
                                                                                Style="{StaticResource JsmccMutedText}"
                                                                                Margin="6,0,0,0"

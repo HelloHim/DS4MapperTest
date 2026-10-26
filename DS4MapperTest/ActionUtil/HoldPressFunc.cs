@@ -41,7 +41,17 @@ namespace DS4MapperTest.ActionUtil
         private int turboDurationMs;
         public int TurboDurationMs { get => turboDurationMs; set => turboDurationMs = value; }
 
-        private Stopwatch turboStopwatch = new Stopwatch();
+        // JoyShockMapper turbo (K+, ActiveHoldPress in DigitalButton.cpp): from the hold,
+        // each TURBO_PERIOD (TurboDurationMs) starts by letting the outputs go and presses
+        // them again once more than 40 ms (MAGIC_INSTANT_DURATION) of the period have
+        // passed. The counters follow JoyShockMapper's arithmetic on the press time.
+        private const float TURBO_LIFT_MS = 40f;
+        private int turboApplies;
+        private int turboReleases;
+        private int turboPendingPresses;
+        // The poll the hold fires in only applies the first lift, as JoyShockMapper's
+        // OnEntry does; the period checks start with the next poll.
+        private bool turboEntryPoll;
 
         public HoldPressFunc()
         {
@@ -87,9 +97,9 @@ namespace DS4MapperTest.ActionUtil
                         finished = false;
                     }
 
-                    if (!active && turboEnabled && turboStopwatch.IsRunning)
+                    if (!active)
                     {
-                        turboStopwatch.Reset();
+                        ResetTurbo();
                     }
                 }
             }
@@ -119,7 +129,13 @@ namespace DS4MapperTest.ActionUtil
                     outputActive = !toggleEnabled || toggledOn;
                     if (turboEnabled && outputActive)
                     {
-                        turboStopwatch.Restart();
+                        // The first turbo event: the outputs go up and their press waits
+                        // for the lift to end.
+                        outputActive = false;
+                        turboApplies = 1;
+                        turboReleases = 0;
+                        turboPendingPresses = 1;
+                        turboEntryPoll = true;
                     }
                 }
             }
@@ -143,25 +159,51 @@ namespace DS4MapperTest.ActionUtil
             {
                 outputActive = active;
             }
-            else
+            else if (!active)
             {
-                if (active)
+                ResetTurbo();
+                outputActive = false;
+            }
+            else if (turboEntryPoll)
+            {
+                turboEntryPoll = false;
+            }
+            else if (status && waited && stateData != null)
+            {
+                // ActiveHoldPress::Pressed: a new period lifts the outputs and queues
+                // their press; the queued presses fire once more than 40 ms of the
+                // current period have passed.
+                float elapsedMs = stateData.elapsed.ElapsedMilliseconds;
+                float holdMs = durationMs;
+                float periodMs = turboDurationMs;
+                if (MathF.Floor((elapsedMs - holdMs) / periodMs) >= turboApplies)
                 {
-                    if (turboStopwatch.ElapsedMilliseconds >= turboDurationMs)
-                    {
-                        // Make state change occur
-                        turboStopwatch.Restart();
-                        outputActive = !outputActive;
-                    }
-                }
-                else if (!active)
-                {
-                    turboStopwatch.Reset();
                     outputActive = false;
+                    turboPendingPresses++;
+                    turboApplies++;
+                }
+
+                if (elapsedMs > holdMs + turboReleases * periodMs + TURBO_LIFT_MS)
+                {
+                    if (turboPendingPresses > 0)
+                    {
+                        outputActive = true;
+                        turboPendingPresses = 0;
+                    }
+
+                    turboReleases++;
                 }
             }
 
             activeEvent = false;
+        }
+
+        private void ResetTurbo()
+        {
+            turboApplies = 0;
+            turboReleases = 0;
+            turboPendingPresses = 0;
+            turboEntryPoll = false;
         }
 
         public override void Release(Mapper mapper)
@@ -173,10 +215,7 @@ namespace DS4MapperTest.ActionUtil
             waited = false;
             finished = false;
             toggledOn = false;
-            if (turboEnabled && turboStopwatch.IsRunning)
-            {
-                turboStopwatch.Reset();
-            }
+            ResetTurbo();
         }
 
         public override string Describe(Mapper mapper)

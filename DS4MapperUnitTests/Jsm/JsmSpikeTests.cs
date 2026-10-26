@@ -387,11 +387,14 @@ namespace DS4MapperUnitTests.Jsm
         // starts at the press, never after HOLD_PRESS_TIME (as table 2.12 said).
         // Finding: table 2.12 changes. HoldPress turbo is never exact (UiOnly);
         // "K+" written from text is Partial; TurboDurationMs is UI only.
+        // HoldPress turbo was then changed to JSM's arithmetic (digital inputs, "align
+        // turbo timing with jsm"): the assertion below is that timeline, equal
+        // to JSM's; JsmTurboParityTests compares it with the JSM reference port.
         [TestMethod]
         public void Spike8_Turbo()
         {
             JObject holdTurbo = P(F("HoldPress", K("K"), "{\"HoldTime\":150,\"TurboEnabled\":true,\"TurboDurationMs\":80}"));
-            Assert.AreEqual("K down@160, K up@240, K down@320, K up@400, K down@480, K up@510", Run(holdTurbo, 600, ("A", 10, 510)));
+            Assert.AreEqual("K down@201, K up@240, K down@281, K up@320, K down@361, K up@400, K down@441, K up@480", Run(holdTurbo, 600, ("A", 10, 510)));
             JObject pressTurbo = P(F("NormalPress", K("K"), "{\"TurboEnabled\":true,\"TurboDurationMs\":80}"));
             Assert.AreEqual("K down@10, K up@90, K down@170, K up@250, K down@330, K up@410, K down@490, K up@510", Run(pressTurbo, 600, ("A", 10, 510)));
 

@@ -162,9 +162,15 @@ namespace DS4MapperUnitTests.Jsm
         // Reports at t = Now + 1 .. endMs with each input held for downAt <= t < upAt.
         public JsmRig Run(int endMs, params (UniversalInputId Input, int DownAt, int UpAt)[] presses)
         {
-            while (Now < endMs)
+            return Run(endMs, 1, presses);
+        }
+
+        // The same with one report every dtMs (the first at t = 0, or dtMs after the last).
+        public JsmRig Run(int endMs, int dtMs, params (UniversalInputId Input, int DownAt, int UpAt)[] presses)
+        {
+            while ((Now < 0 ? 0 : Now + dtMs) <= endMs)
             {
-                int t = Now + 1;
+                int t = Now < 0 ? 0 : Now + dtMs;
                 foreach (IGrouping<UniversalInputId, (UniversalInputId Input, int DownAt, int UpAt)> group in presses.GroupBy(p => p.Input))
                 {
                     bool down = group.Any(p => t >= p.DownAt && t < p.UpAt);
@@ -178,20 +184,24 @@ namespace DS4MapperUnitTests.Jsm
                     }
                 }
 
-                Report();
+                Report(dtMs);
             }
 
             return this;
         }
 
-        private void Report()
+        private void Report(int dtMs = 1)
         {
             if (Now >= 0)
             {
-                clock.Advance(1);
+                clock.Advance(dtMs);
+                Now += dtMs;
+            }
+            else
+            {
+                Now = 0;
             }
 
-            Now++;
             Dictionary<UniversalInputId, UniversalInputValue> values = new Dictionary<UniversalInputId, UniversalInputValue>();
             foreach (UniversalInputMetadata metadata in UniversalInputCatalog.All)
             {
