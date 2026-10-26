@@ -39,6 +39,10 @@ namespace DS4MapperTest
             get => currentActionSetIndex;
         }
 
+        // When each activation button went down (Simultaneous Press pairing).
+        private readonly MapperUtil.ButtonPressClock pressClock = new MapperUtil.ButtonPressClock();
+        public MapperUtil.ButtonPressClock PressClock => pressClock;
+
         protected Dictionary<string, CycleButton> cycleBindings =
             new Dictionary<string, CycleButton>();
         public Dictionary<string, CycleButton> CycleBindings => cycleBindings;

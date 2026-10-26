@@ -272,6 +272,7 @@ namespace DS4MapperUnitTests
                 ProcessCycleChecks();
 
                 ActionLayer currentLayer = actionProfile.CurrentActionSet.CurrentActionLayer;
+                SamplePressClock();
 
                 if (currentLayer.actionSetActionDict.TryGetValue($"{actionProfile.CurrentActionSet.ActionButtonId}",
                     out ButtonMapAction currentSetAction))
@@ -511,6 +512,16 @@ namespace DS4MapperUnitTests
         {
             throw new NotImplementedException();
         }
+
+        private static readonly JoypadActionCodes[] pressClockCodes =
+        {
+            JoypadActionCodes.BtnSouth, JoypadActionCodes.BtnEast, JoypadActionCodes.BtnNorth, JoypadActionCodes.BtnWest,
+            JoypadActionCodes.BtnLShoulder, JoypadActionCodes.BtnRShoulder, JoypadActionCodes.BtnStart, JoypadActionCodes.BtnMode,
+            JoypadActionCodes.AxisLTrigger, JoypadActionCodes.AxisRTrigger, JoypadActionCodes.LPadTouch, JoypadActionCodes.RPadTouch,
+            JoypadActionCodes.LPadClick, JoypadActionCodes.RPadClick, JoypadActionCodes.LTFullPull, JoypadActionCodes.RTFullPull,
+        };
+
+        protected override IReadOnlyList<JoypadActionCodes> PressClockCodes => pressClockCodes;
 
         public override bool IsButtonActive(JoypadActionCodes code)
         {

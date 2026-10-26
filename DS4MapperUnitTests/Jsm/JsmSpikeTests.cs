@@ -335,6 +335,10 @@ namespace DS4MapperUnitTests.Jsm
         // app output yet (gap G3/G4), so that line is not expressible anyway.
         // Finding: table 2.12 changes. SimultaneousPress is never exact; Split
         // still recognises it and flags NeedsMirrorCheck for Step 5b.
+        // The pairing rule was then changed to JSM's (digital inputs, "align
+        // simultaneous press detection with jsm"): B 51 or 80 ms after A no
+        // longer pairs, and B sends its own E after its own window. Both regular
+        // presses here keep the UI default, Interruptable on.
         [TestMethod]
         public void Spike7_SimultaneousPress()
         {
@@ -344,8 +348,8 @@ namespace DS4MapperUnitTests.Jsm
 
             Assert.AreEqual("Q down@30, Q up@200", Sim(("A", 10, 300), ("B", 30, 200)));
             Assert.AreEqual("Q down@60, Q up@200", Sim(("A", 10, 300), ("B", 60, 200)));
-            Assert.AreEqual("LeftShift down@60, Q down@61, Q up@200, LeftShift up@300", Sim(("A", 10, 300), ("B", 61, 200)));
-            Assert.AreEqual("LeftShift down@60, Q down@90, Q up@200, LeftShift up@300", Sim(("A", 10, 300), ("B", 90, 200)));
+            Assert.AreEqual("LeftShift down@60, E down@111, E up@200, LeftShift up@300", Sim(("A", 10, 300), ("B", 61, 200)));
+            Assert.AreEqual("LeftShift down@60, E down@140, E up@200, LeftShift up@300", Sim(("A", 10, 300), ("B", 90, 200)));
             Assert.AreEqual("LeftShift down@60, LeftShift up@300", Sim(("A", 10, 300)));
             Assert.AreEqual("LeftShift down@60, LeftShift up@90", Sim(("A", 10, 30)));
 

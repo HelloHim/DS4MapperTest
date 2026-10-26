@@ -3360,6 +3360,23 @@ namespace DS4MapperTest
         /// Action will run in called thread
         /// </summary>
         /// <param name="tempAct">Action to call when mapping routine is not running.</param>
+        // The activation buttons this mapper can report through IsButtonActive.
+        protected virtual IReadOnlyList<JoypadActionCodes> PressClockCodes => Array.Empty<JoypadActionCodes>();
+
+        // Records when each activation button went down (ButtonPressClock). Called once a
+        // report, before the buttons are processed.
+        protected void SamplePressClock()
+        {
+            actionProfile?.PressClock.Sample(this, PressClockCodes);
+        }
+
+        // How long an activation button has been held in this report.
+        public bool TryGetButtonPressAgeMs(JoypadActionCodes code, out long milliseconds)
+        {
+            milliseconds = 0;
+            return actionProfile != null && actionProfile.PressClock.TryGetPressAge(code, out milliseconds);
+        }
+
         public void ProcessMappingChangeAction(Action tempAct)
         {
 

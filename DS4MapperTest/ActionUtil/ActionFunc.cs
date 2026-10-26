@@ -39,6 +39,14 @@ namespace DS4MapperTest.ActionUtil
         public bool delayEnd;
         public bool interruptable;
         public bool canPressInterrupt;
+
+        // A func that can own a whole press once it activates (a Simultaneous Press that
+        // paired, the second press of a Double Press): ButtonAction prepares these first
+        // and, once one sets claimsPress, runs none of the button's other funcs for the rest
+        // of that press, as JoyShockMapper runs only the combination's binding. The func
+        // clears claimsPress when the press ends.
+        public bool canClaimPress;
+        public bool claimsPress;
         public double distance;
 
         // Type flags used for ButtonAction to add processing checks without

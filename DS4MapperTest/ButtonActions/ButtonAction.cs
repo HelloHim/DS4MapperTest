@@ -142,6 +142,7 @@ namespace DS4MapperTest.ButtonActions
                     ConfigureRegularPressInterruptDelay(usedFuncList);
                     actionFuncCandidates.AddRange(usedFuncList);
                     ClaimChordedPress(mapper, actionFuncCandidates);
+                    BeginPressClaim(actionFuncCandidates);
                     if (alterState)
                     {
                         stateData.elapsed.Restart();
@@ -162,6 +163,59 @@ namespace DS4MapperTest.ButtonActions
         }
 
         private bool interruptFound = false;
+
+        // A press a func has claimed (ActionFunc.claimsPress), and the funcs that started
+        // during the current press, which a claim cancels.
+        private bool pressClaimed;
+        private readonly List<ActionFunc> startedThisPress = new List<ActionFunc>();
+
+        // At a press: the funcs that can claim it are prepared first, so a double press's
+        // second press is known before any other func reacts to it.
+        protected void BeginPressClaim(List<ActionFunc> candidates)
+        {
+            pressClaimed = false;
+            startedThisPress.Clear();
+            if (candidates.Any(func => func.canClaimPress))
+            {
+                List<ActionFunc> ordered = candidates.Where(func => func.canClaimPress)
+                    .Concat(candidates.Where(func => !func.canClaimPress)).ToList();
+                candidates.Clear();
+                candidates.AddRange(ordered);
+            }
+        }
+
+        // 'claimer' owns the rest of the press: funcs that started during it are cancelled
+        // without their outputs and armed Release Presses are disarmed. Funcs held on by a
+        // toggle from an earlier press are left alone.
+        private void ClaimPress(Mapper mapper, ActionFunc claimer)
+        {
+            pressClaimed = true;
+            foreach (ActionFunc func in startedThisPress.Distinct().ToList())
+            {
+                if (ReferenceEquals(func, claimer)) continue;
+                foreach (OutputActionData action in func.OutputActions)
+                {
+                    if (action.activatedEvent)
+                    {
+                        mapper.RunEventFromButton(action, false);
+                    }
+
+                    action.Release();
+                    action.firstRun = true;
+                }
+
+                func.Release(mapper);
+                activeFuns.RemoveAll(activeFunc => ReferenceEquals(activeFunc, func));
+            }
+
+            startedThisPress.RemoveAll(func => !ReferenceEquals(func, claimer));
+            foreach (ActionFunc func in releaseFuns)
+            {
+                if (func is ReleaseFunc releaseFunc) releaseFunc.Disarm();
+            }
+
+            releaseFuns.Clear();
+        }
 
         // A Chorded Press whose trigger is held when this input is pressed (the same
         // report counts) claims the press, like a JoyShockMapper chord: the input's
@@ -192,11 +246,24 @@ namespace DS4MapperTest.ButtonActions
         // Steam Input delays the regular press whenever its Interruptable setting is on
         // and a Hold, Double or Simultaneous Press on the same input can still claim it.
         // With several of those present, the longest configured interval is the single
-        // decision window. With Interruptable off, or nothing else bound, the regular
-        // press fires immediately and is never cancelled.
+        // decision window, and an early release sends a short tap when it ends.
+        // A Simultaneous Press holds the regular press back for its window whatever
+        // Interruptable says (JoyShockMapper's WaitSim). With Interruptable off that is the
+        // only wait, and a release inside it sends the regular press for one report at the
+        // release, as JoyShockMapper does. With nothing else bound the regular press fires
+        // immediately.
         protected static void ConfigureRegularPressInterruptDelay(IList<ActionFunc> funcs)
         {
             MigrateLegacyInterruptable(funcs);
+
+            int simultaneousWindowMs = 0;
+            foreach (ActionFunc func in funcs)
+            {
+                if (func is SimultaneousPressFunc simultaneous)
+                {
+                    simultaneousWindowMs = Math.Max(simultaneousWindowMs, simultaneous.SimultaneousPressTimeMs);
+                }
+            }
 
             int decisionWindowMs = 0;
             foreach (ActionFunc func in funcs)
@@ -219,11 +286,13 @@ namespace DS4MapperTest.ButtonActions
             {
                 if (func is NormalPressFunc regularPress)
                 {
-                    int regularWindowMs = regularPress.Interruptable ? decisionWindowMs : 0;
-                    regularPress.ConfigureInterruptDelay(regularWindowMs);
+                    int regularWindowMs = regularPress.Interruptable ? decisionWindowMs : simultaneousWindowMs;
+                    regularPress.ConfigureInterruptDelay(regularWindowMs, pulseAtEarlyRelease: !regularPress.Interruptable);
                     // The existing output path already knows how to cancel an
-                    // active normal func when a press activator wins.
-                    regularPress.interruptable = regularWindowMs > 0;
+                    // active normal func when a press activator wins. With
+                    // Interruptable off only a claimed press cancels it (a paired
+                    // Simultaneous Press): a hold that fires does not.
+                    regularPress.interruptable = regularPress.Interruptable && regularWindowMs > 0;
                 }
             }
         }
@@ -290,7 +359,21 @@ namespace DS4MapperTest.ButtonActions
                     double distancePercent = 0.0;
                     foreach (ActionFunc func in actionFuncCandidates)
                     {
+                        if (pressClaimed && !func.claimsPress)
+                        {
+                            // A claimed press runs only the func that claimed it.
+                            removeFuncsCandiates.Add(i);
+                            removed = true;
+                            i++;
+                            continue;
+                        }
+
                         func.Prepare(mapper, true, stateData);
+                        if (func.claimsPress && !pressClaimed)
+                        {
+                            ClaimPress(mapper, func);
+                        }
+
                         if (func.onRelease)
                         {
                             releaseFuns.Add(func);
@@ -318,6 +401,7 @@ namespace DS4MapperTest.ButtonActions
                             }
 
                             activeFuns.Add(func);
+                            startedThisPress.Add(func);
                             removeFuncsCandiates.Add(i);
                             removed = true;
                         }

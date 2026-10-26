@@ -100,6 +100,13 @@ namespace DS4MapperTest.ActionUtil
             }
         }
 
+        // The press was claimed by another func: this release must not fire. Unlike Release,
+        // it keeps a toggle that is on.
+        public void Disarm()
+        {
+            armed = false;
+        }
+
         public override bool IsToggledOn => toggleEnabled && inToggleState;
 
         public override void ClearToggle()

@@ -198,6 +198,7 @@ namespace DS4MapperTest.Universal.Mapping
             // Evaluate both trigger stages before any binding can use either as a
             // chord or gyro activation button, including a binding on the other trigger.
             PrepareTriggers(currentLayer);
+            SamplePressClock();
             ProcessActionSetButton(currentLayer);
             ProcessSticks(currentLayer);
             ProcessTriggers(currentLayer);
@@ -229,6 +230,9 @@ namespace DS4MapperTest.Universal.Mapping
         public override void EstablishForceFeedback()
         {
         }
+
+        private static readonly JoypadActionCodes[] pressClockCodes = ActivationCandidates.Select(pair => pair.Code).ToArray();
+        protected override IReadOnlyList<JoypadActionCodes> PressClockCodes => pressClockCodes;
 
         public override bool IsButtonActive(JoypadActionCodes code)
         {

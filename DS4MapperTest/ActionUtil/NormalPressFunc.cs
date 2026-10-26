@@ -58,9 +58,16 @@ namespace DS4MapperTest.ActionUtil
         private const int DEFERRED_TAP_DURATION_MS = 30;
         public bool IsInterruptDelayPending => interruptDelayMs > 0 && active;
 
-        public void ConfigureInterruptDelay(int durationMs)
+        // Interruptable off: a release inside the window sends the outputs at the release
+        // and lets go in the next report (JoyShockMapper's WaitSim::Released), instead of
+        // a tap when the window ends. 1: down in this report, 2: up in the next.
+        private bool pulseAtEarlyRelease;
+        private int releasePulseStage;
+
+        public void ConfigureInterruptDelay(int durationMs, bool pulseAtEarlyRelease = false)
         {
             interruptDelayMs = Math.Max(0, durationMs);
+            this.pulseAtEarlyRelease = pulseAtEarlyRelease;
         }
 
         public NormalPressFunc()
@@ -102,6 +109,7 @@ namespace DS4MapperTest.ActionUtil
                     interruptDelayPassed = false;
                     releaseDeferredTap = false;
                     releaseTapSent = false;
+                    releasePulseStage = 0;
                     deferredTapSw.Reset();
                     bool fireDelayEnabled = fireDelayMs > FIRE_DELAY_MS_DEFAULT;
                     if (!toggleEnabled)
@@ -157,6 +165,15 @@ namespace DS4MapperTest.ActionUtil
                 }
                 else
                 {
+                    if (interruptDelayMs > 0 && !interruptDelayPassed && pulseAtEarlyRelease && !toggleEnabled)
+                    {
+                        active = true;
+                        outputActive = true;
+                        finished = false;
+                        releasePulseStage = 1;
+                        return;
+                    }
+
                     if (interruptDelayMs > 0 && !interruptDelayPassed)
                     {
                         // Keep the func alive after an early release. Event()
@@ -216,6 +233,24 @@ namespace DS4MapperTest.ActionUtil
             {
                 // Toggled off by this press: outputs stay up until it is released.
                 outputActive = false;
+                activeEvent = false;
+                return;
+            }
+
+            if (releasePulseStage == 1)
+            {
+                outputActive = true;
+                releasePulseStage = 2;
+                activeEvent = false;
+                return;
+            }
+            else if (releasePulseStage == 2)
+            {
+                releasePulseStage = 0;
+                outputActive = false;
+                active = false;
+                finished = true;
+                interruptDelaySw.Reset();
                 activeEvent = false;
                 return;
             }
@@ -310,6 +345,7 @@ namespace DS4MapperTest.ActionUtil
             interruptDelayPassed = false;
             releaseDeferredTap = false;
             releaseTapSent = false;
+            releasePulseStage = 0;
             interruptDelaySw.Reset();
             deferredTapSw.Reset();
 
