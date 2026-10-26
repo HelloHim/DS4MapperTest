@@ -75,17 +75,14 @@ namespace DS4MapperUnitTests.Jsm
 
         // ZL = ^RMOUSE\ RMOUSE_ (README: aim toggled by a tap, held by a hold).
         // JSM: a held press ends with RMOUSE up at the release (the hold's release also clears the
-        // toggle); a second tap untoggles at its press (200). The app: the toggled regular press
-        // keeps RMOUSE down after the hold ends, and untoggles at the second RELEASE (250).
+        // toggle); a second tap untoggles at its press (200). The app: the same.
         [TestMethod]
         public void ToggleAndHold_ZL()
         {
-            Assert.AreEqual("Mouse3 down@10",
-                JsmRig.FromText(@"ZL = ^RMOUSE\ RMOUSE_").Run(500, (UniversalInputId.LeftTrigger, 10, 300)).Describe(),
-                "the app keeps the right button down after the release; JSM releases it at 300");
-            Assert.AreEqual("Mouse3 down@10, Mouse3 up@250",
-                JsmRig.FromText(@"ZL = ^RMOUSE\ RMOUSE_").Run(500, (UniversalInputId.LeftTrigger, 10, 60), (UniversalInputId.LeftTrigger, 200, 250)).Describe(),
-                "JSM: up@200");
+            Assert.AreEqual("Mouse3 down@10, Mouse3 up@300",
+                JsmRig.FromText(@"ZL = ^RMOUSE\ RMOUSE_").Run(500, (UniversalInputId.LeftTrigger, 10, 300)).Describe());
+            Assert.AreEqual("Mouse3 down@10, Mouse3 up@200",
+                JsmRig.FromText(@"ZL = ^RMOUSE\ RMOUSE_").Run(500, (UniversalInputId.LeftTrigger, 10, 60), (UniversalInputId.LeftTrigger, 200, 250)).Describe());
         }
 
         // UP = !1\ 1: 1 briefly on the press, and held after HOLD_PRESS_TIME.

@@ -57,6 +57,14 @@ namespace DS4MapperTest.ActionUtil
         {
         }
 
+        // True while a toggle of this func holds its outputs on.
+        public virtual bool IsToggledOn => false;
+
+        // Turns a toggle off without sending anything; ButtonAction releases the outputs.
+        public virtual void ClearToggle()
+        {
+        }
+
         public abstract void Release(Mapper mapper);
         protected virtual void ReleaseEvents(Mapper mapper)
         {

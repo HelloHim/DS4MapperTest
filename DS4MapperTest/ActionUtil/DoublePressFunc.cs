@@ -28,6 +28,7 @@ namespace DS4MapperTest.ActionUtil
         // not steal time from the configured second-tap window.
         private readonly Stopwatch elapsed = new Stopwatch();
         private TapStatus currentTapStatus;
+        private bool toggledOn;
 
         public DoublePressFunc()
         {
@@ -62,21 +63,26 @@ namespace DS4MapperTest.ActionUtil
             else HandleRelease();
         }
 
+        // A toggled double press keeps its outputs on between double presses.
+        private bool HeldByToggle => toggleEnabled && toggledOn;
+
         private void HandlePress()
         {
-            if (toggleEnabled && active)
-            {
-                active = outputActive = false;
-                finished = true;
-                elapsed.Reset();
-                currentTapStatus = TapStatus.Inactive;
-            }
-            else if (currentTapStatus == TapStatus.WaitingForSecondPress &&
+            if (currentTapStatus == TapStatus.WaitingForSecondPress &&
                 elapsed.ElapsedMilliseconds <= durationMs)
             {
                 currentTapStatus = TapStatus.SecondPress;
                 elapsed.Reset();
-                active = outputActive = true;
+                if (toggleEnabled)
+                {
+                    // JoyShockMapper "N,N = ^K\": each double press flips the toggle.
+                    // Turning off keeps the func active with its outputs up until the
+                    // release.
+                    toggledOn = !toggledOn;
+                }
+
+                active = true;
+                outputActive = !toggleEnabled || toggledOn;
                 finished = false;
             }
             else
@@ -85,7 +91,7 @@ namespace DS4MapperTest.ActionUtil
                 // press must become the new first tap.
                 currentTapStatus = TapStatus.FirstPress;
                 elapsed.Reset();
-                active = outputActive = false;
+                active = outputActive = HeldByToggle;
                 finished = false;
             }
         }
@@ -97,20 +103,20 @@ namespace DS4MapperTest.ActionUtil
                 case TapStatus.FirstPress:
                     currentTapStatus = TapStatus.WaitingForSecondPress;
                     elapsed.Restart();
-                    active = outputActive = false;
+                    active = outputActive = HeldByToggle;
                     finished = false;
                     break;
                 case TapStatus.SecondPress:
                     elapsed.Reset();
                     currentTapStatus = TapStatus.Inactive;
-                    if (!toggleEnabled)
+                    if (!HeldByToggle)
                     {
                         active = outputActive = false;
                         finished = true;
                     }
                     break;
                 default:
-                    active = outputActive = false;
+                    active = outputActive = HeldByToggle;
                     break;
             }
         }
@@ -127,6 +133,16 @@ namespace DS4MapperTest.ActionUtil
             finished = false;
             elapsed.Reset();
             currentTapStatus = TapStatus.Inactive;
+            toggledOn = false;
+        }
+
+        public override bool IsToggledOn => toggleEnabled && toggledOn;
+
+        public override void ClearToggle()
+        {
+            toggledOn = false;
+            active = outputActive = false;
+            finished = true;
         }
 
         public void Reset()

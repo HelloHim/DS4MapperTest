@@ -39,6 +39,8 @@ namespace DS4MapperTest.ButtonActions
         private List<ActionFunc> releaseFuns = new List<ActionFunc>();
         private List<ActionFunc> distanceFuns = new List<ActionFunc>();
         private List<int> removeFuncsCandiates = new List<int>();
+        // Outputs let go of during this event, for ReleaseTogglesOf.
+        private readonly List<OutputActionData> releasedOutputs = new List<OutputActionData>();
 
         private List<ActionFunc> usedFuncList;
 
@@ -515,6 +517,7 @@ namespace DS4MapperTest.ButtonActions
                                 OutputActionData action = activeActionsEnumerator.Current;
                                 if (action.activatedEvent)
                                 {
+                                    releasedOutputs.Add(action);
                                     mapper.RunEventFromButton(action, false);
                                     action.Release();
                                 }
@@ -541,6 +544,7 @@ namespace DS4MapperTest.ButtonActions
                         removeFuncsCandiates.Clear();
                     }
 
+                    ReleaseTogglesOf(mapper, releasedOutputs);
                 }
                 else if (!status)
                 {
@@ -625,6 +629,7 @@ namespace DS4MapperTest.ButtonActions
                         OutputActionData action = activeActionsEnumerator.Current;
                         if (action.activatedEvent)
                         {
+                            releasedOutputs.Add(action);
                             mapper.RunEventFromButton(action, status);
                             action.Release();
                         }
@@ -633,6 +638,7 @@ namespace DS4MapperTest.ButtonActions
                     }
 
                     activeActions.Clear();
+                    ReleaseTogglesOf(mapper, releasedOutputs);
 
                     if (distanceFuns.Count > 0)
                     {
@@ -733,6 +739,8 @@ namespace DS4MapperTest.ButtonActions
 
             }
 
+            ReleaseToggledFuncs(mapper);
+
             if (releaseFuns.Count > 0)
             {
                 if (!ignoreReleaseActions)
@@ -749,6 +757,81 @@ namespace DS4MapperTest.ButtonActions
             activeEvent = false;
             interruptFound = false;
             status = false;
+        }
+
+        // JoyShockMapper lets go of every toggle of a key whenever a binding lets go of that
+        // key (DigitalButtonImpl::ApplyBtnRelease calls ClearAllActiveToggle). That is what
+        // makes "ZL = ^RMOUSE\ RMOUSE_" hold to aim: the hold's release also ends the toggle
+        // the press started. Done here within the button: a toggle of this button that holds
+        // one of the released outputs is turned off and its outputs are let go.
+        private void ReleaseTogglesOf(Mapper mapper, List<OutputActionData> released)
+        {
+            if (released.Count == 0) return;
+            foreach (ActionFunc func in ToggleHolders())
+            {
+                if (!func.IsToggledOn || !func.OutputActions.Any(output =>
+                    released.Any(other => !ReferenceEquals(other, output) && SameOutput(other, output))))
+                {
+                    continue;
+                }
+
+                func.ClearToggle();
+                foreach (OutputActionData action in func.OutputActions)
+                {
+                    if (action.activatedEvent)
+                    {
+                        mapper.RunEventFromButton(action, false);
+                        action.Release();
+                    }
+
+                    action.firstRun = true;
+                }
+
+                activeFuns.RemoveAll(activeFunc => ReferenceEquals(activeFunc, func));
+            }
+
+            released.Clear();
+        }
+
+        // A toggle can hold its outputs on outside activeFuns (a toggled Release Press fires
+        // at the release and is done). Letting go of the action lets go of those too, so a
+        // profile switch or disconnect never leaves a toggled key down.
+        private void ReleaseToggledFuncs(Mapper mapper)
+        {
+            foreach (ActionFunc func in ToggleHolders())
+            {
+                if (!func.IsToggledOn) continue;
+                func.ClearToggle();
+                foreach (OutputActionData action in func.OutputActions)
+                {
+                    if (action.activatedEvent)
+                    {
+                        mapper.RunEventFromButton(action, false);
+                        action.Release();
+                    }
+
+                    action.firstRun = true;
+                }
+            }
+        }
+
+        // The funcs that can hold a toggle: this action's own, and those it runs from its
+        // parent (an AxisDirButton that inherits runs the parent's func objects).
+        private List<ActionFunc> ToggleHolders()
+        {
+            IEnumerable<ActionFunc> funcs = actionFuncs.Concat(activeFuns).Concat(actionFuncCandidates);
+            if (useParentActions && parentButtonAct != null)
+            {
+                funcs = funcs.Concat(parentButtonAct.ActionFuncs);
+            }
+
+            return funcs.Distinct().ToList();
+        }
+
+        private static bool SameOutput(OutputActionData first, OutputActionData second)
+        {
+            return first.OutputType == second.OutputType && first.OutputCode == second.OutputCode &&
+                first.JoypadCode == second.JoypadCode;
         }
 
         // Fires any Release Press-style functions that were armed while the source was
@@ -807,6 +890,7 @@ namespace DS4MapperTest.ButtonActions
 
             activeFuns.Clear();
             actionFuncCandidates.Clear();
+            ReleaseToggledFuncs(mapper);
 
             // This is a soft/layer-instance release, not a genuine source release - any
             // armed Release Press func is discarded without firing.

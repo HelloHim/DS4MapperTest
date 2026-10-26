@@ -100,6 +100,15 @@ namespace DS4MapperTest.ActionUtil
             }
         }
 
+        public override bool IsToggledOn => toggleEnabled && inToggleState;
+
+        public override void ClearToggle()
+        {
+            inToggleState = false;
+            active = false;
+            outputActive = false;
+        }
+
         private void ApplyToggleFiring()
         {
             inToggleState = !inToggleState;

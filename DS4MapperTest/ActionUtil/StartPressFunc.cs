@@ -13,7 +13,18 @@ namespace DS4MapperTest.ActionUtil
         private const int DEFAULT_DURATION_MS = 30;
 
         private bool status;
-        private bool inToggleState;
+
+        // Toggle only: whether the outputs are toggled on. Each press flips it.
+        private bool toggledOn;
+        public override bool IsToggledOn => toggleEnabled && toggledOn;
+
+        public override void ClearToggle()
+        {
+            toggledOn = false;
+            active = false;
+            outputActive = false;
+            finished = true;
+        }
 
         private int durationMs = DEFAULT_DURATION_MS;
         public int DurationMs
@@ -52,26 +63,26 @@ namespace DS4MapperTest.ActionUtil
                         outputActive = false;
                         finished = false;
                     }
+                    else
+                    {
+                        // A toggled start press is on from one press to the next, like a
+                        // toggled regular press; its duration does not apply. Turning off
+                        // keeps the func active with its outputs up until the release.
+                        toggledOn = !toggledOn;
+                        waited = true;
+                        active = true;
+                        outputActive = toggledOn;
+                        finished = false;
+                    }
                 }
                 else
                 {
-                    if (!toggleEnabled)
+                    if (!toggleEnabled || !toggledOn)
                     {
                         // End Func
                         active = false;
                         outputActive = active;
                         finished = true;
-                    }
-                    else if (inToggleState)
-                    {
-                        active = false;
-                        outputActive = active;
-                        finished = true;
-                        inToggleState = false;
-                    }
-                    else if (active)
-                    {
-                        inToggleState = true;
                     }
                 }
             }
@@ -127,7 +138,7 @@ namespace DS4MapperTest.ActionUtil
             activeEvent = false;
             waited = false;
             finished = false;
-            inToggleState = false;
+            toggledOn = false;
         }
 
         public override string Describe(Mapper mapper)

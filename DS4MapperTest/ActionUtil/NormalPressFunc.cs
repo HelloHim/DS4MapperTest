@@ -14,7 +14,17 @@ namespace DS4MapperTest.ActionUtil
         public const int FIRE_DELAY_MS_DEFAULT = 0;
 
         private bool inputStatus;
-        private bool inToggleState;
+        // Toggle only: whether the outputs are toggled on. Each press flips it.
+        private bool toggledOn;
+        public override bool IsToggledOn => toggleEnabled && toggledOn;
+
+        public override void ClearToggle()
+        {
+            toggledOn = false;
+            active = false;
+            outputActive = false;
+            finished = true;
+        }
 
         private bool turboEnabled;
         public bool TurboEnabled { get => turboEnabled; set => turboEnabled = value; }
@@ -116,8 +126,10 @@ namespace DS4MapperTest.ActionUtil
                             interruptDelaySw.Restart();
                         }
                     }
-                    else
+                    else if (!toggledOn)
                     {
+                        // Toggle on at this press (JoyShockMapper ^K\: OnPress applies it).
+                        toggledOn = true;
                         active = true;
                         outputActive = active;
                         finished = false;
@@ -131,6 +143,16 @@ namespace DS4MapperTest.ActionUtil
                         {
                             fireDelaySw.Restart();
                         }
+                    }
+                    else
+                    {
+                        // Toggle off at the next press, not at its release. The func stays
+                        // active with its outputs up until the button is released, so the
+                        // same press cannot toggle it straight back on.
+                        toggledOn = false;
+                        active = true;
+                        outputActive = false;
+                        finished = false;
                     }
                 }
                 else
@@ -162,12 +184,12 @@ namespace DS4MapperTest.ActionUtil
                             fireDelaySw.Reset();
                         }
                     }
-                    else if (inToggleState)
+                    else if (!toggledOn)
                     {
+                        // The release of the press that toggled off retires the func.
                         active = false;
                         outputActive = active;
                         finished = true;
-                        inToggleState = false;
                         if (turboEnabled && turboStopwatch.IsRunning)
                         {
                             turboStopwatch.Reset();
@@ -180,12 +202,9 @@ namespace DS4MapperTest.ActionUtil
                     }
                     else
                     {
-                        // TODO. What does this clause do?
+                        // Toggled on: stays active after the release.
                         active = true;
-                        outputActive = active;
                         finished = false;
-                        inToggleState = true;
-                        fireDelaySw.Restart();
                     }
                 }
             }
@@ -193,6 +212,14 @@ namespace DS4MapperTest.ActionUtil
 
         public override void Event(Mapper mapper, ActionFuncStateData stateData)
         {
+            if (toggleEnabled && !toggledOn)
+            {
+                // Toggled off by this press: outputs stay up until it is released.
+                outputActive = false;
+                activeEvent = false;
+                return;
+            }
+
             if (interruptDelayMs > 0)
             {
                 if (!interruptDelayPassed && interruptDelaySw.ElapsedMilliseconds >= interruptDelayMs)
@@ -278,7 +305,7 @@ namespace DS4MapperTest.ActionUtil
             activeEvent = false;
             outputActive = false;
             finished = true;
-            inToggleState = false;
+            toggledOn = false;
             fireDelayPassed = false;
             interruptDelayPassed = false;
             releaseDeferredTap = false;

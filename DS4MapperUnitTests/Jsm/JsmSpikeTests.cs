@@ -400,6 +400,11 @@ namespace DS4MapperUnitTests.Jsm
         }
 
         // SPIKE 9. Toggle on each func against JSM "^K\", "^K_", "^K/" (and "^K'").
+        // The findings below are the Step 5a observations. The toggles of the
+        // regular, hold, start and double press were then fixed to follow JSM
+        // (digital inputs, "align toggle events with jsm"); the assertions below
+        // are the fixed timelines and JsmToggleParityTests compares them with
+        // the JSM reference port.
         // Presses: 10-60, 200-260, 400-450 unless stated.
         //  - NormalPress Toggle: down@10, up@260 (at the second RELEASE),
         //    down@400. JSM ^K\ toggles on each press: up@200. Not exact.
@@ -429,17 +434,17 @@ namespace DS4MapperUnitTests.Jsm
         public void Spike9_Toggle()
         {
             (string, int, int)[] three = { ("A", 10, 60), ("A", 200, 260), ("A", 400, 450) };
-            Assert.AreEqual("K down@10, K up@260, K down@400", Run(P(F("NormalPress", K("K"), "{\"Toggle\":true}")), 600, three));
+            Assert.AreEqual("K down@10, K up@200, K down@400", Run(P(F("NormalPress", K("K"), "{\"Toggle\":true}")), 600, three));
 
             JObject holdToggle = P(F("HoldPress", K("K"), "{\"HoldTime\":150,\"Toggle\":true}"));
-            Assert.AreEqual("K down@10, K up@400, K down@401, K up@600", Run(holdToggle, 900, ("A", 10, 210), ("A", 400, 600)));
-            Assert.AreEqual("K down@10, K up@400, K down@401, K up@450", Run(holdToggle, 900, ("A", 10, 210), ("A", 400, 450)));
+            Assert.AreEqual("K down@160, K up@550", Run(holdToggle, 900, ("A", 10, 210), ("A", 400, 600)));
+            Assert.AreEqual("K down@160", Run(holdToggle, 900, ("A", 10, 210), ("A", 400, 450)));
 
             Assert.AreEqual("K down@60, K up@260, K down@450", Run(P(F("Release", K("K"), "{\"DelayDuration\":40,\"Toggle\":true}")), 900, three));
             Assert.AreEqual("K down@60, K up@260, K down@850", Run(P(F("Release", K("K"), "{\"DelayDuration\":40,\"Toggle\":true,\"MaxHoldTimeEnabled\":true,\"MaxHoldTimeMs\":150}")),
                 1200, ("A", 10, 60), ("A", 200, 260), ("A", 400, 700), ("A", 800, 850)));
-            Assert.AreEqual("K down@10, K up@260", Run(P(F("StartPress", K("K"), "{\"DurationMs\":40,\"Toggle\":true}")), 900, three));
-            Assert.AreEqual("K down@60, K up@500, K down@550", Run(P(F("DoublePress", K("K"), "{\"DurationMs\":150,\"Toggle\":true}")),
+            Assert.AreEqual("K down@10, K up@200, K down@400", Run(P(F("StartPress", K("K"), "{\"DurationMs\":40,\"Toggle\":true}")), 900, three));
+            Assert.AreEqual("K down@60, K up@550", Run(P(F("DoublePress", K("K"), "{\"DurationMs\":150,\"Toggle\":true}")),
                 1500, ("A", 10, 30), ("A", 60, 100), ("A", 500, 520), ("A", 550, 600)));
 
             JObject instantRelease = P(F("Release", K("K"), "{\"DelayDuration\":40}"));

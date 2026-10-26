@@ -570,17 +570,39 @@ namespace DS4MapperTest
 
         // VK, Count
         protected static Dictionary<uint, int> keyReferenceCountDict = new Dictionary<uint, int>();
+        // VK, once per output pressed or released during the report. Lists, not sets: two
+        // outputs of one key released in the same report must both drop their reference,
+        // or the key stays down ("W = R\ R_" held: R from the press and again from the hold).
+        protected static List<uint> activeKeys = new List<uint>();
         // VK
-        protected static HashSet<uint> activeKeys = new HashSet<uint>();
-        // VK
-        protected static HashSet<uint> releasedKeys = new HashSet<uint>();
+        protected static List<uint> releasedKeys = new List<uint>();
 
         // Mouse buttons need the same ownership model as keyboard keys. Without
         // reference counts, two bindings sharing LeftButton can desync the OS state.
         protected static Dictionary<int, int> mouseButtonReferenceCountDict = new Dictionary<int, int>();
         protected static HashSet<int> currentMouseButtons = new HashSet<int>();
-        protected readonly HashSet<int> activeMouseButtons = new HashSet<int>();
-        protected readonly HashSet<int> releasedMouseButtons = new HashSet<int>();
+        protected readonly List<int> activeMouseButtons = new List<int>();
+        protected readonly List<int> releasedMouseButtons = new List<int>();
+
+        // Holders per mouse button of this mapper on the routed dispatcher path, which keeps
+        // one on/off state per producer.
+        private readonly Dictionary<int, int> dispatcherMouseButtonHolds = new Dictionary<int, int>();
+
+        // The net change of each code over one report: presses minus releases. A press and
+        // a release of the same code in one report cancel out, as they always did.
+        private static List<(T Code, int Net)> NetChanges<T>(List<T> pressed, List<T> released)
+        {
+            List<(T Code, int Net)> changes = new List<(T, int)>();
+            foreach (T code in released.Concat(pressed).Distinct())
+            {
+                int net = pressed.Count(item => EqualityComparer<T>.Default.Equals(item, code)) -
+                    released.Count(item => EqualityComparer<T>.Default.Equals(item, code));
+                if (net != 0) changes.Add((code, net));
+            }
+
+            // Releases first, then presses, as before.
+            return changes.OrderBy(change => change.Net > 0 ? 1 : 0).ToList();
+        }
 
         // mouseButtonReferenceCountDict is shared across every Mapper instance
         // (one per controller) *and*, since physical-mouse forwarding routes
@@ -1442,39 +1464,36 @@ namespace DS4MapperTest
 
         public void SyncKeyboard()
         {
-            var removed = releasedKeys.Except(activeKeys);
-            var added = activeKeys.Except(releasedKeys);
-            foreach (uint vk in removed)
+            foreach ((uint vk, int net) in NetChanges(activeKeys, releasedKeys))
             {
-                if (keyReferenceCountDict.TryGetValue(vk, out int refCount))
+                if (net < 0)
                 {
-                    refCount--;
-                    if (refCount <= 0)
+                    if (keyReferenceCountDict.TryGetValue(vk, out int refCount))
                     {
+                        refCount += net;
+                        if (refCount <= 0)
+                        {
 #if !MAKE_TESTS
-                        eventInputHandler?.PerformKeyRelease(vk);
+                            eventInputHandler?.PerformKeyRelease(vk);
 #endif
-                        keyReferenceCountDict.Remove(vk);
-                    }
-                    else
-                    {
-                        keyReferenceCountDict[vk] = refCount;
+                            keyReferenceCountDict.Remove(vk);
+                        }
+                        else
+                        {
+                            keyReferenceCountDict[vk] = refCount;
+                        }
                     }
                 }
-            }
-
-            foreach (uint vk in added)
-            {
-                if (!keyReferenceCountDict.TryGetValue(vk, out int refCount))
+                else if (!keyReferenceCountDict.TryGetValue(vk, out int refCount))
                 {
 #if !MAKE_TESTS
                     eventInputHandler?.PerformKeyPress(vk);
 #endif
-                    keyReferenceCountDict.Add(vk, 1);
+                    keyReferenceCountDict.Add(vk, net);
                 }
                 else
                 {
-                    keyReferenceCountDict[vk] = refCount + 1;
+                    keyReferenceCountDict[vk] = refCount + net;
                 }
             }
 
@@ -1484,30 +1503,36 @@ namespace DS4MapperTest
 
         public void SyncMouseButtons()
         {
-            var removed = releasedMouseButtons.Except(activeMouseButtons);
-            var added = activeMouseButtons.Except(releasedMouseButtons);
-
-            foreach (int mouseCode in removed)
+            foreach ((int mouseCode, int net) in NetChanges(activeMouseButtons, releasedMouseButtons))
             {
                 if (mouseOutputDispatcher != null)
                 {
-                    mouseOutputDispatcher.SetButton(mouseOutputProducerId, MouseOutputRoute.Gyro, mouseCode, false);
-                }
-                else
-                {
-                    ReleaseSharedMouseButton(eventInputHandler, eventInputMapping, mouseCode);
-                }
-            }
+                    dispatcherMouseButtonHolds.TryGetValue(mouseCode, out int holds);
+                    int after = Math.Max(0, holds + net);
+                    if (after == 0) dispatcherMouseButtonHolds.Remove(mouseCode);
+                    else dispatcherMouseButtonHolds[mouseCode] = after;
 
-            foreach (int mouseCode in added)
-            {
-                if (mouseOutputDispatcher != null)
-                {
-                    mouseOutputDispatcher.SetButton(mouseOutputProducerId, MouseOutputRoute.Gyro, mouseCode, true);
+                    if (holds == 0 && after > 0)
+                    {
+                        mouseOutputDispatcher.SetButton(mouseOutputProducerId, MouseOutputRoute.Gyro, mouseCode, true);
+                    }
+                    else if (holds > 0 && after == 0)
+                    {
+                        mouseOutputDispatcher.SetButton(mouseOutputProducerId, MouseOutputRoute.Gyro, mouseCode, false);
+                    }
+                    else if (net < 0 && holds == 0)
+                    {
+                        // A release with no recorded holder still lets go, as before.
+                        mouseOutputDispatcher.SetButton(mouseOutputProducerId, MouseOutputRoute.Gyro, mouseCode, false);
+                    }
                 }
                 else
                 {
-                    AcquireSharedMouseButton(eventInputHandler, eventInputMapping, mouseCode);
+                    for (int i = 0; i < Math.Abs(net); i++)
+                    {
+                        if (net < 0) ReleaseSharedMouseButton(eventInputHandler, eventInputMapping, mouseCode);
+                        else AcquireSharedMouseButton(eventInputHandler, eventInputMapping, mouseCode);
+                    }
                 }
             }
 
@@ -2615,6 +2640,7 @@ namespace DS4MapperTest
 
             mouseOutputDispatcher = dispatcher;
             mouseOutputProducerId = default;
+            dispatcherMouseButtonHolds.Clear();
             if (mouseOutputDispatcher != null)
             {
                 mouseOutputProducerId = mouseOutputDispatcher.RegisterProducer();
@@ -3856,6 +3882,7 @@ namespace DS4MapperTest
                 mouseOutputDispatcher.UnregisterProducer(mouseOutputProducerId);
                 mouseOutputProducerId = default;
                 mouseOutputDispatcher = null;
+                dispatcherMouseButtonHolds.Clear();
             }
             if (finalSync)
             {

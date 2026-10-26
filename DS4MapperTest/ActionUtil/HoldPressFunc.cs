@@ -13,7 +13,18 @@ namespace DS4MapperTest.ActionUtil
         public const int DEFAULT_DURATION_MS = 450;
 
         private bool status;
-        private bool inToggleState;
+
+        // Toggle only: whether the outputs are toggled on. Each hold flips it.
+        private bool toggledOn;
+        public override bool IsToggledOn => toggleEnabled && toggledOn;
+
+        public override void ClearToggle()
+        {
+            toggledOn = false;
+            active = false;
+            outputActive = false;
+            finished = true;
+        }
 
         private int durationMs = DEFAULT_DURATION_MS;
         public int DurationMs { get => durationMs; set => durationMs = value; }
@@ -58,44 +69,22 @@ namespace DS4MapperTest.ActionUtil
 
                 if (status)
                 {
-                    if (!toggleEnabled)
-                    {
-                        finished = false;
-                    }
-                    else
-                    {
-                        active = !active;
-                        finished = !active;
-                        outputActive = active;
-                    }
+                    // A toggle changes when the hold fires, never at the press.
+                    finished = false;
                 }
                 else
                 {
-                    if (!toggleEnabled)
+                    if (!toggleEnabled || !toggledOn)
                     {
                         active = false;
                         outputActive = active;
                         finished = true;
                     }
-                    else if (inToggleState)
+                    else
                     {
-                        active = false;
-                        outputActive = active;
-                        finished = true;
-                        inToggleState = false;
-                    }
-                    else if (active)
-                    {
-                        // Toggle enabled and func currently active.
-                        // Activate in toggle state
-                        outputActive = active;
+                        // Toggled on: stays on after the release.
+                        active = true;
                         finished = false;
-                        inToggleState = true;
-                    }
-                    else if (!active)
-                    {
-                        finished = true;
-                        outputActive = active;
                     }
 
                     if (!active && turboEnabled && turboStopwatch.IsRunning)
@@ -105,16 +94,30 @@ namespace DS4MapperTest.ActionUtil
                 }
             }
 
+            CheckHold(stateData);
+        }
+
+        // The hold fires once per press. Called from Prepare while the func is a candidate
+        // and from Event once it is active: a toggled-on hold is already active when the
+        // button is pressed again, and only that second hold turns it off.
+        private void CheckHold(ActionFuncStateData stateData)
+        {
             if (status && !finished && !waited)
             {
                 if (stateData.elapsed.ElapsedMilliseconds >= durationMs)
                 {
                     waited = true;
                     active = true;
-                    outputActive = active;
                     activeEvent = true;
+                    if (toggleEnabled)
+                    {
+                        // JoyShockMapper ^K_: each hold flips the toggle. A hold that turns it
+                        // off keeps the func active with its outputs up until the release.
+                        toggledOn = !toggledOn;
+                    }
 
-                    if (turboEnabled)
+                    outputActive = !toggleEnabled || toggledOn;
+                    if (turboEnabled && outputActive)
                     {
                         turboStopwatch.Restart();
                     }
@@ -124,6 +127,18 @@ namespace DS4MapperTest.ActionUtil
 
         public override void Event(Mapper mapper, ActionFuncStateData stateData)
         {
+            if (stateData != null)
+            {
+                CheckHold(stateData);
+            }
+
+            if (toggleEnabled && !toggledOn)
+            {
+                outputActive = false;
+                activeEvent = false;
+                return;
+            }
+
             if (!turboEnabled)
             {
                 outputActive = active;
@@ -157,6 +172,7 @@ namespace DS4MapperTest.ActionUtil
             activeEvent = false;
             waited = false;
             finished = false;
+            toggledOn = false;
             if (turboEnabled && turboStopwatch.IsRunning)
             {
                 turboStopwatch.Reset();
