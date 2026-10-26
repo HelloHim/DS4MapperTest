@@ -262,7 +262,7 @@ namespace DS4MapperUnitTests.Jsm
         public void DoublePress_WritesADoublePress_AndNotesAnyRegularPress()
         {
             JsmMergeResult alone = Merge(Baseline(), "N,N = X");
-            Assert.AreEqual("[" + F("DoublePress", K("X"), "{\"DurationMs\":150}") + "]", Funcs(alone.Model, UniversalInputId.FaceButtonNorth));
+            Assert.AreEqual("[" + F("DoublePress", K("X"), "{\"FirstPressLimitMs\":150,\"DurationMs\":150}") + "]", Funcs(alone.Model, UniversalInputId.FaceButtonNorth));
             Assert.IsFalse(alone.Diagnostics.Any(d => d.Code == JsmDiagnosticCodes.MergedWithDifference));
 
             JsmMergeResult withPress = Merge(Baseline(), "N = A\nN,N = X");

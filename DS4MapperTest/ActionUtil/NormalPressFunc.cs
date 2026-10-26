@@ -36,7 +36,10 @@ namespace DS4MapperTest.ActionUtil
 
         // Steam Input's "Interruptable". On: the regular press waits to see whether a Hold,
         // Double or Simultaneous press on the same input claims it, and only fires if none
-        // does. Off: it fires straight away, alongside whichever other press follows.
+        // does. Off (what JoyShockMapper does, and what text writes): it fires straight away
+        // and keeps going when a hold fires; it waits only for a Simultaneous Press window.
+        // Either way the second press of a Double Press and a paired Simultaneous Press
+        // claim their press, so the regular press does not fire for it (ButtonAction).
         public bool Interruptable { get; set; } = true;
 
         private int fireDelayMs;

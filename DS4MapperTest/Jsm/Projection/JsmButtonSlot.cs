@@ -1221,6 +1221,13 @@ namespace DS4MapperTest.Jsm.Projection
                 settings["TurboDurationMs"] = timing.TurboPeriodMs;
             }
 
+            // JSM counts the double press window from the start of a first press held past
+            // HOLD_PRESS_TIME.
+            if (item.Role.Kind == JsmFuncKind.Double)
+            {
+                settings["FirstPressLimitMs"] = timing.HoldPressTimeMs;
+            }
+
             WriteOwned(settings, item, AlwaysWritten(item.Role.Kind), null);
 
             JObject func = new JObject

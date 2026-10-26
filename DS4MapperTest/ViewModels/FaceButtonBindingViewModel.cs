@@ -778,6 +778,24 @@ namespace DS4MapperTest.ViewModels
             }
         }
 
+        public int FirstPressLimitMs
+        {
+            get => func is DoublePressFunc doublePress ? doublePress.FirstPressLimitMs : 0;
+            set
+            {
+                if (func is not DoublePressFunc) return;
+                var (buttonAction, target) = BeginEdit();
+                if (target is not DoublePressFunc targetFunc) return;
+                owner.Owner.DeviceMapper.ProcessMappingChangeAction(() =>
+                {
+                    owner.Owner.ReleaseFaceAction(owner);
+                    targetFunc.FirstPressLimitMs = Math.Max(0, value);
+                    FaceButtonBindingItem.MarkFunctionsChanged(buttonAction);
+                });
+                Refresh();
+            }
+        }
+
         public bool Interruptable
         {
             get => func switch
@@ -1149,6 +1167,7 @@ namespace DS4MapperTest.ViewModels
             OnPropertyChanged(nameof(FireDelayMs));
             OnPropertyChanged(nameof(HoldMs));
             OnPropertyChanged(nameof(TapWindowMs));
+            OnPropertyChanged(nameof(FirstPressLimitMs));
             OnPropertyChanged(nameof(ReleaseDelayMs));
             OnPropertyChanged(nameof(MaxHoldTimeEnabled));
             OnPropertyChanged(nameof(MaxHoldTimeMs));

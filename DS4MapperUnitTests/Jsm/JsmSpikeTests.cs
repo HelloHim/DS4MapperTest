@@ -293,6 +293,10 @@ namespace DS4MapperUnitTests.Jsm
         // func that waits for a double press and have no app equivalent.
         // Finding: table 2.12 changes. DoublePress is exact only when it is the
         // only expressible func of its button, with start press items only.
+        // The double press was then changed to JSM's rules (digital inputs, "align
+        // double press while preserving interruptable"): its second press is its
+        // own, so with Interruptable off N no longer goes down again at 110.
+        // Interruptable on (withNWaiting) keeps its wait.
         [TestMethod]
         public void Spike6_DoublePress()
         {
@@ -302,7 +306,7 @@ namespace DS4MapperUnitTests.Jsm
             Assert.AreEqual("", Run(dbl, 500, ("A", 10, 60), ("A", 211, 260)));
 
             JObject withN = P(F("NormalPress", K("N"), "{\"Interruptable\":false}"), F("DoublePress", K("K"), "{\"DurationMs\":150}"));
-            Assert.AreEqual("N down@10, N up@60, K down@110, N down@110, K up@260, N up@260", Run(withN, 500, ("A", 10, 60), ("A", 110, 260)));
+            Assert.AreEqual("N down@10, N up@60, K down@110, K up@260", Run(withN, 500, ("A", 10, 60), ("A", 110, 260)));
             JObject withNWaiting = P(F("NormalPress", K("N")), F("DoublePress", K("K"), "{\"DurationMs\":150}"));
             Assert.AreEqual("K down@110, K up@260", Run(withNWaiting, 500, ("A", 10, 60), ("A", 110, 260)));
             Assert.AreEqual("N down@160, N up@190", Run(withNWaiting, 500, ("A", 10, 60)));

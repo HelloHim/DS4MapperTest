@@ -659,6 +659,26 @@ namespace DS4MapperTest.ViewModels
             }
         }
 
+        public int FirstPressLimitMs
+        {
+            get => Func is DoublePressFunc doublePress ? doublePress.FirstPressLimitMs : 0;
+            set
+            {
+                if (Func is not DoublePressFunc) return;
+
+                owner.ProfileVm.DeviceMapper.ProcessMappingChangeAction(() =>
+                {
+                    ButtonAction editable = owner.ProfileVm.EnsureEditableDPadDirectionAction(owner.Kind);
+                    if (FindFunc(editable, Kind) is DoublePressFunc doublePress)
+                    {
+                        doublePress.FirstPressLimitMs = Math.Max(0, value);
+                    }
+                    DPadDirectionBindingItem.MarkFunctionsChanged(editable);
+                });
+                OnPropertyChanged(nameof(FirstPressLimitMs));
+            }
+        }
+
         public string ReleaseDelayMs
         {
             get => Func is ReleaseFunc releaseFunc ? releaseFunc.DelayDurationMs.ToString() : "0";

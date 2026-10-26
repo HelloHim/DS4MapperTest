@@ -215,6 +215,9 @@ namespace DS4MapperTest.ButtonActions
             }
 
             releaseFuns.Clear();
+
+            // A double press takes the second press: the first press's tap never fires.
+            DropDeferredTaps();
         }
 
         // A Chorded Press whose trigger is held when this input is pressed (the same
@@ -349,6 +352,10 @@ namespace DS4MapperTest.ButtonActions
                 if (status)
                 {
                     // Activate current actions
+
+                    // A press after a double press window has passed: its held back tap
+                    // goes out first (JoyShockMapper raises it at that press).
+                    FireDeferredTapsWhenWindowPassed(mapper);
 
                     // Check for new function candidates to add
                     int i = 0;
@@ -754,13 +761,15 @@ namespace DS4MapperTest.ButtonActions
                         FireArmedReleaseFuncs(mapper);
                     }
 
+                    FireDeferredTapsWhenWindowPassed(mapper);
+
                     interruptFound = false;
 
                 }
 
             }
 
-            active = status || activeFuns.Count > 0;
+            active = status || activeFuns.Count > 0 || deferredTaps.Count > 0;
             activeEvent = false;
         }
 
@@ -836,6 +845,8 @@ namespace DS4MapperTest.ButtonActions
                     DiscardArmedReleaseFuncs(mapper);
                 }
             }
+
+            DropDeferredTaps();
 
             active = false;
             activeEvent = false;
@@ -924,8 +935,21 @@ namespace DS4MapperTest.ButtonActions
         // list so the matching release lands on a later output synchronization pass.
         private void FireArmedReleaseFuncs(Mapper mapper)
         {
+            DoublePressFunc waitingDouble = WaitingDoublePress();
             foreach (ActionFunc func in releaseFuns)
             {
+                // A tap next to a Double Press waits for the window (JoyShockMapper's
+                // DblPressNoPressTap): decided now, sent when the window has passed.
+                if (waitingDouble != null && func is ReleaseFunc tap && tap.MaxHoldTimeEnabled)
+                {
+                    if (tap.DecideAtRelease(stateData))
+                    {
+                        deferredTaps.Add(tap);
+                    }
+
+                    continue;
+                }
+
                 func.Prepare(mapper, false, stateData);
                 if (func.active)
                 {
@@ -943,6 +967,58 @@ namespace DS4MapperTest.ButtonActions
             }
 
             releaseFuns.Clear();
+        }
+
+        // Taps decided at the release and held back while a Double Press waits.
+        private readonly List<ReleaseFunc> deferredTaps = new List<ReleaseFunc>();
+
+        private DoublePressFunc WaitingDoublePress()
+        {
+            IEnumerable<ActionFunc> funcs = actionFuncs.Concat(actionFuncCandidates);
+            if (useParentActions && parentButtonAct != null)
+            {
+                funcs = funcs.Concat(parentButtonAct.ActionFuncs);
+            }
+
+            return funcs.OfType<DoublePressFunc>().FirstOrDefault(func => func.IsWaitingForSecondPress);
+        }
+
+        // Sends the deferred taps once no Double Press waits any more: at the first report
+        // past the window, or at a press that comes after it.
+        private void FireDeferredTapsWhenWindowPassed(Mapper mapper)
+        {
+            if (deferredTaps.Count == 0 || WaitingDoublePress() != null)
+            {
+                return;
+            }
+
+            foreach (ReleaseFunc tap in deferredTaps)
+            {
+                tap.FireDeferred();
+                if (!tap.active) continue;
+                foreach (OutputActionData action in tap.OutputActions)
+                {
+                    mapper.RunEventFromButton(action, tap.outputActive);
+                    action.firstRun = true;
+                }
+
+                if (!tap.finished)
+                {
+                    mapper.PendingReleaseFuns.Add(tap);
+                }
+            }
+
+            deferredTaps.Clear();
+        }
+
+        private void DropDeferredTaps()
+        {
+            foreach (ReleaseFunc tap in deferredTaps)
+            {
+                tap.CancelDeferred();
+            }
+
+            deferredTaps.Clear();
         }
 
         // Used when an armed Release Press func is being discarded rather than genuinely
@@ -1037,6 +1113,8 @@ namespace DS4MapperTest.ButtonActions
 
                 actionFuncCandidates.Clear();
             }
+
+            DropDeferredTaps();
 
             active = false;
             activeEvent = false;

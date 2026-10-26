@@ -1269,6 +1269,15 @@ namespace DS4MapperTest.ViewModels
             }, nameof(TapWindowMs));
         }
 
+        public int FirstPressLimitMs
+        {
+            get => Func is DoublePressFunc doublePress ? doublePress.FirstPressLimitMs : 0;
+            set => UpdateFunc(func =>
+            {
+                if (func is DoublePressFunc doublePress) doublePress.FirstPressLimitMs = Math.Max(0, value);
+            }, nameof(FirstPressLimitMs));
+        }
+
         public int StartWindowMs
         {
             get => Func is StartPressFunc start ? start.DurationMs : 0;
@@ -1597,6 +1606,23 @@ namespace DS4MapperTest.ViewModels
                     MarkButtonChanged();
                 });
                 OnPropertyChanged(nameof(TapWindowMs));
+            }
+        }
+
+        public int FirstPressLimitMs
+        {
+            get => func is DoublePressFunc doublePress ? doublePress.FirstPressLimitMs : 0;
+            set
+            {
+                TriggerButtonAction triggerAction = owner.EnsureEditableButtonActionForFunctionEdits();
+                if ((owner.FindButtonFunc(Kind) ?? func) is not DoublePressFunc doublePress) return;
+                owner.Owner.DeviceMapper.ProcessMappingChangeAction(() =>
+                {
+                    triggerAction?.EventButton.Release(owner.Owner.DeviceMapper, ignoreReleaseActions: true);
+                    doublePress.FirstPressLimitMs = Math.Max(0, value);
+                    MarkButtonChanged();
+                });
+                OnPropertyChanged(nameof(FirstPressLimitMs));
             }
         }
 

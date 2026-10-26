@@ -255,6 +255,29 @@
                                                 CornerRadius="4"
                                                 Padding="6,4"
                                                 Margin="0,0,8,4"
+                                                Visibility="{Binding SupportsTapWindow, Converter={StaticResource BoolToVis}}">
+                                            <StackPanel Orientation="Horizontal">
+                                                <TextBlock Text="First Press Limit" Style="{StaticResource StickControlLabel}"/>
+                                                <hc:NumericUpDown Minimum="0"
+                                                                  Maximum="60000"
+                                                                  DecimalPlaces="0"
+                                                                  Increment="10"
+                                                                  Width="108"
+                                                                  Style="{StaticResource JsmccNumericUpDownStyle}"
+                                                                  ToolTip="A first press held longer than this counts the double press window from the start of that press, so a quick second press after a long hold is not a double press. 0: the window always starts when the first press is let go." Value="{Binding FirstPressLimitMs, UpdateSourceTrigger=LostFocus}"/>
+                                                                  <TextBlock Text="ms"
+                                                                             Style="{StaticResource JsmccMutedText}"
+                                                                             Margin="6,0,0,0"
+                                                                             VerticalAlignment="Center"/>
+                                            </StackPanel>
+                                        </Border>
+
+                                        <Border Background="{DynamicResource JsmccBgFieldGroupBrush}"
+                                                BorderBrush="{DynamicResource JsmccBorderBrush}"
+                                                BorderThickness="1"
+                                                CornerRadius="4"
+                                                Padding="6,4"
+                                                Margin="0,0,8,4"
                                                 Visibility="{Binding SupportsDistanceOptions, Converter={StaticResource BoolToVis}}">
                                             <StackPanel Orientation="Horizontal">
                                                 <TextBlock Text="Name" Style="{StaticResource StickControlLabel}"/>

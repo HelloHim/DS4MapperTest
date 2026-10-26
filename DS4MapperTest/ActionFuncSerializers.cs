@@ -308,6 +308,18 @@ namespace DS4MapperTest
                 set => doublePressFunc.toggleEnabled = value;
             }
 
+            // 0 (left out): the window starts at the first release, however long the first
+            // press was. Profiles from before this setting load as 0 and keep that behaviour.
+            public int FirstPressLimitMs
+            {
+                get => doublePressFunc.FirstPressLimitMs;
+                set => doublePressFunc.FirstPressLimitMs = Math.Max(0, value);
+            }
+            public bool ShouldSerializeFirstPressLimitMs()
+            {
+                return doublePressFunc.FirstPressLimitMs != ActionUtil.DoublePressFunc.FIRST_PRESS_LIMIT_DEFAULT;
+            }
+
             public bool Interruptable
             {
                 get => !doublePressFunc.LegacyNonInterruptable;

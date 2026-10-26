@@ -348,6 +348,7 @@
               }
             ],
             "Settings": {
+              "FirstPressLimitMs": 150,
               "DurationMs": 150
             }
           }
