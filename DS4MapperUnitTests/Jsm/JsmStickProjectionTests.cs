@@ -173,6 +173,21 @@ namespace DS4MapperUnitTests.Jsm
             AssertUiOnly(new JObject { ["ActionMode"] = "StickMouseRingAction", ["Settings"] = new JObject() }, "is a Mouse Ring");
         }
 
+        // A d-pad ring zone is on whenever its binding has something bound; the text cannot say either ring yet.
+        [TestMethod]
+        public void Read_UiOnly_PadRingBindings()
+        {
+            static JObject Ring(string key)
+            {
+                JObject payload = Pad();
+                payload[key] = new JObject { ["Functions"] = new JArray { new JObject { ["Type"] = "NormalPress" } } };
+                return payload;
+            }
+
+            AssertUiOnly(Ring("OuterRingBinding"), "outer ring binding");
+            AssertUiOnly(Ring("InnerRingBinding"), "inner ring binding");
+        }
+
         // ---- one value for both sticks, and the dead zone forms ------------------------------------------
 
         [TestMethod]

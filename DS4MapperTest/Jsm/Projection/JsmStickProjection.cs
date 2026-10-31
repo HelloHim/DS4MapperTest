@@ -392,9 +392,15 @@ namespace DS4MapperTest.Jsm.Projection
             NoteSplitAxes(read, settings, PadType);
             if (Integer(settings, "Rotation", 0) != 0) Because(read, "is rotated, which JoyShockMapper does not do");
             if (Bool(settings, "CounterMovementReleasePressEnabled", false)) Because(read, "uses counter movement presses, which JoyShockMapper does not have");
-            if (Bool(settings, "UseOuterRing", false) && HasFunctions(payload["OuterRingBinding"]))
+            // A ring zone is on whenever its binding has something bound.
+            if (HasFunctions(payload["OuterRingBinding"]))
             {
                 Because(read, "has an outer ring binding, which the text cannot describe yet");
+            }
+
+            if (HasFunctions(payload["InnerRingBinding"]))
+            {
+                Because(read, "has an inner ring binding, which the text cannot describe yet");
             }
 
             double inner = Number(settings, "DeadZone", 0.3);
@@ -1311,6 +1317,7 @@ namespace DS4MapperTest.Jsm.Projection
                     if (Bool(settings, "CounterMovementReleasePressEnabled", false)) lost.Add("counter movement presses");
                     if (Bool(settings, "SeparateAxisDeadZones", false)) lost.Add("split axes");
                     if (HasFunctions(payload?["OuterRingBinding"])) lost.Add("outer ring binding");
+                    if (HasFunctions(payload?["InnerRingBinding"])) lost.Add("inner ring binding");
                     if (payload?["Bindings"] is JObject bindings && bindings.Properties()
                         .Any(property => !new[] { "Up", "Down", "Left", "Right" }.Contains(property.Name) && HasFunctions(property.Value)))
                     {

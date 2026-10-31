@@ -64,12 +64,15 @@ namespace DS4MapperUnitTests.Jsm
         // pushed into the action by ProfileSerializer); MinAngleThreshold is disabled in code.
         private static readonly string[] FlickResidue = { "Name", "RealWorldCalibration", "InGameSens", "MinAngleThreshold", "AccelerationMultiplier" };
 
-        // The direction bindings and the ring button are the button projection's (LUP, LRING, ...); UseOuterRing
-        // is the ring mode (OUTER only, G10); DeadZone is STICK_DEADZONE_INNER (outer has no effect on directions).
-        private static readonly string[] PadOwned = { "DirUp", "DirDown", "DirLeft", "DirRight", "OuterRingButton", "UseOuterRing", "DeadZone" };
-        // JSM's four overlapping directions are PadMode Standard; see SpikeA_NoMouseDirections for the angles.
+        // The direction bindings and the ring buttons are the button projection's (LUP, LRING, ...): LRING is the
+        // outer or the inner ring button by the ring mode; DeadZone is STICK_DEADZONE_INNER (outer has no effect on
+        // directions).
+        private static readonly string[] PadOwned = { "DirUp", "DirDown", "DirLeft", "DirRight", "OuterRingButton", "InnerRingButton", "DeadZone" };
+        // JSM's four overlapping directions are PadMode Standard; see SpikeA_NoMouseDirections for the angles. The
+        // ring zones and inverts match JSM's fixed rings only at their defaults.
         private static readonly string[] PadCondition = { "PadMode", "DeadZoneType", "SeparateAxisDeadZones", "DeadZoneX", "DeadZoneY",
-            "Rotation", "DiagonalRange", "OuterRingDeadZone", "UseAsOuterRing", "CounterMovementReleasePressEnabled" };
+            "Rotation", "DiagonalRange", "OuterRingDeadZone", "OuterRingInvert", "InnerRingDeadZone", "InnerRingInvert",
+            "CounterMovementReleasePressEnabled" };
         private static readonly string[] PadResidue = { "Name", "MaxZone", "DirUpLeft", "DirUpRight", "DirDownLeft", "DirDownRight",
             "UseArrowKeysForCounterMovementPresses", "CounterMovementPressLengthPreset", "CounterPressLengthMode", "CounterPressLengthMs",
             "CounterPressLengthVariancePercent", "CounterPressLengthMinimumMs", "CounterPressLengthMaximumMs", "CounterPressStartDelayMode",
