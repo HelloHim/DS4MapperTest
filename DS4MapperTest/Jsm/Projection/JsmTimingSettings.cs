@@ -47,14 +47,15 @@ namespace DS4MapperTest.Jsm.Projection
             }
         }
 
-        // True when a binding item takes its time from the command: holds and taps from
-        // HOLD_PRESS_TIME, turbo from TURBO_PERIOD, simultaneous and double presses from their windows.
+        // True when a binding item takes its time from the command: holds, taps and the double
+        // press's first press limit from HOLD_PRESS_TIME, turbo from TURBO_PERIOD, simultaneous and
+        // double presses from their windows.
         public static bool Uses(string command, JsmSlotItem item)
         {
             switch (command)
             {
-                case "HOLD_PRESS_TIME": return !item.Turbo && (item.Role.Kind == JsmFuncKind.Hold || item.Role.Kind == JsmFuncKind.Tap);
-                case "TURBO_PERIOD": return item.Turbo;
+                case "HOLD_PRESS_TIME": return item.Role.Kind == JsmFuncKind.Hold || item.Role.Kind == JsmFuncKind.Tap || item.Role.Kind == JsmFuncKind.Double;
+                case "TURBO_PERIOD": return item.Turbo && item.Role.Kind == JsmFuncKind.Hold;
                 case "SIM_PRESS_WINDOW": return item.Role.Kind == JsmFuncKind.Simultaneous;
                 case "DBL_PRESS_WINDOW": return item.Role.Kind == JsmFuncKind.Double;
                 default: throw new ArgumentException("not a timing command: " + command, nameof(command));

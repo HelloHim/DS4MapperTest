@@ -188,8 +188,8 @@ namespace DS4MapperTest.Jsm.Sync
     //   3. A key with no line gets "KEY = value" after the last line of its command table category
     //      (after the last RESET_MAPPINGS), or at the end of the document after one blank line. A key
     //      the 'after' read does not state but whose line still counts goes back to its default
-    //      (NONE for a binding); such lines are never deleted, except chord and modeshift lines
-    //      (JsmProjectionEntry.RemovesLines): one without a comment is deleted, one with a comment
+    //      (NONE for a binding); such lines are never deleted, except chord, modeshift and simultaneous press lines
+    //      (JsmProjectionEntry.RemovesLine): one without a comment is deleted, one with a comment
     //      gets NONE (JoyShockMapper's removal) and keeps the comment.
     //   4. The result is checked by running it: a written line with an error, or one that a later line
     //      overrides, moves to the end of the document; then the text is merged onto 'after' and every
@@ -537,7 +537,7 @@ namespace DS4MapperTest.Jsm.Sync
                         if (target.Index >= 0)
                         {
                             JsmLine line = lines[target.Index];
-                            if (target.Neutral && change.Entry.RemovesLines && line.Comment.Length == 0)
+                            if (target.Neutral && change.Entry.RemovesLine(target.Key) && line.Comment.Length == 0)
                             {
                                 deletes[target.Index] = change;
                                 continue;

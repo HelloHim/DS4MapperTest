@@ -66,15 +66,23 @@ namespace DS4MapperUnitTests.Jsm
         [TestMethod]
         public void OnlyFuncsExactApartFromTheTime_Vote()
         {
-            // A toggled or turbo hold is never exact; it does not vote.
+            // A toggled turbo hold has no JSM form: it does not vote. Toggled and turbo holds
+            // follow JSM now and vote, a turbo hold for HOLD_PRESS_TIME and TURBO_PERIOD.
+            JObject toggledTurbo = P(F("HoldPress", K("E"), "{\"HoldTime\":400,\"Toggle\":true,\"TurboEnabled\":true,\"TurboDurationMs\":90}"));
             JObject toggled = P(F("HoldPress", K("E"), "{\"HoldTime\":300,\"Toggle\":true}"));
             JObject turbo = P(F("HoldPress", K("E"), "{\"HoldTime\":300,\"TurboEnabled\":true,\"TurboDurationMs\":60}"));
-            JsmTimingConsensus consensus = JsmTimingConsensus.Compute(new[] { toggled, turbo, turbo, Hold(200) });
-            Assert.AreEqual(200, consensus.Settings.HoldPressTimeMs);
-            Assert.AreEqual(80, consensus.Settings.TurboPeriodMs, "turbo is never exact (spike 8): TURBO_PERIOD stays at JSM's default");
+            JsmTimingConsensus consensus = JsmTimingConsensus.Compute(new[] { toggledTurbo, toggledTurbo, toggledTurbo, toggledTurbo, toggled, turbo, turbo, Hold(200) });
+            Assert.AreEqual(300, consensus.Settings.HoldPressTimeMs);
+            Assert.AreEqual(60, consensus.Settings.TurboPeriodMs);
 
             JObject sim = P(F("SimultaneousPress", K("Q"), "{\"Trigger\":\"BtnEast\",\"SimultaneousPressTimeMs\":70}"));
-            Assert.AreEqual(50, JsmTimingConsensus.Compute(new[] { sim }).Settings.SimPressWindowMs, "never exact (spike 7)");
+            Assert.AreEqual(70, JsmTimingConsensus.Compute(new[] { sim }).Settings.SimPressWindowMs);
+
+            // A double press votes for both its times: its window and its First Press Limit.
+            JObject dbl = P(F("DoublePress", K("X"), "{\"DurationMs\":300,\"FirstPressLimitMs\":200}"));
+            JsmTimingSettings both = JsmTimingConsensus.Compute(new[] { dbl }).Settings;
+            Assert.AreEqual(300, both.DblPressWindowMs);
+            Assert.AreEqual(200, both.HoldPressTimeMs);
         }
 
         [TestMethod]

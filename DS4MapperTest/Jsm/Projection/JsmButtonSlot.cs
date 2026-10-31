@@ -59,8 +59,8 @@ namespace DS4MapperTest.Jsm.Projection
         public IReadOnlyList<JsmSlotOutput> Outputs { get; }
         public bool Toggle { get; }
 
-        // Press and Hold only. The turbo period (TurboDurationMs) is residue:
-        // app turbo is never JSM turbo (spike 8).
+        // Press and Hold only. A Hold's turbo is JSM's K+ (its period is PeriodMs); a
+        // regular press's turbo has no JSM form.
         public bool Turbo { get; }
 
         // Hold: HoldTime; Tap: MaxHoldTimeMs (both HOLD_PRESS_TIME when null).
@@ -71,8 +71,13 @@ namespace DS4MapperTest.Jsm.Projection
         // Tap and Release: DelayDuration, the pulse length (40 when null).
         public int? DelayMs { get; }
 
+        // Double only: FirstPressLimitMs (HOLD_PRESS_TIME when null; 0 in the model means
+        // no limit). Hold with turbo only: TurboDurationMs (TURBO_PERIOD when null).
+        public int? LimitMs { get; }
+        public int? PeriodMs { get; }
+
         public JsmSlotItem(JsmFuncRole role, IEnumerable<JsmSlotOutput> outputs, bool toggle = false,
-            bool turbo = false, int? timeMs = null, int? delayMs = null)
+            bool turbo = false, int? timeMs = null, int? delayMs = null, int? limitMs = null, int? periodMs = null)
         {
             Role = role;
             Outputs = (outputs ?? Enumerable.Empty<JsmSlotOutput>()).ToArray();
@@ -81,6 +86,8 @@ namespace DS4MapperTest.Jsm.Projection
             Turbo = hasTurbo && turbo;
             TimeMs = UsesTime(role.Kind) ? timeMs : null;
             DelayMs = role.Kind == JsmFuncKind.Tap || role.Kind == JsmFuncKind.Release ? delayMs : null;
+            LimitMs = role.Kind == JsmFuncKind.Double ? limitMs : null;
+            PeriodMs = role.Kind == JsmFuncKind.Hold && Turbo ? periodMs : null;
         }
 
         internal static bool UsesTime(JsmFuncKind kind)
@@ -115,13 +122,15 @@ namespace DS4MapperTest.Jsm.Projection
             }
 
             int? delay = DelayMs ?? JsmTimingSettings.MagicPulseMs;
-            return new JsmSlotItem(Role, Outputs, Toggle, Turbo, time, delay);
+            int? limit = LimitMs ?? (Role.Kind == JsmFuncKind.Double ? timing.HoldPressTimeMs : (int?)null);
+            int? period = PeriodMs ?? (Role.Kind == JsmFuncKind.Hold && Turbo ? timing.TurboPeriodMs : (int?)null);
+            return new JsmSlotItem(Role, Outputs, Toggle, Turbo, time, delay, limit, period);
         }
 
         public bool Equals(JsmSlotItem other)
         {
             return other != null && Role.Equals(other.Role) && Toggle == other.Toggle && Turbo == other.Turbo &&
-                TimeMs == other.TimeMs && DelayMs == other.DelayMs &&
+                TimeMs == other.TimeMs && DelayMs == other.DelayMs && LimitMs == other.LimitMs && PeriodMs == other.PeriodMs &&
                 Outputs.SequenceEqual(other.Outputs);
         }
 
@@ -129,7 +138,7 @@ namespace DS4MapperTest.Jsm.Projection
 
         public override int GetHashCode()
         {
-            return HashCode.Combine(Role, Toggle, Turbo, TimeMs, DelayMs, Outputs.Count);
+            return HashCode.Combine(Role, Toggle, Turbo, TimeMs, DelayMs, LimitMs, PeriodMs, Outputs.Count);
         }
 
         public override string ToString()
@@ -140,6 +149,8 @@ namespace DS4MapperTest.Jsm.Projection
             if (Turbo) text.Append(" turbo");
             if (UsesTime(Role.Kind)) text.Append(" time ").Append(TimeMs?.ToString(CultureInfo.InvariantCulture) ?? "jsm");
             if (Role.Kind == JsmFuncKind.Tap || Role.Kind == JsmFuncKind.Release) text.Append(" delay ").Append(DelayMs?.ToString(CultureInfo.InvariantCulture) ?? "40");
+            if (Role.Kind == JsmFuncKind.Double) text.Append(" limit ").Append(LimitMs?.ToString(CultureInfo.InvariantCulture) ?? "jsm");
+            if (Role.Kind == JsmFuncKind.Hold && Turbo) text.Append(" period ").Append(PeriodMs?.ToString(CultureInfo.InvariantCulture) ?? "jsm");
             return text.ToString();
         }
     }
@@ -205,6 +216,7 @@ namespace DS4MapperTest.Jsm.Projection
         {
             return other != null && Items.Count == other.Items.Count && Items.Zip(other.Items, (a, b) =>
                 a.Role.Equals(b.Role) && a.Toggle == b.Toggle && a.Turbo == b.Turbo && a.TimeMs == b.TimeMs &&
+                a.LimitMs == b.LimitMs && a.PeriodMs == b.PeriodMs &&
                 (a.DelayMs == b.DelayMs || (a.Role.Kind == JsmFuncKind.Release && a.Toggle)) &&
                 a.Outputs.SequenceEqual(b.Outputs)).All(same => same);
         }
@@ -275,6 +287,22 @@ namespace DS4MapperTest.Jsm.Projection
             text = !item.Toggle && item.Outputs.Count == 1
                 ? item.Outputs[0].JsmName
                 : string.Join(" ", item.Outputs.Select(output => (item.Toggle ? "^" : string.Empty) + output.JsmName + "\\"));
+            return true;
+        }
+
+        // The value of an "A+B = ..." line: like the double press, a Simultaneous Press func stands
+        // for start press items only, so it is "K" or "K1\ K2\".
+        public bool TryFormatSimultaneous(JsmSlotItem item, out string text)
+        {
+            text = null;
+            if (item == null || item.Role.Kind != JsmFuncKind.Simultaneous || item.Outputs.Any(output => output.JsmName == null))
+            {
+                return false;
+            }
+
+            text = item.Outputs.Count == 0 ? "NONE"
+                : item.Outputs.Count == 1 ? item.Outputs[0].JsmName
+                : string.Join(" ", item.Outputs.Select(output => output.JsmName + "\\"));
             return true;
         }
 
@@ -568,6 +596,9 @@ namespace DS4MapperTest.Jsm.Projection
         DblPressWindow,
         TurboPeriod,
         SimPressWindow,
+        // Every time: the consensus votes with funcs that are exact apart from their times (a
+        // double press has two, a turbo hold two).
+        All,
     }
 
     // The exactness rules of JSM_PLAN.md 2.12 as revised by the Step 5a spikes
@@ -594,7 +625,8 @@ namespace DS4MapperTest.Jsm.Projection
             HashSet<string> types = new HashSet<string>(JsmFuncRoles.Funcs(slot).Select(func => func["Type"]?.ToString() ?? string.Empty));
             bool waits = types.Contains(JsmFuncRoles.HoldPress) || types.Contains(JsmFuncRoles.DoublePress) || types.Contains(JsmFuncRoles.SimultaneousPress);
             bool interruptable = JsmFuncRoles.EffectiveInterruptable(slot);
-            bool otherBaseRoles = value.BaseItems.Any();
+            bool hasDouble = value.Items.Any(item => item.Role.Kind == JsmFuncKind.Double);
+            bool hasSimultaneous = value.Items.Any(item => item.Role.Kind == JsmFuncKind.Simultaneous);
             bool anyOutput = false;
 
             foreach (JsmSlotItem item in value.Items)
@@ -610,8 +642,8 @@ namespace DS4MapperTest.Jsm.Projection
                     case JsmFuncKind.Press:
                         if (item.Turbo)
                             reasons.Add(new JsmUiOnlyReason(subject, "turbo starts at the press; JSM turbo (K+) starts after HOLD_PRESS_TIME", true));
-                        if (item.Toggle)
-                            reasons.Add(new JsmUiOnlyReason(subject, "a toggled regular press turns off on the next release; JSM ^K\\ turns off on the next press", true));
+                        if (item.Toggle && hasSimultaneous)
+                            reasons.Add(new JsmUiOnlyReason(subject, "a toggled regular press next to a simultaneous press toggles at once; JSM waits for SIM_PRESS_WINDOW", true));
                         if (waits && interruptable)
                             reasons.Add(new JsmUiOnlyReason(subject, "Interruptable is on, so the press waits for the hold, double or simultaneous window; JSM presses at once", true));
                         int fireDelay = JsmFuncRoles.ReadInt(func, "FireDelayMs", JsmFuncRoles.FireDelayDefault);
@@ -620,39 +652,44 @@ namespace DS4MapperTest.Jsm.Projection
                         break;
                     case JsmFuncKind.Start:
                         if (item.Toggle)
-                            reasons.Add(new JsmUiOnlyReason(subject, "a toggled start press never toggles back on (spike 9)", true));
+                            reasons.Add(new JsmUiOnlyReason(subject, "a toggled start press has no JSM form", true));
                         if (item.TimeMs != JsmTimingSettings.MagicPulseMs)
                             reasons.Add(new JsmUiOnlyReason(subject, "instant press lasts " + item.TimeMs + " ms; JSM !K\\ lasts 40 ms", true));
+                        if (hasDouble || hasSimultaneous)
+                            reasons.Add(new JsmUiOnlyReason(subject, "an instant press next to a double or simultaneous press: JSM ends it at a different time", true));
                         break;
                     case JsmFuncKind.Tap:
-                        if (ignore != JsmTimingField.HoldPressTime && item.TimeMs != timing.HoldPressTimeMs)
+                        if (!Ignores(ignore, JsmTimingField.HoldPressTime) && item.TimeMs != timing.HoldPressTimeMs)
                             reasons.Add(new JsmUiOnlyReason(subject, "tap limit " + item.TimeMs + " ms differs from HOLD_PRESS_TIME " + timing.HoldPressTimeMs, true));
                         if (item.DelayMs != JsmTimingSettings.MagicPulseMs)
                             reasons.Add(new JsmUiOnlyReason(subject, "tap pulse lasts " + item.DelayMs + " ms; JSM taps last 40 ms", true));
                         break;
                     case JsmFuncKind.Hold:
-                        if (ignore != JsmTimingField.HoldPressTime && item.TimeMs != timing.HoldPressTimeMs)
+                        if (!Ignores(ignore, JsmTimingField.HoldPressTime) && item.TimeMs != timing.HoldPressTimeMs)
                             reasons.Add(new JsmUiOnlyReason(subject, "hold time " + item.TimeMs + " ms differs from HOLD_PRESS_TIME " + timing.HoldPressTimeMs, true));
-                        if (item.Turbo)
-                            reasons.Add(new JsmUiOnlyReason(subject, "turbo toggles every TurboDurationMs from the hold, key down first; JSM K+ lifts the key for 40 ms every TURBO_PERIOD (spike 8)", true));
-                        if (item.Toggle)
-                            reasons.Add(new JsmUiOnlyReason(subject, "a toggled hold switches on at the press, not after the hold time (spike 9)", true));
+                        if (item.Turbo && item.Toggle)
+                            reasons.Add(new JsmUiOnlyReason(subject, "a toggled turbo hold has no JSM form (JSM ^K+ toggles on every turbo period)", true));
+                        if (item.Turbo && !Ignores(ignore, JsmTimingField.TurboPeriod) && item.PeriodMs != timing.TurboPeriodMs)
+                            reasons.Add(new JsmUiOnlyReason(subject, "turbo repeat time " + item.PeriodMs + " ms differs from TURBO_PERIOD " + timing.TurboPeriodMs, true));
                         break;
                     case JsmFuncKind.Release:
                         if (!item.Toggle && item.DelayMs != JsmTimingSettings.MagicPulseMs)
                             reasons.Add(new JsmUiOnlyReason(subject, "release pulse lasts " + item.DelayMs + " ms; JSM !K/ lasts 40 ms", true));
+                        if (!item.Toggle && hasDouble)
+                            reasons.Add(new JsmUiOnlyReason(subject, "an instant release press next to a double press: JSM keeps its pulse until the double press window ends", true));
                         break;
                     case JsmFuncKind.Double:
-                        if (ignore != JsmTimingField.DblPressWindow && item.TimeMs != timing.DblPressWindowMs)
+                        if (!Ignores(ignore, JsmTimingField.DblPressWindow) && item.TimeMs != timing.DblPressWindowMs)
                             reasons.Add(new JsmUiOnlyReason(subject, "double press window " + item.TimeMs + " ms differs from DBL_PRESS_WINDOW " + timing.DblPressWindowMs, true));
-                        if (item.Toggle)
-                            reasons.Add(new JsmUiOnlyReason(subject, "a toggled double press turns off on the next first press; JSM on the next double press (spike 9)", true));
-                        if (otherBaseRoles)
-                            reasons.Add(new JsmUiOnlyReason(subject, "a double press next to other bindings on the button: the app fires the regular press on the second press too, or delays it; JSM does neither (spike 6)", true));
+                        if (!Ignores(ignore, JsmTimingField.HoldPressTime) && item.LimitMs != timing.HoldPressTimeMs)
+                            reasons.Add(new JsmUiOnlyReason(subject, item.LimitMs == JsmFuncRoles.FirstPressLimitDefault
+                                ? "First Press Limit is off; JSM counts the window from the start of a first press held past HOLD_PRESS_TIME"
+                                : "First Press Limit " + item.LimitMs + " ms differs from HOLD_PRESS_TIME " + timing.HoldPressTimeMs, true));
+                        if (hasSimultaneous)
+                            reasons.Add(new JsmUiOnlyReason(subject, "a double press and a simultaneous press on one button are not compared with JSM", true));
                         break;
                     case JsmFuncKind.Simultaneous:
-                        reasons.Add(new JsmUiOnlyReason(subject, "fires whenever the partner is held; JSM only when both presses fall inside SIM_PRESS_WINDOW (spike 7)", true));
-                        if (ignore != JsmTimingField.SimPressWindow && item.TimeMs != timing.SimPressWindowMs)
+                        if (!Ignores(ignore, JsmTimingField.SimPressWindow) && item.TimeMs != timing.SimPressWindowMs)
                             reasons.Add(new JsmUiOnlyReason(subject, "simultaneous window " + item.TimeMs + " ms differs from SIM_PRESS_WINDOW " + timing.SimPressWindowMs, true));
                         break;
                 }
@@ -681,6 +718,8 @@ namespace DS4MapperTest.Jsm.Projection
             return analysis;
         }
 
+        private static bool Ignores(JsmTimingField ignore, JsmTimingField field) => ignore == field || ignore == JsmTimingField.All;
+
         public JsmReadResult ToReadResult(JsmButtonSlot value)
         {
             if (SendsNothing)
@@ -698,6 +737,15 @@ namespace DS4MapperTest.Jsm.Projection
             bool hasDouble = value.TryFormatDoublePress(out string doubleText);
             if (!hasBase && !hasDouble)
             {
+                // Only simultaneous presses: they are said by their "A+B" lines (the
+                // partner's half is checked by JsmMergeCompiler.Read).
+                if (value.Items.Count > 0 && value.Items.All(item => item.Role.Kind == JsmFuncKind.Simultaneous) &&
+                    value.TryFormatSimultaneous(value.Items[0], out string simultaneousText))
+                {
+                    JsmBindingParseResult parsed = JsmBindingValueParser.Parse(simultaneousText);
+                    if (!parsed.HasErrors) return JsmReadResult.Exact(JsmValue.FromBinding(simultaneousText, parsed.Value));
+                }
+
                 return JsmReadResult.UiOnly(new[] { new JsmUiOnlyReason("binding", "has no JSM spelling", true) });
             }
 
@@ -732,7 +780,8 @@ namespace DS4MapperTest.Jsm.Projection
 
             JsmButtonSlot reread = JsmButtonSlot.FromBinding(parsedBase, parsedDouble, out _)
                 .Resolve(timing ?? JsmTimingSettings.JsmDefaults);
-            return reread.SameAsText(value);
+            JsmButtonSlot spoken = new JsmButtonSlot(value.Items.Where(item => item.Role.Kind != JsmFuncKind.Simultaneous));
+            return reread.SameAsText(spoken);
         }
 
     }
@@ -1066,11 +1115,13 @@ namespace DS4MapperTest.Jsm.Projection
                         delayMs: JsmFuncRoles.ReadInt(func, "DelayDuration", JsmFuncRoles.ReleaseDelayDefault));
                 case JsmFuncKind.Hold:
                     return new JsmSlotItem(role, outputs, toggle, JsmFuncRoles.ReadBool(func, "TurboEnabled", false),
-                        JsmFuncRoles.ReadInt(func, "HoldTime", JsmFuncRoles.HoldTimeDefault));
+                        JsmFuncRoles.ReadInt(func, "HoldTime", JsmFuncRoles.HoldTimeDefault),
+                        periodMs: JsmFuncRoles.ReadInt(func, "TurboDurationMs", JsmFuncRoles.TurboDurationDefault));
                 case JsmFuncKind.Release:
                     return new JsmSlotItem(role, outputs, toggle, delayMs: JsmFuncRoles.ReadInt(func, "DelayDuration", JsmFuncRoles.ReleaseDelayDefault));
                 case JsmFuncKind.Double:
-                    return new JsmSlotItem(role, outputs, toggle, timeMs: JsmFuncRoles.ReadInt(func, "DurationMs", JsmFuncRoles.DoubleDurationDefault));
+                    return new JsmSlotItem(role, outputs, toggle, timeMs: JsmFuncRoles.ReadInt(func, "DurationMs", JsmFuncRoles.DoubleDurationDefault),
+                        limitMs: JsmFuncRoles.ReadInt(func, "FirstPressLimitMs", JsmFuncRoles.FirstPressLimitDefault));
                 default:
                     return new JsmSlotItem(role, outputs, timeMs: JsmFuncRoles.ReadInt(func, "SimultaneousPressTimeMs", JsmFuncRoles.SimWindowDefault));
             }
@@ -1145,12 +1196,14 @@ namespace DS4MapperTest.Jsm.Projection
             if (settingsExtras != null)
             {
                 JObject settings = (JObject)settingsExtras.DeepClone();
+                WriteValueTimes(settings, item);
                 WriteOwned(settings, item, explicitOwned, triggerText);
                 func["Settings"] = settings;
             }
             else if (func["Settings"] == null)
             {
                 JObject settings = new JObject();
+                WriteValueTimes(settings, item);
                 WriteOwned(settings, item, explicitOwned, triggerText);
                 if (settings.Count > 0) func["Settings"] = settings;
             }
@@ -1214,20 +1267,13 @@ namespace DS4MapperTest.Jsm.Projection
                 settings["Interruptable"] = false;
             }
 
-            // App turbo with no period flips the key every pass; a turbo func
-            // made from text starts at TURBO_PERIOD (never exact, spike 8).
-            if (item.Turbo)
+            // A regular press turbo (no JSM form) created here starts at TURBO_PERIOD too.
+            if (item.Turbo && item.Role.Kind == JsmFuncKind.Press)
             {
                 settings["TurboDurationMs"] = timing.TurboPeriodMs;
             }
 
-            // JSM counts the double press window from the start of a first press held past
-            // HOLD_PRESS_TIME.
-            if (item.Role.Kind == JsmFuncKind.Double)
-            {
-                settings["FirstPressLimitMs"] = timing.HoldPressTimeMs;
-            }
-
+            WriteValueTimes(settings, item);
             WriteOwned(settings, item, AlwaysWritten(item.Role.Kind), null);
 
             JObject func = new JObject
@@ -1250,6 +1296,25 @@ namespace DS4MapperTest.Jsm.Projection
                 case JsmFuncKind.Double: return new List<string> { "DurationMs" };
                 case JsmFuncKind.Simultaneous: return new List<string> { "Trigger", "SimultaneousPressTimeMs" };
                 default: return new List<string>();
+            }
+        }
+
+        // The times a value holds in keys that stay with the residue when the value does not
+        // use them: a hold's turbo period (TurboDurationMs is kept while turbo is off) and a
+        // double press's First Press Limit (HOLD_PRESS_TIME). Written in place, ahead of the
+        // owned keys, so joining again changes nothing.
+        private static void WriteValueTimes(JObject settings, JsmSlotItem item)
+        {
+            if (item.Role.Kind == JsmFuncKind.Hold && item.Turbo && item.PeriodMs.HasValue &&
+                (item.PeriodMs.Value != JsmFuncRoles.TurboDurationDefault || settings["TurboDurationMs"] != null))
+            {
+                settings["TurboDurationMs"] = item.PeriodMs.Value;
+            }
+
+            if (item.Role.Kind == JsmFuncKind.Double && item.LimitMs.HasValue &&
+                (item.LimitMs.Value != JsmFuncRoles.FirstPressLimitDefault || settings["FirstPressLimitMs"] != null))
+            {
+                settings["FirstPressLimitMs"] = item.LimitMs.Value;
             }
         }
 

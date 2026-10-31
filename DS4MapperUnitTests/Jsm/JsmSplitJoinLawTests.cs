@@ -135,8 +135,10 @@ namespace DS4MapperUnitTests.Jsm
                 {
                     // A func that had no Settings gets one when the value needs a
                     // key written; "no Settings" and "no residue keys" are then the same.
-                    JToken before = RoleResidueKeys(residue.RoleResidueJson(role));
-                    JToken after = RoleResidueKeys(again.Residue.RoleResidueJson(role));
+                    // A turbo hold's period and a double press's First Press Limit are
+                    // the value's while it uses them (JsmSlotItem.PeriodMs, LimitMs).
+                    JToken before = RoleResidueKeys(residue.RoleResidueJson(role), value.Item(role));
+                    JToken after = RoleResidueKeys(again.Residue.RoleResidueJson(role), value.Item(role));
                     if (!JToken.DeepEquals(before, after))
                     {
                         failures.Add(pair + ": residue of " + role + ": " + before.ToString(Formatting.None) + " vs " + after.ToString(Formatting.None));
@@ -150,11 +152,13 @@ namespace DS4MapperUnitTests.Jsm
         private static readonly JTokenEqualityComparer JTokenEqualityComparer = new JTokenEqualityComparer();
 
         // A role's residue keys: the func's other keys and its non-JSM settings.
-        private static JToken RoleResidueKeys(JObject roleResidue)
+        private static JToken RoleResidueKeys(JObject roleResidue, JsmSlotItem item = null)
         {
             JObject template = (JObject)roleResidue["template"].DeepClone();
             template.Remove("Settings");
-            JObject settings = roleResidue["settings"] as JObject ?? new JObject();
+            JObject settings = (JObject)(roleResidue["settings"] as JObject ?? new JObject()).DeepClone();
+            if (item?.PeriodMs != null) settings.Remove("TurboDurationMs");
+            if (item?.LimitMs != null) settings.Remove("FirstPressLimitMs");
             return new JObject { ["template"] = template, ["settings"] = settings };
         }
 

@@ -12,12 +12,11 @@ namespace DS4MapperTest.Jsm.Projection
     // or JSM's default when no func votes. A func whose time differs then reads
     // as UiOnly through Split, and only its binding is affected.
     //
-    // Who votes. HOLD_PRESS_TIME: HoldPress (HoldTime) and tap Release funcs
-    // (MaxHoldTimeMs). DBL_PRESS_WINDOW: DoublePress (DurationMs). TURBO_PERIOD:
-    // HoldPress funcs with turbo. SIM_PRESS_WINDOW: SimultaneousPress. A func
-    // votes only when it is exact apart from the time it votes on; turbo and
-    // simultaneous funcs are never exact (spikes 7 and 8), so those two always
-    // come out at JSM's default.
+    // Who votes. HOLD_PRESS_TIME: HoldPress (HoldTime), tap Release funcs
+    // (MaxHoldTimeMs) and DoublePress (FirstPressLimitMs). DBL_PRESS_WINDOW:
+    // DoublePress (DurationMs). TURBO_PERIOD: HoldPress funcs with turbo
+    // (TurboDurationMs). SIM_PRESS_WINDOW: SimultaneousPress. A func votes only
+    // when it is exact apart from the time it votes on.
     public sealed class JsmTimingConsensus
     {
         public JsmTimingSettings Settings { get; }
@@ -62,13 +61,12 @@ namespace DS4MapperTest.Jsm.Projection
                 JsmButtonSlot value = new JsmButtonSlot(items);
 
                 Vote(slot, value, residue, JsmTimingField.HoldPressTime, hold,
-                    item => !item.Turbo && (item.Role.Kind == JsmFuncKind.Hold || item.Role.Kind == JsmFuncKind.Tap) ? item.TimeMs : null);
+                    item => item.Role.Kind == JsmFuncKind.Hold || item.Role.Kind == JsmFuncKind.Tap ? item.TimeMs
+                        : item.Role.Kind == JsmFuncKind.Double ? item.LimitMs : null);
                 Vote(slot, value, residue, JsmTimingField.DblPressWindow, dbl,
                     item => item.Role.Kind == JsmFuncKind.Double ? item.TimeMs : null);
                 Vote(slot, value, residue, JsmTimingField.TurboPeriod, turbo,
-                    item => item.Role.Kind == JsmFuncKind.Hold && item.Turbo
-                        ? JsmFuncRoles.ReadInt(JsmFuncRoles.Find(slot, item.Role), "TurboDurationMs", JsmFuncRoles.TurboDurationDefault)
-                        : (int?)null);
+                    item => item.Role.Kind == JsmFuncKind.Hold && item.Turbo ? item.PeriodMs : null);
                 Vote(slot, value, residue, JsmTimingField.SimPressWindow, sim,
                     item => item.Role.Kind == JsmFuncKind.Simultaneous ? item.TimeMs : null);
             }
@@ -79,7 +77,7 @@ namespace DS4MapperTest.Jsm.Projection
         private static void Vote(JObject slot, JsmButtonSlot value, JsmButtonResidue residue, JsmTimingField field,
             Dictionary<int, int> votes, Func<JsmSlotItem, int?> timeOf)
         {
-            JsmSlotAnalysis analysis = JsmSlotAnalysis.Analyse(slot, value, residue, JsmTimingSettings.JsmDefaults, field);
+            JsmSlotAnalysis analysis = JsmSlotAnalysis.Analyse(slot, value, residue, JsmTimingSettings.JsmDefaults, JsmTimingField.All);
             foreach (JsmSlotItem item in value.Items)
             {
                 int? time = timeOf(item);

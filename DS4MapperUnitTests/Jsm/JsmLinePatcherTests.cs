@@ -130,7 +130,10 @@ namespace DS4MapperUnitTests.Jsm
                 {
                     Assert.IsTrue(j < before.Count, "a Delete patch past the end");
                     Assert.AreEqual(before[j].Raw, deleted.OldRaw, "deleted line " + line);
-                    Assert.IsTrue(deleted.CommandKey.Contains(','), "only chord and modeshift lines are deleted: " + deleted.OldRaw);
+                    // Chord and modeshift lines ("A,B") and simultaneous press lines ("A+B"; the button
+                    // named "+" is only a pair when the '+' joins two names).
+                    Assert.IsTrue(deleted.CommandKey.Contains(',') || deleted.CommandKey.IndexOf('+', 1) > 0,
+                        "only chord, modeshift and simultaneous press lines are deleted: " + deleted.OldRaw);
                     j++;
                 }
             }

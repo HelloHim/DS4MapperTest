@@ -26,7 +26,8 @@ namespace DS4MapperTest.Jsm.Projection
     //                    Interruptable true, FireDelayMs 0
     //       HoldPress    HoldTime 450, Toggle false, TurboEnabled false,
     //                    TurboDurationMs 0, Interruptable true
-    //       DoublePress  DurationMs 150, Toggle false, Interruptable true
+    //       DoublePress  DurationMs 150, Toggle false, Interruptable true,
+    //                    FirstPressLimitMs 0
     //       StartPress   DurationMs 30, Toggle false
     //       Release      DelayDuration 100, Toggle false, MaxHoldTimeEnabled false,
     //                    MaxHoldTimeMs 250
@@ -72,6 +73,7 @@ namespace DS4MapperTest.Jsm.Projection
                 ["DoublePress"] = new Dictionary<string, JToken>
                 {
                     ["DurationMs"] = JsmFuncRoles.DoubleDurationDefault, ["Toggle"] = false, ["Interruptable"] = true,
+                    ["FirstPressLimitMs"] = JsmFuncRoles.FirstPressLimitDefault,
                 },
                 ["StartPress"] = new Dictionary<string, JToken>
                 {

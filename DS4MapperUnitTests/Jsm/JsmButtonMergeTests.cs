@@ -239,11 +239,14 @@ namespace DS4MapperUnitTests.Jsm
             Assert.AreEqual(DS4MapperTest.MapperUtil.JoypadActionCodes.BtnLShoulder, Enum.Parse<DS4MapperTest.MapperUtil.JoypadActionCodes>((string)rightSim["Settings"]["Trigger"]));
             Assert.AreEqual(50, (int)leftSim["Settings"]["SimultaneousPressTimeMs"]);
             Assert.AreEqual("Q", (string)leftSim["OutputActions"][0]["Code"]);
-            Assert.IsTrue(result.Diagnostics.Any(d => d.Code == JsmDiagnosticCodes.MergedWithDifference && d.Message.Contains("SIM_PRESS_WINDOW")));
-            StringAssert.Contains(result.Report.Render(), "Note L+R");
-
-            // The read never says Exact (spike 7): the generator will not write it.
-            Assert.AreEqual(JsmReadKind.UiOnly, JsmMergeCompiler.Read(result.Model, DS4MapperTest.Jsm.Commands.JsmButton.L).Kind);
+            // The pairing now follows JSM (JsmSimultaneousParityTests): no difference note, and
+            // both halves read Exact; the lower button writes the "L+R" line.
+            Assert.IsFalse(result.Diagnostics.Any(d => d.Code == JsmDiagnosticCodes.MergedWithDifference));
+            JsmButtonRead read = JsmMergeCompiler.Read(result.Model, DS4MapperTest.Jsm.Commands.JsmButton.L);
+            Assert.AreEqual(JsmReadKind.Exact, read.Kind, read.Reason);
+            Assert.AreEqual("Q", read.Simultaneous.Single().Text);
+            Assert.AreEqual(JsmReadKind.Exact, JsmMergeCompiler.Read(result.Model, DS4MapperTest.Jsm.Commands.JsmButton.R).Kind);
+            Assert.AreEqual(0, JsmMergeCompiler.Read(result.Model, DS4MapperTest.Jsm.Commands.JsmButton.R).Simultaneous.Count);
         }
 
         [TestMethod]
@@ -265,8 +268,9 @@ namespace DS4MapperUnitTests.Jsm
             Assert.AreEqual("[" + F("DoublePress", K("X"), "{\"FirstPressLimitMs\":150,\"DurationMs\":150}") + "]", Funcs(alone.Model, UniversalInputId.FaceButtonNorth));
             Assert.IsFalse(alone.Diagnostics.Any(d => d.Code == JsmDiagnosticCodes.MergedWithDifference));
 
+            // Next to a regular press the double press now behaves as JSM (JsmDoublePressParityTests).
             JsmMergeResult withPress = Merge(Baseline(), "N = A\nN,N = X");
-            Assert.IsTrue(withPress.Diagnostics.Any(d => d.Code == JsmDiagnosticCodes.MergedWithDifference && d.Line == 2));
+            Assert.IsFalse(withPress.Diagnostics.Any(d => d.Code == JsmDiagnosticCodes.MergedWithDifference));
         }
 
         [TestMethod]

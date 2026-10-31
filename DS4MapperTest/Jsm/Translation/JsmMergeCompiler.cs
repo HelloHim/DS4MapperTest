@@ -42,6 +42,10 @@ namespace DS4MapperTest.Jsm.Translation
         // The "N = ..." value and the "N,N = ..." value, each null when there is none.
         public string BaseText { get; }
         public string DoubleText { get; }
+
+        // The "A+B = ..." lines this button writes: its simultaneous presses with a partner
+        // named after it (the lower button writes the line), by partner.
+        public IReadOnlyList<(JsmButton Partner, string Text)> Simultaneous { get; }
         public string Reason { get; }
 
         // For the generator: every UiOnly reason; the residue kept next to an Exact value; the value and
@@ -55,9 +59,11 @@ namespace DS4MapperTest.Jsm.Translation
 
         internal JsmButtonRead(JsmButton button, JsmReadKind kind, string baseText, string doubleText, string reason,
             IReadOnlyList<JsmUiOnlyReason> reasons = null, IReadOnlyList<JsmUiOnlyReason> residueNotes = null,
-            JsmButtonSlot value = null, JsmTimingSettings timing = null, int blockedStep = 0)
+            JsmButtonSlot value = null, JsmTimingSettings timing = null, int blockedStep = 0,
+            IReadOnlyList<(JsmButton Partner, string Text)> simultaneous = null)
         {
             Button = button;
+            Simultaneous = simultaneous ?? Array.Empty<(JsmButton, string)>();
             Kind = kind;
             BaseText = baseText;
             DoubleText = doubleText;
@@ -135,6 +141,7 @@ namespace DS4MapperTest.Jsm.Translation
             JsmStickProjection.Merge(model, state, report, diagnostics);
             JsmTriggerProjection.Merge(model, state, report, diagnostics);
             merger.ReportWhatIsNotMerged();
+            merger.ReadButtonsBeforeMerging();
             foreach (JsmButtonTarget target in JsmButtonMap.Targets)
             {
                 merger.MergeButton(target);
@@ -175,6 +182,13 @@ namespace DS4MapperTest.Jsm.Translation
         // How the model reads a button against 'timing' (normally Consensus(model)). Stick
         // directions are read as JSM's default NO_MOUSE stick mode sees them.
         public static JsmButtonRead Read(UniversalProfile model, JsmButton button, JsmTimingSettings timing = null)
+        {
+            return Read(model, button, timing, new HashSet<JsmButton>());
+        }
+
+        // 'reading': the buttons whose read asked for this one through a simultaneous press; their
+        // pairs are not checked again.
+        private static JsmButtonRead Read(UniversalProfile model, JsmButton button, JsmTimingSettings timing, HashSet<JsmButton> reading)
         {
             if (!JsmButtonMap.TryGet(button, out JsmButtonTarget target))
             {
@@ -230,11 +244,84 @@ namespace DS4MapperTest.Jsm.Translation
                 return new JsmButtonRead(button, first.Read.Kind, null, null, first.Read.Reason, first.Read.Reasons);
             }
 
+            List<(JsmButton Partner, string Text)> simultaneous = new List<(JsmButton, string)>();
+            foreach (JsmSlotItem item in first.Value.Items.Where(item => item.Role.Kind == JsmFuncKind.Simultaneous))
+            {
+                if (!TryReadSimultaneous(layer, target, first.Value, item, timing, reading, out JsmButton partner, out string text, out string why))
+                {
+                    return new JsmButtonRead(button, JsmReadKind.UiOnly, null, null, why);
+                }
+
+                if (target.Button < partner) simultaneous.Add((partner, text));
+            }
+
             string baseText = first.Value.TryFormatBase(out string formatted) ? formatted : null;
             string doubleText = first.Value.TryFormatDoublePress(out string formattedDouble) ? formattedDouble : null;
             return new JsmButtonRead(button, JsmReadKind.Exact, baseText, doubleText, null,
                 residueNotes: splits.SelectMany(split => split.ResidueNotes).Distinct(new ReasonComparer()).ToList(),
-                value: first.Value, timing: timing);
+                value: first.Value, timing: timing,
+                simultaneous: simultaneous);
+        }
+
+        // "A+B = keys" is one line for two buttons: JoyShockMapper stores it under both, and the app
+        // has a Simultaneous Press on each that watches the other. A half is exact only when the
+        // partner holds the mirrored half: the same keys and window, watching this button.
+        private static bool TryReadSimultaneous(Layer layer, JsmButtonTarget target, JsmButtonSlot value, JsmSlotItem item,
+            JsmTimingSettings timing, HashSet<JsmButton> reading, out JsmButton partner, out string text, out string why)
+        {
+            partner = JsmButton.NONE;
+            text = null;
+            JsmButtonTarget partnerTarget = JsmButtonMap.Targets.FirstOrDefault(other =>
+                other.ActivationCode is JoypadActionCodes code && (uint)code == item.Role.Trigger);
+            if (target.ActivationCode == null || partnerTarget == null || partnerTarget.Button == target.Button)
+            {
+                why = "the simultaneous press partner (" + (JoypadActionCodes)item.Role.Trigger + ") has no JSM button";
+                return false;
+            }
+
+            partner = partnerTarget.Button;
+            uint own = (uint)target.ActivationCode.Value;
+            // The line is written by the lower button of the pair and merged into both, so the pair is
+            // exact only when the partner's whole binding is.
+            reading.Add(target.Button);
+            bool partnerExact = reading.Contains(partner) ||
+                Read(layer.Model, partner, timing, reading).Kind == JsmReadKind.Exact;
+            if (!partnerExact)
+            {
+                why = "the simultaneous press with " + partnerTarget.Name + " stays in the app because " + partnerTarget.Name + "'s binding does";
+                return false;
+            }
+
+            foreach (Slot slot in Slot.All(layer, partnerTarget))
+            {
+                JsmButtonSplit split = slot.Blocked == null
+                    ? JsmButtonSlot.Split(JsmChordProjection.WithoutOwned(slot.Current ?? slot.Empty, partner), timing)
+                    : null;
+                JsmSlotItem mirror = split?.Value.Item(new JsmFuncRole(JsmFuncKind.Simultaneous, own));
+                if (mirror == null || mirror.TimeMs != item.TimeMs || !mirror.Outputs.SequenceEqual(item.Outputs))
+                {
+                    why = "the simultaneous press with " + partnerTarget.Name + " is not the same on " + partnerTarget.Name;
+                    return false;
+                }
+            }
+
+            if (!value.TryFormatSimultaneous(item, out text) || !SimultaneousReadsBack(text, item))
+            {
+                why = "the simultaneous press with " + partnerTarget.Name + " has no JoyShockMapper spelling";
+                return false;
+            }
+
+            why = null;
+            return true;
+        }
+
+        private static bool SimultaneousReadsBack(string text, JsmSlotItem item)
+        {
+            JsmBindingParseResult parsed = JsmBindingValueParser.Parse(text);
+            if (parsed.HasErrors) return false;
+            JsmButtonSlot reread = JsmButtonSlot.FromBinding(null, parsed.Value, out IReadOnlyList<string> problems);
+            JsmSlotItem read = reread.Items.FirstOrDefault();
+            return problems.Count == 0 && read != null && !read.Toggle && read.Outputs.SequenceEqual(item.Outputs);
         }
 
         private sealed class ReasonComparer : IEqualityComparer<JsmUiOnlyReason>
@@ -329,6 +416,19 @@ namespace DS4MapperTest.Jsm.Translation
 
             // The model values of the exact slots that have a line, for the timing resets.
             private readonly List<JsmButtonSlot> exactWithLine = new List<JsmButtonSlot>();
+
+            // How each button read before any button was merged. A simultaneous press spans two
+            // buttons, so the reset of a button whose line is gone is decided on the model as it
+            // was, not after its partner was rewritten.
+            private readonly Dictionary<JsmButton, JsmReadKind> readBefore = new Dictionary<JsmButton, JsmReadKind>();
+
+            public void ReadButtonsBeforeMerging()
+            {
+                foreach (JsmButtonTarget target in JsmButtonMap.Targets)
+                {
+                    readBefore[target.Button] = Read(layer.Model, target.Button, consensus).Kind;
+                }
+            }
 
             public Merger(Layer layer, JsmScriptState state, JsmTimingSettings consensus, JsmTimingSettings timing,
                 JsmMergeReport report, List<JsmDiagnostic> diagnostics)
@@ -491,7 +591,7 @@ namespace DS4MapperTest.Jsm.Translation
                 // With no line, only an Exact model value is reset to JSM default.
                 // Default and UiOnly projections, including unsupported virtual-controller
                 // output types, are residue and must be left alone.
-                if (!hasLine && Read(layer.Model, button, consensus).Kind != JsmReadKind.Exact)
+                if (!hasLine && (readBefore.TryGetValue(button, out JsmReadKind before) ? before : Read(layer.Model, button, consensus).Kind) != JsmReadKind.Exact)
                 {
                     return;
                 }
@@ -624,30 +724,39 @@ namespace DS4MapperTest.Jsm.Translation
                 }
             }
 
-            // The known differences from JoyShockMapper of what was just merged (Step 5a spikes).
+            // The known differences from JoyShockMapper of what was just merged.
             private void NoteDifferences(JsmButtonTarget target, JsmButtonSlot value)
             {
                 List<(JsmChordKind Kind, JsmButton Key, string Subject, string Why)> notes = new List<(JsmChordKind, JsmButton, string, string)>();
+                // What still differs from JoyShockMapper in a merged binding (the rest matches,
+                // within one input poll: JsmToggleParityTests, JsmTurboParityTests,
+                // JsmSimultaneousParityTests, JsmDoublePressParityTests).
+                bool hasDouble = value.Items.Any(item => item.Role.Kind == JsmFuncKind.Double);
+                bool hasSimultaneous = value.Items.Any(item => item.Role.Kind == JsmFuncKind.Simultaneous);
                 foreach (JsmSlotItem item in value.Items)
                 {
-                    if (item.Role.Kind == JsmFuncKind.Simultaneous)
-                    {
-                        JsmButton partner = state.ButtonOrNull(target.Button).Simultaneous.Keys
-                            .First(key => PartnerCode(key).Code is JoypadActionCodes code && (uint)code == item.Role.Trigger);
-                        notes.Add((JsmChordKind.Simultaneous, partner, target.Name + "+" + JsmButtons.NameOf(partner),
-                            "the app fires the combination whenever the partner is held during this button's window; JoyShockMapper only when both presses fall inside SIM_PRESS_WINDOW"));
-                    }
-
-                    if (item.Role.Kind == JsmFuncKind.Hold && item.Turbo)
+                    if (item.Role.Kind == JsmFuncKind.Start && (hasDouble || hasSimultaneous))
                     {
                         notes.Add((JsmChordKind.None, JsmButton.NONE, target.Name,
-                            "app turbo starts with the key down and flips every TURBO_PERIOD (twice the period); JoyShockMapper lifts the key for 40 ms every TURBO_PERIOD"));
+                            "an instant press next to a double or simultaneous press: JoyShockMapper ends it at a different time"));
                     }
 
-                    if (item.Role.Kind == JsmFuncKind.Double && value.BaseItems.Any())
+                    if (item.Role.Kind == JsmFuncKind.Release && !item.Toggle && hasDouble)
+                    {
+                        notes.Add((JsmChordKind.None, JsmButton.NONE, target.Name,
+                            "an instant release press next to a double press: JoyShockMapper keeps its pulse until the double press window ends"));
+                    }
+
+                    if (item.Role.Kind == JsmFuncKind.Press && item.Toggle && hasSimultaneous)
+                    {
+                        notes.Add((JsmChordKind.None, JsmButton.NONE, target.Name,
+                            "a toggled press next to a simultaneous press toggles at once; JoyShockMapper waits for SIM_PRESS_WINDOW"));
+                    }
+
+                    if (item.Role.Kind == JsmFuncKind.Double && hasSimultaneous)
                     {
                         notes.Add((JsmChordKind.Chord, target.Button, target.Name + "," + target.Name,
-                            "next to a regular binding the app also fires the regular binding on the second press, or delays the first"));
+                            "a double press and a simultaneous press on one button are not compared with JoyShockMapper"));
                     }
                 }
 

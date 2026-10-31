@@ -27,7 +27,7 @@ namespace DS4MapperUnitTests.Jsm
         [DataRow("A_", "Hold[A] time 150", DisplayName = "K_: hold")]
         [DataRow("!A/", "Release[A] delay 40", DisplayName = "!K/: release")]
         [DataRow("^A/", "Release[A] toggle delay 40", DisplayName = "^K/: toggled release")]
-        [DataRow("A+", "Hold[A] turbo time 150", DisplayName = "K+: turbo")]
+        [DataRow("A+", "Hold[A] turbo time 150 period 80", DisplayName = "K+: turbo")]
         [DataRow("^A", "Press[A] toggle", DisplayName = "^K: toggle")]
         [DataRow("^A\\", "Press[A] toggle", DisplayName = "^K\\: toggle")]
         [DataRow("!A", "Start[A] time 40", DisplayName = "!K: instant, start event by default")]
@@ -80,7 +80,7 @@ namespace DS4MapperUnitTests.Jsm
         {
             JsmTranslation translation = JsmBindingTranslator.Translate(JsmBindingValueParser.Parse("A").Value,
                 JsmBindingValueParser.Parse("X").Value, null, JsmTimingSettings.JsmDefaults, false);
-            Assert.AreEqual("Press[A] | Double[X] time 150", translation.Value.ToString());
+            Assert.AreEqual("Press[A] | Double[X] time 150 limit 150", translation.Value.ToString());
         }
 
         [TestMethod]

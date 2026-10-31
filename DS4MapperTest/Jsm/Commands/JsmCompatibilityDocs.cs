@@ -107,6 +107,23 @@ namespace DS4MapperTest.Jsm.Commands
                 "and 1000 Hz).",
             "NO_MOUSE: the app holds two directions over a whole number of degrees (37), JoyShockMapper over 36.87; the two " +
                 "directions start 0.065 degrees earlier at each of the eight edges.",
+            "Buttons: toggles (^), turbo (K+), simultaneous presses (A+B) and double presses (N,N) follow JoyShockMapper's " +
+                "digital button state machine. Within one input poll: a hold, and a turbo's first lift, happen when a poll sees " +
+                "HOLD_PRESS_TIME rather than more than it; a tap or instant pulse lasts 40 ms rather than 41; a simultaneous pair " +
+                "is decided in the poll of the second press, where JoyShockMapper (which polls L before R) can take one more poll.",
+            "Buttons: JoyShockMapper lets go of a toggled key whenever any binding lets go of that key. The app does this within " +
+                "one button (\"ZL = ^RMOUSE\\ RMOUSE_\" holds to aim as in JoyShockMapper); a toggle of a key another button also " +
+                "uses can stay on in the app.",
+            "Buttons: applied with a difference note (JSM0411) and kept in the app only: an instant press (!K\\) next to a double " +
+                "or simultaneous press, an instant release press (!K/) next to a double press, a toggled press next to a " +
+                "simultaneous press, and a double and a simultaneous press on the same button.",
+            "Buttons: app settings with no text form stay in the app: Interruptable on (the default for bindings made in the " +
+                "app) makes the regular press wait for a hold, double or simultaneous press, and text writes it off; a double " +
+                "press with First Press Limit 0 (bindings made in the app); a regular press with turbo.",
+            "Buttons: a simultaneous press is written as one A+B line, named by the button JoyShockMapper lists first. A pair " +
+                "typed the other way round applies the same; a later change made in the app is written to a new line.",
+            "Buttons: \"A+B = NONE\" removes the pair from both buttons. JoyShockMapper removes it from A but leaves B a pair " +
+                "that does nothing, which still holds B's own binding back for SIM_PRESS_WINDOW.",
         };
 
         private static string StepOrReason(JsmCommandInfo info)

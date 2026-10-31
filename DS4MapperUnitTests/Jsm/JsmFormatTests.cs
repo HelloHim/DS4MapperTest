@@ -117,6 +117,8 @@ namespace DS4MapperUnitTests.Jsm
             {
                 JsmButtonSplit split = JsmButtonSlot.Split(slot.Json);
                 if (split.Read.Kind != JsmReadKind.Exact) continue;
+                // A slot with only simultaneous presses is said by their "A+B" lines.
+                if (split.Value.Items.All(item => item.Role.Kind == JsmFuncKind.Simultaneous)) continue;
                 Assert.IsTrue(JsmBindingFormatter.TryFormat(split.Value, JsmTimingSettings.JsmDefaults, out string text, out string doubleText), slot.Source);
                 Assert.IsTrue(JsmSlotAnalysis.ReadsBackAs(text, doubleText, split.Value, JsmTimingSettings.JsmDefaults, out _, out _), slot.Source + ": " + text);
                 if (split.Value.TryFormatBase(out string explicitText))

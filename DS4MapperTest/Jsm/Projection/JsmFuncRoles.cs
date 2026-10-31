@@ -67,10 +67,12 @@ namespace DS4MapperTest.Jsm.Projection
 
         // Settings keys the JSM value owns, per kind (JSM_PLAN.md 8.6(b)). Every
         // other key of a func is residue: Interruptable (the regular press's and
-        // the legacy one on activators), FireDelayMs, unknown keys, MaxHoldTimeMs
-        // on a release press, where it does nothing, and TurboDurationMs: app
-        // turbo is never JSM turbo (spike 8), so its period belongs to the UI and
-        // survives a text edit even while turbo is off.
+        // the legacy one on activators), FireDelayMs, unknown keys and MaxHoldTimeMs
+        // on a release press, where it does nothing. Two keys are kept with the
+        // residue but written by the value when it uses them (JsmSlotItem.PeriodMs
+        // and LimitMs): a hold's TurboDurationMs while turbo is on (TURBO_PERIOD;
+        // the UI's period survives while turbo is off) and a double press's
+        // FirstPressLimitMs (HOLD_PRESS_TIME).
         private static readonly Dictionary<JsmFuncKind, string[]> ownedKeys = new Dictionary<JsmFuncKind, string[]>
         {
             [JsmFuncKind.Press] = new[] { "Toggle", "TurboEnabled" },
@@ -87,6 +89,7 @@ namespace DS4MapperTest.Jsm.Projection
         public static readonly int HoldTimeDefault = new HoldPressFunc().DurationMs;
         public static readonly int StartDurationDefault = new StartPressFunc().DurationMs;
         public static readonly int DoubleDurationDefault = new DoublePressFunc().DurationMs;
+        public static readonly int FirstPressLimitDefault = new DoublePressFunc().FirstPressLimitMs;
         public static readonly int ReleaseDelayDefault = new ReleaseFunc().DelayDurationMs;
         public static readonly int MaxHoldTimeDefault = new ReleaseFunc().MaxHoldTimeMs;
         public static readonly int SimWindowDefault = new SimultaneousPressFunc().SimultaneousPressTimeMs;

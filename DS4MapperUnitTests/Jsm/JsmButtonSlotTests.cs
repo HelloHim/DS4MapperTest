@@ -64,9 +64,10 @@ namespace DS4MapperUnitTests.Jsm
         }
 
         [TestMethod]
-        public void Press_Toggle_IsUiOnly()
+        public void Press_Toggle_IsExact()
         {
-            AssertUiOnly(P(F("NormalPress", K("A"), "{\"Toggle\":true}")), "turns off on the next release");
+            // A toggled regular press now turns off at the next press, as JSM ^K\ (JsmToggleParityTests).
+            AssertExact(P(F("NormalPress", K("A"), "{\"Toggle\":true}")), "^A\\");
         }
 
         [TestMethod]
@@ -117,15 +118,19 @@ namespace DS4MapperUnitTests.Jsm
         }
 
         [TestMethod]
-        public void Hold_Turbo_IsUiOnly()
+        public void Hold_Turbo_IsExact_AtTurboPeriod()
         {
-            AssertUiOnly(P(F("HoldPress", K("E"), "{\"HoldTime\":150,\"TurboEnabled\":true,\"TurboDurationMs\":80}")), "spike 8");
+            // Hold Press turbo now follows JSM K+ with Repeat Time as TURBO_PERIOD (JsmTurboParityTests).
+            AssertExact(P(F("HoldPress", K("E"), "{\"HoldTime\":150,\"TurboEnabled\":true,\"TurboDurationMs\":80}")), "E+");
+            AssertUiOnly(P(F("HoldPress", K("E"), "{\"HoldTime\":150,\"TurboEnabled\":true,\"TurboDurationMs\":100}")), "differs from TURBO_PERIOD 80");
+            AssertUiOnly(P(F("HoldPress", K("E"), "{\"HoldTime\":150,\"TurboEnabled\":true,\"TurboDurationMs\":80,\"Toggle\":true}")), "toggled turbo hold");
         }
 
         [TestMethod]
-        public void Hold_Toggle_IsUiOnly()
+        public void Hold_Toggle_IsExact()
         {
-            AssertUiOnly(P(F("HoldPress", K("E"), "{\"HoldTime\":150,\"Toggle\":true}")), "switches on at the press");
+            // A toggled hold now switches when the hold fires, as JSM ^K_ (JsmToggleParityTests).
+            AssertExact(P(F("HoldPress", K("E"), "{\"HoldTime\":150,\"Toggle\":true}")), "^E_");
         }
 
         // ---- Release ---------------------------------------------------------
@@ -195,7 +200,7 @@ namespace DS4MapperUnitTests.Jsm
         [TestMethod]
         public void Start_Toggle_IsUiOnly()
         {
-            AssertUiOnly(P(F("StartPress", K("K"), "{\"DurationMs\":40,\"Toggle\":true}")), "never toggles back on");
+            AssertUiOnly(P(F("StartPress", K("K"), "{\"DurationMs\":40,\"Toggle\":true}")), "has no JSM form");
         }
 
         // ---- DoublePress -----------------------------------------------------
@@ -203,7 +208,7 @@ namespace DS4MapperUnitTests.Jsm
         [TestMethod]
         public void Double_Alone_IsTheDoublePressLine()
         {
-            JsmButtonSplit split = Split(P(F("DoublePress", K("X"), "{\"DurationMs\":150}")));
+            JsmButtonSplit split = Split(P(F("DoublePress", K("X"), "{\"DurationMs\":150,\"FirstPressLimitMs\":150}")));
             Assert.AreEqual(JsmReadKind.Exact, split.Read.Kind, split.Read.ToString());
             Assert.AreEqual("X", split.Read.Value.Text);
             Assert.IsFalse(split.Value.TryFormatBase(out _));
@@ -212,15 +217,20 @@ namespace DS4MapperUnitTests.Jsm
         }
 
         [TestMethod]
-        public void Double_NextToARegularPress_IsUiOnly()
+        public void Double_NextToARegularPress_IsExact()
         {
-            AssertUiOnly(P(F("NormalPress", K("N"), "{\"Interruptable\":false}"), F("DoublePress", K("X"), "{\"DurationMs\":150}")), "spike 6");
+            // The double press now claims its second press, so Interruptable off next to it is
+            // JSM (JsmDoublePressParityTests); with no First Press Limit it stays UI only.
+            AssertExact(P(F("NormalPress", K("N"), "{\"Interruptable\":false}"), F("DoublePress", K("X"), "{\"DurationMs\":150,\"FirstPressLimitMs\":150}")), "N");
+            AssertUiOnly(P(F("NormalPress", K("N"), "{\"Interruptable\":false}"), F("DoublePress", K("X"), "{\"DurationMs\":150}")), "First Press Limit is off");
+            AssertUiOnly(P(F("DoublePress", K("X"), "{\"DurationMs\":150,\"FirstPressLimitMs\":200}")), "differs from HOLD_PRESS_TIME 150");
         }
 
         [TestMethod]
-        public void Double_Toggle_IsUiOnly()
+        public void Double_Toggle_IsExact()
         {
-            AssertUiOnly(P(F("DoublePress", K("X"), "{\"DurationMs\":150,\"Toggle\":true}")), "next first press");
+            // A toggled double press now flips on each double press, as JSM (JsmToggleParityTests).
+            AssertExact(P(F("DoublePress", K("X"), "{\"DurationMs\":150,\"FirstPressLimitMs\":150,\"Toggle\":true}")), "^X\\");
         }
 
         [TestMethod]
@@ -232,10 +242,13 @@ namespace DS4MapperUnitTests.Jsm
         // ---- SimultaneousPress -----------------------------------------------
 
         [TestMethod]
-        public void Simultaneous_IsRecognised_ButNeverExact()
+        public void Simultaneous_IsExactPerSlot_TheMergeChecksThePartner()
         {
-            JsmButtonSplit split = AssertUiOnly(P(F("NormalPress", K("LeftShift"), "{\"Interruptable\":false}"),
-                F("SimultaneousPress", K("Q"), "{\"Trigger\":\"BtnEast\",\"SimultaneousPressTimeMs\":50}")), "spike 7");
+            // The pairing now follows JSM (JsmSimultaneousParityTests); a half is exact on its own
+            // slot, and JsmMergeCompiler.Read checks the partner holds the mirrored half.
+            JsmButtonSplit split = Split(P(F("NormalPress", K("LeftShift"), "{\"Interruptable\":false}"),
+                F("SimultaneousPress", K("Q"), "{\"Trigger\":\"BtnEast\",\"SimultaneousPressTimeMs\":50}")));
+            Assert.AreEqual(JsmReadKind.Exact, split.Read.Kind, split.Read.ToString());
             Assert.IsTrue(split.NeedsMirrorCheck);
             Assert.IsTrue(split.Value.Has(new JsmFuncRole(JsmFuncKind.Simultaneous, (uint)DS4MapperTest.MapperUtil.JoypadActionCodes.BtnEast)));
         }
@@ -422,12 +435,12 @@ namespace DS4MapperUnitTests.Jsm
             JsmButtonSlot slot = JsmButtonSlot.FromBinding(JsmBindingValueParser.Parse("A\\ !B\\ C' D_ ^E/").Value,
                 JsmBindingValueParser.Parse("X").Value, out IReadOnlyList<string> problems);
             Assert.AreEqual(0, problems.Count, string.Join("; ", problems));
-            Assert.AreEqual("Press[A] | Start[B] time jsm | Tap[C] time jsm delay 40 | Hold[D] time jsm | Release[E] toggle delay 40 | Double[X] time jsm",
+            Assert.AreEqual("Press[A] | Start[B] time jsm | Tap[C] time jsm delay 40 | Hold[D] time jsm | Release[E] toggle delay 40 | Double[X] time jsm limit jsm",
                 slot.ToString());
 
             JsmButtonSlot turbo = JsmButtonSlot.FromBinding(JsmBindingValueParser.Parse("F+").Value, null, out problems);
-            Assert.AreEqual("Hold[F] turbo time jsm", turbo.ToString());
-            Assert.AreEqual("Hold[F] turbo time 150", turbo.Resolve(JsmTimingSettings.JsmDefaults).ToString());
+            Assert.AreEqual("Hold[F] turbo time jsm period jsm", turbo.ToString());
+            Assert.AreEqual("Hold[F] turbo time 150 period 80", turbo.Resolve(JsmTimingSettings.JsmDefaults).ToString());
 
             // D_ and F+ would need one HoldPress with and without turbo.
             JsmButtonSlot.FromBinding(JsmBindingValueParser.Parse("D_ F+").Value, null, out problems);
@@ -452,13 +465,16 @@ namespace DS4MapperUnitTests.Jsm
                 JsmButtonSplit split = JsmButtonSlot.Split(corpusSlot.Json);
                 if (split.Read.Kind != JsmReadKind.Exact) continue;
                 if (split.Value.Items.Any(item => item.Role.Kind == JsmFuncKind.Release && item.Toggle)) continue;
+                // A simultaneous press is said by its own "A+B" line (JsmMergeCompiler.Read checks the pair).
+                JsmButtonSlot spoken = new JsmButtonSlot(split.Value.Items.Where(item => item.Role.Kind != JsmFuncKind.Simultaneous));
+                if (spoken.IsEmpty) continue;
                 exact++;
                 bool hasBase = split.Value.TryFormatBase(out string baseText);
                 bool hasDouble = split.Value.TryFormatDoublePress(out string doubleText);
                 JsmButtonSlot reparsed = JsmButtonSlot.FromBinding(hasBase ? JsmBindingValueParser.Parse(baseText).Value : null,
                     hasDouble ? JsmBindingValueParser.Parse(doubleText).Value : null, out IReadOnlyList<string> problems);
                 Assert.AreEqual(0, problems.Count, corpusSlot + ": " + string.Join("; ", problems));
-                Assert.AreEqual(split.Value, reparsed.Resolve(JsmTimingSettings.JsmDefaults), corpusSlot.ToString());
+                Assert.AreEqual(spoken, reparsed.Resolve(JsmTimingSettings.JsmDefaults), corpusSlot.ToString());
             }
 
             Assert.IsTrue(exact > 400, "exact reads: " + exact);

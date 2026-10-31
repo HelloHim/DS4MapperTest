@@ -553,12 +553,10 @@
     "NotMerged E: 'GYRO_OFF' has no app output",
     "NotMerged LEFT_STICK_MODE [LeftStick]: SCROLL_WHEEL: This stick mode is not supported in the app yet, so this line has no effect.",
     "NotMerged LLEFT [LeftStick]: inert while LEFT_STICK_MODE is SCROLL_WHEEL",
-    "NotMerged LRIGHT [LeftStick]: inert while LEFT_STICK_MODE is SCROLL_WHEEL",
-    "Note HOME,HOME: next to a regular binding the app also fires the regular binding on the second press, or delays the first"
+    "NotMerged LRIGHT [LeftStick]: inert while LEFT_STICK_MODE is SCROLL_WHEEL"
   ],
   "diagnostics": [
     "JSM0501 line 22: LEFT_STICK_MODE: This stick mode is not supported in the app yet, so this line has no effect.",
-    "JSM0502 line 31: E: 'GYRO_OFF' has no app output; this part is not applied.",
-    "JSM0411 line 36: HOME,HOME is applied, but the app differs from JoyShockMapper: next to a regular binding the app also fires the regular binding on the second press, or delays the first"
+    "JSM0502 line 31: E: 'GYRO_OFF' has no app output; this part is not applied."
   ]
 }

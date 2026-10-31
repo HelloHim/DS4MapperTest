@@ -187,6 +187,11 @@ namespace DS4MapperTest.Jsm.Projection
         // back to its default and is never deleted.
         public bool RemovesLines { get; }
 
+        // Whether one of its lines is deleted (or set to NONE to keep a comment) when the model no
+        // longer has what it says: every line of a chord projection, and a simultaneous press line
+        // ("A+B = NONE" removes the pair, as a chord's NONE removes the chord).
+        public bool RemovesLine(JsmEntryKey key) => RemovesLines || key.Chord.Kind == JsmChordKind.Simultaneous;
+
         public JsmProjectionEntry(string name, string feature, string location, JsmProjectionSection section,
             IEnumerable<JsmEntryKey> keys, Func<UniversalProfile, JsmProjectionContext, JsmProjectionRead> read,
             Func<UniversalProfile, JToken> region, bool removesLines = false)
@@ -326,7 +331,12 @@ namespace DS4MapperTest.Jsm.Projection
                 return new JsmProjectionRead(read.Kind, null, read.Reasons, null, read.BlockedStep);
             }
 
-            if (!JsmBindingFormatter.TryFormat(read.Value, read.Timing, out string baseText, out string doubleText))
+            // A simultaneous press is said by its "A+B" line (written by the lower button of the
+            // pair, JsmButtonRead.Simultaneous); the rest by "N" and "N,N".
+            string baseText = null;
+            string doubleText = null;
+            bool spoken = read.Value.Items.Any(item => item.Role.Kind != JsmFuncKind.Simultaneous);
+            if (spoken && !JsmBindingFormatter.TryFormat(read.Value, read.Timing, out baseText, out doubleText))
             {
                 return JsmProjectionRead.UiOnly("the binding has no JoyShockMapper spelling that reads back as itself", true);
             }
@@ -334,7 +344,16 @@ namespace DS4MapperTest.Jsm.Projection
             List<JsmSettingLine> lines = new List<JsmSettingLine>();
             if (baseText != null) lines.Add(new JsmSettingLine(target.Name, baseText));
             if (doubleText != null) lines.Add(new JsmSettingLine(target.Name + "," + target.Name, doubleText));
-            return new JsmProjectionRead(lines.Count == 0 ? JsmReadKind.Default : JsmReadKind.Exact, lines, null, read.ResidueNotes, 0, read.Value);
+            foreach ((JsmButton partner, string text) in read.Simultaneous)
+            {
+                lines.Add(new JsmSettingLine(target.Name + "+" + JsmButtons.NameOf(partner), text));
+            }
+
+            // A button whose only binding is its half of a pair the partner's line says still
+            // reads Exact (with no line of its own), so it is reset when that line is gone.
+            bool exact = lines.Count > 0 || read.Value.Items.Any(item => item.Role.Kind == JsmFuncKind.Simultaneous);
+            return new JsmProjectionRead(exact ? JsmReadKind.Exact : JsmReadKind.Default, lines, null, read.ResidueNotes, 0, read.Value);
+
         }
 
         // ---- the built in projections -------------------------------------------------------------
@@ -398,7 +417,8 @@ namespace DS4MapperTest.Jsm.Projection
                 JsmButtonTarget button = target;
                 yield return new JsmProjectionEntry(button.Name, "Button " + button.Name, ButtonLocation(button),
                     JsmProjectionSection.Bindings,
-                    new[] { new JsmEntryKey(button.Name), new JsmEntryKey(button.Name, new JsmChord(JsmChordKind.Chord, button.Button)) },
+                    new[] { new JsmEntryKey(button.Name), new JsmEntryKey(button.Name, new JsmChord(JsmChordKind.Chord, button.Button)) }
+                        .Concat(SimultaneousKeys(button)),
                     (model, context) => ReferenceEquals(context.Model, model) ? context.Button(button) : ReadButton(model, button, JsmMergeCompiler.Consensus(model)),
                     model => JsmMergeCompiler.SlotSnapshot(model, button.Button));
 
@@ -411,6 +431,16 @@ namespace DS4MapperTest.Jsm.Projection
                     model => JsmMergeCompiler.ChordSnapshot(model, button.Button),
                     removesLines: true);
             }
+        }
+
+        // The "A+B" lines a button writes: one per possible partner after it (the line is written
+        // once, by the lower button of the pair; JoyShockMapper stores it under both).
+        private static IEnumerable<JsmEntryKey> SimultaneousKeys(JsmButtonTarget button)
+        {
+            if (button.ActivationCode == null) return Enumerable.Empty<JsmEntryKey>();
+            return JsmButtonMap.Targets.Where(partner => partner.Button > button.Button && partner.ActivationCode != null)
+                .OrderBy(partner => (int)partner.Button)
+                .Select(partner => new JsmEntryKey(partner.Name, new JsmChord(JsmChordKind.Simultaneous, button.Button)));
         }
 
         // The name of the chord projection of a button ("E chord").

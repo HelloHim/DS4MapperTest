@@ -134,7 +134,9 @@ namespace DS4MapperTest.Jsm.Translation
                     out IReadOnlyList<string> found);
                 problems.AddRange(found.Select(message => new JsmTranslationProblem(JsmChordKind.Simultaneous, source.Partner,
                     message.Replace("double press", "simultaneous press", StringComparison.Ordinal))));
-                JsmSlotItem asDouble = slot.Items.FirstOrDefault();
+                // "A+B = NONE" removes the pair. JoyShockMapper keeps a do-nothing pair on the second
+                // button (the listener gives it "NONE"); the app removes both halves.
+                JsmSlotItem asDouble = slot.Items.FirstOrDefault(item => item.Outputs.Count > 0);
                 if (asDouble == null)
                 {
                     continue;

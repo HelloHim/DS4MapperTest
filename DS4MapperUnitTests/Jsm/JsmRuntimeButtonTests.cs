@@ -50,7 +50,7 @@ namespace DS4MapperUnitTests.Jsm
             JsmRig turbo = JsmRig.FromText("S = SPACE+");
             Assert.AreEqual("Space down@201, Space up@240, Space down@281, Space up@320, Space down@361, Space up@400, Space down@441, Space up@480",
                 turbo.Run(600, (UniversalInputId.FaceButtonSouth, 10, 510)).Describe());
-            Assert.IsTrue(turbo.Merge.Diagnostics.Any(d => d.Code == JsmDiagnosticCodes.MergedWithDifference && d.Message.Contains("turbo")));
+            Assert.IsFalse(turbo.Merge.Diagnostics.Any(d => d.Code == JsmDiagnosticCodes.MergedWithDifference), "turbo now matches: no difference note");
         }
 
         // N,N = X: X for the second press of a double press. JSM: the same.
@@ -61,15 +61,15 @@ namespace DS4MapperUnitTests.Jsm
                 JsmRig.FromText("N,N = X").Run(400, (UniversalInputId.FaceButtonNorth, 10, 60), (UniversalInputId.FaceButtonNorth, 160, 260)).Describe());
         }
 
-        // L+R = Q: Q while both are held, up at the first release. JSM: the same for presses
-        // inside SIM_PRESS_WINDOW (the app also fires for a later partner press, spike 7).
+        // L+R = Q: Q while both are held, up at the first release. JSM: the same, one poll later
+        // when R is the second press (JsmSimultaneousParityTests).
         [TestMethod]
         public void SimultaneousPress()
         {
             JsmRig rig = JsmRig.FromText("L+R = Q");
             Assert.AreEqual("Q down@30, Q up@200",
                 rig.Run(400, (UniversalInputId.LeftShoulder, 10, 300), (UniversalInputId.RightShoulder, 30, 200)).Describe());
-            Assert.IsTrue(rig.Merge.Diagnostics.Any(d => d.Code == JsmDiagnosticCodes.MergedWithDifference));
+            Assert.IsFalse(rig.Merge.Diagnostics.Any(d => d.Code == JsmDiagnosticCodes.MergedWithDifference), "the pairing now matches: no difference note");
         }
 
         // ZL = ^RMOUSE\ RMOUSE_ (README: aim toggled by a tap, held by a hold).

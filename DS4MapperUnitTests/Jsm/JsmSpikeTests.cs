@@ -311,8 +311,13 @@ namespace DS4MapperUnitTests.Jsm
             Assert.AreEqual("K down@110, K up@260", Run(withNWaiting, 500, ("A", 10, 60), ("A", 110, 260)));
             Assert.AreEqual("N down@160, N up@190", Run(withNWaiting, 500, ("A", 10, 60)));
 
-            Assert.AreEqual(JsmReadKind.Exact, JsmButtonSlot.Split(dbl).Read.Kind);
+            // Exactness after the double press was aligned: the funcs here have no First Press
+            // Limit, so they stay UI only; with JSM's limit (what text writes) both are exact.
+            Assert.AreEqual(JsmReadKind.UiOnly, JsmButtonSlot.Split(dbl).Read.Kind);
             Assert.AreEqual(JsmReadKind.UiOnly, JsmButtonSlot.Split(withN).Read.Kind);
+            Assert.AreEqual(JsmReadKind.Exact, JsmButtonSlot.Split(P(F("DoublePress", K("K"), "{\"DurationMs\":150,\"FirstPressLimitMs\":150}"))).Read.Kind);
+            Assert.AreEqual(JsmReadKind.Exact, JsmButtonSlot.Split(P(F("NormalPress", K("N"), "{\"Interruptable\":false}"),
+                F("DoublePress", K("K"), "{\"DurationMs\":150,\"FirstPressLimitMs\":150}"))).Read.Kind);
             Assert.AreEqual(JsmReadKind.UiOnly, JsmButtonSlot.Split(withNWaiting).Read.Kind);
         }
 
@@ -406,7 +411,7 @@ namespace DS4MapperUnitTests.Jsm
             JObject pressTurbo = P(F("NormalPress", K("K"), "{\"TurboEnabled\":true,\"TurboDurationMs\":80}"));
             Assert.AreEqual("K down@10, K up@90, K down@170, K up@250, K down@330, K up@410, K down@490, K up@510", Run(pressTurbo, 600, ("A", 10, 510)));
 
-            Assert.AreEqual(JsmReadKind.UiOnly, JsmButtonSlot.Split(holdTurbo).Read.Kind);
+            Assert.AreEqual(JsmReadKind.Exact, JsmButtonSlot.Split(holdTurbo).Read.Kind, "JSM K+ after the turbo alignment");
             Assert.AreEqual(JsmReadKind.UiOnly, JsmButtonSlot.Split(pressTurbo).Read.Kind);
         }
 
@@ -462,8 +467,8 @@ namespace DS4MapperUnitTests.Jsm
             Assert.AreEqual("K down@300, K up@340", Run(instantRelease, 900, ("A", 10, 300)));
             Assert.AreEqual("K down@300, K up@440", Run(instantRelease, 900, ("A", 10, 300), ("A", 320, 400)));
 
-            Assert.AreEqual(JsmReadKind.UiOnly, JsmButtonSlot.Split(P(F("NormalPress", K("K"), "{\"Toggle\":true}"))).Read.Kind);
-            Assert.AreEqual(JsmReadKind.UiOnly, JsmButtonSlot.Split(holdToggle).Read.Kind);
+            Assert.AreEqual(JsmReadKind.Exact, JsmButtonSlot.Split(P(F("NormalPress", K("K"), "{\"Toggle\":true}"))).Read.Kind, @"JSM ^K\ after the toggle alignment");
+            Assert.AreEqual(JsmReadKind.Exact, JsmButtonSlot.Split(holdToggle).Read.Kind, "JSM ^K_ after the toggle alignment");
             Assert.AreEqual(JsmReadKind.Exact, JsmButtonSlot.Split(P(F("Release", K("K"), "{\"DelayDuration\":40,\"Toggle\":true}"))).Read.Kind);
             Assert.AreEqual(JsmReadKind.Exact, JsmButtonSlot.Split(instantRelease).Read.Kind);
         }
