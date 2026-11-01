@@ -142,7 +142,7 @@ namespace DS4MapperUnitTests.Jsm
         // down; UniversalMapper.IsButtonActive reads the CURRENT report (no pass delay) and only knows
         // the ActivationCandidates. The trigger picker (ChordedPressFuncUi.BuildTriggerItems) offers
         // "Unbound" plus mapper.ActionTriggerItems without AlwaysOn: the candidates the controller has.
-        // NOT possible as a trigger: D-pad directions, stick directions, the microphone button, and
+        // NOT possible as a trigger: D-pad directions, stick directions, mute, quick access and
         // anything else outside the candidates; a D-pad code is accepted by the JSON but never active.
         [TestMethod]
         public void SpikeB1_OneTriggerSetting_TheCandidatesOnly()
@@ -165,6 +165,10 @@ namespace DS4MapperUnitTests.Jsm
                 JoypadActionCodes.BtnRSideL, JoypadActionCodes.BtnRSideR, JoypadActionCodes.LPadTouch, JoypadActionCodes.RPadTouch,
                 JoypadActionCodes.LPadClick, JoypadActionCodes.RPadClick, JoypadActionCodes.CenterPadTouch, JoypadActionCodes.CenterPadClick,
                 JoypadActionCodes.BtnSelect, JoypadActionCodes.BtnStart, JoypadActionCodes.BtnMode, JoypadActionCodes.BtnCapture,
+                JoypadActionCodes.MiscButton1, JoypadActionCodes.MiscButton2, JoypadActionCodes.MiscButton3, JoypadActionCodes.MiscButton4,
+                JoypadActionCodes.MiscButton5, JoypadActionCodes.MiscButton6, JoypadActionCodes.MiscButton7, JoypadActionCodes.MiscButton8,
+                JoypadActionCodes.MiscButton9, JoypadActionCodes.MiscButton10, JoypadActionCodes.MiscButton11, JoypadActionCodes.MiscButton12,
+                JoypadActionCodes.MiscButton13, JoypadActionCodes.MiscButton14, JoypadActionCodes.MiscButton15, JoypadActionCodes.MiscButton16,
             };
             CollectionAssert.AreEquivalent(new[] { JoypadActionCodes.Empty }.Concat(candidates).ToList(),
                 ChordedPressFuncUi.BuildTriggerItems(rig.Mapper).Select(item => item.Code).ToList());

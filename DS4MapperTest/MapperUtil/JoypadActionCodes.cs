@@ -62,6 +62,26 @@ namespace DS4MapperTest.MapperUtil
         Btn36, LSTouch = Btn36,
         Btn37, RSTouch = Btn37,
 
+        // The controller's misc buttons (the Extra keybinds tab), so activation lists such
+        // as gyro activation and the sensitivity override can use them. Appended for the
+        // same reason as the stick touch codes.
+        Btn38, MiscButton1 = Btn38,
+        Btn39, MiscButton2 = Btn39,
+        Btn40, MiscButton3 = Btn40,
+        Btn41, MiscButton4 = Btn41,
+        Btn42, MiscButton5 = Btn42,
+        Btn43, MiscButton6 = Btn43,
+        Btn44, MiscButton7 = Btn44,
+        Btn45, MiscButton8 = Btn45,
+        Btn46, MiscButton9 = Btn46,
+        Btn47, MiscButton10 = Btn47,
+        Btn48, MiscButton11 = Btn48,
+        Btn49, MiscButton12 = Btn49,
+        Btn50, MiscButton13 = Btn50,
+        Btn51, MiscButton14 = Btn51,
+        Btn52, MiscButton15 = Btn52,
+        Btn53, MiscButton16 = Btn53,
+
         BtnMax = 255,
 
         Axis1 = 1 << 8, AxisLX = Axis1, X360_LX = Axis1,
@@ -207,7 +227,7 @@ namespace DS4MapperTest.MapperUtil
 
         public static string Convert(JoypadActionCodes code)
         {
-            string result = code.ToString();
+            string result = JoypadActionCodeNames.Name(code);
             if (OutJoyMappings.TryGetValue(code, out string tempResult))
             {
                 result = tempResult;

@@ -1375,11 +1375,11 @@ namespace DS4MapperTest.Jsm.Projection
             }
         }
 
-        // The name the app's serializer writes for a code (StringEnumConverter): several names
-        // share a value, and Enum.ToString does not promise which one it returns.
+        // The name the app's serializer writes for a code: several names share a value, so it
+        // is the pinned name from JoypadActionCodeNames.
         private static string TriggerName(JoypadActionCodes code)
         {
-            return Newtonsoft.Json.JsonConvert.SerializeObject(code, new Newtonsoft.Json.Converters.StringEnumConverter()).Trim('"');
+            return JoypadActionCodeNames.Name(code);
         }
 
         public JObject ToJson()

@@ -23,11 +23,11 @@ namespace DS4MapperTest.Universal.Mapping
         // here must be one TryMapActivationCode already understands, since
         // that switch is what IsButtonActive polls at runtime.
         //
-        // This list intentionally omits inputs with no JoypadActionCodes to
-        // carry them (rear tertiary, grip touch, mute, quick access, misc
-        // buttons/axes) rather than widening JoypadActionCodes for them -
-        // that enum is serialised into saved profiles and used in exhaustive
-        // switches well beyond activation triggers.
+        // The misc buttons are here so everything on the Extra keybinds tab can
+        // drive an activation too. Inputs with no JoypadActionCodes to carry
+        // them (rear tertiary, grip touch, mute, quick access, misc axes) are
+        // still left out: that enum is saved in profiles, so codes are only
+        // ever appended to it.
         private static readonly (JoypadActionCodes Code, UniversalInputId Input)[] ActivationCandidates =
         {
             (JoypadActionCodes.BtnSouth, UniversalInputId.FaceButtonSouth),
@@ -62,6 +62,22 @@ namespace DS4MapperTest.Universal.Mapping
             (JoypadActionCodes.BtnStart, UniversalInputId.Menu),
             (JoypadActionCodes.BtnMode, UniversalInputId.System),
             (JoypadActionCodes.BtnCapture, UniversalInputId.Capture),
+            (JoypadActionCodes.MiscButton1, UniversalInputId.MiscButton1),
+            (JoypadActionCodes.MiscButton2, UniversalInputId.MiscButton2),
+            (JoypadActionCodes.MiscButton3, UniversalInputId.MiscButton3),
+            (JoypadActionCodes.MiscButton4, UniversalInputId.MiscButton4),
+            (JoypadActionCodes.MiscButton5, UniversalInputId.MiscButton5),
+            (JoypadActionCodes.MiscButton6, UniversalInputId.MiscButton6),
+            (JoypadActionCodes.MiscButton7, UniversalInputId.MiscButton7),
+            (JoypadActionCodes.MiscButton8, UniversalInputId.MiscButton8),
+            (JoypadActionCodes.MiscButton9, UniversalInputId.MiscButton9),
+            (JoypadActionCodes.MiscButton10, UniversalInputId.MiscButton10),
+            (JoypadActionCodes.MiscButton11, UniversalInputId.MiscButton11),
+            (JoypadActionCodes.MiscButton12, UniversalInputId.MiscButton12),
+            (JoypadActionCodes.MiscButton13, UniversalInputId.MiscButton13),
+            (JoypadActionCodes.MiscButton14, UniversalInputId.MiscButton14),
+            (JoypadActionCodes.MiscButton15, UniversalInputId.MiscButton15),
+            (JoypadActionCodes.MiscButton16, UniversalInputId.MiscButton16),
         };
 
         private static readonly IReadOnlyDictionary<JoypadActionCodes, UniversalInputId> ActivationCodeToInput =
@@ -343,7 +359,7 @@ namespace DS4MapperTest.Universal.Mapping
                 if (!UniversalLegacyBindingMap.SupportsRuntimeInput(capabilities, input)) continue;
                 string label = ActivationLabelOverrides.TryGetValue(code, out string overrideLabel)
                     ? overrideLabel
-                    : ControllerLabelProvider.GetLabel(input, capabilities);
+                    : ControllerMiscLabelProvider.GetLabel(input, capabilities);
                 actionTriggerItems.Add(new ActionTriggerItem(label, code));
             }
         }

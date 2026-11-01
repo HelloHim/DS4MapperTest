@@ -562,7 +562,7 @@ namespace DS4MapperTest
         {
             private TriggerTranslate triggerAction;
 
-            [JsonConverter(typeof(StringEnumConverter))]
+            [JsonConverter(typeof(JoypadActionCodeConverter))]
             public JoypadActionCodes OutputTrigger
             {
                 get => triggerAction.OutputData.JoypadCode;

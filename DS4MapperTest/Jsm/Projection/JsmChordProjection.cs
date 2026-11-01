@@ -207,7 +207,7 @@ namespace DS4MapperTest.Jsm.Projection
         // The name the app's serializer writes for a code (several names share a value).
         private static string TriggerName(JoypadActionCodes code)
         {
-            return Newtonsoft.Json.JsonConvert.SerializeObject(code, new Newtonsoft.Json.Converters.StringEnumConverter()).Trim('"');
+            return JoypadActionCodeNames.Name(code);
         }
     }
 }

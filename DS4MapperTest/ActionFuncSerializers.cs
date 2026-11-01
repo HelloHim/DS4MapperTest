@@ -581,7 +581,7 @@ namespace DS4MapperTest
         {
             private ChordedPressFunc chordedPressFunc;
 
-            [JsonConverter(typeof(StringEnumConverter))]
+            [JsonConverter(typeof(JoypadActionCodeConverter))]
             public JoypadActionCodes Trigger
             {
                 get => chordedPressFunc.TriggerButton;
@@ -650,7 +650,7 @@ namespace DS4MapperTest
         {
             private SimultaneousPressFunc simultaneousPressFunc;
 
-            [JsonConverter(typeof(StringEnumConverter))]
+            [JsonConverter(typeof(JoypadActionCodeConverter))]
             public JoypadActionCodes Trigger
             {
                 get => simultaneousPressFunc.TriggerButton;
@@ -758,7 +758,7 @@ namespace DS4MapperTest
                 return analogFunc.MaxOutput != AnalogFunc.DEFAULT_MAX_OUTPUT;
             }
 
-            [JsonConverter(typeof(StringEnumConverter))]
+            [JsonConverter(typeof(JoypadActionCodeConverter))]
             public JoypadActionCodes OutputAxis
             {
                 get => analogFunc.OutputAxis;

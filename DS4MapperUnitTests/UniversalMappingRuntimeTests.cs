@@ -1,4 +1,5 @@
 using DS4MapperTest;
+using DS4MapperTest.MapperUtil;
 using DS4MapperTest.Universal;
 using DS4MapperTest.Universal.Mapping;
 using DS4MapperTest.Universal.Profiles;
@@ -133,6 +134,39 @@ namespace DS4MapperUnitTests
             mapper.ProcessSnapshot(State(4, UniversalInputId.FaceButtonSouth, UniversalInputValue.DigitalButton(false)));
 
             Assert.AreEqual(0, TestMapper.KeyReferenceCountDict.Count);
+            mapper.Stop(true);
+        }
+
+        // The misc buttons (the Extra keybinds tab) can drive gyro activation, the sensitivity
+        // override and every other activation list, under the Extra tab's labels.
+        [TestMethod]
+        public void ActivationListOffersTheControllersMiscButtons()
+        {
+            UniversalController controller = CreateController(
+                UniversalControllerBackendIds.Sdl3,
+                "sdl-misc",
+                false,
+                Capabilities(UniversalInputId.FaceButtonSouth, UniversalInputId.MiscButton1, UniversalInputId.MiscButton2));
+            RecordingVirtualKeyboard output = new RecordingVirtualKeyboard();
+            UniversalMapper mapper = new UniversalMapper(controller, CreateProfile(
+                "misc",
+                Binding(UniversalInputId.FaceButtonSouth, 1)));
+
+            List<ActionTriggerItem> misc = mapper.ActionTriggerItems
+                .Where(item => item.Code >= JoypadActionCodes.MiscButton1 && item.Code <= JoypadActionCodes.MiscButton16)
+                .ToList();
+            CollectionAssert.AreEqual(
+                new[] { JoypadActionCodes.MiscButton1, JoypadActionCodes.MiscButton2 },
+                misc.Select(item => item.Code).ToArray(),
+                "only the misc buttons the controller has");
+            CollectionAssert.AreEqual(new[] { "Misc 1", "Misc 2" }, misc.Select(item => item.DisplayName).ToArray());
+
+            mapper.Start(output, CreateMapping());
+            mapper.ProcessSnapshot(State(1, UniversalInputId.MiscButton2, UniversalInputValue.DigitalButton(true)));
+            Assert.IsTrue(mapper.IsButtonActive(JoypadActionCodes.MiscButton2));
+            Assert.IsFalse(mapper.IsButtonActive(JoypadActionCodes.MiscButton1));
+            mapper.ProcessSnapshot(State(2, UniversalInputId.MiscButton2, UniversalInputValue.DigitalButton(false)));
+            Assert.IsFalse(mapper.IsButtonActive(JoypadActionCodes.MiscButton2));
             mapper.Stop(true);
         }
 
