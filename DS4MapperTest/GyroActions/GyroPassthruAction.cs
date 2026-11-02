@@ -37,6 +37,8 @@ namespace DS4MapperTest.GyroActions
             }
         }
 
+        public override bool OutputsNativeGyro => true;
+
         public GyroPassthruParams passthruParams;
         private readonly GyroActivationHold activationHold = new GyroActivationHold();
 

@@ -286,6 +286,9 @@ namespace DS4MapperTest.GyroActions
         public TriggerSensitivityModifierSettings triggerSensitivityModifier;
         public ButtonSensitivityOverrideSettings buttonSensitivityOverride;
         public GyroMouseOutputMode outputMode;
+        // The app's own: also pass the motion sensors to the virtual controller while the gyro drives the mouse or a
+        // stick (JoyShockMapper passes them only with GYRO_OUTPUT = PS_MOTION). Off unless a profile turns it on.
+        public bool motionPassthrough;
     }
 
     public class GyroMouse : GyroMapAction
@@ -349,6 +352,7 @@ namespace DS4MapperTest.GyroActions
             public const string TRIGGER_SENSITIVITY_MODIFIER = "TriggerSensitivityModifier";
             public const string BUTTON_SENSITIVITY_OVERRIDE = "ButtonSensitivityOverride";
             public const string OUTPUT_MODE = "OutputMode";
+            public const string MOTION_PASSTHROUGH = "MotionPassthrough";
         }
 
         private HashSet<string> fullPropertySet = new HashSet<string>()
@@ -408,9 +412,15 @@ namespace DS4MapperTest.GyroActions
             PropertyKeyStrings.VERTICAL_ACCELERATION_SCALE_MODE,
             PropertyKeyStrings.USE_MOUSE_OFFSET,
             PropertyKeyStrings.OUTPUT_MODE,
+            PropertyKeyStrings.MOTION_PASSTHROUGH,
         };
 
         public const string ACTION_TYPE_NAME = "GyroMouseAction";
+
+        // PS_MOTION passes the sensors whatever the gyro buttons say (JoyShockMapper main.cpp 1108-1114); the
+        // "also pass motion" option passes them all the time as well.
+        public override bool OutputsNativeGyro => mouseParams.outputMode == GyroMouseOutputMode.PsMotion || mouseParams.motionPassthrough;
+        public override bool PassesMotion => true;
         private const bool DEFAULT_SMOOTHING_ENABLED = false;
 
         private double xMotion;
@@ -1181,6 +1191,9 @@ namespace DS4MapperTest.GyroActions
                         case PropertyKeyStrings.OUTPUT_MODE:
                             mouseParams.outputMode = tempMouseAction.mouseParams.outputMode;
                             break;
+                        case PropertyKeyStrings.MOTION_PASSTHROUGH:
+                            mouseParams.motionPassthrough = tempMouseAction.mouseParams.motionPassthrough;
+                            break;
                         case PropertyKeyStrings.MULTIPLIER_COMPENSATION:
                             mouseParams.multiplierCompensation = tempMouseAction.mouseParams.multiplierCompensation;
                             break;
@@ -1378,6 +1391,9 @@ namespace DS4MapperTest.GyroActions
                     break;
                 case PropertyKeyStrings.OUTPUT_MODE:
                     mouseParams.outputMode = tempMouseAction.mouseParams.outputMode;
+                    break;
+                case PropertyKeyStrings.MOTION_PASSTHROUGH:
+                    mouseParams.motionPassthrough = tempMouseAction.mouseParams.motionPassthrough;
                     break;
                 case PropertyKeyStrings.MULTIPLIER_COMPENSATION:
                     mouseParams.multiplierCompensation = tempMouseAction.mouseParams.multiplierCompensation;

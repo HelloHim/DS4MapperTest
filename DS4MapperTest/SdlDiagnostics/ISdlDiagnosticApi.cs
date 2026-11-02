@@ -31,5 +31,10 @@ namespace DS4MapperTest.SdlDiagnostics
         void RefreshGamepads();
         void RefreshSensors();
         void RefreshLiveState(SdlGamepadHandle handle, SdlRawGamepadInfo info);
+
+        // Rumble on the physical gamepad (SDL_RumbleGamepad): 0 to 0xFFFF per motor, for durationMs. A fake without
+        // rumble reports none.
+        bool GamepadHasRumble(SdlGamepadHandle handle) => false;
+        bool RumbleGamepad(SdlGamepadHandle handle, ushort lowFrequency, ushort highFrequency, uint durationMs) => false;
     }
 }

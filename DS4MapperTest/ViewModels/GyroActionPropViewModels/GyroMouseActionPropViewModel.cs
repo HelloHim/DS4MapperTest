@@ -645,9 +645,26 @@ namespace DS4MapperTest.ViewModels.GyroActionPropViewModels
                 MarkChangedProperty(GyroMouse.PropertyKeyStrings.OUTPUT_MODE);
                 PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(GyroOutputMode)));
                 PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(GyroOutputModeHint)));
+                PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(ShowMotionPassthrough)));
                 ActionPropertyChanged?.Invoke(this, EventArgs.Empty);
             }
         }
+
+        // The app's own: pass the motion sensors to the virtual controller as well as moving the mouse or a stick.
+        public bool MotionPassthrough
+        {
+            get => action.mouseParams.motionPassthrough;
+            set
+            {
+                if (action.mouseParams.motionPassthrough == value) return;
+                action.mouseParams.motionPassthrough = value;
+                MarkChangedProperty(GyroMouse.PropertyKeyStrings.MOTION_PASSTHROUGH);
+                PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(MotionPassthrough)));
+                ActionPropertyChanged?.Invoke(this, EventArgs.Empty);
+            }
+        }
+
+        public bool ShowMotionPassthrough => action.mouseParams.outputMode != GyroMouseOutputMode.PsMotion;
 
         public string GyroOutputModeHint
         {

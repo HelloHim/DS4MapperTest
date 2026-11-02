@@ -179,6 +179,63 @@ namespace DS4MapperTest.Universal
             Capabilities = capabilities ?? throw new ArgumentNullException(nameof(capabilities));
         }
 
+        // ---- rumble towards the physical controller -----------------------------------------------------
+        //
+        // A game's rumble arrives on the virtual controller (VIIPER feedback callbacks, on VIIPER's threads); the
+        // mapper hands it here, and the backend that owns the physical device sends it on its own thread
+        // (TryTakeRumble). Values are 0 to 1: low frequency (the large, left motor) and high frequency (the
+        // small, right motor). SupportsRumble is the backend's: false where it cannot rumble this device.
+        private readonly object rumbleLock = new object();
+        private double rumbleLow;
+        private double rumbleHigh;
+        private bool rumbleDirty;
+
+        public bool SupportsRumble { get; private set; }
+
+        // Why the controller cannot rumble, when SupportsRumble is false (for the log and the UI).
+        public string RumbleLimitation { get; private set; } = "the controller backend has not reported rumble support";
+
+        public void PublishRumbleSupport(bool supported, string limitation = null)
+        {
+            SupportsRumble = supported;
+            RumbleLimitation = supported ? string.Empty : (limitation ?? RumbleLimitation);
+        }
+
+        public void SetRumble(double lowFrequency, double highFrequency)
+        {
+            lowFrequency = double.IsFinite(lowFrequency) ? Math.Clamp(lowFrequency, 0.0, 1.0) : 0.0;
+            highFrequency = double.IsFinite(highFrequency) ? Math.Clamp(highFrequency, 0.0, 1.0) : 0.0;
+            lock (rumbleLock)
+            {
+                if (rumbleLow == lowFrequency && rumbleHigh == highFrequency) return;
+                rumbleLow = lowFrequency;
+                rumbleHigh = highFrequency;
+                rumbleDirty = true;
+            }
+        }
+
+        // The rumble asked for since the last call, if it changed.
+        public bool TryTakeRumble(out double lowFrequency, out double highFrequency)
+        {
+            lock (rumbleLock)
+            {
+                lowFrequency = rumbleLow;
+                highFrequency = rumbleHigh;
+                if (!rumbleDirty) return false;
+                rumbleDirty = false;
+                return true;
+            }
+        }
+
+        // The rumble last asked for (the backend renews a long one before it runs out).
+        public (double Low, double High) CurrentRumble
+        {
+            get
+            {
+                lock (rumbleLock) return (rumbleLow, rumbleHigh);
+            }
+        }
+
         public void PublishReportRate(double? reportRateHz)
         {
             ReportRateHz = reportRateHz > 0.0 ? reportRateHz : null;

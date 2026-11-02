@@ -1275,9 +1275,14 @@
                                         </Grid.ColumnDefinitions>
                                         <StackPanel>
                                             <TextBlock Text="Vibration/Haptic Feedback" Style="{StaticResource JsmccSectionTitle}"/>
-                                            <TextBlock Text="Enables vibration or haptic feedback where supported."
+                                            <TextBlock Text="Passes the game's rumble on to the controller (JoyShockMapper's RUMBLE)."
                                                        Style="{StaticResource JsmccMutedText}"
                                                        Margin="0,6,16,0"/>
+                                            <TextBlock Text="{Binding VibrationLimitation}"
+                                                       Visibility="{Binding HasVibrationLimitation, Converter={StaticResource BoolToVis}}"
+                                                       Style="{StaticResource JsmccMutedText}"
+                                                       TextWrapping="Wrap"
+                                                       Margin="0,4,16,0"/>
                                         </StackPanel>
                                         <CheckBox Grid.Column="1"
                                                   Style="{StaticResource JsmccToggleStyle}"

@@ -180,6 +180,30 @@ namespace DS4MapperTest.StickActions
 
         public override void Prepare(Mapper mapper, int axisXVal, int axisYVal, bool alterState = true)
         {
+            Process(axisXVal, axisYVal, out xNorm, out yNorm);
+            if (xNorm != 0.0 || yNorm != 0.0)
+            {
+                active = true;
+                activeEvent = true;
+            }
+
+            if (jsmOutput)
+            {
+                // Every poll, centred too: the mixer writes the virtual stick once all its sources have run. As
+                // JoyShockMapper, the direction is the stick of the last poll through this poll's processing, and the
+                // length this poll's (JoyShock.cpp 1056-1059, 1176): the mapper keeps the last poll per physical stick,
+                // so a mode or destination change does not lose it.
+                (int previousX, int previousY) = mapper.PreviousStickAxes;
+                Process(previousX, previousY, out double lastX, out double lastY);
+                mapper.JsmVirtualSticks.AddStick(outputAction.StickCode, lastX, lastY, Math.Sqrt(xNorm * xNorm + yNorm * yNorm));
+                active = xNorm != 0.0 || yNorm != 0.0;
+                activeEvent = false;
+            }
+        }
+
+        // The stick through the dead zone and the app's own shaping, in stick space (y up).
+        private void Process(int axisXVal, int axisYVal, out double xNorm, out double yNorm)
+        {
             xNorm = 0.0; yNorm = 0.0;
 
             if (rotation != 0)
@@ -241,17 +265,6 @@ namespace DS4MapperTest.StickActions
                     //Limit the maximum range
                     yNorm = Math.Clamp(yNorm, -1.0, 1.0);
                 }
-
-                active = true;
-                activeEvent = true;
-            }
-
-            if (jsmOutput)
-            {
-                // Every poll, centred too: the mixer writes the virtual stick once all its sources have run.
-                mapper.JsmVirtualSticks.AddStick(outputAction.StickCode, xNorm, yNorm);
-                active = xNorm != 0.0 || yNorm != 0.0;
-                activeEvent = false;
             }
         }
 

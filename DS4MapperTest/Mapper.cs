@@ -317,6 +317,7 @@ namespace DS4MapperTest
 
         protected Xbox360RumbleCallbackDelegate viiper360Feedback;
         protected DSOutputCallbackDelegate viiperDSFeedback;
+        protected DS4OutputCallbackDelegate viiperDS4Feedback;
         protected NS2ProOutputCallbackDelegate viiperNS2ProFeedback;
         protected bool loggedFirstVirtualState;
         private bool loggedMissingViiperServer;
@@ -352,6 +353,7 @@ namespace DS4MapperTest
                 ResolveOutputControllerType(actionProfile.OutputGamepadSettings.OutputGamepad);
             bool desiredEnabled = actionProfile.OutputGamepadSettings.Enabled &&
                 desiredType != OutputContType.None;
+            VirtualOutputProblem = null;
 
             if (outputControlType != OutputContType.None)
             {
@@ -367,6 +369,7 @@ namespace DS4MapperTest
             {
                 if (!IsPlausibleViiperServerHandle(viiperServerHandle))
                 {
+                    VirtualOutputProblem = "no VIIPER server is running in this session, so no virtual controller can be created";
                     if (!loggedMissingViiperServer)
                     {
                         loggedMissingViiperServer = true;
@@ -382,6 +385,7 @@ namespace DS4MapperTest
 
                 if (!LibVIIPER.CreateUSBBus(viiperServerHandle, ref viiperBusId))
                 {
+                    VirtualOutputProblem = "VIIPER could not create a USB bus for the virtual controller";
                     deviceHandle = 0;
                     viiperBusId = 0;
                     outputControlType = OutputContType.None;
@@ -395,6 +399,7 @@ namespace DS4MapperTest
                     if (!LibVIIPER.CreateXbox360Device(viiperServerHandle, out deviceHandle, viiperBusId, true, 0, 0, 0) ||
                         !IsPlausibleViiperDeviceHandle(deviceHandle))
                     {
+                        VirtualOutputProblem = "VIIPER could not create the virtual Xbox 360 controller";
                         deviceHandle = 0;
                         viiperBusId = 0;
                         outputControlType = OutputContType.None;
@@ -410,6 +415,7 @@ namespace DS4MapperTest
                     if (!LibVIIPER.CreateDS4Device(viiperServerHandle, out deviceHandle, viiperBusId, true, 0, 0, IntPtr.Zero) ||
                         !IsPlausibleViiperDeviceHandle(deviceHandle))
                     {
+                        VirtualOutputProblem = "VIIPER could not create the virtual DualShock 4";
                         deviceHandle = 0;
                         viiperBusId = 0;
                         outputControlType = OutputContType.None;
@@ -424,6 +430,7 @@ namespace DS4MapperTest
                     if (!LibVIIPER.CreateDualSenseEdgeDevice(viiperServerHandle, out deviceHandle, viiperBusId, true, 0, 0, IntPtr.Zero) ||
                         !IsPlausibleViiperDeviceHandle(deviceHandle))
                     {
+                        VirtualOutputProblem = "VIIPER could not create the virtual DualSense Edge";
                         Trace.WriteLine($"Fatal Error: Failed to create DualSense Edge virtual device. Handle={deviceHandle}");
                         logger.Error($"Failed to create VIIPER DualSense Edge device. Handle={deviceHandle} Bus={viiperBusId}");
                         deviceHandle = 0;
@@ -440,6 +447,7 @@ namespace DS4MapperTest
                     if (!LibVIIPER.CreateNS2ProDevice(viiperServerHandle, out deviceHandle, viiperBusId, true, 0, 0, IntPtr.Zero) ||
                         !IsPlausibleViiperDeviceHandle(deviceHandle))
                     {
+                        VirtualOutputProblem = "VIIPER could not create the virtual Switch Pro Controller 2";
                         logger.Error($"Failed to create VIIPER Switch 2 Pro device. Handle={deviceHandle} Bus={viiperBusId}");
                         deviceHandle = 0;
                         viiperBusId = 0;
@@ -455,18 +463,24 @@ namespace DS4MapperTest
             return true;
         }
 
+        // Why the virtual controller the profile asks for is not running (null when it is, or none is asked for).
+        public string VirtualOutputProblem { get; protected set; }
+
         protected void RefreshViiperOutput()
         {
             lock (viiperDeviceLock)
             {
                 if (!EnsureViiperOutputLocked())
                 {
+                    // No virtual controller, so no game can rumble through it.
+                    SetRumble(0.0, 0.0);
                     return;
                 }
             }
 
             if (actionProfile.OutputGamepadSettings.ForceFeedbackEnabled &&
                 (outputControlType == OutputContType.Xbox360 ||
+                outputControlType == OutputContType.DualShock4 ||
                 outputControlType == OutputContType.DualSense ||
                 outputControlType == OutputContType.DualSenseEdge ||
                 outputControlType == OutputContType.SwitchPro2))
@@ -475,11 +489,9 @@ namespace DS4MapperTest
                 EstablishForceFeedback();
                 HookFeedback();
             }
-            else if (outputControlType == OutputContType.Xbox360 ||
-                outputControlType == OutputContType.DualSense ||
-                outputControlType == OutputContType.DualSenseEdge ||
-                outputControlType == OutputContType.SwitchPro2)
+            else
             {
+                // Off, or no virtual controller: no callback stays hooked and nothing keeps rumbling.
                 RemoveFeedback();
             }
         }
@@ -493,6 +505,8 @@ namespace DS4MapperTest
 
         protected void RemoveViiperDeviceLocked()
         {
+            // The game that rumbled through this device is gone with it.
+            SetRumble(0.0, 0.0);
             if (outputControlType == OutputContType.Xbox360)
             {
                 LibVIIPER.RemoveXbox360Device(deviceHandle);
@@ -1431,6 +1445,10 @@ namespace DS4MapperTest
                 {
                     LibVIIPER.SetXbox360RumbleCallback(deviceHandle, viiper360Feedback);
                 }
+                else if (outputControlType == OutputContType.DualShock4)
+                {
+                    LibVIIPER.SetDS4OutputCallback(deviceHandle, viiperDS4Feedback);
+                }
                 else if (outputControlType == OutputContType.DualSense ||
                     outputControlType == OutputContType.DualSenseEdge)
                 {
@@ -1445,6 +1463,7 @@ namespace DS4MapperTest
 
         public virtual void RemoveFeedback()
         {
+            SetRumble(0.0, 0.0);
             if (!IsPlausibleViiperDeviceHandle(deviceHandle))
             {
                 return;
@@ -1453,6 +1472,10 @@ namespace DS4MapperTest
             if (outputControlType == OutputContType.Xbox360)
             {
                 bool _ = LibVIIPER.SetXbox360RumbleCallback(deviceHandle, null);
+            }
+            else if (outputControlType == OutputContType.DualShock4)
+            {
+                bool _ = LibVIIPER.SetDS4OutputCallback(deviceHandle, null);
             }
             else if (outputControlType == OutputContType.DualSense ||
                 outputControlType == OutputContType.DualSenseEdge)
@@ -2746,12 +2769,12 @@ namespace DS4MapperTest
                 ds4State.Touch2x = ScaleTouchAxis(intermediateState.Touch2XNorm, DS4_TOUCHPAD_MAX_X);
                 ds4State.Touch2y = ScaleTouchAxis(intermediateState.Touch2YNorm, DS4_TOUCHPAD_MAX_Y);
                 ds4State.Touch2active = (byte)(intermediateState.Touch2Active ? 1 : 0);
-                ds4State.Gyrox = intermediateState.GyroYaw;
-                ds4State.Gyroy = intermediateState.GyroPitch;
-                ds4State.Gyroz = intermediateState.GyroRoll;
-                ds4State.Accelx = intermediateState.AccelX;
-                ds4State.Accely = intermediateState.AccelY;
-                ds4State.Accelz = intermediateState.AccelZ;
+                ds4State.Gyrox = VirtualGyro(intermediateState.GyroYaw, ViiperDs4GyroCountsPerDps);
+                ds4State.Gyroy = VirtualGyro(intermediateState.GyroPitch, ViiperDs4GyroCountsPerDps);
+                ds4State.Gyroz = VirtualGyro(intermediateState.GyroRoll, ViiperDs4GyroCountsPerDps);
+                ds4State.Accelx = VirtualAccel(intermediateState.AccelX, ViiperDs4AccelCountsPerMs2);
+                ds4State.Accely = VirtualAccel(intermediateState.AccelY, ViiperDs4AccelCountsPerMs2);
+                ds4State.Accelz = VirtualAccel(intermediateState.AccelZ, ViiperDs4AccelCountsPerMs2);
 
                 LibVIIPER.SetDS4DeviceState(deviceHandle, ds4State);
                 if (!loggedFirstVirtualState)
@@ -2796,12 +2819,12 @@ namespace DS4MapperTest
                 dualSenseState.Touch2Y = ScaleTouchAxis(intermediateState.Touch2YNorm, DUALSENSE_TOUCHPAD_MAX_Y);
                 dualSenseState.Touch2Active = (byte)(intermediateState.Touch2Active ? 1 : 0);
 
-                dualSenseState.GyroX = intermediateState.GyroYaw;
-                dualSenseState.GyroY = intermediateState.GyroPitch;
-                dualSenseState.GyroZ = intermediateState.GyroRoll;
-                dualSenseState.AccelX = intermediateState.AccelX;
-                dualSenseState.AccelY = intermediateState.AccelY;
-                dualSenseState.AccelZ = intermediateState.AccelZ;
+                dualSenseState.GyroX = VirtualGyro(intermediateState.GyroYaw, ViiperDualSenseGyroCountsPerDps);
+                dualSenseState.GyroY = VirtualGyro(intermediateState.GyroPitch, ViiperDualSenseGyroCountsPerDps);
+                dualSenseState.GyroZ = VirtualGyro(intermediateState.GyroRoll, ViiperDualSenseGyroCountsPerDps);
+                dualSenseState.AccelX = VirtualAccel(intermediateState.AccelX, ViiperDualSenseAccelCountsPerMs2);
+                dualSenseState.AccelY = VirtualAccel(intermediateState.AccelY, ViiperDualSenseAccelCountsPerMs2);
+                dualSenseState.AccelZ = VirtualAccel(intermediateState.AccelZ, ViiperDualSenseAccelCountsPerMs2);
 
                 LibVIIPER.SetDualSenseDeviceState(deviceHandle, dualSenseState);
                 if (!loggedFirstVirtualState)
@@ -2858,6 +2881,34 @@ namespace DS4MapperTest
         // Xbox 360, Circle on a DualShock 4 or DualSense Edge and A on a Switch Pro Controller 2. A control a type
         // does not have (the touchpad click on Xbox 360 and Switch Pro Controller 2, the Edge buttons on a plain
         // DualShock 4) is dropped, never sent to another control.
+
+        // ---- motion in each virtual controller's units ----------------------------------------------------------
+        //
+        // The virtual pad state holds motion in the app's own units, in the DualShock 4's axes
+        // (GyroMotionAxisAdapter.ToDualShock4OutputSpace): 16 counts per degree a second
+        // (UniversalMapper.LegacyGyroUnitsPerDegreePerSecond) and 16384 counts per g. VIIPER's devices take other
+        // fixed-point units (VIIPER docs/devices and device/*/const.go): the DualShock 4 16 counts per degree a
+        // second and 512 per m/s2, the DualSense 16.384 and 835.07. Sending the app's counts as they were made the
+        // passed-through acceleration 3.26 times too large on a virtual DualShock 4 and twice on a DualSense. The
+        // Switch Pro Controller 2 takes raw report values whose scale VIIPER does not define, so it gets the app's
+        // counts unchanged (not verified).
+        internal const double AppGyroCountsPerDps = 16.0;
+        internal const double AppAccelCountsPerG = 16384.0;
+        internal const double StandardGravity = 9.80665;
+        internal const double ViiperDs4GyroCountsPerDps = 16.0;
+        internal const double ViiperDs4AccelCountsPerMs2 = 512.0;
+        internal const double ViiperDualSenseGyroCountsPerDps = 16.384;
+        internal const double ViiperDualSenseAccelCountsPerMs2 = 835.07;
+
+        internal static short VirtualGyro(short appCounts, double countsPerDps)
+        {
+            return (short)Math.Clamp(Math.Round(appCounts / AppGyroCountsPerDps * countsPerDps), short.MinValue, short.MaxValue);
+        }
+
+        internal static short VirtualAccel(short appCounts, double countsPerMs2)
+        {
+            return (short)Math.Clamp(Math.Round(appCounts / AppAccelCountsPerG * StandardGravity * countsPerMs2), short.MinValue, short.MaxValue);
+        }
 
         internal static ushort Xbox360Buttons(IntermediateState state)
         {
@@ -3041,6 +3092,13 @@ namespace DS4MapperTest
         // there is no existing hook to mirror here.
         public void PopulateStateGyro(ref GyroEventFrame frame)
         {
+            WriteMotionState(ref frame);
+            UpdateMotionGravity(ref frame);
+        }
+
+        // The motion sensors into the virtual pad state (motion passthrough).
+        public void WriteMotionState(ref GyroEventFrame frame)
+        {
             GyroMotionAxisAdapter.ToDualShock4OutputSpace(GyroSensorConventionDeviceType,
                 frame.GyroYaw, frame.GyroPitch, frame.GyroRoll,
                 frame.AccelX, frame.AccelY, frame.AccelZ,
@@ -3055,6 +3113,11 @@ namespace DS4MapperTest
             // every packet regardless, so mark the state dirty here too.
             intermediateState.Dirty = true;
             motionPassedThrough = true;
+        }
+
+        // The gravity estimate the gyro spaces use, every poll whatever the gyro action does.
+        public void UpdateMotionGravity(ref GyroEventFrame frame)
+        {
 
             // Keep the gravity estimate warm every tick, regardless of whether any
             // gyro action is currently active. JSM does the same: ProcessMotion runs
@@ -3104,6 +3167,10 @@ namespace DS4MapperTest
 
         // What drives each virtual stick in JoyShockMapper's way this poll (stick actions with JsmOutput on,
         // the gyro mouse in a stick output mode); written once by FlushJsmVirtualSticks.
+        // The raw axes of the physical stick being processed, as the last poll reported them (set by the mapper
+        // before a stick action's Prepare). JoyShockMapper keeps them per physical stick (Stick::lastX, lastY).
+        internal (int X, int Y) PreviousStickAxes { get; set; }
+
         private readonly JsmVirtualStickMixer jsmVirtualSticks = new JsmVirtualStickMixer();
         public JsmVirtualStickMixer JsmVirtualSticks => jsmVirtualSticks;
 

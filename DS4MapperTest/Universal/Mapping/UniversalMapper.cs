@@ -175,6 +175,8 @@ namespace DS4MapperTest.Universal.Mapping
                 eventInputHandler?.Sync();
             }
 
+            // The old profile's rumble does not carry over; a game still rumbling sends it again.
+            SetRumble(0.0, 0.0);
             LoadProfileFromJson(compiled.LegacyJson, string.Empty);
             CompiledProfile = compiled;
             loggedFirstVirtualState = false;
@@ -240,13 +242,64 @@ namespace DS4MapperTest.Universal.Mapping
         {
             if (stopped && quit) return;
             stopped = true;
+            SetRumble(0.0, 0.0);
             base.Stop(finalSync);
             currentSnapshot = UniversalControllerStateSnapshot.Disconnected(previousSnapshot.Sequence + 1);
             previousSnapshot = currentSnapshot;
         }
 
+        // Rumble from the game to the physical controller (JoyShockMapper's RUMBLE; the Other page's vibration
+        // option, OutputGamepadSettings.ForceFeedbackEnabled). VIIPER calls these on its own threads with what the
+        // game sent the virtual controller; the controller's backend sends it on (UniversalController.SetRumble).
+        // The delegates live as long as the mapper, so VIIPER never holds a collected one; RemoveFeedback unhooks
+        // them and stops the rumble when the option goes off, the device goes or the profile changes.
         public override void EstablishForceFeedback()
         {
+            viiper360Feedback ??= (handle, leftMotor, rightMotor) => RelayRumble(leftMotor / 255.0, rightMotor / 255.0);
+            viiperDS4Feedback ??= (handle, small, large, red, green, blue, flashOn, flashOff) => RelayRumble(large / 255.0, small / 255.0);
+            viiperDSFeedback ??= (handle, small, large, red, green, blue, playerLeds) => RelayRumble(large / 255.0, small / 255.0);
+            viiperNS2ProFeedback ??= (handle, output) => RelayRumble(ApproximateNS2ProRumbleRatio(output, true), ApproximateNS2ProRumbleRatio(output, false));
+            if (!(Controller is UniversalController rumbling) || !rumbling.SupportsRumble)
+            {
+                string why = Controller is UniversalController known ? known.RumbleLimitation
+                    : "the Steam Controller's own backend has trackpad haptics and no rumble motors, and the app does not turn rumble into haptic pulses";
+                if (!loggedRumbleLimitation)
+                {
+                    loggedRumbleLimitation = true;
+                    rumbleLogger.Info($"Vibration is on, but the game's rumble cannot reach {Controller?.DisplayInfo?.DisplayName ?? "this controller"}: {why}");
+                }
+            }
+        }
+
+        // Tests: the game's rumble as VIIPER would deliver it for each virtual controller type.
+        internal void SimulateGameRumble(OutputContType type, byte large, byte small)
+        {
+            EstablishForceFeedback();
+            switch (type)
+            {
+                case OutputContType.Xbox360: viiper360Feedback(0, large, small); break;
+                case OutputContType.DualShock4: viiperDS4Feedback(0, small, large, 0, 0, 0, 0, 0); break;
+                default: viiperDSFeedback(0, small, large, 0, 0, 0, 0); break;
+            }
+        }
+
+        private bool loggedRumbleLimitation;
+        private static readonly NLog.Logger rumbleLogger = NLog.LogManager.GetCurrentClassLogger();
+
+        // Why the game's rumble cannot reach the physical controller, or null when it can.
+        public string RumbleLimitation => Controller is UniversalController controller
+            ? (controller.SupportsRumble ? null : controller.RumbleLimitation)
+            : "the Steam Controller's own backend has trackpad haptics and no rumble motors, and the app does not turn rumble into haptic pulses";
+
+        private void RelayRumble(double lowFrequency, double highFrequency)
+        {
+            if (actionProfile?.OutputGamepadSettings?.ForceFeedbackEnabled != true) return;
+            SetRumble(lowFrequency, highFrequency);
+        }
+
+        public override void SetRumble(double ratioLeft, double ratioRight)
+        {
+            (Controller as UniversalController)?.SetRumble(ratioLeft, ratioRight);
         }
 
         private static readonly JoypadActionCodes[] pressClockCodes = ActivationCandidates.Select(pair => pair.Code).ToArray();
@@ -417,16 +470,26 @@ namespace DS4MapperTest.Universal.Mapping
 
         private void ProcessStick(ActionLayer currentLayer, string bindingId, UniversalInputId input)
         {
-            if (!currentLayer.stickActionDict.TryGetValue(bindingId, out StickMapAction action)) return;
             UniversalVector2 vector = TryGetAvailable(input, out UniversalInputValue value)
                 ? value.Vector2
                 : default;
-            action.Prepare(
-                this,
-                UniversalLegacyBindingMap.ScaleStickAxis(vector.X),
-                UniversalLegacyBindingMap.ScaleStickAxis(vector.Y));
+            (int X, int Y) axes = (UniversalLegacyBindingMap.ScaleStickAxis(vector.X), UniversalLegacyBindingMap.ScaleStickAxis(vector.Y));
+
+            // The last poll of this physical stick, whatever the stick is bound to (JoyShockMapper updates
+            // Stick::lastX and lastY every poll, in every mode, main.cpp 868-881). Not reset by a profile change.
+            if (!previousStickAxes.TryGetValue(input, out (int X, int Y) previous))
+            {
+                previous = (UniversalLegacyBindingMap.ScaleStickAxis(0.0), UniversalLegacyBindingMap.ScaleStickAxis(0.0));
+            }
+
+            previousStickAxes[input] = axes;
+            if (!currentLayer.stickActionDict.TryGetValue(bindingId, out StickMapAction action)) return;
+            PreviousStickAxes = previous;
+            action.Prepare(this, axes.X, axes.Y);
             if (action.active) action.Event(this);
         }
+
+        private readonly Dictionary<UniversalInputId, (int X, int Y)> previousStickAxes = new Dictionary<UniversalInputId, (int, int)>();
 
         private void ProcessTriggers(ActionLayer currentLayer)
         {
@@ -608,13 +671,11 @@ namespace DS4MapperTest.Universal.Mapping
 
             LastGyroFrameForTest = frame;
 
-            if (action.OutputsNativeGyro) PopulateStateGyro(ref frame);
-            else ClearStateGyro();
+            // Gravity for the gyro spaces every poll; the sensors themselves only through a passthrough.
+            UpdateMotionGravity(ref frame);
             action.Prepare(this, ref frame);
-            if (action.OutputsNativeGyro && !action.active)
-            {
-                ClearStateGyro();
-            }
+            if (action.OutputsNativeGyro && action.PassesMotion) WriteMotionState(ref frame);
+            else ClearStateGyro();
 
             if (action.active) action.Event(this);
         }

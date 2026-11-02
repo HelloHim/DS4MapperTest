@@ -272,6 +272,11 @@ namespace DS4MapperTest
 
     [SuppressUnmanagedCodeSecurity]
     [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
+    public delegate void DS4OutputCallbackDelegate(nuint handle, byte rumbleSmall, byte rumbleLarge,
+        byte ledRed, byte ledGreen, byte ledBlue, byte flashOn, byte flashOff);
+
+    [SuppressUnmanagedCodeSecurity]
+    [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
     public delegate void NS2ProOutputCallbackDelegate(nuint handle, NS2ProOutputState output);
 
     [SuppressUnmanagedCodeSecurity]
@@ -322,6 +327,11 @@ namespace DS4MapperTest
         [DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
         [return: MarshalAs(UnmanagedType.I1)]
         public static extern bool SetDS4DeviceState(nuint deviceHandle, DS4DeviceState state);
+
+        // libVIIPER.h: GoUint8 SetDS4OutputCallback(DS4DeviceHandle handle, DS4OutputCallback cb).
+        [DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
+        [return: MarshalAs(UnmanagedType.I1)]
+        public static extern bool SetDS4OutputCallback(nuint deviceHandle, DS4OutputCallbackDelegate? callback);
 
         [DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
         [return: MarshalAs(UnmanagedType.I1)]

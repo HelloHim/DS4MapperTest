@@ -688,6 +688,13 @@ namespace DS4MapperTest.ViewModels
             set => SetVirtualStickValue(VirtualSticks.Right.VirtualScale, value, v => VirtualSticks.Right.VirtualScale = v, nameof(RightStickVirtualScale));
         }
 
+        // Why the game's rumble cannot reach the connected controller (empty when it can): shown under the vibration option.
+        public string VibrationLimitation => mapper is Universal.Mapping.UniversalMapper universal && universal.RumbleLimitation != null
+            ? "The game's rumble cannot reach this controller: " + universal.RumbleLimitation + "."
+            : string.Empty;
+
+        public bool HasVibrationLimitation => VibrationLimitation.Length > 0;
+
         public bool ForceFeedbackEnabled
         {
             get => tempProfile.OutputGamepadSettings.ForceFeedbackEnabled;

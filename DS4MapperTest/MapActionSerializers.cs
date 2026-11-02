@@ -6490,6 +6490,25 @@ namespace DS4MapperTest
                 return flickAction.ChangedProperties.Contains(StickFlickStick.PropertyKeyStrings.SWEEP_SENSITIVITY);
             }
 
+            // JoyShockMapper's FLICK_STICK_OUTPUT. Mouse (the default) is not written.
+            [JsonConverter(typeof(StringEnumConverter))]
+            public FlickStickOutputMode OutputMode
+            {
+                get => flickAction.OutputMode;
+                set
+                {
+                    flickAction.OutputMode = value;
+                    OutputModeChanged?.Invoke(this, EventArgs.Empty);
+                }
+            }
+            public event EventHandler OutputModeChanged;
+
+            public bool ShouldSerializeOutputMode()
+            {
+                return flickAction.OutputMode != FlickStickOutputMode.Mouse ||
+                    flickAction.ChangedProperties.Contains(StickFlickStick.PropertyKeyStrings.OUTPUT_MODE) && flickAction.ParentAction != null;
+            }
+
             public double FrontAngleDeadzone
             {
                 get => flickAction.FrontAngleDeadzone;
@@ -6537,6 +6556,7 @@ namespace DS4MapperTest
             settings.AccelerationMultiplierChanged += Settings_AccelerationMultiplierChanged;
             settings.RotateSmoothOverrideChanged += Settings_RotateSmoothOverrideChanged;
             settings.SweepSensitivityChanged += Settings_SweepSensitivityChanged;
+            settings.OutputModeChanged += Settings_OutputModeChanged;
             settings.FrontAngleDeadzoneChanged += Settings_FrontAngleDeadzoneChanged;
             settings.SnapAngleChanged += Settings_SnapAngleChanged;
             settings.SnapStrengthChanged += Settings_SnapStrengthChanged;
@@ -6631,6 +6651,11 @@ namespace DS4MapperTest
         private void Settings_SweepSensitivityChanged(object sender, EventArgs e)
         {
             flickAction.ChangedProperties.Add(StickFlickStick.PropertyKeyStrings.SWEEP_SENSITIVITY);
+        }
+
+        private void Settings_OutputModeChanged(object sender, EventArgs e)
+        {
+            flickAction.ChangedProperties.Add(StickFlickStick.PropertyKeyStrings.OUTPUT_MODE);
         }
 
         private void Settings_FrontAngleDeadzoneChanged(object sender, EventArgs e)
@@ -10856,6 +10881,25 @@ namespace DS4MapperTest
                     gyroMouseAction.ChangedProperties.Contains(GyroMouse.PropertyKeyStrings.OUTPUT_MODE));
             }
 
+            // Off by default and not written then.
+            public bool MotionPassthrough
+            {
+                get => gyroMouseAction.mouseParams.motionPassthrough;
+                set
+                {
+                    gyroMouseAction.mouseParams.motionPassthrough = value;
+                    MotionPassthroughChanged?.Invoke(this, EventArgs.Empty);
+                }
+            }
+            public event EventHandler MotionPassthroughChanged;
+
+            public bool ShouldSerializeMotionPassthrough()
+            {
+                return gyroMouseAction.mouseParams.motionPassthrough ||
+                    (gyroMouseAction.ParentAction != null &&
+                    gyroMouseAction.ChangedProperties.Contains(GyroMouse.PropertyKeyStrings.MOTION_PASSTHROUGH));
+            }
+
             public bool MultiplierCompensation
             {
                 get => gyroMouseAction.mouseParams.multiplierCompensation;
@@ -11248,6 +11292,7 @@ namespace DS4MapperTest
             settings.JitterCompensationChanged += Settings_JitterCompensationChanged;
             settings.UseMouseOffsetChanged += Settings_UseMouseOffsetChanged;
             settings.OutputModeChanged += Settings_OutputModeChanged;
+            settings.MotionPassthroughChanged += Settings_MotionPassthroughChanged;
             settings.MultiplierCompensationChanged += Settings_MultiplierCompensationChanged;
             settings.AccelerationMultiplierChanged += Settings_AccelerationMultiplierChanged;
             settings.VerticalAccelerationMultiplierChanged += Settings_VerticalAccelerationMultiplierChanged;
@@ -11456,6 +11501,11 @@ namespace DS4MapperTest
         private void Settings_OutputModeChanged(object sender, EventArgs e)
         {
             gyroMouseAction.ChangedProperties.Add(GyroMouse.PropertyKeyStrings.OUTPUT_MODE);
+        }
+
+        private void Settings_MotionPassthroughChanged(object sender, EventArgs e)
+        {
+            gyroMouseAction.ChangedProperties.Add(GyroMouse.PropertyKeyStrings.MOTION_PASSTHROUGH);
         }
 
         private void Settings_UseMouseOffsetChanged(object sender, EventArgs e)

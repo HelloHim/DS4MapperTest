@@ -49,7 +49,16 @@ namespace DS4MapperUnitTests
         {
             Assert.IsTrue(new GyroPassthruAction().OutputsNativeGyro);
             Assert.IsFalse(new GyroNoMapAction().OutputsNativeGyro);
-            Assert.IsTrue(new GyroMouse().OutputsNativeGyro);
+            // The gyro mouse sends motion only as a passthrough (PS_MOTION) or with its explicit "Also Pass Motion" option;
+            // moving the mouse no longer sends sensor data on the side.
+            Assert.IsFalse(new GyroMouse().OutputsNativeGyro);
+            GyroMouse psMotion = new GyroMouse();
+            psMotion.mouseParams.outputMode = GyroMouseOutputMode.PsMotion;
+            Assert.IsTrue(psMotion.OutputsNativeGyro);
+            GyroMouse alsoMotion = new GyroMouse();
+            alsoMotion.mouseParams.motionPassthrough = true;
+            Assert.IsTrue(alsoMotion.OutputsNativeGyro);
+            Assert.IsFalse(new GyroMouseJoystick().OutputsNativeGyro);
         }
 
         [TestMethod]

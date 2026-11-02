@@ -58,16 +58,21 @@ namespace DS4MapperTest.MapperUtil
         }
     }
 
+
     // Collects, for one mapper poll, what drives each virtual stick in JoyShockMapper's way, and writes the
     // sticks once at the end of the poll:
-    //  - a physical stick contributes its processed vector (after its own dead zones), in stick space (x right,
-    //    y up, length up to 1);
-    //  - the gyro contributes a velocity in degrees a second times its sensitivity, in mouse space (x right,
-    //    y down), as JoyShockMapper's gyroXVelocity and gyroYVelocity;
-    //  - the two are added as turn speeds (the stick's through VIRTUAL_STICK_CALIBRATION and VIRTUAL_SCALE),
-    //    never by overwriting one with the other;
+    //  - a physical stick in a LEFT_STICK or RIGHT_STICK mode contributes what JoyShockMapper hands
+    //    processGyroStick: the stick's processed vector of the previous poll (stick.lastX and lastY, put through
+    //    the dead zones in place, JoyShock.cpp 1056-1059) and the processed length of this poll (1176);
+    //  - the gyro (GYRO_OUTPUT) and the flick stick (FLICK_STICK_OUTPUT) contribute velocities in degrees a
+    //    second, in mouse space (x right, y down), added together as JoyShockMapper adds the flick's camSpeedX
+    //    to gyroXVelocity (1018-1020);
+    //  - the two kinds are added as turn speeds (the stick's through VIRTUAL_STICK_CALIBRATION and
+    //    VIRTUAL_SCALE), never by overwriting one with the other;
     //  - two physical sticks on one virtual stick: as in JoyShockMapper, the right stick is processed last and
-    //    its result (with the gyro) is what the virtual stick shows.
+    //    its result (with the velocities) is what the virtual stick shows.
+    // Settings that leave no live range (UNDEADZONE_INNER + _OUTER >= 1, or VIRTUAL_STICK_CALIBRATION <= 0)
+    // keep the virtual stick where it was, as JoyShockMapper does (it returns before setStick, 1538-1543).
     // A virtual stick that had a contribution last poll and has none now is centred once, so a source that
     // stops (a mode change, a layer change, the gyro switched to another stick) never leaves it deflected.
     public sealed class JsmVirtualStickMixer
@@ -75,36 +80,40 @@ namespace DS4MapperTest.MapperUtil
         private struct Slot
         {
             public bool HasStick;
-            public double StickX, StickY;
-            public bool HasGyro;
-            public double GyroX, GyroY;
+            public double StickX, StickY, StickLength;
+            public double VelocityX, VelocityY;
         }
 
         private readonly Dictionary<StickActionCodes, Slot> slots = new Dictionary<StickActionCodes, Slot>();
-        private readonly HashSet<StickActionCodes> written = new HashSet<StickActionCodes>();
+        private readonly Dictionary<StickActionCodes, (double X, double Y)> written = new Dictionary<StickActionCodes, (double, double)>();
         private readonly List<StickActionCodes> scratch = new List<StickActionCodes>();
 
         public static bool IsVirtualStick(StickActionCodes stick) => stick == StickActionCodes.LS || stick == StickActionCodes.RS;
 
-        public void AddStick(StickActionCodes target, double x, double y)
+        // 'previousX'/'previousY': the stick's processed vector of the last poll (stick space, y up);
+        // 'length': the processed length of this poll.
+        public void AddStick(StickActionCodes target, double previousX, double previousY, double length)
         {
             if (!IsVirtualStick(target)) return;
             slots.TryGetValue(target, out Slot slot);
             slot.HasStick = true;
-            slot.StickX = x;
-            slot.StickY = y;
+            slot.StickX = previousX;
+            slot.StickY = previousY;
+            slot.StickLength = length;
             slots[target] = slot;
         }
 
-        public void AddGyro(StickActionCodes target, double velocityX, double velocityY)
+        // A velocity in degrees a second (mouse space): the gyro's, a flick stick's. Several add up.
+        public void AddVelocity(StickActionCodes target, double velocityX, double velocityY)
         {
             if (!IsVirtualStick(target)) return;
             slots.TryGetValue(target, out Slot slot);
-            slot.HasGyro = true;
-            slot.GyroX = velocityX;
-            slot.GyroY = velocityY;
+            slot.VelocityX += velocityX;
+            slot.VelocityY += velocityY;
             slots[target] = slot;
         }
+
+        public void AddGyro(StickActionCodes target, double velocityX, double velocityY) => AddVelocity(target, velocityX, velocityY);
 
         public bool HasContributions => slots.Count > 0 || written.Count > 0;
 
@@ -115,16 +124,24 @@ namespace DS4MapperTest.MapperUtil
             foreach (KeyValuePair<StickActionCodes, Slot> pair in slots)
             {
                 Slot slot = pair.Value;
-                double stickLength = slot.HasStick ? Math.Sqrt(slot.StickX * slot.StickX + slot.StickY * slot.StickY) : 0.0;
-                Compute(settings.For(pair.Key), settings.Calibration,
-                    slot.HasStick ? slot.StickX : 0.0, slot.HasStick ? slot.StickY : 0.0, stickLength,
-                    slot.HasGyro ? slot.GyroX : 0.0, slot.HasGyro ? slot.GyroY : 0.0,
-                    out double x, out double y);
-                write(pair.Key, x, y);
+                (double X, double Y) output;
+                if (Compute(settings.For(pair.Key), settings.Calibration,
+                    slot.HasStick ? slot.StickX : 0.0, slot.HasStick ? slot.StickY : 0.0, slot.HasStick ? slot.StickLength : 0.0,
+                    slot.VelocityX, slot.VelocityY, out double x, out double y))
+                {
+                    output = (x, y);
+                }
+                else
+                {
+                    output = written.TryGetValue(pair.Key, out (double X, double Y) last) ? last : (0.0, 0.0);
+                }
+
+                write(pair.Key, output.X, output.Y);
+                written[pair.Key] = output;
             }
 
             scratch.Clear();
-            foreach (StickActionCodes stick in written)
+            foreach (StickActionCodes stick in written.Keys)
             {
                 if (!slots.ContainsKey(stick)) scratch.Add(stick);
             }
@@ -135,27 +152,24 @@ namespace DS4MapperTest.MapperUtil
                 written.Remove(stick);
             }
 
-            foreach (StickActionCodes stick in slots.Keys)
-            {
-                written.Add(stick);
-            }
-
             slots.Clear();
         }
 
-        // Forgets this poll's contributions and which sticks were written (after a profile or controller
-        // change, whose own release has already centred the virtual pad).
+        // Forgets this poll's contributions and what was written (after a profile or controller change, whose
+        // own release has already centred the virtual pad).
         public void Reset()
         {
             slots.Clear();
             written.Clear();
         }
 
-        // processGyroStick: 'stickX'/'stickY' the processed physical stick in stick space (y up), 'stickLength'
-        // its length; 'gyroX'/'gyroY' the gyro velocity in mouse space (y down). The result is in stick space.
+        // processGyroStick (JoyShock.cpp 1512-1599): 'stickX'/'stickY' the stick vector it is given (the previous
+        // poll's processed stick, stick space, y up), 'stickLength' this poll's processed length; 'velocityX'/'Y'
+        // the gyro and flick velocity in mouse space (y down). The result is in stick space. False when the
+        // settings leave no live range: JoyShockMapper then writes nothing, so the stick keeps its last value.
         // JoyShockMapper works in single precision; this works in double.
-        public static void Compute(JsmVirtualStickShaping shaping, double calibration,
-            double stickX, double stickY, double stickLength, double gyroX, double gyroY,
+        public static bool Compute(JsmVirtualStickShaping shaping, double calibration,
+            double stickX, double stickY, double stickLength, double velocityX, double velocityY,
             out double outX, out double outY)
         {
             outX = outY = 0.0;
@@ -164,22 +178,22 @@ namespace DS4MapperTest.MapperUtil
             double unpower = shaping.Unpower;
             double scale = shaping.VirtualScale;
             double live = 1.0 - outer - inner;
-
-            // "can't do anything with that": JoyShockMapper leaves the virtual stick as it was; it is centred here
-            // instead, so a bad setting cannot leave it held.
-            if (live <= 0.0 || calibration <= 0.0) return;
+            if (live <= 0.0 || calibration <= 0.0) return false;
             if (unpower == 0.0) unpower = 1.0;
 
-            double velocity = Math.Pow(Math.Clamp((stickLength - inner) / live, 0.0, 1.0), unpower) * calibration * scale;
+            double velocity = stickLength > 0.0
+                ? Math.Pow(Math.Clamp((stickLength - inner) / live, 0.0, 1.0), unpower) * calibration * scale
+                : 0.0;
             double expectedX = 0.0, expectedY = 0.0;
             if (velocity > 0.0)
             {
+                // The previous poll's vector over this poll's length, as JoyShockMapper divides them.
                 expectedX = stickX / stickLength * velocity;
                 expectedY = -stickY / stickLength * velocity;
             }
 
-            expectedX += gyroX;
-            expectedY += gyroY;
+            expectedX += velocityX;
+            expectedY += velocityY;
 
             double target = Math.Sqrt(expectedX * expectedX + expectedY * expectedY);
             double strength = target >= calibration ? 1.0 : target / calibration;
@@ -198,11 +212,12 @@ namespace DS4MapperTest.MapperUtil
                 // edge of the game's dead zone, to the right.
                 outX = inner;
                 outY = 0.0;
-                return;
+                return true;
             }
 
             outX = gyroStickX;
             outY = -gyroStickY;
+            return true;
         }
     }
 }

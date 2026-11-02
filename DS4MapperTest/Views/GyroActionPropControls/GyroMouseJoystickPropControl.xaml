@@ -10,6 +10,8 @@
              d:DesignHeight="450" d:DesignWidth="800">
     <StackPanel>
         <local1:GyroActionSelectControl x:Name="gyroSelectControl" />
+        <TextBlock Text="The app's own gyro joystick: it shapes each axis on its own and is not written to the JoyShockMapper text. For JoyShockMapper's gyro to stick (GYRO_OUTPUT), use Gyro Mouse with Gyro Output set to a virtual stick."
+                   Style="{StaticResource JsmccMutedText}" TextWrapping="Wrap" Margin="0,8,0,0"/>
 
         <Border x:Name="activationSettings"
                 Style="{StaticResource JsmccCardBorder}"

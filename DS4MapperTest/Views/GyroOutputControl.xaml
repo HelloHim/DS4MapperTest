@@ -18,6 +18,38 @@
 
         <DataTemplate x:Key="MouseOutputTemplate">
             <StackPanel>
+                <Border Style="{StaticResource JsmccCardBorder}" Margin="0,0,0,10">
+                    <StackPanel>
+                        <TextBlock Text="Gyro Output" Style="{StaticResource JsmccCardTitle}" Margin="0,0,0,6"/>
+                        <Border Style="{StaticResource OutputRowBorder}">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="190"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Grid.Column="0" Text="Gyro Output" Style="{StaticResource OutputRowLabel}"
+                                           ToolTip="JoyShockMapper's GYRO_OUTPUT."/>
+                                <ComboBox Grid.Column="1" ItemsSource="{Binding GyroOutputModeItems}" DisplayMemberPath="DisplayName"
+                                          SelectedValuePath="ChoiceValue" SelectedValue="{Binding GyroOutputMode}"
+                                          Style="{StaticResource JsmccComboBoxStyle}" MinWidth="180"/>
+                            </Grid>
+                        </Border>
+                        <TextBlock Text="{Binding GyroOutputModeHint}" Style="{StaticResource JsmccMutedText}" TextWrapping="Wrap" Margin="0,0,0,6"/>
+                        <Border Style="{StaticResource OutputRowBorder}"
+                                Visibility="{Binding ShowMotionPassthrough, Converter={StaticResource Boolean2VisibilityConverter}}">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="190"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Grid.Column="0" Text="Also Pass Motion" Style="{StaticResource OutputRowLabel}"
+                                           ToolTip="Also send the controller's motion sensors to the virtual controller (DualShock 4, DualSense Edge or Switch Pro Controller 2), all the time. JoyShockMapper does this only with GYRO_OUTPUT = PS_MOTION, so the text cannot describe it."/>
+                                <CheckBox Grid.Column="1" Style="{StaticResource JsmccToggleStyle}" IsChecked="{Binding MotionPassthrough}"/>
+                            </Grid>
+                        </Border>
+                    </StackPanel>
+                </Border>
+
                 <Border Style="{StaticResource JsmccCardBorder}">
                     <StackPanel>
                         <TextBlock Text="Gyro Orientation" Style="{StaticResource JsmccCardTitle}" Margin="0,0,0,6"/>
@@ -226,6 +258,8 @@
                 <Border Style="{StaticResource JsmccCardBorder}">
                     <StackPanel>
                         <TextBlock Text="Motion Output" Style="{StaticResource JsmccCardTitle}" Margin="0,0,0,6"/>
+                        <TextBlock Text="The app's own gyro joystick: it shapes each axis on its own and is not written to the JoyShockMapper text. For JoyShockMapper's gyro to stick (GYRO_OUTPUT), use Gyro Mouse with Gyro Output set to a virtual stick."
+                                   Style="{StaticResource JsmccMutedText}" TextWrapping="Wrap" Margin="0,0,0,6"/>
                         <Border Style="{StaticResource OutputRowBorder}">
                             <Grid>
                                 <Grid.ColumnDefinitions>

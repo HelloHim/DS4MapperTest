@@ -391,6 +391,21 @@
                 </Border>
 
                 <Border Style="{StaticResource ModeRowBorder}">
+                    <StackPanel>
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="170"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Grid.Column="0" Text="JoyShockMapper Output" Style="{StaticResource JsmccLabelText}"/>
+                            <CheckBox Grid.Column="1" IsChecked="{Binding JsmOutput}" Style="{StaticResource JsmccToggleStyle}" VerticalAlignment="Center"/>
+                        </Grid>
+                        <TextBlock Text="JoyShockMapper's LEFT_STICK and RIGHT_STICK stick modes: the stick is shaped by the Virtual Sticks settings on the Other page, and a gyro or flick stick on the same virtual stick adds to it instead of replacing it."
+                                   Style="{StaticResource JsmccMutedText}" TextWrapping="Wrap" Margin="0,4,0,0"/>
+                    </StackPanel>
+                </Border>
+
+                <Border Style="{StaticResource ModeRowBorder}">
                     <Grid>
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="170"/>
@@ -1317,6 +1332,26 @@
 
                 <Border Style="{StaticResource JsmccCardBorder}">
                     <StackPanel>
+                <Border Style="{StaticResource ModeRowBorder}">
+                    <StackPanel>
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="170"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Grid.Column="0" Text="Flick Output" Style="{StaticResource JsmccLabelText}"
+                                       ToolTip="JoyShockMapper's FLICK_STICK_OUTPUT."/>
+                            <ComboBox Grid.Column="1" SelectedIndex="{Binding SelectedOutputModeIndex}"
+                                      Style="{StaticResource JsmccComboBoxStyle}" MinWidth="180">
+                                <ComboBoxItem>Mouse</ComboBoxItem>
+                                <ComboBoxItem>Virtual left stick</ComboBoxItem>
+                                <ComboBoxItem>Virtual right stick</ComboBoxItem>
+                            </ComboBox>
+                        </Grid>
+                        <TextBlock Text="On a virtual stick a flick holds the stick at full speed (the virtual stick calibration on the Other page) until the flick's angle is turned, and a sweep turns it at the sweep's speed; flick time does not apply."
+                                   Style="{StaticResource JsmccMutedText}" TextWrapping="Wrap" Margin="0,4,0,0"/>
+                    </StackPanel>
+                </Border>
                 <Border Style="{StaticResource ModeRowBorder}">
                     <Grid>
                         <Grid.ColumnDefinitions>
