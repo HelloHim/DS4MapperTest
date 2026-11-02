@@ -1,4 +1,4 @@
-Lines written: 20
+Lines written: 21
 Not written: UI only (6)
   REAL_WORLD_CALIBRATION [ProfileSettings.CalibRwc, CalibInGameSens, CalibCounts, CalibMode, CalibPreset]: the profile stores no calibration; the app takes it from its gyro, camera turn or flick stick actions
   Right stick mode [set 0, layer 0: RightStick stick action (the action type, SubMode)]: The right stick uses delta acceleration, which JoyShockMapper does not have {affects feel in JSM}

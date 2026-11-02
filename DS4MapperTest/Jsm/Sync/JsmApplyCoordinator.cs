@@ -42,7 +42,7 @@ namespace DS4MapperTest.Jsm.Sync
 
         private readonly IJsmLiveModelSource live;
         private readonly IJsmRuntimeSwitch runtime;
-        private readonly Func<UniversalProfile, JsmScriptState, JsmMergeResult> merge;
+        private readonly Func<UniversalProfile, JsmScriptState, JsmMergeOptions, JsmMergeResult> merge;
 
         // 'live' may be null (no controller, the session's model is the merge base); 'runtime' may be
         // null only while no controller is connected.
@@ -57,10 +57,14 @@ namespace DS4MapperTest.Jsm.Sync
         {
             this.live = live;
             this.runtime = runtime;
-            this.merge = merge ?? JsmMergeCompiler.Merge;
+            this.merge = merge == null ? (Func<UniversalProfile, JsmScriptState, JsmMergeOptions, JsmMergeResult>)JsmMergeCompiler.Merge
+                : (model, state, _) => merge(model, state);
         }
 
-        internal JsmApplyOutcome Apply(JsmProfileSession session, JsmApplyPolicy policy, bool confirmResets)
+        // 'automatic': an auto apply. It claims the virtual controller selection back from the UI (JsmMergeOptions)
+        // only when the draft's VIRTUAL_CONTROLLER differs from the applied text's, that is when that line was
+        // edited; an explicit Apply always does, even of an unchanged document.
+        internal JsmApplyOutcome Apply(JsmProfileSession session, JsmApplyPolicy policy, bool confirmResets, bool automatic = false)
         {
             string draft = session.DraftText;
             if (session.GenerationFailed && !session.IsDraftDirty)
@@ -121,7 +125,9 @@ namespace DS4MapperTest.Jsm.Sync
                 JsmMergeResult merged;
                 try
                 {
-                    merged = merge(baseModel.Clone(), run.State);
+                    JsmMergeOptions options = !automatic || VirtualControllerRequestChanged(session.AppliedText, run.State)
+                        ? JsmMergeOptions.Apply : JsmMergeOptions.KeepUiController;
+                    merged = merge(baseModel.Clone(), run.State, options);
                 }
                 catch (Exception exception)
                 {
@@ -183,6 +189,16 @@ namespace DS4MapperTest.Jsm.Sync
 
                 return new JsmApplyOutcome(JsmApplyStatus.Applied, message, summary, all, applied.Clone(), !noChanges);
             }
+        }
+
+        // Whether the draft asks for another virtual controller than the applied text did (both as run from
+        // JoyShockMapper's defaults: no line is NONE).
+        private static bool VirtualControllerRequestChanged(string appliedText, JsmScriptState draft)
+        {
+            JsmScriptState applied = JsmInterpreter.Run(JsmDocument.Parse(appliedText ?? string.Empty, JsmCommandTable.Default), null, null).State;
+            bool draftLine = draft.Origins.TryGetSetting("VIRTUAL_CONTROLLER", JsmButton.NONE, out _);
+            bool appliedLine = applied.Origins.TryGetSetting("VIRTUAL_CONTROLLER", JsmButton.NONE, out _);
+            return draftLine != appliedLine || draft.VirtualController != applied.VirtualController;
         }
 
         // The live model, unsaved UI edits included; null with no live source or no controller.

@@ -58,6 +58,9 @@ namespace DS4MapperTest.ViewModels.Jsm
 
         public bool HasErrors => ErrorCount > 0;
 
+        // A VIRTUAL_CONTROLLER line of the draft is overridden by the controller type chosen in the UI (JSM0413).
+        public bool HasVirtualControllerOverride => Rows.Any(row => row.Code == JsmDiagnosticCodes.VirtualControllerOverridden);
+
         private JsmEditorAnalysis(string text, IReadOnlyList<JsmDiagnosticRow> rows, IReadOnlyList<int> errorLines, bool unplacedError)
         {
             Text = text;
@@ -121,7 +124,7 @@ namespace DS4MapperTest.ViewModels.Jsm
             if (model == null) return Enumerable.Empty<JsmDiagnostic>();
             try
             {
-                return JsmMergeCompiler.Merge(model, run.State).Diagnostics.Where(diagnostic => diagnostic.Severity != JsmSeverity.Error).ToList();
+                return JsmMergeCompiler.Merge(model, run.State, JsmMergeOptions.KeepUiController).Diagnostics.Where(diagnostic => diagnostic.Severity != JsmSeverity.Error).ToList();
             }
             catch (Exception)
             {

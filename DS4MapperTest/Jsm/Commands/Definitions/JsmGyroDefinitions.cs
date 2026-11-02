@@ -123,7 +123,7 @@ namespace DS4MapperTest.Jsm.Commands
                 syntax: "x",
                 example: "TRACKBALL_DECAY = 1",
                 defaultText: "1");
-            t.Pending("GYRO_OUTPUT", 14, valueKind: JsmValueKind.Enum,
+            t.Implemented("GYRO_OUTPUT", valueKind: JsmValueKind.Enum,
                 category: "Gyro",
                 help: "Whether gyro should be converted to mouse, left stick, or right stick movement. If you don't want to use gyro aiming, simply leave GYRO_SENS set to 0.",
                 syntax: "MOUSE | LEFT_STICK | RIGHT_STICK | PS_MOTION",

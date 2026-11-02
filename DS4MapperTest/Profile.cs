@@ -242,6 +242,21 @@ namespace DS4MapperTest
         {
             return enabled;
         }
+
+        // JoyShockMapper's virtual stick settings (VIRTUAL_STICK_CALIBRATION and the LEFT_/RIGHT_STICK_UNDEADZONE_*,
+        // _UNPOWER and _VIRTUAL_SCALE settings). They shape every stick, joystick and gyro output that uses the
+        // JoyShockMapper virtual stick (MapperUtil.JsmVirtualStickMixer). Written only when not the defaults.
+        private MapperUtil.JsmVirtualStickSettings virtualSticks = new MapperUtil.JsmVirtualStickSettings();
+        public MapperUtil.JsmVirtualStickSettings VirtualSticks
+        {
+            get => virtualSticks;
+            set => virtualSticks = value ?? new MapperUtil.JsmVirtualStickSettings();
+        }
+
+        public bool ShouldSerializeVirtualSticks()
+        {
+            return virtualSticks != null && !virtualSticks.IsDefault;
+        }
     }
 
     public class InputBindingMeta

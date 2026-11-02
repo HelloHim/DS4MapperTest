@@ -68,6 +68,14 @@ namespace DS4MapperTest.Jsm.Document
         // and vertical dead zones (Split Axes) in the app.
         public const string DormantDeadZone = "JSM0412";
 
+        // A VIRTUAL_CONTROLLER line the UI overrides: the profile outputs as a controller type the text cannot
+        // name (DualSense Edge, Switch Pro Controller 2). The line is kept; an explicit Apply takes it back.
+        public const string VirtualControllerOverridden = "JSM0413";
+
+        // A line that works, but whose output the profile's virtual controller (or the physical controller)
+        // does not have, so part of it reaches nothing.
+        public const string OutputCapability = "JSM0414";
+
         // Support status (Step 3)
         public const string Pending = "JSM0501";
         public const string Preserved = "JSM0502";
@@ -123,6 +131,9 @@ namespace DS4MapperTest.Jsm.Document
             [TriggerThresholdRaised] = new Info(JsmSeverity.Info, "Applied as 0.02: a threshold below this can make a controller that rests slightly pulled press constantly."),
             [MergedWithDifference] = new Info(JsmSeverity.Info, "{0} is applied, but the app differs from JoyShockMapper: {1}"),
             [DormantDeadZone] = new Info(JsmSeverity.Warning, "{0} is kept but not active while Split Axes is on."),
+            [VirtualControllerOverridden] = new Info(JsmSeverity.Warning,
+                "Virtual-controller selection is overridden by the UI. The profile currently outputs as {0}; this line requests {1}."),
+            [OutputCapability] = new Info(JsmSeverity.Warning, "{0}"),
             [SyncConflict] = new Info(JsmSeverity.Info, "The UI value is {0}; Apply will use the text value."),
             [ChordedCalibration] = new Info(JsmSeverity.Warning, "{0} is one value for the whole profile; a chord cannot change it."),
             [ChordRemovalOfNothing] = new Info(JsmSeverity.Info, "There is no {0} to remove."),

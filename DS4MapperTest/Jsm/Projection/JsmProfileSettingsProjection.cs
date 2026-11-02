@@ -32,10 +32,10 @@ namespace DS4MapperTest.Jsm.Projection
         private static readonly string[] calibrationKeys = { "CalibRwc", "CalibInGameSens", "CalibCounts", "CalibMode", "CalibPreset" };
 
         public static void Merge(UniversalProfile model, JsmScriptState state, JsmMergeReport report,
-            List<JsmDiagnostic> diagnostics)
+            List<JsmDiagnostic> diagnostics, JsmMergeOptions options = null)
         {
             MergeCalibration(model, state, report);
-            MergeVirtualController(model, state, report);
+            MergeVirtualController(model, state, report, diagnostics, options ?? JsmMergeOptions.Apply);
             MergeLightBar(model, state, report);
             ReportChordedCalibration(state, diagnostics);
         }
@@ -60,7 +60,14 @@ namespace DS4MapperTest.Jsm.Projection
             switch (projection)
             {
                 case VirtualControllerProjection:
-                    return settings["OutputGamepadSettings"]?.DeepClone() ?? JValue.CreateNull();
+                    // Only what VIRTUAL_CONTROLLER writes: the virtual stick settings in the same object are their
+                    // own projections (JsmVirtualStickProjection), force feedback is the app's.
+                    if (!(settings["OutputGamepadSettings"] is JObject output)) return JValue.CreateNull();
+                    return new JObject
+                    {
+                        ["Enabled"] = output["Enabled"]?.DeepClone(),
+                        ["OutputGamepad"] = output["OutputGamepad"]?.DeepClone(),
+                    };
                 case LightBarProjection:
                     return settings["LightbarSettings"]?.DeepClone() ?? JValue.CreateNull();
                 default:
@@ -180,9 +187,20 @@ namespace DS4MapperTest.Jsm.Projection
 
         // ---- VIRTUAL_CONTROLLER -------------------------------------------------------------------
 
-        private static void MergeVirtualController(UniversalProfile model, JsmScriptState state, JsmMergeReport report)
+        // Who selects the virtual controller (the override rule):
+        //  - a VIRTUAL_CONTROLLER line in an explicit Apply selects its controller, also over a type chosen in
+        //    the UI that the text cannot name (DualSense Edge, Switch Pro Controller 2);
+        //  - a later UI choice of such a type takes effect at once. Every other merge (the editor's analysis,
+        //    an automatic apply whose VIRTUAL_CONTROLLER line did not change) keeps it: the line stays in the
+        //    text as written and carries JSM0413 on the effective line, naming the controller the profile uses;
+        //  - text with no VIRTUAL_CONTROLLER line asks for nothing: an app-only selection reads UiOnly and is
+        //    left alone (only an Exact selection goes back to NONE when its line is removed).
+        // There is no separate ownership flag: the UI's choice is the model, so save, reload and reopening
+        // the editor keep it, and the warning is worked out again from the model and the text each time.
+        private static void MergeVirtualController(UniversalProfile model, JsmScriptState state, JsmMergeReport report,
+            List<JsmDiagnostic> diagnostics, JsmMergeOptions options)
         {
-            bool hasLine = state.Origins.TryGetSetting("VIRTUAL_CONTROLLER", JsmButton.NONE, out _);
+            bool hasLine = state.Origins.TryGetSetting("VIRTUAL_CONTROLLER", JsmButton.NONE, out JsmOrigin origin);
             if (!hasLine)
             {
                 ResetIfLineGone(model, VirtualControllerProjection, report, settings => WriteVirtualController(settings, "NONE"),
@@ -191,12 +209,46 @@ namespace DS4MapperTest.Jsm.Projection
             }
 
             string name = state.VirtualController.ToString();
+            string uiOnlyType = AppOnlySelection(Settings(model));
+            if (uiOnlyType != null && !options.ClaimsVirtualController)
+            {
+                diagnostics.Add(JsmDiagnosticCodes.Create(JsmDiagnosticCodes.VirtualControllerOverridden, origin.Span, null, null,
+                    OutputTypeTitle(uiOnlyType), RequestText(name)).WithLine(origin.Line).WithFile(origin.File));
+                return;
+            }
+
             if (WriteVirtualController(Settings(model), name))
             {
                 report.Add(new JsmMergeEntry(JsmMergeEntryKind.Changed, "VIRTUAL_CONTROLLER", null,
-                    name, 0, LineOf(state, "VIRTUAL_CONTROLLER")));
+                    uiOnlyType == null ? name : name + " (was " + OutputTypeTitle(uiOnlyType) + ", chosen in the app)", 0, LineOf(state, "VIRTUAL_CONTROLLER")));
             }
         }
+
+        // The output type when the profile outputs as a controller JoyShockMapper cannot name, else null.
+        // A disabled output is NONE, which the text can say.
+        internal static string AppOnlySelection(JObject settings)
+        {
+            if (!(settings?["OutputGamepadSettings"] is JObject output)) return null;
+            if (!TryBool(output, "Enabled", true, out bool enabled) || !enabled) return null;
+            if (!TryText(output, "OutputGamepad", "Xbox360", out string type)) return null;
+            return type == "Xbox360" || type == "DualShock4" || type == "None" ? null : type;
+        }
+
+        // The names the Other page shows for an output type (the app makes every DualSense an Edge).
+        internal static string OutputTypeTitle(string type)
+        {
+            switch (type)
+            {
+                case "Xbox360": return "Xbox 360";
+                case "DualShock4": return "DualShock 4";
+                case "DualSense":
+                case "DualSenseEdge": return "DualSense Edge";
+                case "SwitchPro2": return "Switch Pro Controller 2";
+                default: return type;
+            }
+        }
+
+        private static string RequestText(string name) => name == "NONE" ? "NONE (no virtual controller)" : name;
 
         // NONE turns the output pad off and keeps its type. XBOX and DS4 turn it on with that type and
         // write both keys; a pad that is already on with that type is left alone. EmulatedControllerSettings
@@ -252,7 +304,10 @@ namespace DS4MapperTest.Jsm.Projection
             string name = type == "Xbox360" ? "XBOX" : type == "DualShock4" ? "DS4" : null;
             if (name == null)
             {
-                return JsmSettingRead.UiOnly("the virtual controller is a " + type + "; JoyShockMapper can only make XBOX or DS4", true);
+                // Never written as XBOX or DS4 (that would be a different controller), and no syntax is made up for
+                // it; a VIRTUAL_CONTROLLER line already in the text stays, overridden (JSM0413).
+                return JsmSettingRead.UiOnly("the virtual controller is a " + OutputTypeTitle(type) +
+                    "; JoyShockMapper can only make XBOX or DS4, so no VIRTUAL_CONTROLLER line is written for it", true);
             }
 
             string why = Trial(settings, copy => WriteVirtualController(copy, name));

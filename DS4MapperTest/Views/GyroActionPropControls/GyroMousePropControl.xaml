@@ -11,6 +11,28 @@
     <StackPanel>
         <local1:GyroActionSelectControl x:Name="gyroSelectControl" />
 
+        <Border x:Name="gyroOutputSettings"
+                Style="{StaticResource JsmccCardBorder}"
+                Margin="0,12,0,0">
+            <StackPanel>
+                <Border Style="{StaticResource JsmccSettingRowBorder}">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="150"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Grid.Column="0" Text="Gyro Output" Style="{StaticResource JsmccLabelText}"
+                                   ToolTip="JoyShockMapper's GYRO_OUTPUT."/>
+                        <ComboBox Grid.Column="1" ItemsSource="{Binding GyroOutputModeItems}" DisplayMemberPath="DisplayName"
+                                  SelectedValuePath="ChoiceValue" SelectedValue="{Binding GyroOutputMode}"
+                                  Style="{StaticResource JsmccComboBoxStyle}" MinWidth="180"/>
+                    </Grid>
+                </Border>
+                <TextBlock Text="{Binding GyroOutputModeHint}" Style="{StaticResource JsmccMutedText}"
+                           TextWrapping="Wrap" Margin="0,4,0,0"/>
+            </StackPanel>
+        </Border>
+
         <Border x:Name="activationSettings"
                 Style="{StaticResource JsmccCardBorder}"
                 Margin="0,12,0,0">

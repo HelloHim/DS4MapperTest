@@ -206,7 +206,8 @@ namespace DS4MapperTest.ViewModels.Jsm
         // Something in the text is not running: the draft differs from the text last applied, or the
         // saved text was never applied. A change of whitespace or comments counts. The nav dot and
         // "Unapplied changes" in the status bar show it.
-        public bool HasSomethingToApply => session.IsDraftDirty || session.HasUnappliedChanges;
+        // An overridden VIRTUAL_CONTROLLER line (JSM0413) counts: Apply of the unchanged text takes the selection back.
+        public bool HasSomethingToApply => session.IsDraftDirty || session.HasUnappliedChanges || analysis.HasVirtualControllerOverride;
 
         // ---- diagnostics ------------------------------------------------------------------------------
 
@@ -550,7 +551,7 @@ namespace DS4MapperTest.ViewModels.Jsm
 
             ClearNotice();
             bool savedBefore = !HasUnsavedDraft;
-            JsmApplyOutcome outcome = session.Apply(policy);
+            JsmApplyOutcome outcome = automatic ? session.ApplyAutomatically(policy) : session.Apply(policy);
             FollowSync(outcome.Sync, savedBefore);
             if (outcome.Status == JsmApplyStatus.NeedsConfirmation)
             {

@@ -396,6 +396,18 @@ namespace DS4MapperTest.Jsm.Projection
                 yield return entry;
             }
 
+            // JoyShockMapper's virtual stick settings (VIRTUAL_STICK_CALIBRATION, UNDEADZONE, UNPOWER, VIRTUAL_SCALE).
+            foreach (JsmProjectionEntry entry in JsmVirtualStickProjection.Entries())
+            {
+                yield return entry;
+            }
+
+            // TOUCHPAD_MODE = PS_TOUCHPAD: the touchpad passthrough.
+            foreach (JsmProjectionEntry entry in JsmTouchpadProjection.Entries())
+            {
+                yield return entry;
+            }
+
             foreach (JsmProjectionEntry entry in JsmTriggerProjection.Entries())
             {
                 yield return entry;

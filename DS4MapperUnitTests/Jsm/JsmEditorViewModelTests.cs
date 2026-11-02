@@ -1392,5 +1392,74 @@ namespace DS4MapperUnitTests.Jsm
                 try { Directory.Delete(Path, true); } catch (IOException) { }
             }
         }
+        // ---- the virtual controller chosen in the UI over the text's VIRTUAL_CONTROLLER ---------------------------
+
+        private static Newtonsoft.Json.Linq.JObject OutputOf(UniversalProfile profile) =>
+            (Newtonsoft.Json.Linq.JObject)profile.ProfileSettings["OutputGamepadSettings"];
+
+        private static void Settle(Rig rig)
+        {
+            rig.Scheduler.Advance(JsmEditorViewModel.AnalysisDelay);
+            rig.Scheduler.RunBackground();
+        }
+
+        // Apply selects Xbox; the UI then chooses the DualSense Edge: the line stays, with a yellow (warning)
+        // underline whose hover names the effective controller; Apply stays available and takes the selection
+        // back; choosing a controller the text can name in the UI rewrites the line and the warning goes.
+        [TestMethod]
+        public void VirtualController_UiOverride_WarnsOnTheLine_AndApplyTakesItBack()
+        {
+            Rig rig = new Rig(JsmMergeTestKit.Baseline());
+            rig.Type("VIRTUAL_CONTROLLER = XBOX\nS = X_A\n");
+            Assert.AreEqual(JsmApplyStatus.Applied, rig.Vm.Apply(JsmApplyPolicy.Strict).Status);
+            Assert.AreEqual("Xbox360", (string)OutputOf(rig.Runtime.Running)["OutputGamepad"]);
+            Assert.IsFalse(rig.Vm.CanApply, "nothing left to apply");
+
+            rig.Runtime.Edit(running => OutputOf(running)["OutputGamepad"] = "DualSenseEdge");
+            rig.Vm.SyncWithApp();
+            Settle(rig);
+            StringAssert.Contains(rig.Vm.DraftText, "VIRTUAL_CONTROLLER = XBOX", "the line stays in the document");
+            JsmDiagnosticRow warning = rig.Vm.AllDiagnostics.Single(row => row.Code == JsmDiagnosticCodes.VirtualControllerOverridden);
+            Assert.AreEqual(1, warning.Line);
+            Assert.AreEqual(JsmMarkLevel.Warning, JsmEditorText.LevelOf(warning), "a yellow warning, not an error");
+            Assert.AreEqual("Virtual-controller selection is overridden by the UI. The profile currently outputs as DualSense Edge; this line requests XBOX.",
+                JsmEditorText.Message(warning));
+            Assert.IsFalse(rig.Vm.Analysis.HasErrors);
+            Assert.IsTrue(rig.Vm.CanApply, "Apply of the unchanged text is available");
+            Assert.AreEqual("DualSenseEdge", (string)OutputOf(rig.Runtime.Running)["OutputGamepad"], "the warning changes nothing");
+
+            JsmApplyOutcome reclaimed = rig.Vm.Apply(JsmApplyPolicy.Strict);
+            Assert.AreEqual(JsmApplyStatus.Applied, reclaimed.Status, reclaimed.Message);
+            Assert.AreEqual("Xbox360", (string)OutputOf(rig.Runtime.Running)["OutputGamepad"]);
+            Settle(rig);
+            Assert.IsFalse(rig.Vm.AllDiagnostics.Any(row => row.Code == JsmDiagnosticCodes.VirtualControllerOverridden), "the warning clears");
+
+            // A controller the text can name, chosen in the UI: the line follows it and nothing is overridden.
+            rig.Runtime.Edit(running => OutputOf(running)["OutputGamepad"] = "DualShock4");
+            rig.Vm.SyncWithApp();
+            Settle(rig);
+            StringAssert.Contains(rig.Vm.DraftText, "VIRTUAL_CONTROLLER = DS4");
+            Assert.IsFalse(rig.Vm.AllDiagnostics.Any(row => row.Code == JsmDiagnosticCodes.VirtualControllerOverridden));
+        }
+
+        // Auto apply after an unrelated edit keeps the UI's controller and the warning.
+        [TestMethod]
+        public void VirtualController_UiOverride_SurvivesAnAutoApplyOfAnUnrelatedEdit()
+        {
+            Rig rig = new Rig(JsmMergeTestKit.Baseline(), autoApply: true);
+            rig.Type("VIRTUAL_CONTROLLER = XBOX\nS = X_A\n");
+            rig.Scheduler.Advance(JsmEditorViewModel.AutoApplyDelay);
+            Assert.AreEqual("Xbox360", (string)OutputOf(rig.Runtime.Running)["OutputGamepad"]);
+
+            rig.Runtime.Edit(running => OutputOf(running)["OutputGamepad"] = "DualSenseEdge");
+            rig.Vm.SyncWithApp();
+            rig.Type(rig.Vm.DraftText + "E = X_B\n");
+            rig.Scheduler.Advance(JsmEditorViewModel.AutoApplyDelay);
+            Settle(rig);
+            Assert.IsFalse(rig.Session.IsDraftDirty, "the edit was applied");
+            Assert.AreEqual("DualSenseEdge", (string)OutputOf(rig.Runtime.Running)["OutputGamepad"]);
+            Assert.AreEqual(1, rig.Vm.AllDiagnostics.Count(row => row.Code == JsmDiagnosticCodes.VirtualControllerOverridden));
+        }
+
     }
 }

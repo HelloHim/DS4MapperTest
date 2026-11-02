@@ -158,7 +158,8 @@ namespace DS4MapperUnitTests.Jsm
             }
 
             // The sticks the text can describe say their modes and settings, as the generator writes them.
-            foreach (JsmProjectionEntry entry in JsmProjectionRegistry.Default.Entries.Where(entry => entry.Section == JsmProjectionSection.Sticks || entry.Section == JsmProjectionSection.Triggers))
+            foreach (JsmProjectionEntry entry in JsmProjectionRegistry.Default.Entries.Where(entry => entry.Section == JsmProjectionSection.Sticks || entry.Section == JsmProjectionSection.Triggers ||
+                entry.Name == JsmTouchpadProjection.Command))
             {
                 JsmProjectionRead read = JsmProjectionRegistry.SafeRead(entry, profile, new JsmProjectionContext(profile));
                 if (read.Kind != JsmReadKind.Exact) continue;

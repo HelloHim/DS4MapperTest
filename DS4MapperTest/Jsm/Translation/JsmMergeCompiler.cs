@@ -126,8 +126,14 @@ namespace DS4MapperTest.Jsm.Translation
 
         public static JsmMergeResult Merge(UniversalProfile baseModel, JsmScriptState state)
         {
+            return Merge(baseModel, state, JsmMergeOptions.Apply);
+        }
+
+        public static JsmMergeResult Merge(UniversalProfile baseModel, JsmScriptState state, JsmMergeOptions options)
+        {
             if (baseModel == null) throw new ArgumentNullException(nameof(baseModel));
             state = state ?? new JsmScriptState();
+            options = options ?? JsmMergeOptions.Apply;
 
             UniversalProfile model = baseModel.Clone();
             JsmMergeReport report = new JsmMergeReport();
@@ -140,6 +146,7 @@ namespace DS4MapperTest.Jsm.Translation
             // The sticks first: a stick the text sets to NO_MOUSE gets the directional pad its direction lines land in.
             JsmStickProjection.Merge(model, state, report, diagnostics);
             JsmTriggerProjection.Merge(model, state, report, diagnostics);
+            JsmTouchpadProjection.Merge(model, state, report, diagnostics);
             merger.ReportWhatIsNotMerged();
             merger.ReadButtonsBeforeMerging();
             foreach (JsmButtonTarget target in JsmButtonMap.Targets)
@@ -158,7 +165,9 @@ namespace DS4MapperTest.Jsm.Translation
             JsmSettingRead modeshifts = JsmGyroProjection.ReadModeshifts(model);
             JsmGyroProjection.Merge(model, state, report, diagnostics);
             JsmGyroProjection.MergeModeshifts(model, state, modeshifts, report, diagnostics);
-            JsmProfileSettingsProjection.Merge(model, state, report, diagnostics);
+            JsmVirtualStickProjection.Merge(model, state, report);
+            JsmProfileSettingsProjection.Merge(model, state, report, diagnostics, options);
+            JsmOutputCapabilities.Report(model, state, diagnostics);
 
             UniversalProfileValidationResult validation = UniversalProfileValidator.Validate(model);
             if (!validation.IsValid)

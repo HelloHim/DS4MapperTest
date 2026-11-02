@@ -118,9 +118,13 @@ namespace DS4MapperUnitTests.Jsm
                 "LEFT_STICK_MODE", "RIGHT_STICK_MODE", "STICK_SENS", "STICK_DEADZONE_INNER", "STICK_DEADZONE_OUTER",
                 "LEFT_STICK_DEADZONE_INNER", "LEFT_STICK_DEADZONE_OUTER", "RIGHT_STICK_DEADZONE_INNER", "RIGHT_STICK_DEADZONE_OUTER",
                 "FLICK_TIME", "FLICK_TIME_EXPONENT", "FLICK_SNAP_MODE", "FLICK_SNAP_STRENGTH", "FLICK_DEADZONE_ANGLE", "ROTATE_SMOOTH_OVERRIDE",
+                // The virtual controller outputs: gyro and touchpad passthrough, gyro to a virtual stick, the virtual stick settings.
+                "GYRO_OUTPUT", "TOUCHPAD_MODE", "VIRTUAL_STICK_CALIBRATION",
+                "LEFT_STICK_UNDEADZONE_INNER", "LEFT_STICK_UNDEADZONE_OUTER", "LEFT_STICK_UNPOWER", "LEFT_STICK_VIRTUAL_SCALE",
+                "RIGHT_STICK_UNDEADZONE_INNER", "RIGHT_STICK_UNDEADZONE_OUTER", "RIGHT_STICK_UNPOWER", "RIGHT_STICK_VIRTUAL_SCALE",
             };
             CollectionAssert.AreEqual(expected.OrderBy(name => name).ToArray(), implemented);
-            Assert.AreEqual(77, implemented.Length);
+            Assert.AreEqual(88, implemented.Length);
             Assert.AreEqual(JsmSupport.Implemented, Info("MOUSE_X_FROM_GYRO_AXIS").Support, "Part 2 (G6)");
             Assert.AreEqual(JsmSupport.Implemented, Info("MOUSE_Y_FROM_GYRO_AXIS").Support, "Part 2 (G6)");
             Assert.IsTrue(Table.All.Any(command => command.Info.Support == JsmSupport.Pending));
@@ -136,6 +140,7 @@ namespace DS4MapperUnitTests.Jsm
             {
                 JsmMergeCompiler.ImplementedCommands, JsmGyroProjection.ImplementedCommands, JsmProfileSettingsProjection.ImplementedCommands,
                 JsmStickProjection.ImplementedCommands, JsmTriggerProjection.ImplementedCommands,
+                JsmVirtualStickProjection.ImplementedCommands, JsmTouchpadProjection.ImplementedCommands,
             };
             string[] declared = consumers.SelectMany(names => names).OrderBy(name => name, StringComparer.Ordinal).ToArray();
             string[] implemented = Table.All.Where(command => command.Info.Support == JsmSupport.Implemented)
@@ -192,6 +197,17 @@ namespace DS4MapperUnitTests.Jsm
                 ["FLICK_SNAP_STRENGTH"] = ("RIGHT_STICK_MODE = FLICK", "FLICK_SNAP_STRENGTH = 0.5"),
                 ["FLICK_DEADZONE_ANGLE"] = ("RIGHT_STICK_MODE = FLICK", "FLICK_DEADZONE_ANGLE = 10"),
                 ["ROTATE_SMOOTH_OVERRIDE"] = ("RIGHT_STICK_MODE = ROTATE_ONLY", "ROTATE_SMOOTH_OVERRIDE = 0.05"),
+                ["GYRO_OUTPUT"] = ("VIRTUAL_CONTROLLER = XBOX\nGYRO_SENS = 2", "GYRO_OUTPUT = RIGHT_STICK"),
+                ["TOUCHPAD_MODE"] = ("VIRTUAL_CONTROLLER = DS4", "TOUCHPAD_MODE = PS_TOUCHPAD"),
+                ["VIRTUAL_STICK_CALIBRATION"] = ("", "VIRTUAL_STICK_CALIBRATION = 270"),
+                ["LEFT_STICK_UNDEADZONE_INNER"] = ("", "LEFT_STICK_UNDEADZONE_INNER = 0.1"),
+                ["LEFT_STICK_UNDEADZONE_OUTER"] = ("", "LEFT_STICK_UNDEADZONE_OUTER = 0.1"),
+                ["LEFT_STICK_UNPOWER"] = ("", "LEFT_STICK_UNPOWER = 2"),
+                ["LEFT_STICK_VIRTUAL_SCALE"] = ("", "LEFT_STICK_VIRTUAL_SCALE = 2"),
+                ["RIGHT_STICK_UNDEADZONE_INNER"] = ("", "RIGHT_STICK_UNDEADZONE_INNER = 0.1"),
+                ["RIGHT_STICK_UNDEADZONE_OUTER"] = ("", "RIGHT_STICK_UNDEADZONE_OUTER = 0.1"),
+                ["RIGHT_STICK_UNPOWER"] = ("", "RIGHT_STICK_UNPOWER = 2"),
+                ["RIGHT_STICK_VIRTUAL_SCALE"] = ("", "RIGHT_STICK_VIRTUAL_SCALE = 2"),
             };
             foreach (string button in JsmMergeCompiler.ImplementedCommands.Where(name => Info(name).Kind == JsmCommandKind.Button))
             {
@@ -329,7 +345,7 @@ namespace DS4MapperUnitTests.Jsm
             Assert.AreEqual(12, Info("STICK_POWER").PendingStep);
             Assert.AreEqual(14, Info("MUP").PendingStep);
             Assert.AreEqual(15, Info("COUNTER_OS_MOUSE_SPEED").PendingStep);
-            Assert.AreEqual(15, Info("RUMBLE").PendingStep);
+            Assert.AreEqual(JsmSupport.Preserved, Info("RUMBLE").Support, "the backend has no rumble output");
             Assert.AreEqual(JsmSupport.Implemented, Info("GYRO_SENS").Support);
             Assert.AreEqual(JsmSupport.Implemented, Info("REAL_WORLD_CALIBRATION").Support);
             Assert.AreEqual(JsmSupport.Implemented, Info("VIRTUAL_CONTROLLER").Support);
@@ -340,7 +356,7 @@ namespace DS4MapperUnitTests.Jsm
             Assert.AreEqual(JsmSupport.Implemented, Info("ZL_MODE").Support);
             Assert.AreEqual(14, Info("GYRO_CUTOFF_SPEED").PendingStep);
             Assert.AreEqual(15, Info("T3").PendingStep);
-            Assert.AreEqual(15, Info("TOUCHPAD_MODE").PendingStep);
+            Assert.AreEqual(JsmSupport.Implemented, Info("TOUCHPAD_MODE").Support, "PS_TOUCHPAD");
 
             Assert.AreEqual(JsmSupport.Ignored, Info("AUTOLOAD").Support);
             Assert.AreEqual(JsmSupport.Ignored, Info("TICK_TIME").Support);

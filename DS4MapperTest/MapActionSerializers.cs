@@ -9532,6 +9532,22 @@ namespace DS4MapperTest
                 return stickTransAct.ChangedProperties.Contains(StickTranslate.PropertyKeyStrings.SQUARE_STICK_ROUNDNESS);
             }
 
+            // JoyShockMapper's virtual stick output (LEFT_STICK and RIGHT_STICK stick modes).
+            public bool JsmOutput
+            {
+                get => stickTransAct.JsmOutput;
+                set
+                {
+                    stickTransAct.JsmOutput = value;
+                    JsmOutputChanged?.Invoke(this, EventArgs.Empty);
+                }
+            }
+            public event EventHandler JsmOutputChanged;
+            public bool ShouldSerializeJsmOutput()
+            {
+                return stickTransAct.ChangedProperties.Contains(StickTranslate.PropertyKeyStrings.JSM_OUTPUT);
+            }
+
             public StickTranslateSettings(StickTranslate action)
             {
                 this.stickTransAct = action;
@@ -9573,6 +9589,12 @@ namespace DS4MapperTest
             settings.SquareStickEnabledChanged += Settings_SquareStickEnabledChanged;
             settings.SquareStickRoundnessChanged += Settings_SquareStickRoundnessChanged;
             settings.DeadZoneTypeChanged += Settings_DeadZoneTypeChanged;
+            settings.JsmOutputChanged += Settings_JsmOutputChanged;
+        }
+
+        private void Settings_JsmOutputChanged(object sender, EventArgs e)
+        {
+            stickTransAct.ChangedProperties.Add(StickTranslate.PropertyKeyStrings.JSM_OUTPUT);
         }
 
         private void Settings_DeadZoneTypeChanged(object sender, EventArgs e)
@@ -10814,6 +10836,26 @@ namespace DS4MapperTest
                     gyroMouseAction.ChangedProperties.Contains(GyroMouse.PropertyKeyStrings.USE_MOUSE_OFFSET));
             }
 
+            // JoyShockMapper's GYRO_OUTPUT. Mouse (the default) is not written, so existing profiles are unchanged.
+            [JsonConverter(typeof(StringEnumConverter))]
+            public GyroMouseOutputMode OutputMode
+            {
+                get => gyroMouseAction.mouseParams.outputMode;
+                set
+                {
+                    gyroMouseAction.mouseParams.outputMode = value;
+                    OutputModeChanged?.Invoke(this, EventArgs.Empty);
+                }
+            }
+            public event EventHandler OutputModeChanged;
+
+            public bool ShouldSerializeOutputMode()
+            {
+                return gyroMouseAction.mouseParams.outputMode != GyroMouseOutputMode.Mouse ||
+                    (gyroMouseAction.ParentAction != null &&
+                    gyroMouseAction.ChangedProperties.Contains(GyroMouse.PropertyKeyStrings.OUTPUT_MODE));
+            }
+
             public bool MultiplierCompensation
             {
                 get => gyroMouseAction.mouseParams.multiplierCompensation;
@@ -11205,6 +11247,7 @@ namespace DS4MapperTest
             settings.ToggleChanged += Settings_ToggleChanged;
             settings.JitterCompensationChanged += Settings_JitterCompensationChanged;
             settings.UseMouseOffsetChanged += Settings_UseMouseOffsetChanged;
+            settings.OutputModeChanged += Settings_OutputModeChanged;
             settings.MultiplierCompensationChanged += Settings_MultiplierCompensationChanged;
             settings.AccelerationMultiplierChanged += Settings_AccelerationMultiplierChanged;
             settings.VerticalAccelerationMultiplierChanged += Settings_VerticalAccelerationMultiplierChanged;
@@ -11408,6 +11451,11 @@ namespace DS4MapperTest
         private void Settings_JitterCompensationChanged(object sender, EventArgs e)
         {
             gyroMouseAction.ChangedProperties.Add(GyroMouse.PropertyKeyStrings.JITTER_COMPENSATION);
+        }
+
+        private void Settings_OutputModeChanged(object sender, EventArgs e)
+        {
+            gyroMouseAction.ChangedProperties.Add(GyroMouse.PropertyKeyStrings.OUTPUT_MODE);
         }
 
         private void Settings_UseMouseOffsetChanged(object sender, EventArgs e)

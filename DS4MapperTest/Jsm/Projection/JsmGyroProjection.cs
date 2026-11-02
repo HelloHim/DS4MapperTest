@@ -27,7 +27,7 @@ namespace DS4MapperTest.Jsm.Projection
         {
             "GYRO_SENS", "MIN_GYRO_SENS", "MAX_GYRO_SENS", "MIN_GYRO_THRESHOLD", "MAX_GYRO_THRESHOLD",
             "GYRO_SPACE", "GYRO_AXIS_X", "GYRO_AXIS_Y", "GYRO_ON", "GYRO_OFF", "NO_GYRO_BUTTON",
-            "MOUSE_X_FROM_GYRO_AXIS", "MOUSE_Y_FROM_GYRO_AXIS",
+            "MOUSE_X_FROM_GYRO_AXIS", "MOUSE_Y_FROM_GYRO_AXIS", "GYRO_OUTPUT",
         };
 
         private const string NoGyroButton = "NO_GYRO_BUTTON";
@@ -40,7 +40,7 @@ namespace DS4MapperTest.Jsm.Projection
         {
             "MIN_GYRO_SENS", "MAX_GYRO_SENS", "MIN_GYRO_THRESHOLD", "MAX_GYRO_THRESHOLD",
             "GYRO_SPACE", "MOUSE_X_FROM_GYRO_AXIS", "MOUSE_Y_FROM_GYRO_AXIS",
-            "GYRO_AXIS_X", "GYRO_AXIS_Y", JsmSettingKeys.GyroButton,
+            "GYRO_AXIS_X", "GYRO_AXIS_Y", JsmSettingKeys.GyroButton, "GYRO_OUTPUT",
         };
 
         public static void Merge(UniversalProfile model, JsmScriptState state, JsmMergeReport report,
@@ -51,7 +51,40 @@ namespace DS4MapperTest.Jsm.Projection
             JObject action = layer == null ? null : layer.GyroAction();
             string mode = action == null ? null : Layer.ModeOf(action);
 
-            if (mode != null && mode != "GyroMouseAction" && mode != "GyroNoAction")
+            bool replacesPassthru = false;
+            if (mode == PassthruType)
+            {
+                // The app's motion passthrough is JoyShockMapper's GYRO_OUTPUT = PS_MOTION (ReadPassthru). Text that
+                // says PS_MOTION and nothing else about the gyro leaves it alone; text that says another output (or,
+                // when it read as PS_MOTION, no longer says one) or other gyro settings needs the gyro mouse, which
+                // replaces it, PS_MOTION being the gyro mouse's PsMotion output.
+                JsmSettingRead passthru = ReadPassthru(Layer.Payload(action), model.ProfileSettings)
+                    .Single(read => read.Group == OutputGroup).Read;
+                bool hasOutputLine = HasLine(state, OutputGroup);
+                string textOutput = state.Settings.Get("GYRO_OUTPUT")?.Name ?? "MOUSE";
+                bool otherSettings = HasNonDefaultGyroValue(state, except: "GYRO_OUTPUT");
+                if (!otherSettings && (textOutput == "PS_MOTION" || (!hasOutputLine && passthru.Kind != JsmReadKind.Exact)))
+                {
+                    if (passthru.Kind != JsmReadKind.Exact && hasOutputLine)
+                    {
+                        report.Add(new JsmMergeEntry(JsmMergeEntryKind.KeptUiOnly, "GYRO_OUTPUT", UniversalInputId.Gyroscope.ToString(),
+                            "the motion passthrough is kept as it is set up in the app: " + passthru.Reason, 0, LineOf(state, "GYRO_OUTPUT")));
+                    }
+
+                    return;
+                }
+
+                if (passthru.Kind != JsmReadKind.Exact)
+                {
+                    report.Add(new JsmMergeEntry(JsmMergeEntryKind.ReplacedUiOnly, "Gyroscope", UniversalInputId.Gyroscope.ToString(),
+                        "The gyroscope is a motion passthrough with settings JoyShockMapper cannot describe (its gyro buttons). " +
+                        "Changing it to JoyShockMapper's gyro (GYRO_OUTPUT = " + textOutput + ") replaces those settings.", 0, LineOf(state, "GYRO_OUTPUT")));
+                }
+
+                replacesPassthru = true;
+            }
+
+            if (mode != null && mode != "GyroMouseAction" && mode != "GyroNoAction" && !replacesPassthru)
             {
                 // Every gyro line gets its own note, so none of them is silently left out.
                 foreach (int line in GyroLines(state))
@@ -75,16 +108,21 @@ namespace DS4MapperTest.Jsm.Projection
             // nothing of the user's, so every group is written.
             bool created = false;
             Dictionary<string, JsmSettingRead> before = null;
-            if (action == null || mode == "GyroNoAction")
+            if (action == null || mode == "GyroNoAction" || replacesPassthru)
             {
                 action = layer.ReplaceOrCreateGyroAction(CreateBaselineGyroPayload());
                 created = true;
                 report.Add(new JsmMergeEntry(JsmMergeEntryKind.Created, "Gyroscope", UniversalInputId.Gyroscope.ToString(),
                     "a JSM-faithful GyroMouseAction", 0, FirstLine(state)));
+                if (replacesPassthru && !HasLine(state, OutputGroup))
+                {
+                    report.Add(new JsmMergeEntry(JsmMergeEntryKind.Reset, OutputGroup, UniversalInputId.Gyroscope.ToString(),
+                        "its line is gone: back to JoyShockMapper's default (GYRO_OUTPUT = MOUSE); the motion passthrough is replaced by the gyro mouse"));
+                }
             }
             else
             {
-                before = ReadGroups(Layer.Payload(action));
+                before = ReadGroups(Layer.Payload(action), model.ProfileSettings);
             }
 
             bool Writes(string group) => created || HasLine(state, group) || before[group].Kind != JsmReadKind.UiOnly;
@@ -117,6 +155,18 @@ namespace DS4MapperTest.Jsm.Projection
 
             ApplySpaceAndAxes(state, settings, report, Writes, ResetIfLineGone);
             ResetIfLineGone(ButtonGroup, ApplyGyroButton(state, settings, report, diagnostics, Writes(ButtonGroup)));
+            if (Writes(OutputGroup))
+            {
+                string output = state.Settings.Get("GYRO_OUTPUT")?.Name ?? "MOUSE";
+                bool outputChanged = WriteOutput(settings, output);
+                ResetIfLineGone(OutputGroup, outputChanged);
+                if (outputChanged && HasLine(state, OutputGroup))
+                {
+                    report.Add(new JsmMergeEntry(JsmMergeEntryKind.Changed, "GYRO_OUTPUT", UniversalInputId.Gyroscope.ToString(),
+                        "the gyro now drives " + (output == "LEFT_STICK" ? "the virtual left stick" : output == "RIGHT_STICK" ? "the virtual right stick"
+                            : output == "PS_MOTION" ? "the virtual controller's motion sensors (passthrough)" : "the mouse"), 0, LineOf(state, "GYRO_OUTPUT")));
+                }
+            }
         }
 
         private static string DefaultText(JsmScriptState state, string group)
@@ -140,9 +190,14 @@ namespace DS4MapperTest.Jsm.Projection
         internal const string VerticalAxisGroup = "GYRO_AXIS_Y";
         internal const string ButtonGroup = "GYRO_ON";
 
+        // GYRO_OUTPUT: the gyro mouse's OutputMode (MOUSE, LEFT_STICK, RIGHT_STICK, PS_MOTION). A GyroPassthruAction
+        // with no gyro buttons also reads as PS_MOTION.
+        internal const string OutputGroup = "GYRO_OUTPUT";
+        internal const string PassthruType = "GyroPassthruAction";
+
         internal static readonly string[] Groups =
         {
-            SensitivityGroup, SpaceGroup, HorizontalSourceGroup, VerticalSourceGroup, HorizontalAxisGroup, VerticalAxisGroup, ButtonGroup,
+            SensitivityGroup, SpaceGroup, HorizontalSourceGroup, VerticalSourceGroup, HorizontalAxisGroup, VerticalAxisGroup, ButtonGroup, OutputGroup,
         };
 
         // The script variables of each group.
@@ -155,6 +210,7 @@ namespace DS4MapperTest.Jsm.Projection
             [HorizontalAxisGroup] = new[] { "GYRO_AXIS_X" },
             [VerticalAxisGroup] = new[] { "GYRO_AXIS_Y" },
             [ButtonGroup] = new[] { JsmSettingKeys.GyroButton },
+            [OutputGroup] = new[] { "GYRO_OUTPUT" },
         };
 
         // The commands whose lines a group writes, in the order it writes them.
@@ -182,6 +238,7 @@ namespace DS4MapperTest.Jsm.Projection
             [HorizontalAxisGroup] = new[] { "HorizontalControl", "HorizontalInvert", "GyroSpaceInvertX" },
             [VerticalAxisGroup] = new[] { "VerticalControl", "VerticalInvert", "GyroSpaceInvertY" },
             [ButtonGroup] = new[] { "TriggerButtons", "TriggerActivates", "EvalCond" },
+            [OutputGroup] = new[] { "OutputMode" },
         };
 
         private static bool HasLine(JsmScriptState state, string group)
@@ -222,13 +279,18 @@ namespace DS4MapperTest.Jsm.Projection
                 return new GyroRead(null, null, Groups.Select(group => (group, JsmSettingRead.Default)).ToList());
             }
 
+            if (mode == PassthruType)
+            {
+                return new GyroRead(mode, null, ReadPassthru(Layer.Payload(action), model.ProfileSettings));
+            }
+
             if (mode != "GyroMouseAction")
             {
                 JsmSettingRead other = JsmSettingRead.UiOnly("the gyroscope holds a " + mode, true);
                 return new GyroRead(mode, null, Groups.Select(group => (group, other)).ToList());
             }
 
-            Dictionary<string, JsmSettingRead> reads = ReadGroups(Layer.Payload(action));
+            Dictionary<string, JsmSettingRead> reads = ReadGroups(Layer.Payload(action), model.ProfileSettings);
             return new GyroRead(mode, Layer.Payload(action)?["Settings"] as JObject, Groups.Select(group => (group, reads[group])).ToList());
         }
 
@@ -260,7 +322,7 @@ namespace DS4MapperTest.Jsm.Projection
             return region;
         }
 
-        private static Dictionary<string, JsmSettingRead> ReadGroups(JObject payload)
+        private static Dictionary<string, JsmSettingRead> ReadGroups(JObject payload, JObject profileSettings)
         {
             Dictionary<string, JsmSettingRead> reads = new Dictionary<string, JsmSettingRead>(StringComparer.Ordinal);
             if (!(payload?["Settings"] is JObject settings))
@@ -277,7 +339,120 @@ namespace DS4MapperTest.Jsm.Projection
             reads[HorizontalAxisGroup] = Guarded(() => ReadAxisInvert(settings, horizontal: true));
             reads[VerticalAxisGroup] = Guarded(() => ReadAxisInvert(settings, horizontal: false));
             reads[ButtonGroup] = Guarded(() => ReadGyroButton(settings));
+            reads[OutputGroup] = Guarded(() => ReadOutput(settings, profileSettings));
             return reads;
+        }
+
+        // ---- GYRO_OUTPUT ---------------------------------------------------------------------------
+
+        private static string OutputName(string mode)
+        {
+            switch (mode)
+            {
+                case "Mouse": return "MOUSE";
+                case "LeftStick": return "LEFT_STICK";
+                case "RightStick": return "RIGHT_STICK";
+                case "PsMotion": return "PS_MOTION";
+                default: return null;
+            }
+        }
+
+        private static string OutputMode(string name)
+        {
+            switch (name)
+            {
+                case "LEFT_STICK": return "LeftStick";
+                case "RIGHT_STICK": return "RightStick";
+                case "PS_MOTION": return "PsMotion";
+                default: return "Mouse";
+            }
+        }
+
+        // The VIRTUAL_CONTROLLER the text says for the profile: NONE, XBOX, DS4, or null when the profile outputs
+        // as a controller the text cannot name. JoyShockMapper rejects GYRO_OUTPUT = LEFT_STICK or RIGHT_STICK
+        // without a virtual controller and PS_MOTION without DS4 (filterGyroOutput), so a line the generated
+        // text could not keep is not written.
+        internal static string TextVirtualController(JObject profileSettings)
+        {
+            if (!(profileSettings?["OutputGamepadSettings"] is JObject output)) return "NONE";
+            if (output["Enabled"] != null && output["Enabled"].Type == JTokenType.Boolean && !output.Value<bool>("Enabled")) return "NONE";
+            string type = output["OutputGamepad"]?.Type == JTokenType.String ? output.Value<string>("OutputGamepad") : "Xbox360";
+            return type == "Xbox360" ? "XBOX" : type == "DualShock4" ? "DS4" : null;
+        }
+
+        private static JsmSettingRead ReadOutput(JObject settings, JObject profileSettings)
+        {
+            if (!TryText(settings, "OutputMode", "Mouse", out string mode)) return Unreadable("OutputMode");
+            string name = OutputName(mode);
+            if (name == null) return JsmSettingRead.UiOnly("the gyro output " + mode + " has no JoyShockMapper name", true);
+            if (name == "MOUSE") return JsmSettingRead.Default;
+            return OutputNeeds(name, profileSettings) is string why
+                ? JsmSettingRead.UiOnly(why, false)
+                : JsmSettingRead.Exact(new JsmSettingLine("GYRO_OUTPUT", name));
+        }
+
+        // Why JoyShockMapper would reject the output with the profile's virtual controller, or null.
+        private static string OutputNeeds(string name, JObject profileSettings)
+        {
+            string controller = TextVirtualController(profileSettings);
+            if (controller == null)
+            {
+                return "GYRO_OUTPUT = " + name + " needs a VIRTUAL_CONTROLLER line, and the profile outputs as a " +
+                    JsmProfileSettingsProjection.OutputTypeTitle(profileSettings?["OutputGamepadSettings"]?["OutputGamepad"]?.ToString()) +
+                    ", which the text cannot name";
+            }
+
+            if (name == "PS_MOTION" && controller != "DS4")
+            {
+                return "JoyShockMapper only accepts GYRO_OUTPUT = PS_MOTION with VIRTUAL_CONTROLLER = DS4; the profile's virtual controller is " + controller;
+            }
+
+            return controller == "NONE" ? "GYRO_OUTPUT = " + name + " needs a virtual controller, and the profile's output is off" : null;
+        }
+
+        private static bool WriteOutput(JObject settings, string name)
+        {
+            string mode = OutputMode(name);
+            if (TryText(settings, "OutputMode", "Mouse", out string current) && current == mode && (mode != "Mouse" || settings["OutputMode"] == null))
+            {
+                return false;
+            }
+
+            if (mode == "Mouse")
+            {
+                // The app does not save the default.
+                settings.Remove("OutputMode");
+                return true;
+            }
+
+            settings["OutputMode"] = mode;
+            return true;
+        }
+
+        // A GyroPassthruAction is JoyShockMapper's GYRO_OUTPUT = PS_MOTION when it runs whatever the buttons say
+        // (JoyShockMapper passes motion ungated) and has no name to keep.
+        private static string PassthruDifference(JObject payload)
+        {
+            JObject settings = payload?["Settings"] as JObject ?? new JObject();
+            List<JoypadActionCodes> triggers = Triggers(settings);
+            bool always = triggers != null && triggers.Count == 1 && triggers[0] == JoypadActionCodes.AlwaysOn;
+            TryBool(settings, "TriggerActivates", true, out bool activates);
+            TryNumber(settings, "ActivationHoldMs", 0.0, out double hold);
+            if (!always || !activates || hold != 0.0)
+            {
+                return "the motion passthrough only runs while its gyro buttons say so, and JoyShockMapper's PS_MOTION always passes the motion";
+            }
+
+            return null;
+        }
+
+        private static IReadOnlyList<(string Group, JsmSettingRead Read)> ReadPassthru(JObject payload, JObject profileSettings)
+        {
+            string difference = PassthruDifference(payload);
+            JsmSettingRead output = difference != null ? JsmSettingRead.UiOnly(difference, true)
+                : OutputNeeds("PS_MOTION", profileSettings) is string why ? JsmSettingRead.UiOnly(why, false)
+                : JsmSettingRead.Exact(new JsmSettingLine("GYRO_OUTPUT", "PS_MOTION"));
+            return Groups.Select(group => (group, group == OutputGroup ? output : JsmSettingRead.Default)).ToList();
         }
 
         // A value the model holds in a shape the read does not expect is UI only, never an exception.
@@ -676,6 +851,7 @@ namespace DS4MapperTest.Jsm.Projection
             ["GyroSpaceInvertY"] = false,
             ["TriggerActivates"] = true,
             ["EvalCond"] = "Or",
+            ["OutputMode"] = "Mouse",
         };
 
         private const string AppDefaultCurve = "None";
@@ -1044,18 +1220,19 @@ namespace DS4MapperTest.Jsm.Projection
             return state.Origins.TryGetMacro(NoGyroButton, out JsmOrigin origin) ? origin.Line : 0;
         }
 
-        private static bool HasNonDefaultGyroValue(JsmScriptState state)
+        private static bool HasNonDefaultGyroValue(JsmScriptState state, string except = null)
         {
             foreach (string key in Keys)
             {
-                if (!state.Settings.TryGetExplicit(key, JsmButton.NONE, out JsmValue value))
+                if (key == except || !state.Settings.TryGetExplicit(key, JsmButton.NONE, out JsmValue value))
                 {
                     continue;
                 }
 
                 if (key == JsmSettingKeys.GyroButton)
                 {
-                    return IsMergeableNonDefaultGyroButton(value);
+                    if (IsMergeableNonDefaultGyroButton(value)) return true;
+                    continue;
                 }
 
                 if (key == "GYRO_SPACE" && value.Name == YawPlusRoll)

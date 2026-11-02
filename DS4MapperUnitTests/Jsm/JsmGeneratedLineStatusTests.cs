@@ -68,10 +68,21 @@ namespace DS4MapperUnitTests.Jsm
             {
                 string raw = diagnostic.Line > 0 && diagnostic.Line <= document.Lines.Count ? document.Lines[diagnostic.Line - 1].Raw : string.Empty;
                 if (diagnostic.Code == JsmDiagnosticCodes.DormantDeadZone && IsDormantLine(profile, raw, diagnostic.Message)) continue;
+                // A line whose output the profile's virtual controller lacks: only where it really lacks it.
+                if (diagnostic.Code == JsmDiagnosticCodes.OutputCapability && LacksTheOutput(profile, diagnostic.Message)) continue;
                 findings.Add(diagnostic.Severity + " " + diagnostic.Code + " line " + diagnostic.Line + " '" + raw + "': " + diagnostic.Message);
             }
 
             return findings;
+        }
+
+        private static bool LacksTheOutput(UniversalProfile profile, string message)
+        {
+            string type = DS4MapperTest.Jsm.Projection.JsmOutputCapabilities.OutputType(profile);
+            if (type == null) return false;
+            if (message.Contains("has no touchpad")) return !DS4MapperTest.Jsm.Projection.JsmOutputCapabilities.HasTouchpad(type);
+            if (message.Contains("has no motion sensors")) return !DS4MapperTest.Jsm.Projection.JsmOutputCapabilities.HasMotion(type);
+            return false;
         }
 
         [TestMethod]

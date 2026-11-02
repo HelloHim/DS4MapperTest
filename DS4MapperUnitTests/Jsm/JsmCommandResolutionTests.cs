@@ -30,16 +30,16 @@ namespace DS4MapperUnitTests.Jsm
         [TestMethod]
         public void Status_Pending_NamesTheStep()
         {
-            JsmLine line = Line("RUMBLE = ON");
+            JsmLine line = Line("TOUCHPAD_SENS = 1");
 
             Assert.AreEqual(JsmLineStatus.Pending, line.Status);
             Assert.AreEqual("Planned in step 15.", line.StatusReason);
-            Assert.AreEqual("RUMBLE", line.Command.Name);
+            Assert.AreEqual("TOUCHPAD_SENS", line.Command.Name);
             Assert.AreSame(line.Command, line.CommandHandler.Info);
-            JsmDiagnostic diagnostic = Single("RUMBLE = ON", JsmDiagnosticCodes.Pending);
+            JsmDiagnostic diagnostic = Single("TOUCHPAD_SENS = 1", JsmDiagnosticCodes.Pending);
             Assert.AreEqual(JsmSeverity.Info, diagnostic.Severity);
             StringAssert.Contains(diagnostic.Message, "15");
-            Assert.AreEqual(Line("RUMBLE = ON").Name, diagnostic.Span);
+            Assert.AreEqual(Line("TOUCHPAD_SENS = 1").Name, diagnostic.Span);
         }
 
         // Step 6 projects these (the gyro axis sources since Part 2, with NONE).

@@ -10,7 +10,7 @@ namespace DS4MapperTest.Jsm.Commands
     {
         public static void Register(JsmCommandTableBuilder t)
         {
-            t.Pending("TOUCHPAD_MODE", 15, valueKind: JsmValueKind.Enum,
+            t.Implemented("TOUCHPAD_MODE", valueKind: JsmValueKind.Enum,
                 category: "Touchpad",
                 help: "Assign a mode to the touchpad. Valid values are GRID_AND_STICK or MOUSE.",
                 syntax: "GRID_AND_STICK | MOUSE | PS_TOUCHPAD",

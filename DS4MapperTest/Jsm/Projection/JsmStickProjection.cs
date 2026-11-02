@@ -4,6 +4,7 @@ using DS4MapperTest.Jsm.Interpretation;
 using DS4MapperTest.Jsm.Parsing;
 using DS4MapperTest.Jsm.Sync;
 using DS4MapperTest.Jsm.Translation;
+using DS4MapperTest.MapperUtil;
 using DS4MapperTest.Universal;
 using DS4MapperTest.Universal.Mapping;
 using DS4MapperTest.Universal.Profiles;
@@ -56,6 +57,12 @@ namespace DS4MapperTest.Jsm.Projection
         internal const string FlickOnly = "FLICK_ONLY";
         internal const string RotateOnly = "ROTATE_ONLY";
 
+        // JoyShockMapper's virtual controller stick modes: the stick drives the virtual left or right stick (any physical
+        // stick to either), a Joystick (StickTranslateAction) with JsmOutput on.
+        internal const string VirtualLeft = "LEFT_STICK";
+        internal const string VirtualRight = "RIGHT_STICK";
+        internal const string TranslateType = "StickTranslateAction";
+
         internal const string MouseType = "StickMouseAction";
         internal const string FlickType = "StickFlickStickAction";
         internal const string PadType = "StickPadAction";
@@ -104,6 +111,8 @@ namespace DS4MapperTest.Jsm.Projection
                 case Flick: return setting != Sens;
                 case FlickOnly: return setting != Sens && setting != RotateSmooth;
                 case RotateOnly: return setting == Inner || setting == Outer || setting == RotateSmooth;
+                case VirtualLeft:
+                case VirtualRight: return setting == Inner || setting == Outer;
                 default: return false;
             }
         }
@@ -117,6 +126,8 @@ namespace DS4MapperTest.Jsm.Projection
                 case Flick:
                 case FlickOnly:
                 case RotateOnly: return FlickType;
+                case VirtualLeft:
+                case VirtualRight: return TranslateType;
                 default: return null;
             }
         }
@@ -303,6 +314,9 @@ namespace DS4MapperTest.Jsm.Projection
                     case FlickType:
                         ReadFlick(read);
                         break;
+                    case TranslateType:
+                        ReadTranslate(read, payload, model);
+                        break;
                     default:
                         read.Reasons.Add(new JsmUiOnlyReason(string.Empty, "The " + Name(stick) + " is a " + TypeTitle(type, null) +
                             ", which the text cannot describe yet", true));
@@ -449,6 +463,69 @@ namespace DS4MapperTest.Jsm.Projection
 
         // The Apply summary's note when the text changed a dormant dead zone.
         internal static string DormantSavedMessage(JsmStick stick) => Title(stick) + ": dead zone saved, but not active while Split Axes is on.";
+
+        // LEFT_STICK and RIGHT_STICK: a Joystick sending the stick, after its dead zones, to that virtual stick
+        // through JoyShockMapper's virtual stick output (JsmOutput). JoyShock::processStick, bb69784, lines 1172
+        // to 1178, calls processGyroStick with the processed stick; the app's own shaping options (anti dead
+        // zone, curve, square stick, max output, vertical scale, rotation, inversion) are applied before it and
+        // have to be off for the text to describe the stick.
+        private static void ReadTranslate(StickRead read, JObject payload, UniversalProfile model)
+        {
+            JObject settings = read.Settings ?? new JObject();
+            string output = OutputStickOf(settings);
+            read.Mode = output == "LS" ? VirtualLeft : output == "RS" ? VirtualRight : null;
+            if (read.Mode == null)
+            {
+                read.Reasons.Add(new JsmUiOnlyReason(string.Empty, "The " + Name(read.Stick) + " is a Joystick that drives no virtual stick", true));
+                return;
+            }
+
+            if (!Bool(settings, "JsmOutput", false))
+            {
+                Because(read, "writes the virtual stick directly (JoyShockMapper output is off), so its output is not shaped by " +
+                    "VIRTUAL_STICK_CALIBRATION and the UNDEADZONE settings, and a gyro on the same stick is not added to it");
+            }
+
+            if (Number(settings, "AntiDeadZone", 0.0) != 0.0) Because(read, "has an anti dead zone; JoyShockMapper's is the virtual stick's UNDEADZONE_INNER");
+            string curve = Text(settings, "OutputCurve", "Linear");
+            if (curve != "Linear") Because(read, "has the output curve " + curve + "; JoyShockMapper's is the virtual stick's UNPOWER");
+            if (Bool(settings, "SquareStickEnabled", false)) Because(read, "squares its output, which JoyShockMapper does not do");
+            if (Bool(settings, "MaxOutputEnabled", false)) Because(read, "limits its output (max output), which JoyShockMapper does not do");
+            if (Number(settings, "VerticalScale", 1.0) != 1.0) Because(read, "scales its vertical output, which JoyShockMapper does not do");
+            if (Integer(settings, "Rotation", 0) != 0) Because(read, "is rotated, which JoyShockMapper does not do");
+            if (Bool(settings, "InvertX", false) || Bool(settings, "InvertY", false))
+            {
+                Because(read, "is inverted; LEFT_STICK_AXIS and RIGHT_STICK_AXIS are not supported in the text yet");
+            }
+
+            string controller = JsmGyroProjection.TextVirtualController(model?.ProfileSettings);
+            if (controller == "NONE") Because(read, "drives the virtual pad, and the profile's output is off; JoyShockMapper needs VIRTUAL_CONTROLLER for this mode", false);
+            if (controller == null) Because(read, "drives a virtual controller type the text cannot name", false);
+
+            double inner = Number(settings, "DeadZone", 0.3);
+            double edge = Number(settings, "MaxZone", 1.0);
+            Value(read, Inner, Exact(inner, out string innerText) && inner >= 0.0 && inner <= 1.0, innerText,
+                "has the dead zone " + Show(inner) + ", which is not a number JoyShockMapper can store exactly");
+            Value(read, Outer, OuterFromEdge(edge, out string outerText), outerText,
+                "has the max zone " + Show(edge) + ", which no JoyShockMapper STICK_DEADZONE_OUTER gives exactly");
+
+            if (Text(settings, "Name", null) is string name && name.Length > 0 || Text(payload, "Name", null) is string actionName && actionName.Length > 0)
+            {
+                read.Residue.Add(new JsmUiOnlyReason("Name", "the " + Name(read.Stick) + "'s name is kept", false));
+            }
+        }
+
+        // The Joystick's output stick, in one spelling: the app stores LS, X360_LS or Stick1 (one value of StickActionCodes)
+        // and the same for the right stick, or a number.
+        internal static string OutputStickOf(JObject settings)
+        {
+            JToken token = settings?["OutputStick"];
+            if (token == null || token.Type == JTokenType.Null) return "Empty";
+            StickActionCodes code;
+            if (token.Type == JTokenType.Integer) code = (StickActionCodes)token.Value<uint>();
+            else if (!Enum.TryParse(token.ToString(), false, out code)) return token.ToString();
+            return code == StickActionCodes.LS ? "LS" : code == StickActionCodes.RS ? "RS" : code.ToString();
+        }
 
         private static void ReadFlick(StickRead read)
         {
@@ -622,6 +699,8 @@ namespace DS4MapperTest.Jsm.Projection
             {
                 ["Type"] = read.Unbound ? NoActionType : read.Type,
                 ["SubMode"] = read.Type == FlickType ? SubModeName(settings) : null,
+                ["OutputStick"] = read.Type == TranslateType ? OutputStickOf(settings) : null,
+                ["JsmOutput"] = read.Type == TranslateType ? Bool(settings, "JsmOutput", false) : (JToken)null,
             };
         }
 
@@ -659,6 +738,10 @@ namespace DS4MapperTest.Jsm.Projection
                     break;
                 case PadType:
                     if (setting == Inner) return new[] { ("DeadZone", 0.3) };
+                    break;
+                case TranslateType:
+                    if (setting == Inner) return new[] { ("DeadZone", 0.3) };
+                    if (setting == Outer) return new[] { ("MaxZone", 1.0) };
                     break;
                 case FlickType:
                     switch (setting)
@@ -733,7 +816,9 @@ namespace DS4MapperTest.Jsm.Projection
                 case Aim:
                 case Flick:
                 case FlickOnly:
-                case RotateOnly: return mode;
+                case RotateOnly:
+                case VirtualLeft:
+                case VirtualRight: return mode;
                 default: return null;
             }
         }
@@ -859,6 +944,26 @@ namespace DS4MapperTest.Jsm.Projection
                         Report(new JsmMergeEntry(JsmMergeEntryKind.Changed, modeKey, input,
                             Title(stick) + " changed from " + from + " to " + TypeTitle(type, mode), 0, modeLine));
                     }
+
+                    if (type == TranslateType)
+                    {
+                        // The other virtual stick: the Joystick is kept and sends to it. A stick whose mode the text
+                        // states uses JoyShockMapper's virtual stick output (as the circular dead zone rule does).
+                        string outputStick = mode == VirtualLeft ? "LS" : "RS";
+                        if (OutputStickOf(settings) != outputStick)
+                        {
+                            settings["OutputStick"] = outputStick;
+                            Report(new JsmMergeEntry(JsmMergeEntryKind.Changed, modeKey, input,
+                                Title(stick) + " now drives the virtual " + (mode == VirtualLeft ? "left" : "right") + " stick", 0, modeLine));
+                        }
+
+                        if (hasModeLine && !Bool(settings, "JsmOutput", false))
+                        {
+                            settings["JsmOutput"] = true;
+                            Report(new JsmMergeEntry(JsmMergeEntryKind.Changed, modeKey, input,
+                                Title(stick) + ": the Joystick now uses JoyShockMapper's virtual stick output", 0, modeLine));
+                        }
+                    }
                 }
 
                 // Settings without a line go back to JoyShockMapper's default only on a stick the text could
@@ -957,7 +1062,7 @@ namespace DS4MapperTest.Jsm.Projection
                             return JsmFormat.Number(inner);
                         }
 
-                        return SetNumber(settings, "DeadZone", type == PadType ? 0.3 : 0.1, inner) ? JsmFormat.Number(inner) : null;
+                        return SetNumber(settings, "DeadZone", type == PadType || type == TranslateType ? 0.3 : 0.1, inner) ? JsmFormat.Number(inner) : null;
                     }
 
                     case Outer:
@@ -1227,6 +1332,22 @@ namespace DS4MapperTest.Jsm.Projection
                             ["SweepSensitivity"] = 1.0,
                         },
                     };
+                case TranslateType:
+                    // JoyShockMapper's stick dead zones, then its virtual stick output, with none of the app's own shaping.
+                    return new JObject
+                    {
+                        ["Id"] = 0,
+                        ["ActionMode"] = TranslateType,
+                        ["Settings"] = new JObject
+                        {
+                            ["OutputStick"] = mode == VirtualLeft ? "LS" : "RS",
+                            ["DeadZone"] = 0.15,
+                            ["MaxZone"] = edge,
+                            ["AntiDeadZone"] = 0.0,
+                            ["OutputCurve"] = "Linear",
+                            ["JsmOutput"] = true,
+                        },
+                    };
                 default:
                     return new JObject
                     {
@@ -1337,6 +1458,17 @@ namespace DS4MapperTest.Jsm.Projection
                     CheckOwned("SnapStrength", 1.0, 1.0, "snap strength");
                     CheckOwned("RotateSmoothOverride", -1.0, -1.0, "rotation smoothing");
                     if (!read.Readable && Text(settings, "SnapAngle", "Off") != "Off") lost.Add("snapping");
+                    break;
+                case TranslateType:
+                    if (Number(settings, "AntiDeadZone", 0.0) != 0.0) lost.Add("anti dead zone");
+                    if (Text(settings, "OutputCurve", "Linear") != "Linear") lost.Add("output curve");
+                    if (Bool(settings, "SquareStickEnabled", false)) lost.Add("square stick");
+                    if (Bool(settings, "MaxOutputEnabled", false)) lost.Add("max output");
+                    if (Number(settings, "VerticalScale", 1.0) != 1.0) lost.Add("vertical scale");
+                    if (Integer(settings, "Rotation", 0) != 0) lost.Add("rotation");
+                    if (Bool(settings, "InvertX", false) || Bool(settings, "InvertY", false)) lost.Add("inversion");
+                    CheckOwned("DeadZone", 0.3, 0.15, "dead zone");
+                    CheckOwned("MaxZone", 1.0, OuterEdge(0.1), "max zone");
                     break;
                 default:
                     if (!read.Unbound) lost.Add("its " + TypeTitle(read.Type, null) + " settings");

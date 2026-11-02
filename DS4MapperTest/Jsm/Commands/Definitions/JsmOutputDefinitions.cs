@@ -24,7 +24,7 @@ namespace DS4MapperTest.Jsm.Commands
                 syntax: "xRRGGBB | R G B | NAME",
                 example: "LIGHT_BAR = xFFFFFF",
                 defaultText: "xFFFFFF");
-            t.Pending("RUMBLE", 15, valueKind: JsmValueKind.Switch,
+            t.Preserved("RUMBLE", "The app cannot send rumble to the physical controller yet: its controller backend has no rumble output, so the game's rumble is not relayed and this setting has no effect.", valueKind: JsmValueKind.Switch,
                 category: "Output",
                 help: "Disable the rumbling feature from vigem. Valid values are ON and OFF.",
                 syntax: "ON | OFF",

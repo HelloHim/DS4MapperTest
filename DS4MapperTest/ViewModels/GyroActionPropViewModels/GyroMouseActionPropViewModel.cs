@@ -626,6 +626,49 @@ namespace DS4MapperTest.ViewModels.GyroActionPropViewModels
         }
         public event EventHandler VerticalScaleMultiplierChanged;
 
+        // JoyShockMapper's GYRO_OUTPUT: where the gyro's result goes.
+        public List<EnumChoiceSelection<GyroMouseOutputMode>> GyroOutputModeItems { get; } = new()
+        {
+            new("Mouse", GyroMouseOutputMode.Mouse),
+            new("Virtual left stick", GyroMouseOutputMode.LeftStick),
+            new("Virtual right stick", GyroMouseOutputMode.RightStick),
+            new("Motion passthrough", GyroMouseOutputMode.PsMotion),
+        };
+
+        public GyroMouseOutputMode GyroOutputMode
+        {
+            get => action.mouseParams.outputMode;
+            set
+            {
+                if (action.mouseParams.outputMode == value) return;
+                action.mouseParams.outputMode = value;
+                MarkChangedProperty(GyroMouse.PropertyKeyStrings.OUTPUT_MODE);
+                PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(GyroOutputMode)));
+                PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(GyroOutputModeHint)));
+                ActionPropertyChanged?.Invoke(this, EventArgs.Empty);
+            }
+        }
+
+        public string GyroOutputModeHint
+        {
+            get
+            {
+                switch (action.mouseParams.outputMode)
+                {
+                    case GyroMouseOutputMode.LeftStick:
+                    case GyroMouseOutputMode.RightStick:
+                        return "The gyro turns the virtual controller's stick at its sensitivity, in degrees a second; full stick is the " +
+                            "virtual stick calibration on the Other page (JoyShockMapper's VIRTUAL_STICK_CALIBRATION). A stick on the same " +
+                            "virtual stick adds to it. Needs output to a virtual controller.";
+                    case GyroMouseOutputMode.PsMotion:
+                        return "The controller's motion sensors are passed to the virtual controller as they are, whatever the gyro buttons " +
+                            "say; the mouse does not move. Needs a DualShock 4, DualSense Edge or Switch Pro Controller 2 virtual controller.";
+                    default:
+                        return "The gyro moves the mouse.";
+                }
+            }
+        }
+
         private List<EnumChoiceSelection<GyroSpaceChoice>> gyroSpaceItems = new()
         {
             new("Local Space", GyroSpaceChoice.LocalSpace),

@@ -621,6 +621,73 @@ namespace DS4MapperTest.ViewModels
             }
         }
 
+        // JoyShockMapper's virtual stick settings (VIRTUAL_STICK_CALIBRATION, LEFT_/RIGHT_STICK_UNDEADZONE_INNER,
+        // _UNDEADZONE_OUTER, _UNPOWER, _VIRTUAL_SCALE): they shape the Joysticks with JoyShockMapper output on and
+        // the gyro mouse when it drives a virtual stick. The ranges are JoyShockMapper's filters.
+        private MapperUtil.JsmVirtualStickSettings VirtualSticks => tempProfile.OutputGamepadSettings.VirtualSticks;
+
+        private void SetVirtualStickValue(double current, double value, Action<double> set, string name)
+        {
+            if (!double.IsFinite(value) || current == value) return;
+            set(value);
+            RaisePropertyChanged(name);
+            MarkProfileDirty();
+        }
+
+        public double VirtualStickCalibration
+        {
+            get => VirtualSticks.Calibration;
+            set => SetVirtualStickValue(VirtualSticks.Calibration, value, v => VirtualSticks.Calibration = v, nameof(VirtualStickCalibration));
+        }
+
+        public double LeftStickUndeadzoneInner
+        {
+            get => VirtualSticks.Left.UndeadzoneInner;
+            set => SetVirtualStickValue(VirtualSticks.Left.UndeadzoneInner, Math.Clamp(value, 0.0, 1.0), v => VirtualSticks.Left.UndeadzoneInner = v, nameof(LeftStickUndeadzoneInner));
+        }
+
+        public double LeftStickUndeadzoneOuter
+        {
+            get => VirtualSticks.Left.UndeadzoneOuter;
+            set => SetVirtualStickValue(VirtualSticks.Left.UndeadzoneOuter, Math.Clamp(value, 0.0, 1.0), v => VirtualSticks.Left.UndeadzoneOuter = v, nameof(LeftStickUndeadzoneOuter));
+        }
+
+        public double LeftStickUnpower
+        {
+            get => VirtualSticks.Left.Unpower;
+            set => SetVirtualStickValue(VirtualSticks.Left.Unpower, value, v => VirtualSticks.Left.Unpower = v, nameof(LeftStickUnpower));
+        }
+
+        public double LeftStickVirtualScale
+        {
+            get => VirtualSticks.Left.VirtualScale;
+            set => SetVirtualStickValue(VirtualSticks.Left.VirtualScale, value, v => VirtualSticks.Left.VirtualScale = v, nameof(LeftStickVirtualScale));
+        }
+
+        public double RightStickUndeadzoneInner
+        {
+            get => VirtualSticks.Right.UndeadzoneInner;
+            set => SetVirtualStickValue(VirtualSticks.Right.UndeadzoneInner, Math.Clamp(value, 0.0, 1.0), v => VirtualSticks.Right.UndeadzoneInner = v, nameof(RightStickUndeadzoneInner));
+        }
+
+        public double RightStickUndeadzoneOuter
+        {
+            get => VirtualSticks.Right.UndeadzoneOuter;
+            set => SetVirtualStickValue(VirtualSticks.Right.UndeadzoneOuter, Math.Clamp(value, 0.0, 1.0), v => VirtualSticks.Right.UndeadzoneOuter = v, nameof(RightStickUndeadzoneOuter));
+        }
+
+        public double RightStickUnpower
+        {
+            get => VirtualSticks.Right.Unpower;
+            set => SetVirtualStickValue(VirtualSticks.Right.Unpower, value, v => VirtualSticks.Right.Unpower = v, nameof(RightStickUnpower));
+        }
+
+        public double RightStickVirtualScale
+        {
+            get => VirtualSticks.Right.VirtualScale;
+            set => SetVirtualStickValue(VirtualSticks.Right.VirtualScale, value, v => VirtualSticks.Right.VirtualScale = v, nameof(RightStickVirtualScale));
+        }
+
         public bool ForceFeedbackEnabled
         {
             get => tempProfile.OutputGamepadSettings.ForceFeedbackEnabled;

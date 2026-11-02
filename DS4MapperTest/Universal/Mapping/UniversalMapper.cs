@@ -205,7 +205,9 @@ namespace DS4MapperTest.Universal.Mapping
             ProcessButtons(currentLayer);
             ProcessDPad(currentLayer);
             ProcessTouchSurfaces(currentLayer);
+            FlushTouchPassthrough();
             ProcessGyro(currentLayer);
+            FlushJsmVirtualSticks();
 
             gamepadSync = intermediateState.Dirty;
             ProcessSyncEvents();
@@ -521,6 +523,14 @@ namespace DS4MapperTest.Universal.Mapping
                 numTouches = (uint)(value?.Contacts.Count(item => item.Active) ?? 0),
                 timeElapsed = currentLatency,
             };
+
+            if (action.OutputsNativeTouch)
+            {
+                // The contacts as the virtual pad reports them: y from the top (the source counts it from the bottom).
+                TouchPassthrough.Offer(value == null
+                    ? Array.Empty<(int, bool, double, double)>()
+                    : value.Contacts.Select(item => (item.ContactId, item.Active, item.X, 1.0 - item.Y)).ToList());
+            }
 
             action.Prepare(this, ref frame);
             if (action.active) action.Event(this);

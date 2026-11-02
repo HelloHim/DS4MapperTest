@@ -16,6 +16,20 @@ namespace DS4MapperTest.GyroActions
         Roll,
     }
 
+    // Where the gyro mouse sends its result: JoyShockMapper's GYRO_OUTPUT. Mouse is the app's own behaviour.
+    // LeftStick and RightStick send the same gyro velocity (sensitivity, thresholds, gyro space, gyro buttons
+    // all as for the mouse) to that virtual stick through JoyShockMapper's virtual stick output
+    // (MapperUtil.JsmVirtualStickMixer). PsMotion passes the controller's motion sensors to the virtual pad
+    // as they are, whatever the gyro buttons say, and moves no mouse (JoyShockMapper main.cpp, bb69784,
+    // lines 1097 to 1114).
+    public enum GyroMouseOutputMode
+    {
+        Mouse,
+        LeftStick,
+        RightStick,
+        PsMotion,
+    }
+
     public enum GyroInvertAxisChoice
     {
         XAndY,
@@ -271,6 +285,7 @@ namespace DS4MapperTest.GyroActions
         public SmoothingFilterSettings smoothingFilterSettings;
         public TriggerSensitivityModifierSettings triggerSensitivityModifier;
         public ButtonSensitivityOverrideSettings buttonSensitivityOverride;
+        public GyroMouseOutputMode outputMode;
     }
 
     public class GyroMouse : GyroMapAction
@@ -333,6 +348,7 @@ namespace DS4MapperTest.GyroActions
             public const string SMOOTHING_FILTER = "SmoothingFilter";
             public const string TRIGGER_SENSITIVITY_MODIFIER = "TriggerSensitivityModifier";
             public const string BUTTON_SENSITIVITY_OVERRIDE = "ButtonSensitivityOverride";
+            public const string OUTPUT_MODE = "OutputMode";
         }
 
         private HashSet<string> fullPropertySet = new HashSet<string>()
@@ -391,6 +407,7 @@ namespace DS4MapperTest.GyroActions
             PropertyKeyStrings.VERTICAL_ACCELERATION_MULTIPLIER,
             PropertyKeyStrings.VERTICAL_ACCELERATION_SCALE_MODE,
             PropertyKeyStrings.USE_MOUSE_OFFSET,
+            PropertyKeyStrings.OUTPUT_MODE,
         };
 
         public const string ACTION_TYPE_NAME = "GyroMouseAction";
@@ -472,6 +489,20 @@ namespace DS4MapperTest.GyroActions
 
         public override void Prepare(Mapper mapper, ref GyroEventFrame gyroFrame, bool alterState = true)
         {
+            GyroMouseOutputMode outputMode = mouseParams.outputMode;
+            if (outputMode == GyroMouseOutputMode.PsMotion)
+            {
+                // The motion sensors go to the virtual pad as they are (the mapper passes them while the action is
+                // active), ungated as in JoyShockMapper; no mouse.
+                xMotion = yMotion = 0.0;
+                mapper.ResetRouteMouseRemainder(MouseOutputRoute.Gyro);
+                active = true;
+                activeEvent = false;
+                return;
+            }
+
+            StickActionCodes stickOutput = outputMode == GyroMouseOutputMode.LeftStick ? StickActionCodes.LS
+                : outputMode == GyroMouseOutputMode.RightStick ? StickActionCodes.RS : StickActionCodes.Empty;
             JoypadActionCodes[] tempTriggerButtons = mouseParams.gyroTriggerButtons;
             bool triggerButtonActive = mapper.IsButtonsActiveDraft(tempTriggerButtons,
                 mouseParams.andCond);
@@ -506,6 +537,9 @@ namespace DS4MapperTest.GyroActions
 
             if (!triggerActivated)
             {
+                // A gated gyro still drives its virtual stick, with no speed: JoyShockMapper zeroes the gyro and
+                // still writes the stick (centred, or the physical stick alone).
+                if (stickOutput != StickActionCodes.Empty) mapper.JsmVirtualSticks.AddGyro(stickOutput, 0.0, 0.0);
                 mapper.ResetRouteMouseRemainder(MouseOutputRoute.Gyro);
                 mouseParams.smoothingFilterSettings.filterX.Filter(0.0, mapper.CurrentRate);
                 mouseParams.smoothingFilterSettings.filterY.Filter(0.0, mapper.CurrentRate);
@@ -793,6 +827,41 @@ namespace DS4MapperTest.GyroActions
                 {
                     yMotion = vertMultiplier * yMotion;
                 }
+            }
+
+            if (stickOutput != StickActionCodes.Empty)
+            {
+                // JoyShockMapper's gyroXVelocity and gyroYVelocity: the gyro in degrees a second times the
+                // sensitivity the curve chose, before the mouse calibration (real world calibration, in-game
+                // sensitivity) and the poll time that only the mouse uses. Mouse space: x right, y down.
+                double velocityX = 0.0, velocityY = 0.0;
+                if (deltaAngVelX != 0.0) velocityX = modSensMultiX * triggerSensitivityScale * deltaAngVelX;
+                if (deltaAngVelY != 0.0) velocityY = modSensMultiY * verticalTriggerSensitivityScale * deltaAngVelY;
+                if (mouseParams.multiplierCompensation)
+                {
+                    velocityX /= Math.Clamp(mouseParams.accelerationMultiplier, 0.01, 100.0);
+                    velocityY /= Math.Clamp(mouseParams.verticalAccelerationMultiplier, 0.01, 100.0);
+                }
+
+                if (sens.accelCurve == GyroMouseAccelCurveChoice.None)
+                {
+                    double stickVertMultiplier = sens.sensitivity > 0.0
+                        ? sens.verticalSensitivity / sens.sensitivity
+                        : sens.verticalSensitivity;
+                    velocityY *= stickVertMultiplier;
+                }
+
+                if (invertActive)
+                {
+                    GyroInvertApplier.Apply(mouseParams.invert.axisChoice, ref velocityX, ref velocityY);
+                }
+
+                mapper.JsmVirtualSticks.AddGyro(stickOutput, velocityX, velocityY);
+                mapper.ResetRouteMouseRemainder(MouseOutputRoute.Gyro);
+                xMotion = yMotion = 0.0;
+                active = false;
+                activeEvent = false;
+                return;
             }
 
             if (mouseParams.jitterCompensation)
@@ -1109,6 +1178,9 @@ namespace DS4MapperTest.GyroActions
                         case PropertyKeyStrings.BUTTON_SENSITIVITY_OVERRIDE:
                             mouseParams.buttonSensitivityOverride = tempMouseAction.mouseParams.buttonSensitivityOverride;
                             break;
+                        case PropertyKeyStrings.OUTPUT_MODE:
+                            mouseParams.outputMode = tempMouseAction.mouseParams.outputMode;
+                            break;
                         case PropertyKeyStrings.MULTIPLIER_COMPENSATION:
                             mouseParams.multiplierCompensation = tempMouseAction.mouseParams.multiplierCompensation;
                             break;
@@ -1303,6 +1375,9 @@ namespace DS4MapperTest.GyroActions
                     break;
                 case PropertyKeyStrings.BUTTON_SENSITIVITY_OVERRIDE:
                     mouseParams.buttonSensitivityOverride = tempMouseAction.mouseParams.buttonSensitivityOverride;
+                    break;
+                case PropertyKeyStrings.OUTPUT_MODE:
+                    mouseParams.outputMode = tempMouseAction.mouseParams.outputMode;
                     break;
                 case PropertyKeyStrings.MULTIPLIER_COMPENSATION:
                     mouseParams.multiplierCompensation = tempMouseAction.mouseParams.multiplierCompensation;

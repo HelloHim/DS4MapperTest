@@ -236,6 +236,13 @@ namespace DS4MapperTest.Jsm.Sync
             return coordinator.Apply(this, policy, confirmResets);
         }
 
+        // An auto apply (the editor's timer): as Apply, but a VIRTUAL_CONTROLLER line takes the controller
+        // selection back from the UI only when that line changed (JsmApplyCoordinator.Apply).
+        public JsmApplyOutcome ApplyAutomatically(JsmApplyPolicy policy = JsmApplyPolicy.Strict)
+        {
+            return coordinator.Apply(this, policy, false, automatic: true);
+        }
+
         // Switches back to the model before the last Apply and restores the text it came with. Only
         // one level: a second UndoApply returns NothingToUndo.
         public JsmApplyOutcome UndoApply()

@@ -47,6 +47,7 @@ namespace DS4MapperUnitTests.Jsm
         private JsmVirtualClock clock;
         private readonly SilentOutput output = new SilentOutput();
         private (double Yaw, double Pitch, double Roll) gyro;
+        private readonly Dictionary<UniversalInputId, UniversalTouchContact[]> touches = new Dictionary<UniversalInputId, UniversalTouchContact[]>();
         private HashSet<string> held = new HashSet<string>(StringComparer.Ordinal);
         private long sequence;
 
@@ -148,6 +149,13 @@ namespace DS4MapperUnitTests.Jsm
             return this;
         }
 
+        // The contacts a touch surface reports from now on (none: the finger lifted). x from the left, y from the bottom.
+        public JsmRig SetTouch(UniversalInputId surface, params (int Id, double X, double Y)[] contacts)
+        {
+            touches[surface] = contacts.Select(contact => new UniversalTouchContact(contact.Id, true, contact.X, contact.Y, null)).ToArray();
+            return this;
+        }
+
         // Runs 'milliseconds' reports, one per virtual millisecond.
         public JsmRig Tick(int milliseconds = 1)
         {
@@ -220,6 +228,10 @@ namespace DS4MapperUnitTests.Jsm
                     case UniversalInputValueKind.Gyroscope:
                         values[metadata.Id] = UniversalInputValue.Gyroscope(gyro.Pitch, gyro.Yaw, gyro.Roll);
                         break;
+                    case UniversalInputValueKind.TouchSurface:
+                        values[metadata.Id] = UniversalInputValue.TouchSurface(touches.TryGetValue(metadata.Id, out UniversalTouchContact[] contacts)
+                            ? contacts : Array.Empty<UniversalTouchContact>());
+                        break;
                 }
             }
 
@@ -260,5 +272,8 @@ namespace DS4MapperUnitTests.Jsm
 
         // The virtual pad state the last report produced (what the DS4 or Xbox output is built from).
         public IntermediateState PadState => Mapper.IntermediateStateRef;
+
+        // The last report sent the virtual pad a new state (the dirty flag is cleared once the report is built).
+        public bool PadReportSent => Mapper.LastPollSentGamepadReport;
     }
 }

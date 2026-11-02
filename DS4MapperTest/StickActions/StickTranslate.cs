@@ -28,6 +28,7 @@ namespace DS4MapperTest.StickActions
             public const string MAX_OUTPUT_ENABLED = "MaxOutputEnabled";
             public const string SQUARE_STICK_ENABLED = "SquareStickEnabled";
             public const string SQUARE_STICK_ROUNDNESS = "SquareStickRoundness";
+            public const string JSM_OUTPUT = "JsmOutput";
         }
 
         private HashSet<string> fullPropertySet = new HashSet<string>()
@@ -47,6 +48,7 @@ namespace DS4MapperTest.StickActions
             PropertyKeyStrings.MAX_OUTPUT,
             PropertyKeyStrings.SQUARE_STICK_ENABLED,
             PropertyKeyStrings.SQUARE_STICK_ROUNDNESS,
+            PropertyKeyStrings.JSM_OUTPUT,
         };
 
         public const string ACTION_TYPE_NAME = "StickTranslateAction";
@@ -68,6 +70,17 @@ namespace DS4MapperTest.StickActions
         private bool squareStickEnabled;
         private double squareStickRoundness = 5.0;
         private SquareStick squaredStick = new SquareStick();
+
+        // JoyShockMapper's LEFT_STICK and RIGHT_STICK stick modes: the processed stick goes to the virtual stick through
+        // JoyShockMapper's virtual stick output (MapperUtil.JsmVirtualStickMixer: the profile's UNDEADZONE, UNPOWER,
+        // VIRTUAL_SCALE and VIRTUAL_STICK_CALIBRATION), added to a gyro that drives the same stick instead of
+        // overwriting it. Off: the stick is written as it is, as before.
+        private bool jsmOutput;
+        public bool JsmOutput
+        {
+            get => jsmOutput;
+            set => jsmOutput = value;
+        }
 
         private double xNorm = 0.0, yNorm = 0.0;
         private double prevXNorm = 0.0, prevYNorm = 0.0;
@@ -161,6 +174,7 @@ namespace DS4MapperTest.StickActions
                 deadMod = new StickDeadZone(parentAction.DeadMod);
                 invertX = parentAction.invertX;
                 invertY = parentAction.invertY;
+                jsmOutput = parentAction.jsmOutput;
             }
         }
 
@@ -231,10 +245,26 @@ namespace DS4MapperTest.StickActions
                 active = true;
                 activeEvent = true;
             }
+
+            if (jsmOutput)
+            {
+                // Every poll, centred too: the mixer writes the virtual stick once all its sources have run.
+                mapper.JsmVirtualSticks.AddStick(outputAction.StickCode, xNorm, yNorm);
+                active = xNorm != 0.0 || yNorm != 0.0;
+                activeEvent = false;
+            }
         }
 
         public override void Event(Mapper mapper)
         {
+            if (jsmOutput)
+            {
+                prevXNorm = xNorm;
+                prevYNorm = yNorm;
+                activeEvent = false;
+                return;
+            }
+
             double outXNorm = xNorm;
             double outYNorm = yNorm;
 
@@ -353,6 +383,9 @@ namespace DS4MapperTest.StickActions
                         case PropertyKeyStrings.DEAD_ZONE_TYPE:
                             deadMod.DeadZoneType = tempStickAction.deadMod.DeadZoneType;
                             break;
+                        case PropertyKeyStrings.JSM_OUTPUT:
+                            jsmOutput = tempStickAction.jsmOutput;
+                            break;
                         default:
                             break;
                     }
@@ -426,6 +459,9 @@ namespace DS4MapperTest.StickActions
                     break;
                 case PropertyKeyStrings.DEAD_ZONE_TYPE:
                     deadMod.DeadZoneType = tempStickAction.deadMod.DeadZoneType;
+                    break;
+                case PropertyKeyStrings.JSM_OUTPUT:
+                    jsmOutput = tempStickAction.jsmOutput;
                     break;
                 default:
                     break;

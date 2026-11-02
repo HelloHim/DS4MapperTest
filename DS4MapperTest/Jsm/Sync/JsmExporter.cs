@@ -307,8 +307,9 @@ namespace DS4MapperTest.Jsm.Sync
                     .Concat(run.Diagnostics.Where(diagnostic => diagnostic.File == null && diagnostic.Line == number))
                     .Concat(merged.Diagnostics.Where(diagnostic => diagnostic.File == null && diagnostic.Line == number));
                 // A dead zone line the model keeps but does not use (Split Axes) is still the model's value.
+                // So is a line whose output the profile's virtual controller lacks (JSM0414): the warning describes the profile.
                 problems.AddRange(diagnostics.Where(diagnostic => (diagnostic.Severity == JsmSeverity.Error || diagnostic.Severity == JsmSeverity.Warning) &&
-                        diagnostic.Code != JsmDiagnosticCodes.DormantDeadZone)
+                        diagnostic.Code != JsmDiagnosticCodes.DormantDeadZone && diagnostic.Code != JsmDiagnosticCodes.OutputCapability)
                     .Select(diagnostic => diagnostic.Code + " " + diagnostic.Message));
                 problems.AddRange(merged.Report.Of(JsmMergeEntryKind.NotMerged).Where(entry => entry.Line == number)
                     .Select(entry => "not merged: " + entry.Detail));

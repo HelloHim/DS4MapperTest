@@ -212,6 +212,13 @@
 
                 </StackPanel>
 
+                <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
+                    <Label Content="JoyShockMapper Output" />
+                    <CheckBox IsChecked="{Binding JsmOutput}" Content="Enable" VerticalAlignment="Center" Margin="8,0,0,0"
+                              Style="{StaticResource CheckBoxBaseStyle}"
+                              ToolTip="Send the stick through JoyShockMapper's virtual stick output (its LEFT_STICK and RIGHT_STICK stick modes): shaped by the virtual stick settings on the Other page, and added to a gyro that drives the same virtual stick instead of replacing it." />
+                </StackPanel>
+
             </StackPanel>
         </ScrollViewer>
         

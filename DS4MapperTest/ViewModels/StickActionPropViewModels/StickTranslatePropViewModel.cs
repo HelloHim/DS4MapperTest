@@ -272,6 +272,27 @@ namespace DS4MapperTest.ViewModels.StickActionPropViewModels
         }
         public event EventHandler SquareStickEnabledChanged;
 
+        // JoyShockMapper's LEFT_STICK and RIGHT_STICK stick modes: the virtual stick output of the profile's virtual stick
+        // settings, added to a gyro on the same virtual stick.
+        public bool JsmOutput
+        {
+            get => action.JsmOutput;
+            set
+            {
+                if (action.JsmOutput == value) return;
+                action.JsmOutput = value;
+                if (!action.ChangedProperties.Contains(StickTranslate.PropertyKeyStrings.JSM_OUTPUT))
+                {
+                    action.ChangedProperties.Add(StickTranslate.PropertyKeyStrings.JSM_OUTPUT);
+                }
+
+                action.RaiseNotifyPropertyChange(mapper, StickTranslate.PropertyKeyStrings.JSM_OUTPUT);
+                JsmOutputChanged?.Invoke(this, EventArgs.Empty);
+                ActionPropertyChanged?.Invoke(this, EventArgs.Empty);
+            }
+        }
+        public event EventHandler JsmOutputChanged;
+
         public string SquareStickRoundness
         {
             get => action.SquareStickRoundness.ToString("N2");

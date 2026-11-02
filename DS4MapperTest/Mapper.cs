@@ -147,6 +147,9 @@ namespace DS4MapperTest
         // needed when dealing with multiple input controllers (JoyCon)
         protected bool gamepadSync = true;
 
+        // The last poll sent the virtual pad a report (a centring, a lifted touch or zero motion included).
+        internal bool LastPollSentGamepadReport { get; private set; }
+
         protected double currentRate = 1.0; // Expressed in Hz
         protected double currentLatency = 1.0; // Expressed in sec
 
@@ -2694,26 +2697,7 @@ namespace DS4MapperTest
 
                 unchecked
                 {
-                    ushort tempButtons = 0;
-                    if (intermediateState.BtnSouth) tempButtons |= Xbox360Button.A;
-                    if (intermediateState.BtnEast) tempButtons |= Xbox360Button.B;
-                    if (intermediateState.BtnWest) tempButtons |= Xbox360Button.X;
-                    if (intermediateState.BtnNorth) tempButtons |= Xbox360Button.Y;
-                    if (intermediateState.BtnStart) tempButtons |= Xbox360Button.Start;
-                    if (intermediateState.BtnSelect) tempButtons |= Xbox360Button.Back;
-                    if (intermediateState.BtnLShoulder) tempButtons |= Xbox360Button.LeftShoulder;
-                    if (intermediateState.BtnRShoulder) tempButtons |= Xbox360Button.RightShoulder;
-                    if (intermediateState.BtnMode) tempButtons |= Xbox360Button.Guide;
-
-                    if (intermediateState.BtnThumbL) tempButtons |= Xbox360Button.LeftThumb;
-                    if (intermediateState.BtnThumbR) tempButtons |= Xbox360Button.RightThumb;
-
-                    if (intermediateState.DpadUp) tempButtons |= Xbox360Button.Up;
-                    if (intermediateState.DpadDown) tempButtons |= Xbox360Button.Down;
-                    if (intermediateState.DpadLeft) tempButtons |= Xbox360Button.Left;
-                    if (intermediateState.DpadRight) tempButtons |= Xbox360Button.Right;
-
-                    xboxState.Buttons = tempButtons;
+                    xboxState.Buttons = Xbox360Buttons(intermediateState);
                     xboxState.LX = (short)(intermediateState.LX * (intermediateState.LX >= 0 ? X360_STICK_MAX : -X360_STICK_MIN));
                     xboxState.LY = (short)(intermediateState.LY * (intermediateState.LY >= 0 ? X360_STICK_MAX : -X360_STICK_MIN));
                     xboxState.RX = (short)(intermediateState.RX * (intermediateState.RX >= 0 ? X360_STICK_MAX : -X360_STICK_MIN));
@@ -2745,37 +2729,8 @@ namespace DS4MapperTest
 
                 unchecked
                 {
-                    ushort tempButtons = 0;
-                    VIIPERDPadDir tempDPad = 0;
-                    if (intermediateState.BtnSouth) tempButtons |= DS4Button.Cross;
-                    if (intermediateState.BtnEast) tempButtons |= DS4Button.Circle;
-                    if (intermediateState.BtnWest) tempButtons |= DS4Button.Square;
-                    if (intermediateState.BtnNorth) tempButtons |= DS4Button.Triangle;
-                    if (intermediateState.BtnStart) tempButtons |= DS4Button.Options;
-                    if (intermediateState.BtnSelect) tempButtons |= DS4Button.Share;
-
-                    if (intermediateState.BtnLShoulder) tempButtons |= DS4Button.ShoulderLeft;
-                    if (intermediateState.BtnRShoulder) tempButtons |= DS4Button.ShoulderRight;
-                    if (intermediateState.LTrigger > 0) tempButtons |= DS4Button.TriggerLeft;
-                    if (intermediateState.RTrigger > 0) tempButtons |= DS4Button.TriggerRight;
-
-                    if (intermediateState.BtnThumbL) tempButtons |= DS4Button.ThumbLeft;
-                    if (intermediateState.BtnThumbR) tempButtons |= DS4Button.ThumbRight;
-
-                    if (intermediateState.DpadUp && intermediateState.DpadRight) tempDPad = VIIPERDPadDir.PadUp | VIIPERDPadDir.PadRight;
-                    else if (intermediateState.DpadUp && intermediateState.DpadLeft) tempDPad = VIIPERDPadDir.PadUp | VIIPERDPadDir.PadLeft;
-                    else if (intermediateState.DpadUp) tempDPad = VIIPERDPadDir.PadUp;
-                    else if (intermediateState.DpadRight && intermediateState.DpadDown) tempDPad = VIIPERDPadDir.PadDown | VIIPERDPadDir.PadRight;
-                    else if (intermediateState.DpadRight) tempDPad = VIIPERDPadDir.PadRight;
-                    else if (intermediateState.DpadDown && intermediateState.DpadLeft) tempDPad = VIIPERDPadDir.PadDown | VIIPERDPadDir.PadLeft;
-                    else if (intermediateState.DpadDown) tempDPad = VIIPERDPadDir.PadDown;
-                    else if (intermediateState.DpadLeft) tempDPad = VIIPERDPadDir.PadLeft;
-
-                    if (intermediateState.BtnMode) tempButtons |= DS4Button.Ps;
-                    if (intermediateState.BtnTouchClick) tempButtons |= DS4Button.Touchpad;
-
-                    ds4State.Buttons = tempButtons;
-                    ds4State.Dpad = (byte)tempDPad;
+                    ds4State.Buttons = DualShock4Buttons(intermediateState, out byte ds4DPad);
+                    ds4State.Dpad = ds4DPad;
                 }
 
                 ds4State.Sticklx = (sbyte)((intermediateState.LX >= 0 ? (DS4_STICK_MAX - DS4_STICK_MID) : -(DS4_STICK_MIN - DS4_STICK_MID)) * intermediateState.LX);
@@ -2823,44 +2778,8 @@ namespace DS4MapperTest
 
                 unchecked
                 {
-                    uint tempButtons = 0;
-                    VIIPERDPadDir tempDPad = 0;
-                    if (intermediateState.BtnSouth) tempButtons |= DualSenseButton.Cross;
-                    if (intermediateState.BtnEast) tempButtons |= DualSenseButton.Circle;
-                    if (intermediateState.BtnWest) tempButtons |= DualSenseButton.Square;
-                    if (intermediateState.BtnNorth) tempButtons |= DualSenseButton.Triangle;
-                    if (intermediateState.BtnStart) tempButtons |= DualSenseButton.Options;
-                    if (intermediateState.BtnSelect) tempButtons |= DualSenseButton.Create;
-
-                    if (intermediateState.BtnLShoulder) tempButtons |= DualSenseButton.ShoulderLeft;
-                    if (intermediateState.BtnRShoulder) tempButtons |= DualSenseButton.ShoulderRight;
-                    if (intermediateState.LTrigger > 0) tempButtons |= DualSenseButton.TriggerLeft;
-                    if (intermediateState.RTrigger > 0) tempButtons |= DualSenseButton.TriggerRight;
-
-                    if (intermediateState.BtnThumbL) tempButtons |= DualSenseButton.ThumbLeft;
-                    if (intermediateState.BtnThumbR) tempButtons |= DualSenseButton.ThumbRight;
-
-                    if (intermediateState.DpadUp && intermediateState.DpadRight) tempDPad = VIIPERDPadDir.PadUp | VIIPERDPadDir.PadRight;
-                    else if (intermediateState.DpadUp && intermediateState.DpadLeft) tempDPad = VIIPERDPadDir.PadUp | VIIPERDPadDir.PadLeft;
-                    else if (intermediateState.DpadUp) tempDPad = VIIPERDPadDir.PadUp;
-                    else if (intermediateState.DpadRight && intermediateState.DpadDown) tempDPad = VIIPERDPadDir.PadDown | VIIPERDPadDir.PadRight;
-                    else if (intermediateState.DpadRight) tempDPad = VIIPERDPadDir.PadRight;
-                    else if (intermediateState.DpadDown && intermediateState.DpadLeft) tempDPad = VIIPERDPadDir.PadDown | VIIPERDPadDir.PadLeft;
-                    else if (intermediateState.DpadDown) tempDPad = VIIPERDPadDir.PadDown;
-                    else if (intermediateState.DpadLeft) tempDPad = VIIPERDPadDir.PadLeft;
-
-                    if (intermediateState.BtnMode) tempButtons |= DualSenseButton.Ps;
-                    if (intermediateState.BtnTouchClick) tempButtons |= DualSenseButton.Touchpad;
-                    if (outputControlType == OutputContType.DualSenseEdge)
-                    {
-                        if (intermediateState.BtnMode2) tempButtons |= DualSenseButton.LFn;
-                        if (intermediateState.BtnMode3) tempButtons |= DualSenseButton.RFn;
-                        if (intermediateState.BtnLGrip) tempButtons |= DualSenseButton.L4;
-                        if (intermediateState.BtnRGrip) tempButtons |= DualSenseButton.R4;
-                    }
-
-                    dualSenseState.Buttons = tempButtons;
-                    dualSenseState.DPad = (byte)tempDPad;
+                    dualSenseState.Buttons = DualSenseButtons(intermediateState, outputControlType == OutputContType.DualSenseEdge, out byte dualSenseDPad);
+                    dualSenseState.DPad = dualSenseDPad;
                 }
 
                 dualSenseState.LX = (sbyte)((intermediateState.LX >= 0 ? (DS4_STICK_MAX - DS4_STICK_MID) : -(DS4_STICK_MIN - DS4_STICK_MID)) * intermediateState.LX);
@@ -2909,31 +2828,7 @@ namespace DS4MapperTest
 
                 unchecked
                 {
-                    uint tempButtons = 0;
-                    if (intermediateState.BtnSouth) tempButtons |= NS2ProButton.B;
-                    if (intermediateState.BtnEast) tempButtons |= NS2ProButton.A;
-                    if (intermediateState.BtnWest) tempButtons |= NS2ProButton.Y;
-                    if (intermediateState.BtnNorth) tempButtons |= NS2ProButton.X;
-                    if (intermediateState.BtnLShoulder) tempButtons |= NS2ProButton.L;
-                    if (intermediateState.BtnRShoulder) tempButtons |= NS2ProButton.R;
-                    if (intermediateState.LTrigger > 0) tempButtons |= NS2ProButton.ZL;
-                    if (intermediateState.RTrigger > 0) tempButtons |= NS2ProButton.ZR;
-                    if (intermediateState.BtnStart) tempButtons |= NS2ProButton.Plus;
-                    if (intermediateState.BtnSelect) tempButtons |= NS2ProButton.Minus;
-                    if (intermediateState.BtnThumbL) tempButtons |= NS2ProButton.LeftStick;
-                    if (intermediateState.BtnThumbR) tempButtons |= NS2ProButton.RightStick;
-                    if (intermediateState.DpadDown) tempButtons |= NS2ProButton.Down;
-                    if (intermediateState.DpadRight) tempButtons |= NS2ProButton.Right;
-                    if (intermediateState.DpadLeft) tempButtons |= NS2ProButton.Left;
-                    if (intermediateState.DpadUp) tempButtons |= NS2ProButton.Up;
-                    if (intermediateState.BtnMode) tempButtons |= NS2ProButton.Home;
-                    if (intermediateState.BtnCapture) tempButtons |= NS2ProButton.Capture;
-                    if (intermediateState.BtnLGrip) tempButtons |= NS2ProButton.GL;
-                    if (intermediateState.BtnRGrip) tempButtons |= NS2ProButton.GR;
-                    if (intermediateState.BtnMode2) tempButtons |= NS2ProButton.C;
-                    if (intermediateState.BtnMode3) tempButtons |= NS2ProButton.Headset;
-
-                    ns2ProState.Buttons = tempButtons;
+                    ns2ProState.Buttons = SwitchPro2Buttons(intermediateState);
                 }
 
                 ns2ProState.LX = ScaleSwitchPro2StickAxis(intermediateState.LX);
@@ -2953,6 +2848,154 @@ namespace DS4MapperTest
                     logger.Info($"Submitted first Switch 2 Pro state. Handle={deviceHandle} Buttons=0x{ns2ProState.Buttons:X8}");
                     loggedFirstVirtualState = true;
                 }
+            }
+        }
+
+        // ---- the logical virtual pad state to each controller type's buttons --------------------------------
+        //
+        // IntermediateState holds logical controls (south, east, west and north face buttons, start, select,
+        // mode, ...), so one binding reaches the same control on every virtual controller type: east is B on an
+        // Xbox 360, Circle on a DualShock 4 or DualSense Edge and A on a Switch Pro Controller 2. A control a type
+        // does not have (the touchpad click on Xbox 360 and Switch Pro Controller 2, the Edge buttons on a plain
+        // DualShock 4) is dropped, never sent to another control.
+
+        internal static ushort Xbox360Buttons(IntermediateState state)
+        {
+            unchecked
+            {
+                ushort buttons = 0;
+                if (state.BtnSouth) buttons |= Xbox360Button.A;
+                if (state.BtnEast) buttons |= Xbox360Button.B;
+                if (state.BtnWest) buttons |= Xbox360Button.X;
+                if (state.BtnNorth) buttons |= Xbox360Button.Y;
+                if (state.BtnStart) buttons |= Xbox360Button.Start;
+                if (state.BtnSelect) buttons |= Xbox360Button.Back;
+                if (state.BtnLShoulder) buttons |= Xbox360Button.LeftShoulder;
+                if (state.BtnRShoulder) buttons |= Xbox360Button.RightShoulder;
+                if (state.BtnMode) buttons |= Xbox360Button.Guide;
+
+                if (state.BtnThumbL) buttons |= Xbox360Button.LeftThumb;
+                if (state.BtnThumbR) buttons |= Xbox360Button.RightThumb;
+
+                if (state.DpadUp) buttons |= Xbox360Button.Up;
+                if (state.DpadDown) buttons |= Xbox360Button.Down;
+                if (state.DpadLeft) buttons |= Xbox360Button.Left;
+                if (state.DpadRight) buttons |= Xbox360Button.Right;
+                return buttons;
+            }
+        }
+
+        internal static ushort DualShock4Buttons(IntermediateState state, out byte dpadOut)
+        {
+            unchecked
+            {
+                ushort buttons = 0;
+                VIIPERDPadDir dpad = 0;
+                if (state.BtnSouth) buttons |= DS4Button.Cross;
+                if (state.BtnEast) buttons |= DS4Button.Circle;
+                if (state.BtnWest) buttons |= DS4Button.Square;
+                if (state.BtnNorth) buttons |= DS4Button.Triangle;
+                if (state.BtnStart) buttons |= DS4Button.Options;
+                if (state.BtnSelect) buttons |= DS4Button.Share;
+
+                if (state.BtnLShoulder) buttons |= DS4Button.ShoulderLeft;
+                if (state.BtnRShoulder) buttons |= DS4Button.ShoulderRight;
+                if (state.LTrigger > 0) buttons |= DS4Button.TriggerLeft;
+                if (state.RTrigger > 0) buttons |= DS4Button.TriggerRight;
+
+                if (state.BtnThumbL) buttons |= DS4Button.ThumbLeft;
+                if (state.BtnThumbR) buttons |= DS4Button.ThumbRight;
+
+                if (state.DpadUp && state.DpadRight) dpad = VIIPERDPadDir.PadUp | VIIPERDPadDir.PadRight;
+                else if (state.DpadUp && state.DpadLeft) dpad = VIIPERDPadDir.PadUp | VIIPERDPadDir.PadLeft;
+                else if (state.DpadUp) dpad = VIIPERDPadDir.PadUp;
+                else if (state.DpadRight && state.DpadDown) dpad = VIIPERDPadDir.PadDown | VIIPERDPadDir.PadRight;
+                else if (state.DpadRight) dpad = VIIPERDPadDir.PadRight;
+                else if (state.DpadDown && state.DpadLeft) dpad = VIIPERDPadDir.PadDown | VIIPERDPadDir.PadLeft;
+                else if (state.DpadDown) dpad = VIIPERDPadDir.PadDown;
+                else if (state.DpadLeft) dpad = VIIPERDPadDir.PadLeft;
+
+                if (state.BtnMode) buttons |= DS4Button.Ps;
+                if (state.BtnTouchClick) buttons |= DS4Button.Touchpad;
+
+                dpadOut = (byte)dpad;
+                return buttons;
+            }
+        }
+
+        internal static uint DualSenseButtons(IntermediateState state, bool edge, out byte dpadOut)
+        {
+            unchecked
+            {
+                uint buttons = 0;
+                VIIPERDPadDir dpad = 0;
+                if (state.BtnSouth) buttons |= DualSenseButton.Cross;
+                if (state.BtnEast) buttons |= DualSenseButton.Circle;
+                if (state.BtnWest) buttons |= DualSenseButton.Square;
+                if (state.BtnNorth) buttons |= DualSenseButton.Triangle;
+                if (state.BtnStart) buttons |= DualSenseButton.Options;
+                if (state.BtnSelect) buttons |= DualSenseButton.Create;
+
+                if (state.BtnLShoulder) buttons |= DualSenseButton.ShoulderLeft;
+                if (state.BtnRShoulder) buttons |= DualSenseButton.ShoulderRight;
+                if (state.LTrigger > 0) buttons |= DualSenseButton.TriggerLeft;
+                if (state.RTrigger > 0) buttons |= DualSenseButton.TriggerRight;
+
+                if (state.BtnThumbL) buttons |= DualSenseButton.ThumbLeft;
+                if (state.BtnThumbR) buttons |= DualSenseButton.ThumbRight;
+
+                if (state.DpadUp && state.DpadRight) dpad = VIIPERDPadDir.PadUp | VIIPERDPadDir.PadRight;
+                else if (state.DpadUp && state.DpadLeft) dpad = VIIPERDPadDir.PadUp | VIIPERDPadDir.PadLeft;
+                else if (state.DpadUp) dpad = VIIPERDPadDir.PadUp;
+                else if (state.DpadRight && state.DpadDown) dpad = VIIPERDPadDir.PadDown | VIIPERDPadDir.PadRight;
+                else if (state.DpadRight) dpad = VIIPERDPadDir.PadRight;
+                else if (state.DpadDown && state.DpadLeft) dpad = VIIPERDPadDir.PadDown | VIIPERDPadDir.PadLeft;
+                else if (state.DpadDown) dpad = VIIPERDPadDir.PadDown;
+                else if (state.DpadLeft) dpad = VIIPERDPadDir.PadLeft;
+
+                if (state.BtnMode) buttons |= DualSenseButton.Ps;
+                if (state.BtnTouchClick) buttons |= DualSenseButton.Touchpad;
+                if (edge)
+                {
+                    if (state.BtnMode2) buttons |= DualSenseButton.LFn;
+                    if (state.BtnMode3) buttons |= DualSenseButton.RFn;
+                    if (state.BtnLGrip) buttons |= DualSenseButton.L4;
+                    if (state.BtnRGrip) buttons |= DualSenseButton.R4;
+                }
+
+                dpadOut = (byte)dpad;
+                return buttons;
+            }
+        }
+
+        internal static uint SwitchPro2Buttons(IntermediateState state)
+        {
+            unchecked
+            {
+                uint buttons = 0;
+                if (state.BtnSouth) buttons |= NS2ProButton.B;
+                if (state.BtnEast) buttons |= NS2ProButton.A;
+                if (state.BtnWest) buttons |= NS2ProButton.Y;
+                if (state.BtnNorth) buttons |= NS2ProButton.X;
+                if (state.BtnLShoulder) buttons |= NS2ProButton.L;
+                if (state.BtnRShoulder) buttons |= NS2ProButton.R;
+                if (state.LTrigger > 0) buttons |= NS2ProButton.ZL;
+                if (state.RTrigger > 0) buttons |= NS2ProButton.ZR;
+                if (state.BtnStart) buttons |= NS2ProButton.Plus;
+                if (state.BtnSelect) buttons |= NS2ProButton.Minus;
+                if (state.BtnThumbL) buttons |= NS2ProButton.LeftStick;
+                if (state.BtnThumbR) buttons |= NS2ProButton.RightStick;
+                if (state.DpadDown) buttons |= NS2ProButton.Down;
+                if (state.DpadRight) buttons |= NS2ProButton.Right;
+                if (state.DpadLeft) buttons |= NS2ProButton.Left;
+                if (state.DpadUp) buttons |= NS2ProButton.Up;
+                if (state.BtnMode) buttons |= NS2ProButton.Home;
+                if (state.BtnCapture) buttons |= NS2ProButton.Capture;
+                if (state.BtnLGrip) buttons |= NS2ProButton.GL;
+                if (state.BtnRGrip) buttons |= NS2ProButton.GR;
+                if (state.BtnMode2) buttons |= NS2ProButton.C;
+                if (state.BtnMode3) buttons |= NS2ProButton.Headset;
+                return buttons;
             }
         }
 
@@ -3011,6 +3054,7 @@ namespace DS4MapperTest
             // but streams a permanently neutral state. Physical pads report on
             // every packet regardless, so mark the state dirty here too.
             intermediateState.Dirty = true;
+            motionPassedThrough = true;
 
             // Keep the gravity estimate warm every tick, regardless of whether any
             // gyro action is currently active. JSM does the same: ProcessMotion runs
@@ -3042,6 +3086,61 @@ namespace DS4MapperTest
             intermediateState.AccelX = 0;
             intermediateState.AccelY = 0;
             intermediateState.AccelZ = 0;
+
+            // The virtual pad keeps its last report until a dirty one replaces it: the poll after motion stops
+            // being passed through (gyro switched off, another gyro action, a layer or profile change) must
+            // send the zeros, or the game keeps seeing the last rotation.
+            if (motionPassedThrough)
+            {
+                intermediateState.Dirty = true;
+                motionPassedThrough = false;
+            }
+        }
+
+        // The last poll passed sensor motion to the virtual pad (PopulateStateGyro).
+        private bool motionPassedThrough;
+
+        // ---- JoyShockMapper virtual sticks ---------------------------------------------------------------
+
+        // What drives each virtual stick in JoyShockMapper's way this poll (stick actions with JsmOutput on,
+        // the gyro mouse in a stick output mode); written once by FlushJsmVirtualSticks.
+        private readonly JsmVirtualStickMixer jsmVirtualSticks = new JsmVirtualStickMixer();
+        public JsmVirtualStickMixer JsmVirtualSticks => jsmVirtualSticks;
+
+        private readonly OutputActionData jsmLeftStickOutput = new OutputActionData(OutputActionData.ActionType.GamepadControl, StickActionCodes.LS);
+        private readonly OutputActionData jsmRightStickOutput = new OutputActionData(OutputActionData.ActionType.GamepadControl, StickActionCodes.RS);
+        private Action<StickActionCodes, double, double> jsmVirtualStickWriter;
+
+        // After every action of the poll has run, before the gamepad report is built.
+        protected void FlushJsmVirtualSticks()
+        {
+            if (!jsmVirtualSticks.HasContributions) return;
+            jsmVirtualStickWriter = jsmVirtualStickWriter ?? ((stick, x, y) =>
+                GamepadFromStickInput(stick == StickActionCodes.LS ? jsmLeftStickOutput : jsmRightStickOutput, x, y, force: true));
+            jsmVirtualSticks.Flush(actionProfile?.OutputGamepadSettings?.VirtualSticks, jsmVirtualStickWriter);
+        }
+
+        // ---- touchpad passthrough ------------------------------------------------------------------------
+
+        // The contacts a touchpad passthrough action sends to the virtual pad's touchpad, kept from poll to poll
+        // so a lifted finger is sent once as lifted and never left down on the virtual pad.
+        private readonly VirtualTouchPassthrough touchPassthrough = new VirtualTouchPassthrough();
+        internal VirtualTouchPassthrough TouchPassthrough => touchPassthrough;
+
+        // After the touch surfaces of the poll have run.
+        protected void FlushTouchPassthrough()
+        {
+            if (!touchPassthrough.EndFrame(out VirtualTouchPassthrough.Contact first, out VirtualTouchPassthrough.Contact second, out bool changed))
+            {
+                return;
+            }
+
+            SetVirtualTouchContact1(first.X, first.Y, first.Active);
+            SetVirtualTouchContact2(second.X, second.Y, second.Active);
+            if (changed || first.Active || second.Active)
+            {
+                intermediateState.Dirty = true;
+            }
         }
 
         public void ProcessActionSetLayerChecks()
@@ -3227,6 +3326,8 @@ namespace DS4MapperTest
             mouseOutputDispatcher?.FlushProducer(mouseOutputProducerId, flushSharedFakerInput: false);
             eventInputHandler.Sync();
 
+            // Whether this poll sends a virtual pad report (the report is built from the dirty state, which is then cleared).
+            LastPollSentGamepadReport = gamepadSync && intermediateState.Dirty;
             if (gamepadSync && intermediateState.Dirty)
             {
                 {
