@@ -265,7 +265,8 @@ namespace DS4MapperUnitTests.Jsm
             profile.ProfileSettings["CalibInGameSens"] = 1.0;
             profile.ProfileSettings["CalibCounts"] = 30303.0;
             profile.ProfileSettings["CalibMode"] = "CountsMode";
-            profile.ProfileSettings["OutputGamepadSettings"] = new JObject { ["Enabled"] = true, ["OutputGamepad"] = "DualSense" };
+            // Vibration on: JoyShockMapper's RUMBLE default, so it writes no line either.
+            profile.ProfileSettings["OutputGamepadSettings"] = new JObject { ["Enabled"] = true, ["OutputGamepad"] = "DualSense", ["ForceFeedbackEnabled"] = true };
             profile.ProfileSettings["LightbarSettings"] = new JObject { ["Mode"] = "Rainbow", ["RainbowSecondsCycle"] = 5 };
             AddButton(profile, UniversalInputId.FaceButtonEast, F("NormalPress", K("A"), "{\"TurboEnabled\":true,\"TurboDurationMs\":30}"));
             Assert.AreEqual(0, JsmExporter.Generate(profile).Report.LinesWritten, "everything reads UiOnly or Default");
@@ -510,6 +511,9 @@ namespace DS4MapperUnitTests.Jsm
                     List<string> actual = again.Split("\r\n").Where(l => l.Length > 0).ToList();
                     List<string> extra = actual.Where(l => !expected.Contains(l)).ToList();
                     List<string> missing = expected.Where(l => !actual.Contains(l)).ToList();
+                    // RUMBLE relays through the virtual controller: with VIRTUAL_CONTROLLER removed there is none,
+                    // the app does not keep the vibration option, and RUMBLE reads its default.
+                    if (line.StartsWith("VIRTUAL_CONTROLLER ", StringComparison.Ordinal)) missing.RemoveAll(l => l.StartsWith("RUMBLE ", StringComparison.Ordinal));
                     bool dependentSource = line.StartsWith("GYRO_SPACE ", StringComparison.Ordinal) && missing.Count == 0 &&
                         extra.All(l => l.StartsWith("MOUSE_X_FROM_GYRO_AXIS ", StringComparison.Ordinal) || l.StartsWith("MOUSE_Y_FROM_GYRO_AXIS ", StringComparison.Ordinal)) &&
                         new[] { "MOUSE_X_FROM_GYRO_AXIS", "MOUSE_Y_FROM_GYRO_AXIS" }.All(g =>

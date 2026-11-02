@@ -513,6 +513,7 @@ namespace DS4MapperTest.Jsm.Projection
             {
                 case JsmProfileSettingsProjection.VirtualControllerProjection: return "ProfileSettings.OutputGamepadSettings";
                 case JsmProfileSettingsProjection.LightBarProjection: return "ProfileSettings.LightbarSettings";
+                case JsmProfileSettingsProjection.RumbleProjection: return "ProfileSettings.OutputGamepadSettings.ForceFeedbackEnabled";
                 default: return "ProfileSettings.CalibRwc, CalibInGameSens, CalibCounts, CalibMode, CalibPreset";
             }
         }

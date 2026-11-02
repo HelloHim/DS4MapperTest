@@ -94,37 +94,43 @@ namespace DS4MapperTest.Jsm.Commands
                 "the stick acceleration, the stick axis inversion, ring mode INNER, the MOUSE_RING, MOUSE_AREA, SCROLL_WHEEL, " +
                 "HYBRID_AIM modes, and stick settings used as mode shifts.",
             "Virtual controller: VIRTUAL_CONTROLLER = XBOX or DS4 selects (and turns on) the Xbox 360 or DualShock 4 virtual controller; NONE turns " +
-                "the output off and keeps the type. The app also makes a DualSense Edge and a Switch Pro Controller 2, which the text cannot name: " +
-                "chosen in the app they take effect at once, the text's VIRTUAL_CONTROLLER line stays as written with a warning (JSM0413) naming " +
-                "the controller the profile outputs as, and only an explicit Apply (or an automatic one whose VIRTUAL_CONTROLLER line changed) " +
-                "selects the text's controller again. Text with no VIRTUAL_CONTROLLER line never changes such a choice, and generated text never " +
-                "names those controllers. While one of them is chosen, bindings with X_ or PS_ outputs are not written back to the text.",
+                "the output off and keeps the type; DEFAULT is NONE. The app also makes a DualSense Edge and a Switch Pro Controller 2, which the " +
+                "text cannot name: chosen in the app they take effect at once, the text's VIRTUAL_CONTROLLER line stays as written with a warning " +
+                "(JSM0413) naming the controller the profile outputs as, and only an explicit Apply (or an automatic one whose VIRTUAL_CONTROLLER " +
+                "line changed) selects the text's controller again. Text with no VIRTUAL_CONTROLLER line never changes such a choice, and " +
+                "generated text never names those controllers. While the document has its (overridden) VIRTUAL_CONTROLLER line, X_ and PS_ " +
+                "bindings, D-pad and trigger outputs included, are written back from the UI and owned by the text as for Xbox; without that " +
+                "line they stay the app's, since JoyShockMapper rejects them without one.",
             "Virtual controller: X_ and PS_ outputs are logical controls (X_B is the east face button: B, Circle, or A on a Switch Pro " +
                 "Controller 2), so they reach the controller the profile outputs as. A control the controller lacks reaches nothing and is " +
                 "reported (JSM0414): the touchpad (TOUCHPAD_MODE = PS_TOUCHPAD, PS_PAD_CLICK) on Xbox 360 and Switch Pro Controller 2, the motion " +
-                "sensors (GYRO_OUTPUT = PS_MOTION) on Xbox 360.",
-            "Virtual sticks: LEFT_STICK and RIGHT_STICK (either physical stick to either virtual stick) and GYRO_OUTPUT = LEFT_STICK or " +
-                "RIGHT_STICK use JoyShockMapper's virtual stick output (processGyroStick): the stick, after STICK_DEADZONE_INNER/OUTER, and the " +
-                "gyro (degrees a second times the gyro sensitivity, after the gyro space, axes and buttons) add as turn speeds through " +
-                "VIRTUAL_STICK_CALIBRATION, then LEFT_/RIGHT_STICK_UNDEADZONE_INNER, _OUTER, _UNPOWER and _VIRTUAL_SCALE shape the result. " +
-                "Differences: JoyShockMapper takes the stick's direction from the previous poll and its length from this one, the app both from " +
-                "this one; with no live zone left (UNDEADZONE_INNER + _OUTER >= 1) JoyShockMapper leaves the virtual stick as it was, the app " +
-                "centres it; the app works in double precision. With both physical sticks on one virtual stick the right stick's result is " +
-                "what the virtual stick shows, as in JoyShockMapper.",
-            "Virtual sticks: the app's Joystick and gyro Joystick actions keep their own shaping (anti dead zone, curves, square stick, " +
-                "smoothing) and are not written to the text; a Joystick with \"JoyShockMapper Output\" on and none of that shaping is LEFT_STICK " +
-                "or RIGHT_STICK. The gyro mouse's \"Gyro Output\" is GYRO_OUTPUT.",
+                "sensors (GYRO_OUTPUT = PS_MOTION) on Xbox 360. Apply says so when the virtual controller could not be started.",
+            "Virtual sticks: LEFT_STICK and RIGHT_STICK (either physical stick to either virtual stick), GYRO_OUTPUT = LEFT_STICK or " +
+                "RIGHT_STICK and FLICK_STICK_OUTPUT use JoyShockMapper's virtual stick output (processGyroStick): the stick, after " +
+                "STICK_DEADZONE_INNER/OUTER, as JoyShockMapper passes it (the previous poll's vector over this poll's length), and the gyro and " +
+                "flick speeds add as turn speeds through VIRTUAL_STICK_CALIBRATION, then LEFT_/RIGHT_STICK_UNDEADZONE_INNER, _OUTER, _UNPOWER and " +
+                "_VIRTUAL_SCALE shape the result. With no live range left the virtual stick keeps its last value, as in JoyShockMapper, until " +
+                "its source stops. With both physical sticks on one virtual stick the right stick's result is what it shows, as in " +
+                "JoyShockMapper. Differences: the app works in double precision; a flick stick and a physical stick on the same virtual " +
+                "stick add up, where JoyShockMapper's later write wins; a flick's sweep is divided by the poll's real time where JoyShockMapper " +
+                "assumes TICK_TIME.",
+            "Virtual sticks: the app's Joystick with \"JoyShockMapper Output\" on and none of its own shaping (anti dead zone, curves, " +
+                "square stick, max output, vertical scale, rotation, inversion) is LEFT_STICK or RIGHT_STICK. The app's gyro Joystick shapes " +
+                "each axis on its own and has no exact JoyShockMapper form; text that states gyro settings replaces it with JoyShockMapper's " +
+                "gyro after asking. The gyro mouse's \"Gyro Output\" is GYRO_OUTPUT and the flick stick's \"Flick Output\" FLICK_STICK_OUTPUT.",
             "Motion passthrough: GYRO_OUTPUT = PS_MOTION passes the controller's motion sensors to the virtual controller whatever the gyro " +
-                "buttons say, and moves no mouse, as in JoyShockMapper; it reaches a DualShock 4, DualSense Edge or Switch Pro Controller 2. The " +
-                "app's Gyro Passthrough action with no gyro buttons reads as PS_MOTION. Difference: with GYRO_OUTPUT = MOUSE (and the other gyro " +
-                "actions) the app also passes the motion to the virtual controller while the gyro action is moving the mouse, which JoyShockMapper does not.",
+                "buttons say, and moves no mouse, as in JoyShockMapper; it reaches a DualShock 4, DualSense Edge or Switch Pro Controller 2, in " +
+                "VIIPER's units for the DualShock 4 and DualSense Edge (the Switch Pro Controller 2 takes raw values whose scale VIIPER does not " +
+                "define: not verified). The app's Gyro Passthrough action with no gyro buttons reads as PS_MOTION. Other gyro output sends no " +
+                "sensor data; the gyro mouse's app-only \"Also Pass Motion\" option sends it as well (not written to the text).",
             "Touchpad passthrough: TOUCHPAD_MODE = PS_TOUCHPAD sends the touchpad's first two contacts to the virtual controller's touchpad. " +
                 "Each finger keeps its slot while it stays down (JoyShockMapper sends contact 0 and 1 as they are), a lifted finger is sent once " +
-                "as lifted, and a profile, layer or mode change lifts every contact. The touchpad click stays a binding (PS_PAD_CLICK). " +
-                "GRID_AND_STICK and MOUSE are not supported in the text yet.",
-            "RUMBLE: preserved. The app's controller backend has no rumble output to the physical controller, so neither RUMBLE nor the " +
-                "app's vibration option relays a game's rumble yet. FLICK_STICK_OUTPUT, the MOTION_ stick and TOUCH_ stick modes, the " +
-                "ANGLE_TO, WIND and STEER modes and LEFT_/RIGHT_STICK_AXIS are not supported yet.",
+                "as lifted, and a profile, layer or mode change without the passthrough lifts every contact. The touchpad click stays a binding " +
+                "(PS_PAD_CLICK). GRID_AND_STICK and MOUSE are not supported in the text yet.",
+            "RUMBLE: the app's vibration option. The game's rumble on the virtual controller (Xbox 360, DualShock 4, DualSense Edge, Switch " +
+                "Pro Controller 2) is relayed to the physical controller through SDL; a controller SDL reports without rumble motors, and the " +
+                "Steam Controller's own backend (trackpad haptics, no motors), cannot rumble, and the Other page says why. The MOTION_ and TOUCH_ " +
+                "stick modes, the ANGLE_TO, WIND and STEER modes and LEFT_/RIGHT_STICK_AXIS are not supported yet.",
             "Sticks: the app's stick dead zone applies to the stick's distance from the centre, as JoyShockMapper's does. The app's " +
                 "\"Split Axes\" option, which JoyShockMapper does not have, gives the horizontal and vertical directions their own " +
                 "sizes and makes the dead zone an oval. The text never changes Split Axes or the two sizes; while they are in use " +

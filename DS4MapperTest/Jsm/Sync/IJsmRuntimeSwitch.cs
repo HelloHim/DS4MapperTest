@@ -10,5 +10,8 @@ namespace DS4MapperTest.Jsm.Sync
     public interface IJsmRuntimeSwitch
     {
         void SwitchProfile(Guid logicalControllerId, UniversalProfile model);
+
+        // After a switch: why the virtual controller the profile asks for is not running, or null (also when unknown).
+        string VirtualOutputProblem(Guid logicalControllerId) => null;
     }
 }

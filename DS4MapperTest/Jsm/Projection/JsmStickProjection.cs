@@ -49,6 +49,7 @@ namespace DS4MapperTest.Jsm.Projection
             "STICK_DEADZONE_INNER", "STICK_DEADZONE_OUTER",
             "LEFT_STICK_DEADZONE_INNER", "LEFT_STICK_DEADZONE_OUTER", "RIGHT_STICK_DEADZONE_INNER", "RIGHT_STICK_DEADZONE_OUTER",
             "FLICK_TIME", "FLICK_TIME_EXPONENT", "FLICK_SNAP_MODE", "FLICK_SNAP_STRENGTH", "FLICK_DEADZONE_ANGLE", "ROTATE_SMOOTH_OVERRIDE",
+            "FLICK_STICK_OUTPUT",
         };
 
         internal const string NoMouse = "NO_MOUSE";
@@ -75,10 +76,11 @@ namespace DS4MapperTest.Jsm.Projection
         internal const string SnapStrength = "FLICK_SNAP_STRENGTH";
         internal const string DeadzoneAngle = "FLICK_DEADZONE_ANGLE";
         internal const string RotateSmooth = "ROTATE_SMOOTH_OVERRIDE";
+        internal const string FlickOutput = "FLICK_STICK_OUTPUT";
         internal const string Inner = "STICK_DEADZONE_INNER";
         internal const string Outer = "STICK_DEADZONE_OUTER";
 
-        internal static readonly string[] GlobalSettings = { Sens, FlickTime, Exponent, SnapMode, SnapStrength, DeadzoneAngle, RotateSmooth };
+        internal static readonly string[] GlobalSettings = { Sens, FlickTime, Exponent, SnapMode, SnapStrength, DeadzoneAngle, RotateSmooth, FlickOutput };
         internal static readonly string[] ZoneSettings = { Inner, Outer };
         internal static readonly JsmStick[] Sticks = { JsmStick.Left, JsmStick.Right };
 
@@ -110,7 +112,7 @@ namespace DS4MapperTest.Jsm.Projection
                 case Aim: return setting == Sens || setting == Inner || setting == Outer;
                 case Flick: return setting != Sens;
                 case FlickOnly: return setting != Sens && setting != RotateSmooth;
-                case RotateOnly: return setting == Inner || setting == Outer || setting == RotateSmooth;
+                case RotateOnly: return setting == Inner || setting == Outer || setting == RotateSmooth || setting == FlickOutput;
                 case VirtualLeft:
                 case VirtualRight: return setting == Inner || setting == Outer;
                 default: return false;
@@ -565,6 +567,9 @@ namespace DS4MapperTest.Jsm.Projection
             Value(read, DeadzoneAngle, Exact(angle, out string angleText), angleText, "has a front dead zone angle JoyShockMapper cannot store exactly");
             double smooth = Number(settings, "RotateSmoothOverride", -1.0);
             Value(read, RotateSmooth, Exact(smooth, out string smoothText), smoothText, "has a rotation smoothing value JoyShockMapper cannot store exactly");
+            string flickOutput = Text(settings, "OutputMode", "Mouse");
+            string flickOutputName = flickOutput == "Mouse" ? "MOUSE" : flickOutput == "LeftStick" ? "LEFT_STICK" : flickOutput == "RightStick" ? "RIGHT_STICK" : null;
+            Value(read, FlickOutput, flickOutputName != null, flickOutputName, "sends its turn to " + flickOutput + ", which JoyShockMapper does not have");
 
             if (Text(settings, "Name", null) is string name && name.Length > 0 || Text(read.Action?["payload"] as JObject, "Name", null) is string actionName && actionName.Length > 0)
             {
@@ -625,6 +630,7 @@ namespace DS4MapperTest.Jsm.Projection
                 case SnapMode: return "Flick Stick SnapAngle";
                 case SnapStrength: return "Flick Stick SnapStrength";
                 case DeadzoneAngle: return "Flick Stick FrontAngleDeadzone";
+                case FlickOutput: return "Flick Stick OutputMode";
                 default: return "Flick Stick RotateSmoothOverride";
             }
         }
@@ -714,7 +720,7 @@ namespace DS4MapperTest.Jsm.Projection
                 JObject values = new JObject { ["Type"] = read.Unbound ? NoActionType : read.Type };
                 foreach ((string key, double fallback) in OwnedKeys(read.Type, setting, settings))
                 {
-                    values[key] = key == "SnapAngle" ? Text(settings, key, "Off")
+                    values[key] = key == "SnapAngle" ? Text(settings, key, "Off") : key == "OutputMode" ? Text(settings, key, "Mouse")
                         : TryNumber(settings, key, fallback, out double value) ? (JToken)value : settings[key]?.DeepClone();
                 }
 
@@ -754,6 +760,7 @@ namespace DS4MapperTest.Jsm.Projection
                         case DeadzoneAngle: return new[] { ("FrontAngleDeadzone", 7.0) };
                         case RotateSmooth: return new[] { ("RotateSmoothOverride", -1.0) };
                         case SnapMode: return new[] { ("SnapAngle", double.NaN) };
+                        case FlickOutput: return new[] { ("OutputMode", double.NaN) };
                     }
 
                     break;
@@ -1097,6 +1104,17 @@ namespace DS4MapperTest.Jsm.Projection
                         if (Text(settings, "SnapAngle", "Off") == angle) return null;
                         settings["SnapAngle"] = angle;
                         return SnapName(angle);
+                    }
+
+                    case FlickOutput:
+                    {
+                        // PS_MOTION is not a flick output: JoyShockMapper then sends the flick to the right stick
+                        // (JoyShock.cpp 1021-1026), so the app does too.
+                        string name = state.Settings.Get(FlickOutput)?.Name ?? "MOUSE";
+                        string mode = name == "MOUSE" ? "Mouse" : name == "LEFT_STICK" ? "LeftStick" : "RightStick";
+                        if (Text(settings, "OutputMode", "Mouse") == mode) return null;
+                        if (mode == "Mouse") settings.Remove("OutputMode"); else settings["OutputMode"] = mode;
+                        return name == "PS_MOTION" ? "RIGHT_STICK" : name;
                     }
 
                     case SnapStrength:

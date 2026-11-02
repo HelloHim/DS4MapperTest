@@ -217,7 +217,13 @@ namespace DS4MapperTest.Jsm.Sync
                 : document;
             try
             {
-                return new Patching(original, before, after, registry ?? JsmProjectionRegistry.Default, options ?? JsmPatchOptions.Default).Run();
+                // X_ and PS_ bindings of a controller type the text cannot name are the text's while this document
+                // has its own VIRTUAL_CONTROLLER line (JsmMergeCompiler.ExpressesGamepadOutputs).
+                bool namesController = JsmMergeCompiler.NamesVirtualController(JsmTextFacts.Of(original).Run.State);
+                using (JsmMergeCompiler.TextNamesVirtualController(namesController))
+                {
+                    return new Patching(original, before, after, registry ?? JsmProjectionRegistry.Default, options ?? JsmPatchOptions.Default).Run();
+                }
             }
             catch (Exception exception)
             {

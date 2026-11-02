@@ -592,6 +592,14 @@ namespace DS4MapperTest.ViewModels.Jsm
                         HasUnsavedModelChange = true;
                     }
 
+                    if (outcome.OutputProblem != null)
+                    {
+                        // Applied, but the virtual controller did not start: say so and keep the banner up.
+                        ShowNotice(JsmBannerKind.ApplyFailed, WithSyncedLines(AppliedText(outcome.Summary), outcome.Sync) +
+                            " The virtual controller is not running: " + outcome.OutputProblem + ".", null, showsUndoApply: session.CanUndo);
+                        break;
+                    }
+
                     ShowNotice(JsmBannerKind.Applied, WithSyncedLines(AppliedText(outcome.Summary), outcome.Sync), AppliedBannerTime,
                         showsUndoApply: session.CanUndo);
                     break;

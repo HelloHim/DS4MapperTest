@@ -293,9 +293,8 @@ namespace DS4MapperUnitTests.Jsm
             JsmVirtualStickMixer.Compute(plain, 360, 0.5, 0, 0.5, 90, 0, out x, out _);
             Assert.AreEqual(0.75, x, Tolerance);
 
-            // A setting with no live zone left: centred (JoyShockMapper leaves the stick as it was).
-            JsmVirtualStickMixer.Compute(new JsmVirtualStickShaping { UndeadzoneInner = 0.6, UndeadzoneOuter = 0.5 }, 360, 1, 0, 1, 0, 0, out x, out y);
-            Assert.AreEqual(0.0, x, Tolerance);
+            // A setting with no live zone left: nothing is written, the stick keeps its last value as in JoyShockMapper.
+            Assert.IsFalse(JsmVirtualStickMixer.Compute(new JsmVirtualStickShaping { UndeadzoneInner = 0.6, UndeadzoneOuter = 0.5 }, 360, 1, 0, 1, 0, 0, out x, out y));
         }
 
         // ---- physical stick to virtual stick, through the mapper -------------------------------------------------
@@ -592,11 +591,11 @@ namespace DS4MapperUnitTests.Jsm
         }
 
         [TestMethod]
-        public void Rumble_IsReportedAsNotAvailable()
+        public void Rumble_IsImplemented()
         {
+            // Relayed through the SDL backend since the second round (JsmVirtualControllerCompletionTests).
             JsmCommandTable.Default.TryGet("RUMBLE", out JsmCommand command);
-            Assert.AreEqual(JsmSupport.Preserved, command.Info.Support);
-            StringAssert.Contains(command.Info.SupportReason, "rumble");
+            Assert.AreEqual(JsmSupport.Implemented, command.Info.Support);
         }
     }
 }

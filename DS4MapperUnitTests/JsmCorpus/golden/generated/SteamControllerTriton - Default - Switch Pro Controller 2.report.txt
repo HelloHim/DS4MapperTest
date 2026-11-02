@@ -4,21 +4,21 @@ Not written: UI only (24)
   REAL_WORLD_CALIBRATION [ProfileSettings.CalibRwc, CalibInGameSens, CalibCounts, CalibMode, CalibPreset]: the profile stores no calibration; the app takes it from its gyro, camera turn or flick stick actions
   Left stick mode [set 0, layer 0: LeftStick stick action (the action type, SubMode)]: The left stick writes the virtual stick directly (JoyShockMapper output is off), so its output is not shaped by VIRTUAL_STICK_CALIBRATION and the UNDEADZONE settings, and a gyro on the same stick is not added to it; The left stick drives a virtual controller type the text cannot name {affects feel in JSM}
   Right stick mode [set 0, layer 0: RightStick stick action (the action type, SubMode)]: The right stick writes the virtual stick directly (JoyShockMapper output is off), so its output is not shaped by VIRTUAL_STICK_CALIBRATION and the UNDEADZONE settings, and a gyro on the same stick is not added to it; The right stick drives a virtual controller type the text cannot name {affects feel in JSM}
-  Left trigger mode [set 0, layer 0: LeftTrigger]: Left trigger: uses translate dead zone; Left trigger: virtual controller output is SwitchPro2, which JSM cannot express {affects feel in JSM}
-  Right trigger mode [set 0, layer 0: RightTrigger]: Right trigger: uses translate dead zone; Right trigger: virtual controller output is SwitchPro2, which JSM cannot express {affects feel in JSM}
-  Button L [set 0, layer 0: LeftShoulder]: virtual controller output is SwitchPro2, which JSM cannot express {affects feel in JSM}
+  Left trigger mode [set 0, layer 0: LeftTrigger]: Left trigger: uses translate dead zone; Left trigger: the virtual controller is a Switch Pro Controller 2, which no VIRTUAL_CONTROLLER line can name, and JoyShockMapper rejects X_ and PS_ outputs without one {affects feel in JSM}
+  Right trigger mode [set 0, layer 0: RightTrigger]: Right trigger: uses translate dead zone; Right trigger: the virtual controller is a Switch Pro Controller 2, which no VIRTUAL_CONTROLLER line can name, and JoyShockMapper rejects X_ and PS_ outputs without one {affects feel in JSM}
+  Button L [set 0, layer 0: LeftShoulder]: the virtual controller is a Switch Pro Controller 2, which no VIRTUAL_CONTROLLER line can name, and JoyShockMapper rejects X_ and PS_ outputs without one {affects feel in JSM}
   Button ZL [set 0, layer 0: LeftTrigger soft pull]: the left trigger uses a mode without a light press binding {affects feel in JSM}
-  Button - [set 0, layer 0: View]: virtual controller output is SwitchPro2, which JSM cannot express {affects feel in JSM}
-  Button E [set 0, layer 0: FaceButtonEast]: virtual controller output is SwitchPro2, which JSM cannot express {affects feel in JSM}
-  Button S [set 0, layer 0: FaceButtonSouth]: virtual controller output is SwitchPro2, which JSM cannot express {affects feel in JSM}
-  Button N [set 0, layer 0: FaceButtonNorth]: virtual controller output is SwitchPro2, which JSM cannot express {affects feel in JSM}
-  Button W [set 0, layer 0: FaceButtonWest]: virtual controller output is SwitchPro2, which JSM cannot express {affects feel in JSM}
-  Button R [set 0, layer 0: RightShoulder]: virtual controller output is SwitchPro2, which JSM cannot express {affects feel in JSM}
+  Button - [set 0, layer 0: View]: the virtual controller is a Switch Pro Controller 2, which no VIRTUAL_CONTROLLER line can name, and JoyShockMapper rejects X_ and PS_ outputs without one {affects feel in JSM}
+  Button E [set 0, layer 0: FaceButtonEast]: the virtual controller is a Switch Pro Controller 2, which no VIRTUAL_CONTROLLER line can name, and JoyShockMapper rejects X_ and PS_ outputs without one {affects feel in JSM}
+  Button S [set 0, layer 0: FaceButtonSouth]: the virtual controller is a Switch Pro Controller 2, which no VIRTUAL_CONTROLLER line can name, and JoyShockMapper rejects X_ and PS_ outputs without one {affects feel in JSM}
+  Button N [set 0, layer 0: FaceButtonNorth]: the virtual controller is a Switch Pro Controller 2, which no VIRTUAL_CONTROLLER line can name, and JoyShockMapper rejects X_ and PS_ outputs without one {affects feel in JSM}
+  Button W [set 0, layer 0: FaceButtonWest]: the virtual controller is a Switch Pro Controller 2, which no VIRTUAL_CONTROLLER line can name, and JoyShockMapper rejects X_ and PS_ outputs without one {affects feel in JSM}
+  Button R [set 0, layer 0: RightShoulder]: the virtual controller is a Switch Pro Controller 2, which no VIRTUAL_CONTROLLER line can name, and JoyShockMapper rejects X_ and PS_ outputs without one {affects feel in JSM}
   Button ZR [set 0, layer 0: RightTrigger soft pull]: the right trigger uses a mode without a light press binding {affects feel in JSM}
-  Button + [set 0, layer 0: Menu]: virtual controller output is SwitchPro2, which JSM cannot express {affects feel in JSM}
-  Button HOME [set 0, layer 0: System]: virtual controller output is SwitchPro2, which JSM cannot express {affects feel in JSM}
-  Button L3 [set 0, layer 0: LeftStickClick]: virtual controller output is SwitchPro2, which JSM cannot express {affects feel in JSM}
-  Button R3 [set 0, layer 0: RightStickClick]: virtual controller output is SwitchPro2, which JSM cannot express {affects feel in JSM}
+  Button + [set 0, layer 0: Menu]: the virtual controller is a Switch Pro Controller 2, which no VIRTUAL_CONTROLLER line can name, and JoyShockMapper rejects X_ and PS_ outputs without one {affects feel in JSM}
+  Button HOME [set 0, layer 0: System]: the virtual controller is a Switch Pro Controller 2, which no VIRTUAL_CONTROLLER line can name, and JoyShockMapper rejects X_ and PS_ outputs without one {affects feel in JSM}
+  Button L3 [set 0, layer 0: LeftStickClick]: the virtual controller is a Switch Pro Controller 2, which no VIRTUAL_CONTROLLER line can name, and JoyShockMapper rejects X_ and PS_ outputs without one {affects feel in JSM}
+  Button R3 [set 0, layer 0: RightStickClick]: the virtual controller is a Switch Pro Controller 2, which no VIRTUAL_CONTROLLER line can name, and JoyShockMapper rejects X_ and PS_ outputs without one {affects feel in JSM}
   Input QuickAccessMenu [set 0, layer 0: QuickAccessMenu ButtonAction]: JoyShockMapper has no button name for this input {affects feel in JSM}
   Input LeftRearPrimary [set 0, layer 0: LeftRearPrimary ButtonAction]: JoyShockMapper has no button name for this input {affects feel in JSM}
   Input RightRearPrimary [set 0, layer 0: RightRearPrimary ButtonAction]: JoyShockMapper has no button name for this input {affects feel in JSM}

@@ -18,7 +18,7 @@ namespace DS4MapperTest.Jsm.Projection
         // The Implemented commands this projection applies (each Implemented command has one consumer).
         internal static readonly string[] ImplementedCommands =
         {
-            "REAL_WORLD_CALIBRATION", "IN_GAME_SENS", "VIRTUAL_CONTROLLER", "LIGHT_BAR",
+            "REAL_WORLD_CALIBRATION", "IN_GAME_SENS", "VIRTUAL_CONTROLLER", "LIGHT_BAR", "RUMBLE",
         };
 
         // The projections, in the order the generator writes them. Calibration is one projection
@@ -26,8 +26,9 @@ namespace DS4MapperTest.Jsm.Projection
         internal const string VirtualControllerProjection = "VIRTUAL_CONTROLLER";
         internal const string LightBarProjection = "LIGHT_BAR";
         internal const string CalibrationProjection = "REAL_WORLD_CALIBRATION";
+        internal const string RumbleProjection = "RUMBLE";
 
-        internal static readonly string[] Projections = { VirtualControllerProjection, LightBarProjection, CalibrationProjection };
+        internal static readonly string[] Projections = { VirtualControllerProjection, RumbleProjection, LightBarProjection, CalibrationProjection };
 
         private static readonly string[] calibrationKeys = { "CalibRwc", "CalibInGameSens", "CalibCounts", "CalibMode", "CalibPreset" };
 
@@ -35,7 +36,9 @@ namespace DS4MapperTest.Jsm.Projection
             List<JsmDiagnostic> diagnostics, JsmMergeOptions options = null)
         {
             MergeCalibration(model, state, report);
+            bool outputWasOn = OutputOn(Settings(model));
             MergeVirtualController(model, state, report, diagnostics, options ?? JsmMergeOptions.Apply);
+            MergeRumble(model, state, report, outputWasOn);
             MergeLightBar(model, state, report);
             ReportChordedCalibration(state, diagnostics);
         }
@@ -48,6 +51,7 @@ namespace DS4MapperTest.Jsm.Projection
             return new List<(string, JsmSettingRead)>
             {
                 (VirtualControllerProjection, Guarded(() => ReadVirtualController(settings))),
+                (RumbleProjection, Guarded(() => ReadRumble(settings))),
                 (LightBarProjection, Guarded(() => ReadLightBar(settings))),
                 (CalibrationProjection, Guarded(() => ReadCalibration(settings))),
             };
@@ -70,6 +74,8 @@ namespace DS4MapperTest.Jsm.Projection
                     };
                 case LightBarProjection:
                     return settings["LightbarSettings"]?.DeepClone() ?? JValue.CreateNull();
+                case RumbleProjection:
+                    return (settings["OutputGamepadSettings"] as JObject)?["ForceFeedbackEnabled"]?.DeepClone() ?? JValue.CreateNull();
                 default:
                     JObject region = new JObject();
                     foreach (string key in calibrationKeys)
@@ -314,6 +320,55 @@ namespace DS4MapperTest.Jsm.Projection
             return why != null
                 ? JsmSettingRead.UiOnly(why, false)
                 : JsmSettingRead.Exact(new JsmSettingLine("VIRTUAL_CONTROLLER", name));
+        }
+
+        // ---- RUMBLE -------------------------------------------------------------------------------
+        //
+        // JoyShockMapper's RUMBLE (a variable, default ON, kept by RESET_MAPPINGS): whether a game's rumble reaches
+        // the controller (JoyShock::sendRumble, bb69784 JoyShock.cpp 94-101). The app's vibration option
+        // (OutputGamepadSettings.ForceFeedbackEnabled), which the app stores only while the output is on: with the
+        // output off there is nothing to relay and the read is the default.
+        private static bool OutputOn(JObject settings)
+        {
+            return settings["OutputGamepadSettings"] is JObject output && TryBool(output, "Enabled", true, out bool enabled) && enabled;
+        }
+
+        private static JsmSettingRead ReadRumble(JObject settings)
+        {
+            if (!OutputOn(settings)) return JsmSettingRead.Default;
+            JObject output = (JObject)settings["OutputGamepadSettings"];
+            if (!TryBool(output, "ForceFeedbackEnabled", false, out bool on)) return Unreadable("OutputGamepadSettings.ForceFeedbackEnabled");
+            return on ? JsmSettingRead.Default : JsmSettingRead.Exact(new JsmSettingLine("RUMBLE", "OFF"));
+        }
+
+        private static bool WriteRumble(JObject settings, bool on)
+        {
+            if (!(settings["OutputGamepadSettings"] is JObject output)) return false;
+            return SetBool(output, "ForceFeedbackEnabled", on, false);
+        }
+
+        // A RUMBLE line sets the option; with none, rumble is JoyShockMapper's ON: an exact OFF goes back to ON, and an
+        // output this text has just turned on starts with rumble on.
+        private static void MergeRumble(UniversalProfile model, JsmScriptState state, JsmMergeReport report, bool outputWasOn)
+        {
+            JObject settings = Settings(model);
+            if (state.Settings.TryGetExplicit("RUMBLE", JsmButton.NONE, out JsmValue value) && value != null)
+            {
+                if (OutputOn(settings) && WriteRumble(settings, value.IsOn))
+                {
+                    report.Add(new JsmMergeEntry(JsmMergeEntryKind.Changed, "RUMBLE", null, value.IsOn ? "ON" : "OFF", 0, LineOf(state, "RUMBLE")));
+                }
+
+                return;
+            }
+
+            if (!outputWasOn && OutputOn(settings))
+            {
+                WriteRumble(settings, true);
+                return;
+            }
+
+            ResetIfLineGone(model, RumbleProjection, report, s => WriteRumble(s, true), "RUMBLE = ON");
         }
 
         // ---- LIGHT_BAR ----------------------------------------------------------------------------

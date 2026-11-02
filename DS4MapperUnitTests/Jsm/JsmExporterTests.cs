@@ -489,7 +489,8 @@ namespace DS4MapperUnitTests.Jsm
 
             RoundTrip result = Check(profile);
             Assert.IsNull(result.Problem, result.Text);
-            StringAssert.Contains(result.Text, "\r\nVIRTUAL_CONTROLLER = DS4\r\nLIGHT_BAR = x123456\r\n\r\nREAL_WORLD_CALIBRATION = 5.3333\r\nIN_GAME_SENS = 2\r\n");
+            // The vibration option is off (the app's default): JoyShockMapper's RUMBLE default is ON, so it is said.
+            StringAssert.Contains(result.Text, "\r\nVIRTUAL_CONTROLLER = DS4\r\nRUMBLE = OFF\r\nLIGHT_BAR = x123456\r\n\r\nREAL_WORLD_CALIBRATION = 5.3333\r\nIN_GAME_SENS = 2\r\n");
         }
 
         [TestMethod]

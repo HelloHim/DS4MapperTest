@@ -25,6 +25,10 @@ namespace DS4MapperUnitTests.Jsm
             public Exception Throw { get; set; }
             public int LiveReads { get; private set; }
 
+            // What VirtualOutputProblem reports after a switch (a virtual controller that did not start).
+            public string OutputProblem { get; set; }
+            public string VirtualOutputProblem(Guid logicalControllerId) => OutputProblem;
+
             // An unsaved UI edit: changes the running model in place, as the classic editor does.
             public void Edit(Action<UniversalProfile> edit) => edit(Running);
 

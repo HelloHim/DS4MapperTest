@@ -241,7 +241,7 @@ namespace DS4MapperTest.Jsm.Commands
                 syntax: "x",
                 example: "ROTATE_SMOOTH_OVERRIDE = -1",
                 defaultText: "-1");
-            t.Preserved("FLICK_STICK_OUTPUT", "No flick stick action sends its result to a virtual stick (JSM_PLAN.md 2.6).", valueKind: JsmValueKind.Enum,
+            t.Implemented("FLICK_STICK_OUTPUT", valueKind: JsmValueKind.Enum,
                 category: "Sticks",
                 help: "Whether flick stick should be converted to a mouse, left stick, or right stick movement.",
                 syntax: "MOUSE | LEFT_STICK | RIGHT_STICK | PS_MOTION",

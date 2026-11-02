@@ -1461,5 +1461,41 @@ namespace DS4MapperUnitTests.Jsm
             Assert.AreEqual(1, rig.Vm.AllDiagnostics.Count(row => row.Code == JsmDiagnosticCodes.VirtualControllerOverridden));
         }
 
+        // Text selects Xbox, the UI the DualSense Edge, then a binding is edited in the UI: its X_ text follows,
+        // the controller line and its warning stay, the output stays the DualSense Edge, and save and reload keep it.
+        [TestMethod]
+        public void VirtualController_UiOverride_BindingEditsStillReachTheText()
+        {
+            Rig rig = new Rig(JsmMergeTestKit.Baseline());
+            rig.Type("VIRTUAL_CONTROLLER = XBOX\nS = X_A\nUP = X_UP\n");
+            Assert.AreEqual(JsmApplyStatus.Applied, rig.Vm.Apply(JsmApplyPolicy.Strict).Status);
+            rig.Runtime.Edit(running => OutputOf(running)["OutputGamepad"] = "DualSenseEdge");
+            rig.Vm.SyncWithApp();
+            Settle(rig);
+
+            // A UI edit of the binding, as the classic editor makes it (the controller stays the UI's).
+            rig.Runtime.Replace(DS4MapperTest.Jsm.Translation.JsmMergeCompiler.Merge(rig.Runtime.Running,
+                JsmMergeTestKit.State("VIRTUAL_CONTROLLER = XBOX\nS = X_B\nUP = X_LEFT\n"),
+                DS4MapperTest.Jsm.Translation.JsmMergeOptions.KeepUiController).Model);
+            rig.Vm.SyncWithApp();
+            Settle(rig);
+
+            StringAssert.Contains(rig.Vm.DraftText, "VIRTUAL_CONTROLLER = XBOX");
+            StringAssert.Contains(rig.Vm.DraftText, "S = X_B");
+            StringAssert.Contains(rig.Vm.DraftText, "UP = X_LEFT");
+            Assert.AreEqual(1, rig.Vm.AllDiagnostics.Count(row => row.Code == JsmDiagnosticCodes.VirtualControllerOverridden));
+            Assert.AreEqual("DualSenseEdge", (string)OutputOf(rig.Runtime.Running)["OutputGamepad"]);
+
+            UniversalProfile saved = rig.Runtime.Running.Clone();
+            rig.Session.StampInto(saved);
+            UniversalProfile reloaded = UniversalProfileSerializer.Deserialize(UniversalProfileSerializer.Serialize(saved));
+            FakeRuntime reopenedRuntime = new FakeRuntime(reloaded);
+            JsmProfileSession reopened = JsmProfileSession.Open(reloaded, reopenedRuntime, reopenedRuntime);
+            StringAssert.Contains(reopened.DraftText, "S = X_B");
+            StringAssert.Contains(reopened.DraftText, "VIRTUAL_CONTROLLER = XBOX");
+            Assert.AreEqual("DualSenseEdge", (string)OutputOf(reopenedRuntime.Running)["OutputGamepad"]);
+            Assert.AreEqual(0, reopenedRuntime.Switches.Count);
+        }
+
     }
 }

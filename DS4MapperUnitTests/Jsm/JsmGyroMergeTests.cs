@@ -411,17 +411,23 @@ namespace DS4MapperUnitTests.Jsm
         [DataRow("GYRO_SENS = 2\nGYRO_SPACE = PLAYER_TURN\nGYRO_AXIS_X = INVERTED\nGYRO_ON = ZR")]
         [DataRow("MIN_GYRO_SENS = 1\nMAX_GYRO_SENS = 2\nGYRO_AXIS_Y = -1\nGYRO_OFF = ZL")]
         [DataRow("GYRO_SENS = 2\nMIN_GYRO_THRESHOLD = 5\nMAX_GYRO_THRESHOLD = 10\nNO_GYRO_BUTTON")]
-        public void OtherGyroActionType_EveryGyroLineIsReportedAndNothingChanges(string text)
+        // The app's gyro Joystick cannot hold JoyShockMapper's gyro settings (its axes are shaped on their own), so
+        // text that states them replaces it with JoyShockMapper's gyro, and Apply asks first (ReplacedUiOnly, as a
+        // stick mode change that would lose app settings does). Before this the lines were silently not merged.
+        public void OtherGyroActionType_TextReplacesTheGyroJoystickAfterAsking(string text)
         {
             UniversalProfile before = WithGyroJoystickAction();
 
             JsmMergeResult result = MergeWithIdentity(before, text);
 
-            Assert.AreEqual(Text(before), Text(result.Model));
-            for (int line = 1; line <= 4; line++)
-            {
-                StringAssert.Contains(string.Join("\n", NotMergedOnLine(result, line)), "GyroMouseJoystickAction", "line " + line);
-            }
+            JsmMergeEntry question = result.Report.Of(JsmMergeEntryKind.ReplacedUiOnly).Single();
+            StringAssert.Contains(question.Detail, "gyro Joystick");
+            StringAssert.Contains(question.Detail, "full output at");
+            Assert.AreEqual("GyroMouseAction", (string)PayloadOf(result.Model, UniversalInputId.Gyroscope)["ActionMode"]);
+
+            // A text with no gyro settings leaves it alone, and the generator says why it writes no gyro line.
+            Assert.AreEqual(PayloadOf(before, UniversalInputId.Gyroscope).ToString(), PayloadOf(MergeWithIdentity(before, "E = Q").Model, UniversalInputId.Gyroscope).ToString());
+            StringAssert.Contains(JsmGyroProjection.Read(before).Reads[0].Read.Reason, "the app's gyro Joystick: it shapes each axis on its own");
         }
 
         // ---- Chorded lines never change the base model ---------------------------------------------

@@ -67,5 +67,10 @@ namespace DS4MapperTest.Views.Jsm
             UniversalMappingRuntime current = runtime() ?? throw new InvalidOperationException("The mapping runtime is not running.");
             current.SwitchProfile(logicalControllerId, model);
         }
+
+        public string VirtualOutputProblem(Guid logicalControllerId)
+        {
+            return runtime()?.VirtualOutputProblem(logicalControllerId);
+        }
     }
 }

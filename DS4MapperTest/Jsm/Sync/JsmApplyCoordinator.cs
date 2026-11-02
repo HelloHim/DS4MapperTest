@@ -181,13 +181,20 @@ namespace DS4MapperTest.Jsm.Sync
                 string message = noChanges ? "Applied: nothing changed." :
                     summary.ResetBecauseLineGone.Count > 0 ? "Applied. Reset to defaults because their lines are gone: " + string.Join(", ", summary.ResetBecauseLineGone) + "."
                     : "Applied.";
+                // The profile was applied, but the virtual controller it asks for did not start: never just "Applied".
+                string outputProblem = noChanges ? null : OutputProblem();
+                if (outputProblem != null)
+                {
+                    message += " The virtual controller is not running: " + outputProblem + ".";
+                }
+
                 if (summary.SkippedLineCount > 0)
                 {
                     message += " " + summary.SkippedLineCount.ToString(CultureInfo.InvariantCulture) + " invalid " +
                         (summary.SkippedLineCount == 1 ? "line was" : "lines were") + " skipped.";
                 }
 
-                return new JsmApplyOutcome(JsmApplyStatus.Applied, message, summary, all, applied.Clone(), !noChanges);
+                return new JsmApplyOutcome(JsmApplyStatus.Applied, message, summary, all, applied.Clone(), !noChanges) { OutputProblem = outputProblem };
             }
         }
 
@@ -228,6 +235,21 @@ namespace DS4MapperTest.Jsm.Sync
 
             session.CommitUndo();
             return new JsmApplyOutcome(JsmApplyStatus.Undone, "The last Apply was undone.", model: target.Clone(), modelChanged: changes);
+        }
+
+        private string OutputProblem()
+        {
+            Guid? controller = live?.LogicalControllerId;
+            if (controller == null || runtime == null) return null;
+            try
+            {
+                return runtime.VirtualOutputProblem(controller.Value);
+            }
+            catch (Exception exception)
+            {
+                logger.Warn(exception, "JSM apply could not read the virtual output state");
+                return null;
+            }
         }
 
         // Switches the runtime when a controller is connected; returns why it failed, or null.

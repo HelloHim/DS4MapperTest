@@ -133,7 +133,14 @@ namespace DS4MapperTest.Jsm.Translation
         {
             if (baseModel == null) throw new ArgumentNullException(nameof(baseModel));
             state = state ?? new JsmScriptState();
-            options = options ?? JsmMergeOptions.Apply;
+            using (TextNamesVirtualController(NamesVirtualController(state)))
+            {
+                return MergeCore(baseModel, state, options ?? JsmMergeOptions.Apply);
+            }
+        }
+
+        private static JsmMergeResult MergeCore(UniversalProfile baseModel, JsmScriptState state, JsmMergeOptions options)
+        {
 
             UniversalProfile model = baseModel.Clone();
             JsmMergeReport report = new JsmMergeReport();
@@ -372,6 +379,41 @@ namespace DS4MapperTest.Jsm.Translation
                 .Any(output => output.Key.StartsWith(prefix, StringComparison.Ordinal));
         }
 
+        // X_ and PS_ outputs are logical controls, so the text can say them for any virtual controller type, but
+        // JoyShockMapper rejects them without a VIRTUAL_CONTROLLER line (filterMapping). For a type the text can
+        // name (Xbox 360, DualShock 4) the generator writes that line. For one it cannot (DualSense Edge, Switch
+        // Pro Controller 2, chosen in the app) the outputs are the text's only while the document has its own
+        // effective, overridden VIRTUAL_CONTROLLER line (JSM0413): then a UI edit of such a binding is written
+        // to the text and a removed line resets it, as for Xbox. Without that line they stay the app's, so
+        // text with no controller line can never reset them. The document in question is the one being
+        // merged (Merge) or patched (JsmLinePatcher): TextNamesVirtualController says which.
+        [ThreadStatic] private static bool textNamesVirtualController;
+
+        internal static IDisposable TextNamesVirtualController(bool value)
+        {
+            bool old = textNamesVirtualController;
+            textNamesVirtualController = value;
+            return new Restore(() => textNamesVirtualController = old);
+        }
+
+        // The script has an effective VIRTUAL_CONTROLLER line that names a controller (not NONE).
+        internal static bool NamesVirtualController(JsmScriptState state)
+        {
+            return state != null && state.Origins.TryGetSetting("VIRTUAL_CONTROLLER", JsmButton.NONE, out _) &&
+                state.VirtualController != JsmVirtualController.NONE;
+        }
+
+        private sealed class Restore : IDisposable
+        {
+            private Action undo;
+            public Restore(Action undo) => this.undo = undo;
+            public void Dispose()
+            {
+                undo?.Invoke();
+                undo = null;
+            }
+        }
+
         internal static bool ExpressesGamepadOutputs(UniversalProfile model, out string reason)
         {
             JObject output = model.ProfileSettings?["OutputGamepadSettings"] as JObject;
@@ -382,13 +424,14 @@ namespace DS4MapperTest.Jsm.Translation
             }
 
             string type = output.Value<string>("OutputGamepad") ?? "Xbox360";
-            if (type == "Xbox360" || type == "DualShock4")
+            if (type == "Xbox360" || type == "DualShock4" || textNamesVirtualController)
             {
                 reason = null;
                 return true;
             }
 
-            reason = "virtual controller output is " + type + ", which JSM cannot express";
+            reason = "the virtual controller is a " + JsmProfileSettingsProjection.OutputTypeTitle(type) +
+                ", which no VIRTUAL_CONTROLLER line can name, and JoyShockMapper rejects X_ and PS_ outputs without one";
             return false;
         }
 

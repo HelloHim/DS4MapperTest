@@ -55,6 +55,9 @@ namespace DS4MapperTest.Jsm.Sync
         // the Apply stopped before it (a rejected draft).
         public JsmSyncOutcome Sync { get; internal set; }
 
+        // Applied, but the virtual controller the profile asks for is not running: why (null otherwise).
+        public string OutputProblem { get; internal set; }
+
         public bool Succeeded => Status == JsmApplyStatus.Applied || Status == JsmApplyStatus.Undone;
 
         internal JsmApplyOutcome(JsmApplyStatus status, string message, JsmApplySummary summary = null,

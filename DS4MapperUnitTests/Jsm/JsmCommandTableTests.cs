@@ -122,9 +122,10 @@ namespace DS4MapperUnitTests.Jsm
                 "GYRO_OUTPUT", "TOUCHPAD_MODE", "VIRTUAL_STICK_CALIBRATION",
                 "LEFT_STICK_UNDEADZONE_INNER", "LEFT_STICK_UNDEADZONE_OUTER", "LEFT_STICK_UNPOWER", "LEFT_STICK_VIRTUAL_SCALE",
                 "RIGHT_STICK_UNDEADZONE_INNER", "RIGHT_STICK_UNDEADZONE_OUTER", "RIGHT_STICK_UNPOWER", "RIGHT_STICK_VIRTUAL_SCALE",
+                "FLICK_STICK_OUTPUT", "RUMBLE",
             };
             CollectionAssert.AreEqual(expected.OrderBy(name => name).ToArray(), implemented);
-            Assert.AreEqual(88, implemented.Length);
+            Assert.AreEqual(90, implemented.Length);
             Assert.AreEqual(JsmSupport.Implemented, Info("MOUSE_X_FROM_GYRO_AXIS").Support, "Part 2 (G6)");
             Assert.AreEqual(JsmSupport.Implemented, Info("MOUSE_Y_FROM_GYRO_AXIS").Support, "Part 2 (G6)");
             Assert.IsTrue(Table.All.Any(command => command.Info.Support == JsmSupport.Pending));
@@ -208,6 +209,8 @@ namespace DS4MapperUnitTests.Jsm
                 ["RIGHT_STICK_UNDEADZONE_OUTER"] = ("", "RIGHT_STICK_UNDEADZONE_OUTER = 0.1"),
                 ["RIGHT_STICK_UNPOWER"] = ("", "RIGHT_STICK_UNPOWER = 2"),
                 ["RIGHT_STICK_VIRTUAL_SCALE"] = ("", "RIGHT_STICK_VIRTUAL_SCALE = 2"),
+                ["FLICK_STICK_OUTPUT"] = ("VIRTUAL_CONTROLLER = XBOX\nRIGHT_STICK_MODE = FLICK", "FLICK_STICK_OUTPUT = RIGHT_STICK"),
+                ["RUMBLE"] = ("VIRTUAL_CONTROLLER = XBOX", "RUMBLE = OFF"),
             };
             foreach (string button in JsmMergeCompiler.ImplementedCommands.Where(name => Info(name).Kind == JsmCommandKind.Button))
             {
@@ -345,7 +348,7 @@ namespace DS4MapperUnitTests.Jsm
             Assert.AreEqual(12, Info("STICK_POWER").PendingStep);
             Assert.AreEqual(14, Info("MUP").PendingStep);
             Assert.AreEqual(15, Info("COUNTER_OS_MOUSE_SPEED").PendingStep);
-            Assert.AreEqual(JsmSupport.Preserved, Info("RUMBLE").Support, "the backend has no rumble output");
+            Assert.AreEqual(JsmSupport.Implemented, Info("RUMBLE").Support, "the vibration option, relayed through SDL");
             Assert.AreEqual(JsmSupport.Implemented, Info("GYRO_SENS").Support);
             Assert.AreEqual(JsmSupport.Implemented, Info("REAL_WORLD_CALIBRATION").Support);
             Assert.AreEqual(JsmSupport.Implemented, Info("VIRTUAL_CONTROLLER").Support);

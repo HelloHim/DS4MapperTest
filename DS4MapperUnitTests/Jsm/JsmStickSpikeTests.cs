@@ -57,7 +57,9 @@ namespace DS4MapperUnitTests.Jsm
         // FlickThreshold is 1 - STICK_DEADZONE_OUTER (JSM flicks once the deadzone-processed length reaches 1).
         // ReleaseThreshold (added after these spikes, G22) is inner + 0.9 * (FlickThreshold - inner), from the deadzone lines.
         private static readonly string[] FlickOwned = { "SubMode", "FlickTime", "FlickTimeExponent", "SnapAngle", "SnapStrength",
-            "FrontAngleDeadzone", "RotateSmoothOverride", "FlickThreshold", "ReleaseThreshold" };
+            "FrontAngleDeadzone", "RotateSmoothOverride", "FlickThreshold", "ReleaseThreshold",
+            // FLICK_STICK_OUTPUT (the second virtual controller round).
+            "OutputMode" };
         // ReleaseDampeningSpeed 0 (app default 2.5), SweepSensitivity 1, MultiplierCompensation off.
         private static readonly string[] FlickCondition = { "ReleaseDampeningSpeed", "SweepSensitivity", "MultiplierCompensation" };
         // RealWorldCalibration and InGameSens are the profile's calibration (REAL_WORLD_CALIBRATION and IN_GAME_SENS,

@@ -84,6 +84,17 @@ namespace DS4MapperTest.Jsm.Projection
                 replacesPassthru = true;
             }
 
+            if (mode == JoystickType && HasNonDefaultGyroValue(state))
+            {
+                // The app's gyro Joystick cannot hold JoyShockMapper's gyro settings (JoystickReason): text that states
+                // them replaces it with JoyShockMapper's gyro, after asking (it holds settings the text cannot describe).
+                report.Add(new JsmMergeEntry(JsmMergeEntryKind.ReplacedUiOnly, "Gyroscope", UniversalInputId.Gyroscope.ToString(),
+                    "The gyroscope is the app's gyro Joystick, with settings JoyShockMapper cannot describe (" + JoystickReason(Layer.Payload(action)) +
+                    "). Using the text's gyro settings replaces it with JoyShockMapper's gyro" +
+                    (HasLine(state, OutputGroup) ? " (GYRO_OUTPUT = " + (state.Settings.Get("GYRO_OUTPUT")?.Name ?? "MOUSE") + ")" : "") + ".", 0, FirstLine(state)));
+                replacesPassthru = true;
+            }
+
             if (mode != null && mode != "GyroMouseAction" && mode != "GyroNoAction" && !replacesPassthru)
             {
                 // Every gyro line gets its own note, so none of them is silently left out.
@@ -194,6 +205,25 @@ namespace DS4MapperTest.Jsm.Projection
         // with no gyro buttons also reads as PS_MOTION.
         internal const string OutputGroup = "GYRO_OUTPUT";
         internal const string PassthruType = "GyroPassthruAction";
+        internal const string JoystickType = "GyroMouseJoystickAction";
+
+        // Why the app's gyro Joystick is not JoyShockMapper's gyro to stick, with its own numbers. It turns each axis
+        // into the stick on its own (a dead zone and a full output speed in degrees a second per axis, an anti dead
+        // zone scaled by the angle, One Euro smoothing), where JoyShockMapper's processGyroStick (JoyShock.cpp
+        // 1512-1599) scales the whole velocity by GYRO_SENS against VIRTUAL_STICK_CALIBRATION, saturates it as a circle
+        // and sends nothing below 1 % of full speed; no setting of the Joystick gives the same stick on a diagonal.
+        internal static string JoystickReason(JObject payload)
+        {
+            JObject settings = payload?["Settings"] as JObject ?? new JObject();
+            TryNumber(settings, "DeadZone", 1.5, out double deadZone);
+            TryNumber(settings, "MaxZone", 37.5, out double maxZone);
+            TryNumber(settings, "AntiDeadZoneX", 0.45, out double antiX);
+            TryBool(settings, "SmoothingEnabled", true, out bool smoothing);
+            return "it shapes each axis on its own (dead zone " + deadZone.ToString("0.###", CultureInfo.InvariantCulture) +
+                " deg/s, full output at " + maxZone.ToString("0.###", CultureInfo.InvariantCulture) + " deg/s, anti dead zone " +
+                antiX.ToString("0.###", CultureInfo.InvariantCulture) + ", smoothing " + (smoothing ? "on" : "off") +
+                "), and JoyShockMapper's gyro to stick is the gyro mouse with Gyro Output set to a virtual stick (GYRO_OUTPUT)";
+        }
 
         internal static readonly string[] Groups =
         {
@@ -286,7 +316,9 @@ namespace DS4MapperTest.Jsm.Projection
 
             if (mode != "GyroMouseAction")
             {
-                JsmSettingRead other = JsmSettingRead.UiOnly("the gyroscope holds a " + mode, true);
+                JsmSettingRead other = JsmSettingRead.UiOnly(mode == JoystickType
+                    ? "the gyroscope is the app's gyro Joystick: " + JoystickReason(Layer.Payload(action))
+                    : "the gyroscope holds a " + mode, true);
                 return new GyroRead(mode, null, Groups.Select(group => (group, other)).ToList());
             }
 
@@ -385,6 +417,13 @@ namespace DS4MapperTest.Jsm.Projection
             if (!TryText(settings, "OutputMode", "Mouse", out string mode)) return Unreadable("OutputMode");
             string name = OutputName(mode);
             if (name == null) return JsmSettingRead.UiOnly("the gyro output " + mode + " has no JoyShockMapper name", true);
+            if (!TryBool(settings, "MotionPassthrough", false, out bool alsoMotion)) return Unreadable("MotionPassthrough");
+            if (alsoMotion && name != "PS_MOTION")
+            {
+                return JsmSettingRead.UiOnly("the gyro also passes the motion sensors to the virtual controller (Also Pass Motion), which " +
+                    "JoyShockMapper does only with GYRO_OUTPUT = PS_MOTION", true);
+            }
+
             if (name == "MOUSE") return JsmSettingRead.Default;
             return OutputNeeds(name, profileSettings) is string why
                 ? JsmSettingRead.UiOnly(why, false)
