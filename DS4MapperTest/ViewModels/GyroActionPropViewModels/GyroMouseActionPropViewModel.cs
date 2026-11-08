@@ -431,9 +431,12 @@ namespace DS4MapperTest.ViewModels.GyroActionPropViewModels
                 double sensitivity = Math.Clamp(value, 0.0, 100.0);
                 if (action.mouseParams.sensitivity == sensitivity) return;
 
+                // At horizontal 0 there is no ratio: VerticalScaleMultiplier then shows the vertical
+                // sensitivity itself, and scaling by it would change what vertical does. Keep it.
+                bool hasRatio = Math.Abs(action.mouseParams.sensitivity) >= 1e-10;
                 double verticalMultiplier = VerticalScaleMultiplier;
                 action.mouseParams.sensitivity = sensitivity;
-                if (VerticalScaleIsMultiplierMode)
+                if (VerticalScaleIsMultiplierMode && hasRatio)
                 {
                     action.mouseParams.verticalSensitivity = Math.Clamp(
                         sensitivity * verticalMultiplier, 0.0, 100.0);

@@ -35,7 +35,7 @@ namespace DS4MapperTest.Jsm.Projection
         public static void Merge(UniversalProfile model, JsmScriptState state, JsmMergeReport report,
             List<JsmDiagnostic> diagnostics, JsmMergeOptions options = null)
         {
-            MergeCalibration(model, state, report);
+            MergeCalibration(model, state, report, diagnostics);
             bool outputWasOn = OutputOn(Settings(model));
             MergeVirtualController(model, state, report, diagnostics, options ?? JsmMergeOptions.Apply);
             MergeRumble(model, state, report, outputWasOn);
@@ -102,7 +102,8 @@ namespace DS4MapperTest.Jsm.Projection
 
         // ---- calibration --------------------------------------------------------------------------
 
-        private static void MergeCalibration(UniversalProfile model, JsmScriptState state, JsmMergeReport report)
+        private static void MergeCalibration(UniversalProfile model, JsmScriptState state, JsmMergeReport report,
+            List<JsmDiagnostic> diagnostics)
         {
             bool hasRwc = state.Settings.TryGetExplicit("REAL_WORLD_CALIBRATION", JsmButton.NONE, out _);
             bool hasSens = state.Settings.TryGetExplicit("IN_GAME_SENS", JsmButton.NONE, out _);
@@ -115,34 +116,97 @@ namespace DS4MapperTest.Jsm.Projection
 
             double rwc = JsmNumber.ToModelValue(Number(state.Settings.Get("REAL_WORLD_CALIBRATION"), 40.0));
             double inGameSens = JsmNumber.ToModelValue(Number(state.Settings.Get("IN_GAME_SENS"), 1.0));
-            if (WriteCalibration(Settings(model), rwc, inGameSens))
+            JObject settings = Settings(model);
+            if (WriteCalibration(settings, rwc, inGameSens))
             {
                 report.Add(new JsmMergeEntry(JsmMergeEntryKind.Changed, "Calibration", null,
                     "updated profile-wide real-world calibration and in-game sensitivity", 0,
                     LineOf(state, hasRwc ? "REAL_WORLD_CALIBRATION" : "IN_GAME_SENS")));
             }
+
+            // Counts mode kept counts whose RWC is finer than a JoyShockMapper float: say so on the line.
+            // Not for the last bits of the panel's own double arithmetic (30000 x 0.27 / 360 is
+            // 22.500000000000004), which no decimal the user typed or reads describes.
+            if (TryNumber(settings, "CalibRwc", out double kept) && !IsDoubleRounding(kept, rwc) &&
+                state.Origins.TryGetSetting(hasRwc ? "REAL_WORLD_CALIBRATION" : "IN_GAME_SENS", JsmButton.NONE, out JsmOrigin origin))
+            {
+                TryNumber(settings, "CalibCounts", out double counts);
+                diagnostics.Add(JsmDiagnosticCodes.Create(JsmDiagnosticCodes.MergedWithDifference, origin.Span, null, null,
+                    "REAL_WORLD_CALIBRATION",
+                    "Counts mode keeps " + Show(counts) + " counts at in-game sensitivity " + Show(inGameSens) + ", which is RWC " +
+                    Show(kept) + "; JoyShockMapper holds it as the single precision number " + Sync.JsmFormat.Number(rwc))
+                    .WithLine(origin.Line).WithFile(origin.File));
+            }
         }
 
-        // Calibration is written as a whole: the two JSM numbers, the counts derived from them, RwcMode
-        // and the preset that matches the value (the one already chosen while it still matches, as the
+        private static string Show(double value) => value.ToString("R", CultureInfo.InvariantCulture);
+
+        // Calibration is written as a whole: the two JSM numbers, the counts derived from them and the
+        // preset that matches the value (the one already chosen while it still matches, as the
         // calibration panel does). A key that already holds what would be written is left alone.
+        //
+        // CalibMode is the app's input mode (which of Counts and RWC the panel edits), not something
+        // JoyShockMapper has, so it is kept as it is: applying text never moves the panel out of
+        // Counts mode. In Counts mode the counts are the master and the RWC is derived from them, as
+        // the panel derives it (counts x in-game sensitivity / 360); when the stored counts already
+        // give these two numbers they are kept, so counts typed in the panel survive a round trip
+        // through the text (see KeepsCounts).
         private static bool WriteCalibration(JObject settings, double rwc, double inGameSens)
         {
             bool changed = false;
-            changed |= SetNumber(settings, "CalibRwc", rwc);
-            changed |= SetNumber(settings, "CalibInGameSens", inGameSens);
-            changed |= SetNumber(settings, "CalibCounts", Counts(rwc, inGameSens));
+            if (!KeepsCounts(settings, rwc, inGameSens))
+            {
+                changed |= SetNumber(settings, "CalibRwc", rwc);
+                changed |= SetNumber(settings, "CalibInGameSens", inGameSens);
+                changed |= SetNumber(settings, "CalibCounts", Counts(rwc, inGameSens));
+            }
 
-            // A profile without CalibMode is in counts mode (ProfileSerializer.ShouldSerializeCalibMode).
-            changed |= SetText(settings, "CalibMode", "RwcMode", "CountsMode");
+            double stored = TryNumber(settings, "CalibRwc", out double current) ? current : rwc;
 
             // Without CalibPreset the loader picks the first preset matching the value.
             GameCalibPreset chosen = settings["CalibPreset"]?.Type == JTokenType.String
                 ? GameCalibPreset.FindByName(settings["CalibPreset"].Value<string>())
                 : null;
-            string preset = (GameCalibPreset.MatchByRwc(rwc, chosen) ?? GameCalibPreset.Custom).Name;
-            changed |= SetText(settings, "CalibPreset", preset, (GameCalibPreset.MatchByRwc(rwc) ?? GameCalibPreset.Custom).Name);
+            string preset = (GameCalibPreset.MatchByRwc(stored, chosen) ?? GameCalibPreset.Custom).Name;
+            changed |= SetText(settings, "CalibPreset", preset, (GameCalibPreset.MatchByRwc(stored) ?? GameCalibPreset.Custom).Name);
             return changed;
+        }
+
+        // A profile without CalibMode is in counts mode (ProfileSerializer.ShouldSerializeCalibMode).
+        private static bool InCountsMode(JObject settings)
+        {
+            return !TryText(settings, "CalibMode", "CountsMode", out string mode) || mode != "RwcMode";
+        }
+
+        // Counts mode, and the stored calibration is what the panel derives from its counts
+        // (CalibRwc = CalibCounts x CalibInGameSens / 360, GyroCalibrationViewModel.SyncCalibToProfile),
+        // at this in-game sensitivity, with an RWC that JoyShockMapper's float reads as 'rwc'. The
+        // stored counts and RWC then already say what the text says: nothing is written.
+        //
+        // RWC mode: the RWC is the master and the counts are derived from it (RWC x 360 / in-game
+        // sensitivity). An RWC that differs from 'rwc' only in the last bits of double arithmetic (one
+        // typed as Counts before the panel was switched: 30000 x 0.27 / 360 is 22.500000000000004) is
+        // the same number, and is kept with its counts.
+        private static bool KeepsCounts(JObject settings, double rwc, double inGameSens)
+        {
+            if (!TryNumber(settings, "CalibCounts", out double counts) || !TryNumber(settings, "CalibRwc", out double storedRwc) ||
+                !TryNumber(settings, "CalibInGameSens", out double storedSens))
+            {
+                return false;
+            }
+
+            if (counts <= 0.0 || storedSens != inGameSens || !JsmNumber.IsNormalOrZero(storedRwc)) return false;
+            if (InCountsMode(settings))
+            {
+                return storedRwc == counts * storedSens / 360.0 && JsmNumber.ToModelValue(storedRwc) == rwc;
+            }
+
+            return storedSens > 0.0 && counts == storedRwc * 360.0 / storedSens && IsDoubleRounding(storedRwc, rwc);
+        }
+
+        private static bool IsDoubleRounding(double stored, double rwc)
+        {
+            return Math.Abs(stored - rwc) <= 1e-12 * Math.Max(1.0, Math.Abs(rwc));
         }
 
         private static double Counts(double rwc, double inGameSens)
@@ -159,36 +223,51 @@ namespace DS4MapperTest.Jsm.Projection
 
             if (!TryNumber(settings, "CalibRwc", out double rwc)) return Unreadable("CalibRwc");
             if (!TryNumber(settings, "CalibInGameSens", out double inGameSens)) return Unreadable("CalibInGameSens");
-            if (rwc == 40.0 && inGameSens == 1.0)
+            if (!JsmNumber.IsExactModelValue(inGameSens))
+            {
+                return NotSinglePrecision("CalibInGameSens", inGameSens);
+            }
+
+            // The RWC the text states. In Counts mode an RWC derived from the counts may be finer than a
+            // float: the text then states JoyShockMapper's float of it, and merging that line back keeps
+            // the counts (KeepsCounts; the merge notes the difference, JSM0411). An RWC typed in RWC mode
+            // must be a JoyShockMapper number itself, up to double rounding.
+            double textRwc = rwc;
+            if (!JsmNumber.IsExactModelValue(rwc))
+            {
+                if (!JsmNumber.IsNormalOrZero(rwc) || !KeepsCounts(settings, JsmNumber.ToModelValue(rwc), inGameSens))
+                {
+                    return NotSinglePrecision("CalibRwc", rwc);
+                }
+
+                textRwc = JsmNumber.ToModelValue(rwc);
+            }
+
+            string why = Trial(settings, copy => WriteCalibration(copy, textRwc, inGameSens));
+            if (why != null)
+            {
+                bool countsAgree = TryNumber(settings, "CalibCounts", out double counts) &&
+                    Math.Abs(counts - Counts(rwc, inGameSens)) <= 1e-6 * Math.Max(1.0, Math.Abs(counts));
+                return countsAgree
+                    ? JsmSettingRead.UiOnly(why, false)
+                    : JsmSettingRead.UiOnly("the stored counts do not agree with REAL_WORLD_CALIBRATION and IN_GAME_SENS (" + why + ")", true);
+            }
+
+            if (textRwc == 40.0 && inGameSens == 1.0)
             {
                 return JsmSettingRead.Default;
             }
 
-            foreach ((string key, double value) in new[] { ("CalibRwc", rwc), ("CalibInGameSens", inGameSens) })
-            {
-                if (!JsmNumber.IsExactModelValue(value))
-                {
-                    return JsmSettingRead.UiOnly(key + " " + value.ToString("R", CultureInfo.InvariantCulture) +
-                        " is not a JoyShockMapper (single precision) number", true);
-                }
-            }
-
-            string why = Trial(settings, copy => WriteCalibration(copy, rwc, inGameSens));
-            if (why != null)
-            {
-                TryText(settings, "CalibMode", "CountsMode", out string mode);
-                bool countsAgree = TryNumber(settings, "CalibCounts", out double counts) &&
-                    Math.Abs(counts - Counts(rwc, inGameSens)) <= 1e-6 * Math.Max(1.0, Math.Abs(counts));
-                return mode != "RwcMode"
-                    ? JsmSettingRead.UiOnly("the calibration is in " + mode + "; JoyShockMapper only has REAL_WORLD_CALIBRATION and IN_GAME_SENS" +
-                        (countsAgree ? " (the counts agree with them)" : " and the stored counts do not agree with them"), !countsAgree)
-                    : JsmSettingRead.UiOnly(why, !countsAgree);
-            }
-
             List<JsmSettingLine> lines = new List<JsmSettingLine>();
-            if (rwc != 40.0) lines.Add(new JsmSettingLine("REAL_WORLD_CALIBRATION", Sync.JsmFormat.Number(rwc)));
+            if (textRwc != 40.0) lines.Add(new JsmSettingLine("REAL_WORLD_CALIBRATION", Sync.JsmFormat.Number(textRwc)));
             if (inGameSens != 1.0) lines.Add(new JsmSettingLine("IN_GAME_SENS", Sync.JsmFormat.Number(inGameSens)));
             return JsmSettingRead.Exact(lines);
+        }
+
+        private static JsmSettingRead NotSinglePrecision(string key, double value)
+        {
+            return JsmSettingRead.UiOnly(key + " " + value.ToString("R", CultureInfo.InvariantCulture) +
+                " is not a JoyShockMapper (single precision) number", true);
         }
 
         // ---- VIRTUAL_CONTROLLER -------------------------------------------------------------------

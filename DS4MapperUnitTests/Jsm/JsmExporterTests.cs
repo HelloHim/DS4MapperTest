@@ -494,20 +494,38 @@ namespace DS4MapperUnitTests.Jsm
         }
 
         [TestMethod]
-        public void Calibration_InCountsMode_StaysInTheUi()
+        public void Calibration_InCountsMode_IsWritten()
         {
+            // Counts mode is only how the panel takes the numbers: the calibration itself is the same
+            // REAL_WORLD_CALIBRATION and IN_GAME_SENS, and merging them back keeps Counts mode.
             UniversalProfile profile = JsmMergeTestKit.Baseline();
             profile.ProfileSettings["CalibRwc"] = 14.2857;
             profile.ProfileSettings["CalibInGameSens"] = 1.0;
             profile.ProfileSettings["CalibCounts"] = 14.2857 * 360.0;
+            profile.ProfileSettings.Remove("CalibMode");
+            profile.ProfileSettings["CalibPreset"] = "VALORANT"; // the panel matches the preset to the RWC
+
+            RoundTrip result = Check(profile);
+            Assert.IsNull(result.Problem, result.Text);
+            StringAssert.Contains(result.Text, "\r\nREAL_WORLD_CALIBRATION = 14.2857\r\n");
+            Assert.IsFalse(result.Report.UiOnly.Any(found => found.Feature == "REAL_WORLD_CALIBRATION"), result.Report.Render());
+        }
+
+        [TestMethod]
+        public void Calibration_InCountsMode_WithCountsThatDisagree_StaysInTheUi()
+        {
+            UniversalProfile profile = JsmMergeTestKit.Baseline();
+            profile.ProfileSettings["CalibRwc"] = 14.2857;
+            profile.ProfileSettings["CalibInGameSens"] = 1.0;
+            profile.ProfileSettings["CalibCounts"] = 30303.0303;
             profile.ProfileSettings.Remove("CalibMode");
 
             RoundTrip result = Check(profile);
             Assert.IsNull(result.Problem, result.Text);
             Assert.IsFalse(result.Text.Contains("REAL_WORLD_CALIBRATION"));
             JsmUiOnlyItem item = result.Report.UiOnly.Single(found => found.Feature == "REAL_WORLD_CALIBRATION");
-            StringAssert.Contains(item.Reason, "CountsMode");
-            Assert.IsFalse(item.AffectsFeelInJsm, "the counts agree with the two numbers");
+            StringAssert.Contains(item.Reason, "do not agree");
+            Assert.IsTrue(item.AffectsFeelInJsm);
         }
 
         // ---- read only API -------------------------------------------------------------------------

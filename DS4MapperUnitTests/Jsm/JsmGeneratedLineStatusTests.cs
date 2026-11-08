@@ -11,7 +11,8 @@ namespace DS4MapperUnitTests.Jsm
 {
     // Every line the generator writes is a line the app runs: its status is Ok (never Pending,
     // Preserved or Ignored) and neither the parser, the interpreter nor the merge back onto the same
-    // profile says anything about it, not even an Info note. A generated profile therefore opens in
+    // profile says anything about it, not even an Info note (except JSM0411 on a Counts-mode RWC finer than a float, which
+    // says the app keeps the exact counts). A generated profile therefore opens in
     // the editor with nothing marked.
     [TestClass]
     public class JsmGeneratedLineStatusTests
@@ -70,10 +71,23 @@ namespace DS4MapperUnitTests.Jsm
                 if (diagnostic.Code == JsmDiagnosticCodes.DormantDeadZone && IsDormantLine(profile, raw, diagnostic.Message)) continue;
                 // A line whose output the profile's virtual controller lacks: only where it really lacks it.
                 if (diagnostic.Code == JsmDiagnosticCodes.OutputCapability && LacksTheOutput(profile, diagnostic.Message)) continue;
+                // A Counts-mode RWC finer than a JSM float: the line states JSM's float and the note says the app keeps the counts.
+                if (diagnostic.Code == JsmDiagnosticCodes.MergedWithDifference && IsCountsFinerThanAFloat(profile, raw)) continue;
                 findings.Add(diagnostic.Severity + " " + diagnostic.Code + " line " + diagnostic.Line + " '" + raw + "': " + diagnostic.Message);
             }
 
             return findings;
+        }
+
+        // Only for a profile in Counts mode whose stored RWC a float cannot hold, on the line stating that float.
+        private static bool IsCountsFinerThanAFloat(UniversalProfile profile, string raw)
+        {
+            Newtonsoft.Json.Linq.JObject settings = profile.ProfileSettings;
+            if (settings == null || (string)settings["CalibMode"] == "RwcMode" || settings["CalibRwc"] == null) return false;
+            double rwc = (double)settings["CalibRwc"];
+            string jsmFloat = ((float)rwc).ToString("R", System.Globalization.CultureInfo.InvariantCulture);
+            return jsmFloat != rwc.ToString("R", System.Globalization.CultureInfo.InvariantCulture) &&
+                raw.Trim() == "REAL_WORLD_CALIBRATION = " + jsmFloat;
         }
 
         private static bool LacksTheOutput(UniversalProfile profile, string message)
