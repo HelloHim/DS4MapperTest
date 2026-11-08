@@ -59,6 +59,7 @@ namespace DS4MapperTest.Jsm.Projection
         internal const string FlickOnly = "FLICK_ONLY";
         internal const string RotateOnly = "ROTATE_ONLY";
         internal const string MouseRing = "MOUSE_RING";
+        internal const string MouseArea = "MOUSE_AREA";
 
         // JoyShockMapper's virtual controller stick modes: the stick drives the virtual left or right stick (any physical
         // stick to either), a Joystick (StickTranslateAction) with JsmOutput on.
@@ -71,6 +72,7 @@ namespace DS4MapperTest.Jsm.Projection
         internal const string PadType = "StickPadAction";
         internal const string NoActionType = "StickNoAction";
         internal const string RingType = "StickMouseRingAction";
+        internal const string AreaType = "StickMouseAreaAction";
 
         internal const string Sens = "STICK_SENS";
         internal const string FlickTime = "FLICK_TIME";
@@ -133,6 +135,8 @@ namespace DS4MapperTest.Jsm.Projection
                 case VirtualRight: return setting == Inner || setting == Outer;
                 // JoyShock.cpp 1119-1137: only the direction after the inner dead zone is used.
                 case MouseRing: return setting == Inner || setting == ResolutionX || setting == ResolutionY || setting == RingRadius;
+                // JoyShock.cpp 1110-1118: the raw stick, no dead zones.
+                case MouseArea: return setting == RingRadius;
                 default: return false;
             }
         }
@@ -149,6 +153,7 @@ namespace DS4MapperTest.Jsm.Projection
                 case VirtualLeft:
                 case VirtualRight: return TranslateType;
                 case MouseRing: return RingType;
+                case MouseArea: return AreaType;
                 default: return null;
             }
         }
@@ -291,6 +296,20 @@ namespace DS4MapperTest.Jsm.Projection
         {
             StickSnapshot snapshot = new StickSnapshot(ReadStick(model, JsmStick.Left), ReadStick(model, JsmStick.Right));
 
+            // A Mouse Area's radius is MOUSE_RING_RADIUS, which JoyShockMapper keeps at most SCREEN_RESOLUTION_Y: the
+            // height a Mouse Ring on the other stick works in, or the default.
+            foreach (StickRead area in snapshot.Both.Where(read => read.Mode == MouseArea && read.Readable))
+            {
+                StickRead ring = snapshot.Both.FirstOrDefault(read => read.Mode == MouseRing && read.Readable);
+                double height = ring != null ? double.Parse(ring.Values[ResolutionY], CultureInfo.InvariantCulture) : StickActions.StickMouseRing.DefaultScreenResolutionY;
+                double radius = double.Parse(area.Values[RingRadius], CultureInfo.InvariantCulture);
+                if (radius > height)
+                {
+                    area.Reasons.Add(new JsmUiOnlyReason(string.Empty, "The " + Name(area.Stick) + " has an area radius of " + Show(radius) +
+                        " pixels, larger than the screen height " + Show(height) + "; JoyShockMapper's MOUSE_RING_RADIUS is at most SCREEN_RESOLUTION_Y", true));
+                }
+            }
+
             // One value for both sticks: the left stick's when it uses the setting (a tie goes to the left).
             foreach (string setting in GlobalSettings)
             {
@@ -341,6 +360,10 @@ namespace DS4MapperTest.Jsm.Projection
                     case RingType:
                         read.Mode = MouseRing;
                         ReadRing(read, payload);
+                        break;
+                    case AreaType:
+                        read.Mode = MouseArea;
+                        ReadArea(read, payload);
                         break;
                     default:
                         read.Reasons.Add(new JsmUiOnlyReason(string.Empty, "The " + Name(stick) + " is a " + TypeTitle(type, null) +
@@ -471,6 +494,20 @@ namespace DS4MapperTest.Jsm.Projection
                     ? "has a ring radius of " + Show(radius) + " pixels, larger than the screen height; JoyShockMapper's MOUSE_RING_RADIUS is at most SCREEN_RESOLUTION_Y"
                     : "has a ring radius of " + Show(radius) + " pixels; JoyShockMapper's MOUSE_RING_RADIUS is a whole number of pixels");
 
+            if (Text(settings, "Name", null) is string name && name.Length > 0 || Text(payload, "Name", null) is string actionName && actionName.Length > 0)
+            {
+                read.Residue.Add(new JsmUiOnlyReason("Name", "the " + Name(read.Stick) + "'s name is kept", false));
+            }
+        }
+
+        // MOUSE_AREA: a Mouse Area, whose only setting is MOUSE_RING_RADIUS (a whole number of pixels; Read
+        // checks it against SCREEN_RESOLUTION_Y, which JoyShockMapper holds it to).
+        private static void ReadArea(StickRead read, JObject payload)
+        {
+            JObject settings = read.Settings ?? new JObject();
+            double radius = Number(settings, "RadiusPixels", StickActions.StickMouseArea.DefaultRadiusPixels);
+            Value(read, RingRadius, Exact(radius, out string radiusText) && radius == Math.Floor(radius), radiusText,
+                "has an area radius of " + Show(radius) + " pixels; JoyShockMapper's MOUSE_RING_RADIUS is a whole number of pixels");
             if (Text(settings, "Name", null) is string name && name.Length > 0 || Text(payload, "Name", null) is string actionName && actionName.Length > 0)
             {
                 read.Residue.Add(new JsmUiOnlyReason("Name", "the " + Name(read.Stick) + "'s name is kept", false));
@@ -695,7 +732,7 @@ namespace DS4MapperTest.Jsm.Projection
                 case FlickOutput: return "Flick Stick OutputMode";
                 case ResolutionX: return "Mouse Ring ScreenResolutionX";
                 case ResolutionY: return "Mouse Ring ScreenResolutionY";
-                case RingRadius: return "Mouse Ring RadiusPixels";
+                case RingRadius: return "Mouse Ring RadiusPixels, Mouse Area RadiusPixels";
                 default: return "Flick Stick RotateSmoothOverride";
             }
         }
@@ -820,6 +857,9 @@ namespace DS4MapperTest.Jsm.Projection
                     if (setting == ResolutionY) return new[] { ("ScreenResolutionY", StickActions.StickMouseRing.DefaultScreenResolutionY) };
                     if (setting == RingRadius) return new[] { ("RadiusPixels", StickActions.StickMouseRing.DefaultRadiusPixels), ("RingRadius", -1.0) };
                     break;
+                case AreaType:
+                    if (setting == RingRadius) return new[] { ("RadiusPixels", StickActions.StickMouseArea.DefaultRadiusPixels) };
+                    break;
                 case FlickType:
                     switch (setting)
                     {
@@ -897,6 +937,7 @@ namespace DS4MapperTest.Jsm.Projection
                 case RotateOnly:
                 case VirtualLeft:
                 case VirtualRight:
+                case MouseArea:
                 case MouseRing: return mode;
                 default: return null;
             }
@@ -1480,6 +1521,13 @@ namespace DS4MapperTest.Jsm.Projection
                             ["RadiusPixels"] = StickActions.StickMouseRing.DefaultRadiusPixels,
                         },
                     };
+                case AreaType:
+                    return new JObject
+                    {
+                        ["Id"] = 0,
+                        ["ActionMode"] = AreaType,
+                        ["Settings"] = new JObject { ["RadiusPixels"] = StickActions.StickMouseArea.DefaultRadiusPixels },
+                    };
                 default:
                     return new JObject
                     {
@@ -1519,6 +1567,7 @@ namespace DS4MapperTest.Jsm.Projection
                 case FlickType: return mode == FlickOnly ? "Flick Stick (flick only)" : mode == RotateOnly ? "Flick Stick (rotate only)" : "Flick Stick";
                 case "StickTranslateAction": return "Joystick";
                 case "StickMouseRingAction": return "Mouse Ring";
+                case "StickMouseAreaAction": return "Mouse Area";
                 case "StickCircularAction": return "Circular";
                 case "StickAbsMouseAction": return "Absolute Mouse";
                 case "StickHybridAimAction": return "Hybrid Aim";
@@ -1608,6 +1657,9 @@ namespace DS4MapperTest.Jsm.Projection
                     CheckOwned("ScreenResolutionX", StickActions.StickMouseRing.DefaultScreenResolutionX, StickActions.StickMouseRing.DefaultScreenResolutionX, "screen width");
                     CheckOwned("ScreenResolutionY", StickActions.StickMouseRing.DefaultScreenResolutionY, StickActions.StickMouseRing.DefaultScreenResolutionY, "screen height");
                     CheckOwned("RadiusPixels", StickActions.StickMouseRing.DefaultRadiusPixels, StickActions.StickMouseRing.DefaultRadiusPixels, "ring radius");
+                    break;
+                case AreaType:
+                    CheckOwned("RadiusPixels", StickActions.StickMouseArea.DefaultRadiusPixels, StickActions.StickMouseArea.DefaultRadiusPixels, "area radius");
                     break;
                 default:
                     if (!read.Unbound) lost.Add("its " + TypeTitle(read.Type, null) + " settings");

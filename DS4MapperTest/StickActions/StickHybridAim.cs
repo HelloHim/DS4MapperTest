@@ -424,7 +424,7 @@ namespace DS4MapperTest.StickActions
 
         public override void Event(Mapper mapper)
         {
-            mapper.SetRouteRelativeMouseMotion(MouseOutputRoute.JoystickMouse, xMotion, yMotion);
+            mapper.AddRouteRelativeMouseMotion(MouseOutputRoute.JoystickMouse, xMotion, yMotion);
             mapper.SetRouteRelativeMouseSync(MouseOutputRoute.JoystickMouse, true);
             active = xMotion != 0.0 || yMotion != 0.0;
             activeEvent = false;

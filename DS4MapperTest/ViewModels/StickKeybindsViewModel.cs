@@ -35,6 +35,7 @@ namespace DS4MapperTest.ViewModels
             new StickModeItem("Flick Stick", 6),
             new StickModeItem("Hybrid Aim", 8),
             new StickModeItem("Mouse Ring", 9),
+            new StickModeItem("Mouse Area", 10),
             new StickModeItem("Circular", 4),
             new StickModeItem("Absolute Mouse", 5),
         };
@@ -118,10 +119,11 @@ namespace DS4MapperTest.ViewModels
                 StickAnalogEmulationPropViewModel => "Maps stick position to directional button outputs.",
                 StickMousePropViewModel => "Uses stick tilt for relative mouse output, similar to gyro mouse.",
                 StickCircularPropViewModel => "Uses circular stick movement for scroll-style clockwise and counter-clockwise output.",
-                StickAbsMousePropViewModel => "Uses stick position for absolute mouse output.",
+                StickAbsMousePropViewModel => "Places the cursor inside a box by the stick's position (the app's own mode; JoyShockMapper's MOUSE_AREA is Mouse Area).",
                 StickFlickStickPropViewModel => "Flicks the camera to a stick angle instantly, with optional continued rotation while held.",
                 StickHybridAimPropViewModel => "Combines aim-stick turn rate near centre with mouse-drag-like motion at the stick's edge.",
                 StickMouseRingPropViewModel => "Places the mouse cursor on a ring around the centre of the screen in the stick's direction (JoyShockMapper's MOUSE_RING).",
+                StickMouseAreaPropViewModel => "Moves the mouse by how far the stick moves: pushing it out moves the cursor, bringing it back moves the cursor back (JoyShockMapper's MOUSE_AREA).",
                 _ => "This stick does not produce any output.",
             };
 
@@ -185,6 +187,7 @@ namespace DS4MapperTest.ViewModels
                 StickFlickStick => 6,
                 StickHybridAim => 8,
                 StickMouseRing => 9,
+                StickMouseArea => 10,
                 // Analogue emulation is a D-Pad sub-mode, not a separate stick mode.
                 StickAnalogEmulationAction => 2,
                 _ => 0,
@@ -390,6 +393,7 @@ namespace DS4MapperTest.ViewModels
                 StickAnalogEmulationAction => new StickAnalogEmulationPropViewModel(owner.DeviceMapper, action),
                 StickHybridAim => new StickHybridAimPropViewModel(owner.DeviceMapper, action),
                 StickMouseRing => new StickMouseRingPropViewModel(owner.DeviceMapper, action),
+                StickMouseArea => new StickMouseAreaPropViewModel(owner.DeviceMapper, action),
                 _ => (object)new StickNoActionPropViewModel(),
             };
 

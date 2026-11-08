@@ -9377,6 +9377,55 @@ namespace DS4MapperTest
         }
     }
 
+    public class StickMouseAreaActionSerializer : MapActionSerializer
+    {
+        public class StickMouseAreaSettings
+        {
+            private StickMouseArea areaAction;
+
+            public double RadiusPixels
+            {
+                get => areaAction.RadiusPixels;
+                set
+                {
+                    areaAction.RadiusPixels = value;
+                    RadiusPixelsChanged?.Invoke(this, EventArgs.Empty);
+                }
+            }
+            public event EventHandler RadiusPixelsChanged;
+
+            public StickMouseAreaSettings(StickMouseArea areaAction)
+            {
+                this.areaAction = areaAction;
+            }
+        }
+
+        private StickMouseArea areaAction = new StickMouseArea();
+
+        private StickMouseAreaSettings settings;
+        public StickMouseAreaSettings Settings { get => settings; set => settings = value; }
+
+        public StickMouseAreaActionSerializer() : base()
+        {
+            mapAction = areaAction;
+            settings = new StickMouseAreaSettings(areaAction);
+
+            NameChanged += (sender, e) => areaAction.ChangedProperties.Add(StickMouseArea.PropertyKeyStrings.NAME);
+            settings.RadiusPixelsChanged += (sender, e) => areaAction.ChangedProperties.Add(StickMouseArea.PropertyKeyStrings.RADIUS_PIXELS);
+        }
+
+        public StickMouseAreaActionSerializer(ActionLayer tempLayer, MapAction action) :
+            base(tempLayer, action)
+        {
+            if (action is StickMouseArea temp)
+            {
+                areaAction = temp;
+                mapAction = areaAction;
+                settings = new StickMouseAreaSettings(areaAction);
+            }
+        }
+    }
+
     public class StickTranslateSerializer : MapActionSerializer
     {
         public class StickTranslateSettings
@@ -12939,6 +12988,11 @@ namespace DS4MapperTest
                         StickMouseRingActionSerializer mouseRingInstance = new StickMouseRingActionSerializer();
                         JsonConvert.PopulateObject(j.ToString(), mouseRingInstance);
                         resultInstance = mouseRingInstance;
+                        break;
+                    case "StickMouseAreaAction":
+                        StickMouseAreaActionSerializer mouseAreaInstance = new StickMouseAreaActionSerializer();
+                        JsonConvert.PopulateObject(j.ToString(), mouseAreaInstance);
+                        resultInstance = mouseAreaInstance;
                         break;
                     case "StickAnalogEmulationAction":
                         AnalogEmulationActionSerializer analogEmuInstance = new AnalogEmulationActionSerializer();

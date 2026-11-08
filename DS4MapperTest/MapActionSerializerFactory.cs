@@ -46,6 +46,9 @@ namespace DS4MapperTest
                 case "StickMouseRingAction":
                     serializer = new StickMouseRingActionSerializer(layer, action);
                     break;
+                case "StickMouseAreaAction":
+                    serializer = new StickMouseAreaActionSerializer(layer, action);
+                    break;
                 case "StickAnalogEmulationAction":
                     serializer = new AnalogEmulationActionSerializer(layer, action);
                     break;

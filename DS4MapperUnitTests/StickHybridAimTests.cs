@@ -6,6 +6,11 @@ namespace DS4MapperUnitTests
     [TestClass]
     public class StickHybridAimTests
     {
+        // The mapper sends and clears the route every poll; these tests call Prepare and Event directly, so they
+        // clear it themselves to read one poll's output (Hybrid Aim adds to the route, as two sticks share it).
+        private static void ClearRoute(TestMapper mapper) =>
+            mapper.SetRouteRelativeMouseMotion(DS4MapperTest.MouseOutputRoute.JoystickMouse, 0.0, 0.0);
+
         private static bool TryGetJoystickRouteState(TestMapper mapper,
             out Mapper.RouteMouseStateSnapshot snapshot) =>
             mapper.TryGetRouteMouseStateForTest(MouseOutputRoute.JoystickMouse, out snapshot);
@@ -92,8 +97,10 @@ namespace DS4MapperUnitTests
 
             // First frame carries the stick's own movement into position; the second
             // is a steady hold, which is what the turn-rate term describes.
+            ClearRoute(mapper);
             action.Prepare(mapper, 30000, 0);
             action.Event(mapper);
+            ClearRoute(mapper);
             action.Prepare(mapper, 30000, 0);
             action.Event(mapper);
 
@@ -118,6 +125,7 @@ namespace DS4MapperUnitTests
             mapper.SetCurrentLatencyForTest(0.004);
 
             // Half a sweep out from centre in one frame.
+            ClearRoute(mapper);
             action.Prepare(mapper, 15000, 0);
             action.Event(mapper);
 
@@ -145,6 +153,7 @@ namespace DS4MapperUnitTests
                 // only the turn rate and any edge push remain.
                 foreach (int axisValue in new[] { 8000, 16000, 24000, 30000, 30000, 30000 })
                 {
+                    ClearRoute(mapper);
                     action.Prepare(mapper, axisValue, 0);
                     action.Event(mapper);
                 }
@@ -173,8 +182,10 @@ namespace DS4MapperUnitTests
             action.ReturnDeadzoneEnabled = false;
             mapper.SetCurrentLatencyForTest(0.004);
 
+            ClearRoute(mapper);
             action.Prepare(mapper, 30000, 30000);
             action.Event(mapper);
+            ClearRoute(mapper);
             action.Prepare(mapper, 30000, 30000);
             action.Event(mapper);
 
@@ -194,8 +205,10 @@ namespace DS4MapperUnitTests
             action.VerticalScale = 0.5;
             mapper.SetCurrentLatencyForTest(0.004);
 
+            ClearRoute(mapper);
             action.Prepare(mapper, 30000, 30000);
             action.Event(mapper);
+            ClearRoute(mapper);
             action.Prepare(mapper, 30000, 30000);
             action.Event(mapper);
 
@@ -209,6 +222,7 @@ namespace DS4MapperUnitTests
             TestMapper mapper = new TestMapper();
             StickHybridAim action = new StickHybridAim(mapper.KnownStickDefinitions["Stick"]);
 
+            ClearRoute(mapper);
             action.Prepare(mapper, 0, 0);
             action.Event(mapper);
 
@@ -223,6 +237,7 @@ namespace DS4MapperUnitTests
             TestMapper mapper = new TestMapper();
             StickHybridAim action = new StickHybridAim(mapper.KnownStickDefinitions["Stick"]);
 
+            ClearRoute(mapper);
             action.Prepare(mapper, 30000, 0);
             action.Event(mapper);
 
@@ -247,6 +262,7 @@ namespace DS4MapperUnitTests
             int[] rampOut = { 5000, 12000, 20000, 26000, 30000, 30000 };
             foreach (int axisValue in rampOut)
             {
+                ClearRoute(mapper);
                 action.Prepare(mapper, axisValue, 0);
                 action.Event(mapper);
             }
@@ -255,6 +271,7 @@ namespace DS4MapperUnitTests
             int[] rampIn = { 24000, 18000, 12000, 6000, 0 };
             foreach (int axisValue in rampIn)
             {
+                ClearRoute(mapper);
                 action.Prepare(mapper, axisValue, 0);
                 action.Event(mapper);
             }
@@ -262,6 +279,7 @@ namespace DS4MapperUnitTests
             // One more frame resting exactly at centre: velocity is zero and the
             // inner-deadzone branch has cleared edgePushAmount, so output should
             // have fully settled rather than leaving a residual flick.
+            ClearRoute(mapper);
             action.Prepare(mapper, 0, 0);
             action.Event(mapper);
 

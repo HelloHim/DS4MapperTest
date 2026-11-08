@@ -91,8 +91,11 @@ namespace DS4MapperTest.Jsm.Commands
         private static readonly string[] KnownDifferences =
         {
             "Sticks: the stick commands still Pending with Step 12 are the second half of that step (12b): STICK_POWER, " +
-                "the stick acceleration, the stick axis inversion, ring mode INNER, the MOUSE_AREA, SCROLL_WHEEL, " +
+                "the stick acceleration, the stick axis inversion, ring mode INNER, the SCROLL_WHEEL and " +
                 "HYBRID_AIM modes, and stick settings used as mode shifts.",
+            "MOUSE_AREA is the app's Mouse Area stick mode (not its Absolute Mouse, which places the cursor in a box). JoyShockMapper keeps one " +
+                "fraction-of-a-pixel remainder for all of its mouse movement; the app keeps one per Mouse Area stick, so a pixel can land one poll " +
+                "earlier or later when another source moves the mouse at the same time.",
             "MOUSE_RING (not yet approved by the owner): JoyShockMapper bb69784 works the ring's vertical centre out from SCREEN_RESOLUTION_X " +
                 "(JoyShock.cpp line 1129), which puts the ring below the middle of a wide screen; the app uses SCREEN_RESOLUTION_Y, the centre of " +
                 "the screen its README describes. The position is sent as a fraction of the primary monitor, as JoyShockMapper's setMouseNorm does; " +

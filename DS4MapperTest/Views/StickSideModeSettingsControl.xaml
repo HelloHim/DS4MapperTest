@@ -1788,6 +1788,29 @@
             </StackPanel>
         </DataTemplate>
 
+        <DataTemplate DataType="{x:Type propvm:StickMouseAreaPropViewModel}">
+            <StackPanel>
+                <Border Style="{StaticResource ModeRowBorder}">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="170"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Grid.Column="0" Text="Area Radius (px)" Style="{StaticResource JsmccLabelText}"
+                                   ToolTip="How many pixels the cursor moves when the stick travels from the centre to the edge (JoyShockMapper's MOUSE_RING_RADIUS)."/>
+                        <hc:NumericUpDown Grid.Column="1" Minimum="0" Maximum="100000" DecimalPlaces="0" Increment="8"
+                                          Width="90" Style="{StaticResource JsmccNumericUpDownStyle}"
+                                          Value="{Binding RadiusPixels, UpdateSourceTrigger=LostFocus}"/>
+                    </Grid>
+                </Border>
+
+                <TextBlock Text="The cursor moves as the stick moves: push the stick out and the cursor follows, bring it back and the cursor returns. It adds to gyro and other mouse movement. No dead zone is used. To place the cursor inside a box instead, use Absolute Mouse."
+                           Style="{StaticResource JsmccMutedText}"
+                           TextWrapping="Wrap"
+                           Margin="0,4,0,0"/>
+            </StackPanel>
+        </DataTemplate>
+
         <DataTemplate DataType="{x:Type propvm:StickAnalogEmulationPropViewModel}">
             <StackPanel>
                 <Border Style="{StaticResource ModeRowBorder}">
