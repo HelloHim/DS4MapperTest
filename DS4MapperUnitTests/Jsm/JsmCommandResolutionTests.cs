@@ -374,7 +374,7 @@ namespace DS4MapperUnitTests.Jsm
             Assert.AreSame(Table, replaced.Table);
             Assert.AreEqual(JsmLineStatus.Error, replaced.Lines[3].Status);
             Assert.AreEqual(JsmLineStatus.Ok, original.InsertLine(1, "TURBO_PERIOD = 90").Lines[1].Status);
-            Assert.AreEqual(JsmLineStatus.Pending, original.InsertLine(1, "STICK_POWER = 2").Lines[1].Status);
+            Assert.AreEqual(JsmLineStatus.Pending, original.InsertLine(1, "STICK_ACCELERATION_RATE = 2").Lines[1].Status);
             Assert.AreEqual(JsmLineStatus.Ok, original.RemoveLine(0).Lines[0].Status);
             Assert.AreSame(Table, original.RemoveLine(0).Table);
             Assert.AreEqual(JsmLineStatus.Error, original.Lines[3].Status, "the original is unchanged");

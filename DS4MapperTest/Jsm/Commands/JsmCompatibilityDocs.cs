@@ -90,9 +90,15 @@ namespace DS4MapperTest.Jsm.Commands
         // (JSM_PLAN.md, Step 12a results).
         private static readonly string[] KnownDifferences =
         {
-            "Sticks: the stick commands still Pending with Step 12 are the second half of that step (12b): STICK_POWER, " +
-                "the stick acceleration, the stick axis inversion, ring mode INNER, the SCROLL_WHEEL and " +
-                "HYBRID_AIM modes, and stick settings used as mode shifts.",
+            "Sticks: the stick commands still Pending with Step 12 are the second half of that step (12b): " +
+                "the stick acceleration, the stick axis inversion, ring mode INNER, the SCROLL_WHEEL mode, and stick settings used as mode shifts.",
+            "HYBRID_AIM is the app's Hybrid Aim with Speed Units set to Mouse counts: STICK_SENS and MOUSELIKE_FACTOR are JoyShockMapper's raw " +
+                "mouse counts, with no calibration, as in JoyShockMapper. A Hybrid Aim in calibrated degrees (the app's own units) stays UI only, and " +
+                "a HYBRID_AIM line replaces it, asking first. The algorithm is JoyShockMapper's step for step, including its quirks: radial() is 0 " +
+                "when the stick is exactly on an axis, and the return dead zone factor is not clamped (it is negative, reversing the output, below " +
+                "RETURN_DEADZONE_ANGLE). The edge push and smoothing history, which JoyShockMapper keeps for the life of the stick, is cleared " +
+                "when the action is released (a layer, mode or profile change). STICK_POWER applies to AIM (Joystick Mouse) and HYBRID_AIM; " +
+                "values above 10 apply as 10.",
             "MOUSE_AREA is the app's Mouse Area stick mode (not its Absolute Mouse, which places the cursor in a box). JoyShockMapper keeps one " +
                 "fraction-of-a-pixel remainder for all of its mouse movement; the app keeps one per Mouse Area stick, so a pixel can land one poll " +
                 "earlier or later when another source moves the mouse at the same time.",

@@ -1030,6 +1030,20 @@
                 </Border>
 
                 <Border Style="{StaticResource ModeRowBorder}">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="170"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Grid.Column="0" Text="Stick Power" Style="{StaticResource JsmccLabelText}"
+                                   ToolTip="JoyShockMapper's STICK_POWER: the stick's distance from the centre (after the dead zone) is raised to this power. 1 is linear; higher values give finer control near the centre; 0 is full speed as soon as the stick leaves the dead zone. Applied after the Output Curve."/>
+                        <hc:NumericUpDown Grid.Column="1" Minimum="0" Maximum="10" DecimalPlaces="2" Increment="0.1"
+                                          Width="90" Style="{StaticResource JsmccNumericUpDownStyle}"
+                                          Value="{Binding StickPower, UpdateSourceTrigger=LostFocus}"/>
+                    </Grid>
+                </Border>
+
+                <Border Style="{StaticResource ModeRowBorder}">
                     <StackPanel>
                         <Grid>
                             <Grid.ColumnDefinitions>
@@ -1586,7 +1600,24 @@
 
         <DataTemplate DataType="{x:Type propvm:StickHybridAimPropViewModel}">
             <StackPanel>
-                <shared:CalibrationModeControl DataContext="{Binding Calibration}" Margin="0,0,0,6"/>
+                <Border Style="{StaticResource ModeRowBorder}">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="170"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Grid.Column="0" Text="Speed Units" Style="{StaticResource JsmccLabelText}"
+                                   ToolTip="Degrees: Turn Speed and Mouselike Factor are camera degrees, converted through the Angle Calibration. Mouse counts: JoyShockMapper's HYBRID_AIM, where they are raw mouse counts with no calibration (STICK_SENS and MOUSELIKE_FACTOR)."/>
+                        <ComboBox Grid.Column="1" SelectedIndex="{Binding UnitsIndex}" Style="{StaticResource JsmccComboBoxStyle}" MinWidth="220"
+                                  HorizontalAlignment="Left">
+                            <ComboBoxItem>Degrees (calibrated)</ComboBoxItem>
+                            <ComboBoxItem>Mouse counts (JoyShockMapper)</ComboBoxItem>
+                        </ComboBox>
+                    </Grid>
+                </Border>
+
+                <shared:CalibrationModeControl DataContext="{Binding Calibration}" Margin="0,0,0,6"
+                                               Visibility="{Binding DataContext.UsesDegrees, RelativeSource={RelativeSource AncestorType=StackPanel}, Converter={StaticResource BoolToVis}}"/>
 
                 <Border Style="{StaticResource ModeRowBorder}">
                     <Grid>
@@ -1620,7 +1651,10 @@
                             <hc:NumericUpDown Minimum="0" Maximum="7200" DecimalPlaces="1" Increment="10"
                                               Width="90" Style="{StaticResource JsmccNumericUpDownStyle}"
                                               Value="{Binding DegreesPerSecond, UpdateSourceTrigger=LostFocus}"/>
-                            <TextBlock Text="&#176;/s" Style="{StaticResource JsmccMutedText}" Margin="6,0,0,0" VerticalAlignment="Center"/>
+                            <TextBlock Text="&#176;/s" Style="{StaticResource JsmccMutedText}" Margin="6,0,0,0" VerticalAlignment="Center"
+                                       Visibility="{Binding UsesDegrees, Converter={StaticResource BoolToVis}}"/>
+                            <TextBlock Text="STICK_SENS (half of it in counts a second)" Style="{StaticResource JsmccMutedText}" Margin="6,0,0,0" VerticalAlignment="Center"
+                                       Visibility="{Binding UsesCounts, Converter={StaticResource BoolToVis}}"/>
                         </StackPanel>
                     </Grid>
                 </Border>
@@ -1637,7 +1671,10 @@
                             <hc:NumericUpDown Minimum="0" Maximum="3600" DecimalPlaces="1" Increment="10"
                                               Width="90" Style="{StaticResource JsmccNumericUpDownStyle}"
                                               Value="{Binding MouselikeFactor, UpdateSourceTrigger=LostFocus}"/>
-                            <TextBlock Text="&#176; per full sweep" Style="{StaticResource JsmccMutedText}" Margin="6,0,0,0" VerticalAlignment="Center"/>
+                            <TextBlock Text="&#176; per full sweep" Style="{StaticResource JsmccMutedText}" Margin="6,0,0,0" VerticalAlignment="Center"
+                                       Visibility="{Binding UsesDegrees, Converter={StaticResource BoolToVis}}"/>
+                            <TextBlock Text="counts per full sweep (MOUSELIKE_FACTOR)" Style="{StaticResource JsmccMutedText}" Margin="6,0,0,0" VerticalAlignment="Center"
+                                       Visibility="{Binding UsesCounts, Converter={StaticResource BoolToVis}}"/>
                         </StackPanel>
                     </Grid>
                 </Border>
@@ -1647,12 +1684,33 @@
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="170"/>
                             <ColumnDefinition Width="Auto"/>
+                            <ColumnDefinition Width="170"/>
+                            <ColumnDefinition Width="Auto"/>
                         </Grid.ColumnDefinitions>
                         <TextBlock Grid.Column="0" Text="Vertical Scale" Style="{StaticResource JsmccLabelText}"
-                                   ToolTip="Vertical speed relative to horizontal. Applies to both halves of the mode."/>
+                                   ToolTip="Vertical turn speed relative to horizontal (the second STICK_SENS number divided by the first)."/>
                         <hc:NumericUpDown Grid.Column="1" Minimum="0" Maximum="10" DecimalPlaces="2" Increment="0.05"
                                           Width="90" Style="{StaticResource JsmccNumericUpDownStyle}"
                                           Value="{Binding VerticalScale, UpdateSourceTrigger=LostFocus}"/>
+                        <TextBlock Grid.Column="2" Text="Mouselike Vertical" Style="{StaticResource JsmccLabelText}"
+                                   ToolTip="Vertical mouse-like and edge push speed relative to horizontal (the second MOUSELIKE_FACTOR number divided by the first). Follows Vertical Scale until changed."/>
+                        <hc:NumericUpDown Grid.Column="3" Minimum="0" Maximum="10" DecimalPlaces="2" Increment="0.05"
+                                          Width="90" Style="{StaticResource JsmccNumericUpDownStyle}"
+                                          Value="{Binding MouselikeVerticalScale, UpdateSourceTrigger=LostFocus}"/>
+                    </Grid>
+                </Border>
+
+                <Border Style="{StaticResource ModeRowBorder}">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="170"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Grid.Column="0" Text="Stick Power" Style="{StaticResource JsmccLabelText}"
+                                   ToolTip="JoyShockMapper's STICK_POWER: the stick's travel is raised to this power. 1 is linear; higher values give finer control near the centre; 0 is full speed as soon as the stick leaves the dead zone. Applied after the Output Curve."/>
+                        <hc:NumericUpDown Grid.Column="1" Minimum="0" Maximum="10" DecimalPlaces="2" Increment="0.1"
+                                          Width="90" Style="{StaticResource JsmccNumericUpDownStyle}"
+                                          Value="{Binding StickPower, UpdateSourceTrigger=LostFocus}"/>
                     </Grid>
                 </Border>
 

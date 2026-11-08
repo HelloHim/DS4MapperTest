@@ -8632,6 +8632,18 @@ namespace DS4MapperTest
             private StickMouse stickMouseAction;
             private DeltaAccelSettingsSerializer mouseDeltaSettingsSerializer;
 
+            // JoyShockMapper's STICK_POWER; written only when it is not 1 (linear).
+            public double StickPower
+            {
+                get => stickMouseAction.StickPower;
+                set
+                {
+                    stickMouseAction.StickPower = value;
+                    stickMouseAction.ChangedProperties.Add(StickMouse.PropertyKeyStrings.STICK_POWER);
+                }
+            }
+            public bool ShouldSerializeStickPower() => stickMouseAction.StickPower != StickMouse.DefaultStickPower;
+
             public double DegreesPerSecond
             {
                 get => stickMouseAction.DegreesPerSecond;
@@ -9151,6 +9163,44 @@ namespace DS4MapperTest
             }
             public event EventHandler ReturnDeadzoneCutoffAngleChanged;
 
+            // Degrees (the app's calibrated speeds, the default for profiles saved before Units existed) or
+            // Counts (JoyShockMapper's HYBRID_AIM numbers).
+            [JsonConverter(typeof(StringEnumConverter))]
+            public HybridAimUnits Units
+            {
+                get => hybridAimAction.Units;
+                set
+                {
+                    hybridAimAction.Units = value;
+                    UnitsChanged?.Invoke(this, EventArgs.Empty);
+                }
+            }
+            public event EventHandler UnitsChanged;
+
+            public double StickPower
+            {
+                get => hybridAimAction.StickPower;
+                set
+                {
+                    hybridAimAction.StickPower = value;
+                    StickPowerChanged?.Invoke(this, EventArgs.Empty);
+                }
+            }
+            public event EventHandler StickPowerChanged;
+            public bool ShouldSerializeStickPower() => hybridAimAction.StickPower != StickHybridAim.DefaultStickPower;
+
+            public double? MouselikeVerticalScale
+            {
+                get => hybridAimAction.MouselikeVerticalScale;
+                set
+                {
+                    hybridAimAction.MouselikeVerticalScale = value;
+                    MouselikeVerticalScaleChanged?.Invoke(this, EventArgs.Empty);
+                }
+            }
+            public event EventHandler MouselikeVerticalScaleChanged;
+            public bool ShouldSerializeMouselikeVerticalScale() => hybridAimAction.MouselikeVerticalScale != null;
+
             public StickHybridAimSettings(StickHybridAim hybridAimAction)
             {
                 this.hybridAimAction = hybridAimAction;
@@ -9179,6 +9229,9 @@ namespace DS4MapperTest
             settings.ReturnDeadzoneEnabledChanged += Settings_ReturnDeadzoneEnabledChanged;
             settings.ReturnDeadzoneAngleChanged += Settings_ReturnDeadzoneAngleChanged;
             settings.ReturnDeadzoneCutoffAngleChanged += Settings_ReturnDeadzoneCutoffAngleChanged;
+            settings.UnitsChanged += (sender, e) => hybridAimAction.ChangedProperties.Add(StickHybridAim.PropertyKeyStrings.UNITS);
+            settings.StickPowerChanged += (sender, e) => hybridAimAction.ChangedProperties.Add(StickHybridAim.PropertyKeyStrings.STICK_POWER);
+            settings.MouselikeVerticalScaleChanged += (sender, e) => hybridAimAction.ChangedProperties.Add(StickHybridAim.PropertyKeyStrings.MOUSELIKE_VERTICAL_SCALE);
         }
 
         public StickHybridAimActionSerializer(ActionLayer tempLayer, MapAction action) :

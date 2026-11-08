@@ -32,6 +32,7 @@ namespace DS4MapperTest.StickActions
             public const string DIAGONAL_RANGE = "DiagonalRange";
             public const string OUTPUT_CURVE = "OutputCurve";
             public const string DEGREES_PER_SECOND = "DegreesPerSecond";
+            public const string STICK_POWER = "StickPower";
             public const string DELTA_SETTINGS = "DeltaSettings";
             public const string VERTICAL_SCALE = "VerticalScale";
             public const string MULTIPLIER_COMPENSATION = "MultiplierCompensation";
@@ -52,6 +53,7 @@ namespace DS4MapperTest.StickActions
             PropertyKeyStrings.DIAGONAL_RANGE,
             PropertyKeyStrings.OUTPUT_CURVE,
             PropertyKeyStrings.DEGREES_PER_SECOND,
+            PropertyKeyStrings.STICK_POWER,
             PropertyKeyStrings.DELTA_SETTINGS,
             PropertyKeyStrings.VERTICAL_SCALE,
             PropertyKeyStrings.MULTIPLIER_COMPENSATION,
@@ -90,6 +92,17 @@ namespace DS4MapperTest.StickActions
             Left = 2,
             Right = 3,
         }
+        // JoyShockMapper's STICK_POWER (JoyShock.cpp 1093): the length after the dead zone is raised to this power;
+        // 1 is linear, 0 is full speed as soon as the stick leaves the dead zone.
+        public const double DefaultStickPower = 1.0;
+        public const double MaxStickPower = 10.0;
+        private double stickPower = DefaultStickPower;
+        public double StickPower
+        {
+            get => stickPower;
+            set => stickPower = double.IsFinite(value) ? Math.Clamp(value, 0.0, MaxStickPower) : DefaultStickPower;
+        }
+
         private double degreesPerSecond = DefaultDegreesPerSecond;
         public double DegreesPerSecond
         {
@@ -180,6 +193,7 @@ namespace DS4MapperTest.StickActions
             deadMod = new StickDeadZone(parentAction.deadMod);
             motion = new MouseMotionSettings(parentAction.motion);
             degreesPerSecond = parentAction.degreesPerSecond;
+            stickPower = parentAction.stickPower;
             multiplierCompensation = parentAction.multiplierCompensation;
             accelerationMultiplier = parentAction.accelerationMultiplier;
             verticalAccelerationMultiplier = parentAction.verticalAccelerationMultiplier;
@@ -242,6 +256,14 @@ namespace DS4MapperTest.StickActions
                 {
                     StickOutCurve.CalcOutValue(motion.OutputCurve, xNorm, yNorm,
                         out xNorm, out yNorm);
+                }
+
+                if (stickPower != DefaultStickPower)
+                {
+                    double length = Math.Sqrt(xNorm * xNorm + yNorm * yNorm);
+                    double warped = length > 0.0 ? Math.Pow(length, stickPower) / length : 0.0;
+                    xNorm *= warped;
+                    yNorm *= warped;
                 }
 
                 double rawXNorm = axisXDir / (double)maxDirX;
@@ -622,6 +644,9 @@ namespace DS4MapperTest.StickActions
                         case PropertyKeyStrings.DEGREES_PER_SECOND:
                             degreesPerSecond = tempMouseAction.degreesPerSecond;
                             break;
+                        case PropertyKeyStrings.STICK_POWER:
+                            stickPower = tempMouseAction.stickPower;
+                            break;
                         case PropertyKeyStrings.DELTA_SETTINGS:
                             motion.DeltaSettings = new MouseMotionSettings.DeltaAccelSettings(tempMouseAction.motion.DeltaSettings);
                             break;
@@ -698,6 +723,9 @@ namespace DS4MapperTest.StickActions
                     break;
                 case PropertyKeyStrings.DEGREES_PER_SECOND:
                     degreesPerSecond = tempMouseAction.degreesPerSecond;
+                    break;
+                case PropertyKeyStrings.STICK_POWER:
+                    stickPower = tempMouseAction.stickPower;
                     break;
                 case PropertyKeyStrings.DELTA_SETTINGS:
                     motion.DeltaSettings = new MouseMotionSettings.DeltaAccelSettings(tempMouseAction.motion.DeltaSettings);

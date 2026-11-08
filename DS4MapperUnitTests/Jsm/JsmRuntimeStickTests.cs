@@ -364,14 +364,15 @@ namespace DS4MapperUnitTests.Jsm
             if (name.EndsWith("_3Dmouse.txt", StringComparison.Ordinal))
             {
                 Assert.AreEqual("StickFlickStickAction", (string)JsmMergeTestKit.PayloadOf(result.Model, UniversalInputId.RightStick)["ActionMode"]);
-                Assert.IsTrue(pending.Any(line => line.Contains("STICK_POWER")) && pending.Any(line => line.Contains("STICK_ACCELERATION_RATE")));
+                // STICK_POWER is applied (to AIM and HYBRID_AIM sticks; this config has none); the acceleration is still for later.
+                Assert.IsTrue(!pending.Any(line => line.Contains("STICK_POWER")) && pending.Any(line => line.Contains("STICK_ACCELERATION_RATE")));
             }
             else
             {
                 Assert.AreEqual("StickMouseAction", (string)JsmMergeTestKit.PayloadOf(result.Model, UniversalInputId.RightStick)["ActionMode"], "AIM from _2Dmouse");
                 Assert.AreEqual(360.0, (double)JsmMergeTestKit.PayloadOf(result.Model, UniversalInputId.RightStick)["Settings"]["DegreesPerSecond"]);
                 Assert.IsTrue(notMerged.Any(line => line.Contains("SCROLL_WHEEL")), "the scroll wheel stick is reported");
-                Assert.IsTrue(pending.Any(line => line.Contains("STICK_POWER")));
+                Assert.IsFalse(pending.Any(line => line.Contains("STICK_POWER")), "STICK_POWER is applied to the AIM stick");
             }
         }
 

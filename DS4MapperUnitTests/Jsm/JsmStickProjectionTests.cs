@@ -270,7 +270,6 @@ namespace DS4MapperUnitTests.Jsm
             foreach ((string mode, string shown) in new[]
             {
                 ("SCROLL_WHEEL", "This stick mode is not supported in the app yet, so this line has no effect."),
-                ("HYBRID_AIM", "This stick mode is not supported in the app yet, so this line has no effect."),
                 ("INNER_RING", "Ring mode INNER is not supported in the app yet, so this line has no effect."),
             })
             {
@@ -647,7 +646,7 @@ namespace DS4MapperUnitTests.Jsm
         {
             Dictionary<string, string[]> owned = new Dictionary<string, string[]>
             {
-                ["StickMouseAction"] = new[] { "DegreesPerSecond", "VerticalScale", "DeadZone", "MaxZone" },
+                ["StickMouseAction"] = new[] { "DegreesPerSecond", "VerticalScale", "DeadZone", "MaxZone", "StickPower" },
                 ["StickFlickStickAction"] = new[] { "SubMode", "FlickThreshold", "ReleaseThreshold", "FlickTime", "FlickTimeExponent", "SnapAngle", "SnapStrength", "FrontAngleDeadzone", "RotateSmoothOverride" },
                 ["StickPadAction"] = new[] { "DeadZone" },
             };

@@ -51,6 +51,7 @@ namespace DS4MapperTest.Jsm.Projection
             "FLICK_TIME", "FLICK_TIME_EXPONENT", "FLICK_SNAP_MODE", "FLICK_SNAP_STRENGTH", "FLICK_DEADZONE_ANGLE", "ROTATE_SMOOTH_OVERRIDE",
             "FLICK_STICK_OUTPUT",
             "SCREEN_RESOLUTION_X", "SCREEN_RESOLUTION_Y", "MOUSE_RING_RADIUS",
+            "STICK_POWER", "MOUSELIKE_FACTOR", "RETURN_DEADZONE_IS_ACTIVE", "EDGE_PUSH_IS_ACTIVE", "RETURN_DEADZONE_ANGLE", "RETURN_DEADZONE_ANGLE_CUTOFF",
         };
 
         internal const string NoMouse = "NO_MOUSE";
@@ -60,6 +61,7 @@ namespace DS4MapperTest.Jsm.Projection
         internal const string RotateOnly = "ROTATE_ONLY";
         internal const string MouseRing = "MOUSE_RING";
         internal const string MouseArea = "MOUSE_AREA";
+        internal const string HybridAim = "HYBRID_AIM";
 
         // JoyShockMapper's virtual controller stick modes: the stick drives the virtual left or right stick (any physical
         // stick to either), a Joystick (StickTranslateAction) with JsmOutput on.
@@ -73,6 +75,7 @@ namespace DS4MapperTest.Jsm.Projection
         internal const string NoActionType = "StickNoAction";
         internal const string RingType = "StickMouseRingAction";
         internal const string AreaType = "StickMouseAreaAction";
+        internal const string HybridType = "StickHybridAimAction";
 
         internal const string Sens = "STICK_SENS";
         internal const string FlickTime = "FLICK_TIME";
@@ -87,11 +90,17 @@ namespace DS4MapperTest.Jsm.Projection
         internal const string ResolutionX = "SCREEN_RESOLUTION_X";
         internal const string ResolutionY = "SCREEN_RESOLUTION_Y";
         internal const string RingRadius = "MOUSE_RING_RADIUS";
+        internal const string Power = "STICK_POWER";
+        internal const string Mouselike = "MOUSELIKE_FACTOR";
+        internal const string ReturnActive = "RETURN_DEADZONE_IS_ACTIVE";
+        internal const string EdgePush = "EDGE_PUSH_IS_ACTIVE";
+        internal const string ReturnAngle = "RETURN_DEADZONE_ANGLE";
+        internal const string ReturnCutoff = "RETURN_DEADZONE_ANGLE_CUTOFF";
 
         // The order is the generator's: SCREEN_RESOLUTION_Y before MOUSE_RING_RADIUS, which JoyShockMapper
         // only takes when it is at most SCREEN_RESOLUTION_Y.
         internal static readonly string[] GlobalSettings = { Sens, FlickTime, Exponent, SnapMode, SnapStrength, DeadzoneAngle, RotateSmooth, FlickOutput,
-            ResolutionX, ResolutionY, RingRadius };
+            ResolutionX, ResolutionY, RingRadius, Power, Mouselike, ReturnActive, EdgePush, ReturnAngle, ReturnCutoff };
         internal static readonly string[] ZoneSettings = { Inner, Outer };
 
         // What FLICK uses (FLICK_ONLY the same but ROTATE_SMOOTH_OVERRIDE).
@@ -127,7 +136,10 @@ namespace DS4MapperTest.Jsm.Projection
             switch (mode)
             {
                 case NoMouse: return setting == Inner;
-                case Aim: return setting == Sens || setting == Inner || setting == Outer;
+                case Aim: return setting == Sens || setting == Inner || setting == Outer || setting == Power;
+                // JoyShock.cpp 1325-1469 (STICK_SENS, STICK_POWER, both zones and the HYBRID_AIM settings).
+                case HybridAim: return setting == Sens || setting == Inner || setting == Outer || setting == Power || setting == Mouselike ||
+                    setting == ReturnActive || setting == EdgePush || setting == ReturnAngle || setting == ReturnCutoff;
                 case Flick: return FlickSettings.Contains(setting);
                 case FlickOnly: return FlickSettings.Contains(setting) && setting != RotateSmooth;
                 case RotateOnly: return setting == Inner || setting == Outer || setting == RotateSmooth || setting == FlickOutput;
@@ -154,6 +166,7 @@ namespace DS4MapperTest.Jsm.Projection
                 case VirtualRight: return TranslateType;
                 case MouseRing: return RingType;
                 case MouseArea: return AreaType;
+                case HybridAim: return HybridType;
                 default: return null;
             }
         }
@@ -365,6 +378,10 @@ namespace DS4MapperTest.Jsm.Projection
                         read.Mode = MouseArea;
                         ReadArea(read, payload);
                         break;
+                    case HybridType:
+                        read.Mode = HybridAim;
+                        ReadHybrid(read, payload);
+                        break;
                     default:
                         read.Reasons.Add(new JsmUiOnlyReason(string.Empty, "The " + Name(stick) + " is a " + TypeTitle(type, null) +
                             ", which the text cannot describe yet", true));
@@ -402,7 +419,7 @@ namespace DS4MapperTest.Jsm.Projection
         {
             JObject settings = read.Settings ?? new JObject();
             string curve = Text(settings, "OutputCurve", "Linear");
-            if (curve != "Linear") Because(read, "has the output curve " + curve + "; JoyShockMapper's STICK_POWER is not supported in the text yet");
+            if (curve != "Linear") Because(read, "has the output curve " + curve + ", which JoyShockMapper does not have (its STICK_POWER is the Stick Power setting)");
             if (DeltaEnabled(settings)) Because(read, "uses delta acceleration, which JoyShockMapper does not have");
             if (Bool(settings, "MultiplierCompensation", false)) Because(read, "uses multiplier compensation, which JoyShockMapper does not have");
 
@@ -426,6 +443,8 @@ namespace DS4MapperTest.Jsm.Projection
                 "has the max zone " + Show(edge) + ", which no JoyShockMapper STICK_DEADZONE_OUTER gives exactly");
             Value(read, Sens, SensText(degrees, scale, out string sensText), sensText,
                 "has a speed (" + Show(degrees) + " degrees a second, vertical scale " + Show(scale) + ") that no JoyShockMapper STICK_SENS gives exactly");
+            double power = Number(settings, "StickPower", 1.0);
+            Value(read, Power, Exact(power, out string powerText), powerText, "has a stick power JoyShockMapper cannot store exactly");
 
             if (Text(settings, "Name", null) is string name && name.Length > 0 || Text(payload, "Name", null) is string actionName && actionName.Length > 0)
             {
@@ -493,6 +512,54 @@ namespace DS4MapperTest.Jsm.Projection
                 radius > height
                     ? "has a ring radius of " + Show(radius) + " pixels, larger than the screen height; JoyShockMapper's MOUSE_RING_RADIUS is at most SCREEN_RESOLUTION_Y"
                     : "has a ring radius of " + Show(radius) + " pixels; JoyShockMapper's MOUSE_RING_RADIUS is a whole number of pixels");
+
+            if (Text(settings, "Name", null) is string name && name.Length > 0 || Text(payload, "Name", null) is string actionName && actionName.Length > 0)
+            {
+                read.Residue.Add(new JsmUiOnlyReason("Name", "the " + Name(read.Stick) + "'s name is kept", false));
+            }
+        }
+
+        // Hybrid Aim in JoyShockMapper's mouse counts (Units "Counts"; profiles saved before the setting are Degrees).
+        internal static bool HybridCounts(JObject settings) => settings?["Units"]?.ToString() == "Counts" || settings?["Units"]?.ToString() == "1";
+
+        // HYBRID_AIM: Hybrid Aim measured in mouse counts, with no output curve. STICK_SENS is DegreesPerSecond and
+        // VerticalScale, MOUSELIKE_FACTOR is MouselikeFactor and MouselikeVerticalScale (VerticalScale when unset).
+        private static void ReadHybrid(StickRead read, JObject payload)
+        {
+            JObject settings = read.Settings ?? new JObject();
+            if (!HybridCounts(settings))
+            {
+                Because(read, "measures its speeds in calibrated degrees; JoyShockMapper's HYBRID_AIM works in mouse counts (Speed Units: Mouse counts)");
+            }
+
+            string curve = Text(settings, "OutputCurve", "Linear");
+            if (curve != "Linear") Because(read, "has the output curve " + curve + ", which JoyShockMapper does not have (its STICK_POWER is the Stick Power setting)");
+
+            double inner = Number(settings, "DeadZone", 0.1);
+            double edge = Number(settings, "MaxZone", 0.9);
+            Value(read, Inner, Exact(inner, out string innerText) && inner >= 0.0 && inner <= 1.0, innerText,
+                "has the dead zone " + Show(inner) + ", which is not a number JoyShockMapper can store exactly");
+            Value(read, Outer, OuterFromEdge(edge, out string outerText), outerText,
+                "has the max zone " + Show(edge) + ", which no JoyShockMapper STICK_DEADZONE_OUTER gives exactly");
+
+            double speed = Number(settings, "DegreesPerSecond", 360.0);
+            double scale = Number(settings, "VerticalScale", 1.0);
+            Value(read, Sens, SensText(speed, scale, out string sensText), sensText,
+                "has a turn speed (" + Show(speed) + ", vertical scale " + Show(scale) + ") that no JoyShockMapper STICK_SENS gives exactly");
+            double mouselike = Number(settings, "MouselikeFactor", StickActions.StickHybridAim.DefaultMouselikeFactor);
+            double mouselikeScale = settings["MouselikeVerticalScale"] != null && settings["MouselikeVerticalScale"].Type != JTokenType.Null
+                ? Number(settings, "MouselikeVerticalScale", scale) : scale;
+            Value(read, Mouselike, SensText(mouselike, mouselikeScale, out string mouselikeText), mouselikeText,
+                "has a mouselike factor (" + Show(mouselike) + ", vertical scale " + Show(mouselikeScale) + ") that no JoyShockMapper MOUSELIKE_FACTOR gives exactly");
+            double power = Number(settings, "StickPower", 1.0);
+            Value(read, Power, Exact(power, out string powerText), powerText, "has a stick power JoyShockMapper cannot store exactly");
+            Value(read, ReturnActive, true, Bool(settings, "ReturnDeadzoneEnabled", true) ? "ON" : "OFF", null);
+            Value(read, EdgePush, true, Bool(settings, "EdgePushEnabled", true) ? "ON" : "OFF", null);
+            double angle = Number(settings, "ReturnDeadzoneAngle", 45.0);
+            Value(read, ReturnAngle, Exact(angle, out string angleText) && angle <= 90.0, angleText,
+                "has a return dead zone angle of " + Show(angle) + " degrees; JoyShockMapper's RETURN_DEADZONE_ANGLE is at most 90");
+            double cutoff = Number(settings, "ReturnDeadzoneCutoffAngle", 90.0);
+            Value(read, ReturnCutoff, Exact(cutoff, out string cutoffText), cutoffText, "has a return dead zone cutoff angle JoyShockMapper cannot store exactly");
 
             if (Text(settings, "Name", null) is string name && name.Length > 0 || Text(payload, "Name", null) is string actionName && actionName.Length > 0)
             {
@@ -721,7 +788,13 @@ namespace DS4MapperTest.Jsm.Projection
         {
             switch (setting)
             {
-                case Sens: return "Joystick Mouse DegreesPerSecond, VerticalScale";
+                case Sens: return "Joystick Mouse and Hybrid Aim DegreesPerSecond, VerticalScale";
+                case Power: return "Joystick Mouse and Hybrid Aim StickPower";
+                case Mouselike: return "Hybrid Aim MouselikeFactor, MouselikeVerticalScale";
+                case ReturnActive: return "Hybrid Aim ReturnDeadzoneEnabled";
+                case EdgePush: return "Hybrid Aim EdgePushEnabled";
+                case ReturnAngle: return "Hybrid Aim ReturnDeadzoneAngle";
+                case ReturnCutoff: return "Hybrid Aim ReturnDeadzoneCutoffAngle";
                 case Inner: return "Joystick Mouse and Directional Pad DeadZone, Flick Stick ReleaseThreshold";
                 case Outer: return "Joystick Mouse MaxZone, Flick Stick FlickThreshold and ReleaseThreshold";
                 case FlickTime: return "Flick Stick FlickTime";
@@ -809,6 +882,7 @@ namespace DS4MapperTest.Jsm.Projection
                 ["SubMode"] = read.Type == FlickType ? SubModeName(settings) : null,
                 ["OutputStick"] = read.Type == TranslateType ? OutputStickOf(settings) : null,
                 ["JsmOutput"] = read.Type == TranslateType ? Bool(settings, "JsmOutput", false) : (JToken)null,
+                ["Units"] = read.Type == HybridType ? (HybridCounts(settings) ? "Counts" : "Degrees") : null,
             };
         }
 
@@ -839,7 +913,23 @@ namespace DS4MapperTest.Jsm.Projection
             double edge = TryNumber(settings, "FlickThreshold", 0.7, out double threshold) ? threshold : 0.7;
             switch (type)
             {
+                case HybridType:
+                    switch (setting)
+                    {
+                        case Sens: return new[] { ("DegreesPerSecond", 360.0), ("VerticalScale", 1.0) };
+                        case Inner: return new[] { ("DeadZone", 0.1) };
+                        case Outer: return new[] { ("MaxZone", 0.9) };
+                        case Power: return new[] { ("StickPower", 1.0) };
+                        case Mouselike: return new[] { ("MouselikeFactor", StickActions.StickHybridAim.DefaultMouselikeFactor), ("MouselikeVerticalScale", -1.0) };
+                        case ReturnActive: return new[] { ("ReturnDeadzoneEnabled", double.NaN) };
+                        case EdgePush: return new[] { ("EdgePushEnabled", double.NaN) };
+                        case ReturnAngle: return new[] { ("ReturnDeadzoneAngle", 45.0) };
+                        case ReturnCutoff: return new[] { ("ReturnDeadzoneCutoffAngle", 90.0) };
+                    }
+
+                    break;
                 case MouseType:
+                    if (setting == Power) return new[] { ("StickPower", 1.0) };
                     if (setting == Sens) return new[] { ("DegreesPerSecond", 360.0), ("VerticalScale", 1.0) };
                     if (setting == Inner) return new[] { ("DeadZone", 0.1) };
                     if (setting == Outer) return new[] { ("MaxZone", 1.0) };
@@ -937,6 +1027,7 @@ namespace DS4MapperTest.Jsm.Projection
                 case RotateOnly:
                 case VirtualLeft:
                 case VirtualRight:
+                case HybridAim:
                 case MouseArea:
                 case MouseRing: return mode;
                 default: return null;
@@ -1020,7 +1111,14 @@ namespace DS4MapperTest.Jsm.Projection
                     Report(new JsmMergeEntry(JsmMergeEntryKind.Created, Title(stick), input,
                         "a " + TypeTitle(type, mode) + " set up as JoyShockMapper's " + mode, 0, modeLine));
                 }
-                else if (before.Type != type)
+                else if (before.Type == HybridType && type == HybridType && !HybridCounts(before.Settings) && !hasModeLine)
+                {
+                    // A Hybrid Aim in calibrated degrees, and the text does not state its mode: its numbers are not
+                    // JoyShockMapper's, so the text's lines are not written into it.
+                    NoteZoneLines(stick, inert: true, "the " + Name(stick) + " is a Hybrid Aim in calibrated degrees");
+                    return;
+                }
+                else if (before.Type != type || (type == HybridType && !HybridCounts(before.Settings)))
                 {
                     if (!hasModeLine && !before.Readable)
                     {
@@ -1029,7 +1127,7 @@ namespace DS4MapperTest.Jsm.Projection
                         return;
                     }
 
-                    string from = TypeTitle(before.Type, before.Mode);
+                    string from = before.Type == HybridType && !HybridCounts(before.Settings) ? "Hybrid Aim (calibrated degrees)" : TypeTitle(before.Type, before.Mode);
                     List<string> lost = LostContent(before);
                     if (lost.Count > 0)
                     {
@@ -1202,7 +1300,7 @@ namespace DS4MapperTest.Jsm.Projection
                             return changed ? JsmFormat.Number(outer) : null;
                         }
 
-                        return SetNumber(settings, "MaxZone", 1.0, OuterEdge(outer)) ? JsmFormat.Number(outer) : null;
+                        return SetNumber(settings, "MaxZone", type == HybridType ? 0.9 : 1.0, OuterEdge(outer)) ? JsmFormat.Number(outer) : null;
                     }
 
                     case Sens:
@@ -1234,6 +1332,24 @@ namespace DS4MapperTest.Jsm.Projection
                         return Simple(settings, "SnapStrength", 1.0, setting, value => value);
                     case DeadzoneAngle:
                         return Simple(settings, "FrontAngleDeadzone", 7.0, setting, value => Limit(setting, value, 0.0, MaxFrontAngle));
+                    case Power:
+                        return Simple(settings, "StickPower", 1.0, setting, value => Limit(setting, value, 0.0, StickActions.StickHybridAim.MaxStickPower));
+                    case Mouselike:
+                        return WriteMouselike(settings);
+                    case ReturnActive:
+                    case EdgePush:
+                    {
+                        string key = setting == ReturnActive ? "ReturnDeadzoneEnabled" : "EdgePushEnabled";
+                        bool on = state.Settings.Get(setting)?.IsOn ?? true;
+                        if (Bool(settings, key, true) == on) return null;
+                        settings[key] = on;
+                        return on ? "ON" : "OFF";
+                    }
+
+                    case ReturnAngle:
+                        return Simple(settings, "ReturnDeadzoneAngle", 45.0, setting, value => value);
+                    case ReturnCutoff:
+                        return Simple(settings, "ReturnDeadzoneCutoffAngle", 90.0, setting, value => Limit(setting, value, 0.0, 180.0));
                     case ResolutionX:
                     case ResolutionY:
                     {
@@ -1295,6 +1411,40 @@ namespace DS4MapperTest.Jsm.Projection
                 if (degrees > 0.0)
                 {
                     changed |= SetNumber(settings, "VerticalScale", 1.0, Limit(Sens, y / degrees, 0.0, MaxVerticalScale, vertical: true));
+                }
+
+                return changed ? (y == x ? JsmFormat.Number(x) : JsmFormat.Number(x) + " " + JsmFormat.Number(y)) : null;
+            }
+
+            // MOUSELIKE_FACTOR x [y]: MouselikeFactor and its vertical scale y / x.
+            private string WriteMouselike(JObject settings)
+            {
+                JsmValue value = state.Settings.Get(Mouselike);
+                double x = value == null ? 90.0 : Model(value), y = value == null ? x : JsmNumber.ToModelValue(value.Y);
+                if (x < 0.0 || y < 0.0)
+                {
+                    NotApplied(Mouselike, "A negative MOUSELIKE_FACTOR (inverted movement) is not supported in the app yet, so this line has no effect.");
+                    return null;
+                }
+
+                if (x == 0.0 && y != 0.0)
+                {
+                    NotApplied(Mouselike, "A vertical mouselike factor with no horizontal one is not supported in the app yet, so this line has no effect.");
+                    return null;
+                }
+
+                double factor = Limit(Mouselike, x, 0.0, StickActions.StickHybridAim.MaxMouselikeFactor);
+                bool changed = SetNumber(settings, "MouselikeFactor", StickActions.StickHybridAim.DefaultMouselikeFactor, factor);
+                if (factor > 0.0)
+                {
+                    double scale = Limit(Mouselike, y / factor, 0.0, MaxVerticalScale, vertical: true);
+                    double current = settings["MouselikeVerticalScale"] != null && settings["MouselikeVerticalScale"].Type != JTokenType.Null
+                        ? Number(settings, "MouselikeVerticalScale", 1.0) : Number(settings, "VerticalScale", 1.0);
+                    if (current != scale || settings["MouselikeVerticalScale"] == null)
+                    {
+                        changed |= current != scale;
+                        settings["MouselikeVerticalScale"] = scale;
+                    }
                 }
 
                 return changed ? (y == x ? JsmFormat.Number(x) : JsmFormat.Number(x) + " " + JsmFormat.Number(y)) : null;
@@ -1528,6 +1678,28 @@ namespace DS4MapperTest.Jsm.Projection
                         ["ActionMode"] = AreaType,
                         ["Settings"] = new JObject { ["RadiusPixels"] = StickActions.StickMouseArea.DefaultRadiusPixels },
                     };
+                case HybridType:
+                    // JoyShockMapper's HYBRID_AIM defaults, in its mouse counts.
+                    return new JObject
+                    {
+                        ["Id"] = 0,
+                        ["ActionMode"] = HybridType,
+                        ["Settings"] = new JObject
+                        {
+                            ["Units"] = "Counts",
+                            ["DegreesPerSecond"] = 360.0,
+                            ["VerticalScale"] = 1.0,
+                            ["MouselikeFactor"] = 90.0,
+                            ["MouselikeVerticalScale"] = 1.0,
+                            ["DeadZone"] = 0.15,
+                            ["MaxZone"] = edge,
+                            ["OutputCurve"] = "Linear",
+                            ["EdgePushEnabled"] = true,
+                            ["ReturnDeadzoneEnabled"] = true,
+                            ["ReturnDeadzoneAngle"] = 45.0,
+                            ["ReturnDeadzoneCutoffAngle"] = 90.0,
+                        },
+                    };
                 default:
                     return new JObject
                     {
@@ -1660,6 +1832,17 @@ namespace DS4MapperTest.Jsm.Projection
                     break;
                 case AreaType:
                     CheckOwned("RadiusPixels", StickActions.StickMouseArea.DefaultRadiusPixels, StickActions.StickMouseArea.DefaultRadiusPixels, "area radius");
+                    break;
+                case HybridType:
+                    if (!HybridCounts(settings)) lost.Add("its speeds in calibrated degrees");
+                    if (Text(settings, "OutputCurve", "Linear") != "Linear") lost.Add("output curve");
+                    CheckOwned("DegreesPerSecond", 360.0, 360.0, "turn speed");
+                    CheckOwned("MouselikeFactor", StickActions.StickHybridAim.DefaultMouselikeFactor, 90.0, "mouselike factor");
+                    CheckOwned("DeadZone", 0.1, 0.15, "dead zone");
+                    CheckOwned("MaxZone", 0.9, 0.9, "max zone");
+                    CheckOwned("StickPower", 1.0, 1.0, "stick power");
+                    CheckOwned("ReturnDeadzoneAngle", 45.0, 45.0, "return dead zone angle");
+                    CheckOwned("ReturnDeadzoneCutoffAngle", 90.0, 90.0, "return dead zone cutoff angle");
                     break;
                 default:
                     if (!read.Unbound) lost.Add("its " + TypeTitle(read.Type, null) + " settings");

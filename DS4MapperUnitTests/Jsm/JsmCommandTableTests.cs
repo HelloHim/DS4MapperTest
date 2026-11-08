@@ -125,9 +125,11 @@ namespace DS4MapperUnitTests.Jsm
                 "FLICK_STICK_OUTPUT", "RUMBLE",
                 // MOUSE_RING.
                 "SCREEN_RESOLUTION_X", "SCREEN_RESOLUTION_Y", "MOUSE_RING_RADIUS",
+                // HYBRID_AIM and STICK_POWER.
+                "STICK_POWER", "MOUSELIKE_FACTOR", "RETURN_DEADZONE_IS_ACTIVE", "EDGE_PUSH_IS_ACTIVE", "RETURN_DEADZONE_ANGLE", "RETURN_DEADZONE_ANGLE_CUTOFF",
             };
             CollectionAssert.AreEqual(expected.OrderBy(name => name).ToArray(), implemented);
-            Assert.AreEqual(93, implemented.Length);
+            Assert.AreEqual(99, implemented.Length);
             Assert.AreEqual(JsmSupport.Implemented, Info("MOUSE_X_FROM_GYRO_AXIS").Support, "Part 2 (G6)");
             Assert.AreEqual(JsmSupport.Implemented, Info("MOUSE_Y_FROM_GYRO_AXIS").Support, "Part 2 (G6)");
             Assert.IsTrue(Table.All.Any(command => command.Info.Support == JsmSupport.Pending));
@@ -216,6 +218,12 @@ namespace DS4MapperUnitTests.Jsm
                 ["SCREEN_RESOLUTION_X"] = ("RIGHT_STICK_MODE = MOUSE_RING", "SCREEN_RESOLUTION_X = 2560"),
                 ["SCREEN_RESOLUTION_Y"] = ("RIGHT_STICK_MODE = MOUSE_RING", "SCREEN_RESOLUTION_Y = 1440"),
                 ["MOUSE_RING_RADIUS"] = ("RIGHT_STICK_MODE = MOUSE_RING", "MOUSE_RING_RADIUS = 200"),
+                ["STICK_POWER"] = ("RIGHT_STICK_MODE = HYBRID_AIM", "STICK_POWER = 2"),
+                ["MOUSELIKE_FACTOR"] = ("RIGHT_STICK_MODE = HYBRID_AIM", "MOUSELIKE_FACTOR = 120"),
+                ["RETURN_DEADZONE_IS_ACTIVE"] = ("RIGHT_STICK_MODE = HYBRID_AIM", "RETURN_DEADZONE_IS_ACTIVE = OFF"),
+                ["EDGE_PUSH_IS_ACTIVE"] = ("RIGHT_STICK_MODE = HYBRID_AIM", "EDGE_PUSH_IS_ACTIVE = OFF"),
+                ["RETURN_DEADZONE_ANGLE"] = ("RIGHT_STICK_MODE = HYBRID_AIM", "RETURN_DEADZONE_ANGLE = 30"),
+                ["RETURN_DEADZONE_ANGLE_CUTOFF"] = ("RIGHT_STICK_MODE = HYBRID_AIM", "RETURN_DEADZONE_ANGLE_CUTOFF = 60"),
             };
             foreach (string button in JsmMergeCompiler.ImplementedCommands.Where(name => Info(name).Kind == JsmCommandKind.Button))
             {
@@ -350,7 +358,7 @@ namespace DS4MapperUnitTests.Jsm
             Assert.AreEqual(JsmSupport.Implemented, Info("RESET_MAPPINGS").Support);
             Assert.AreEqual(0, Info("E").PendingStep);
             Assert.AreEqual(12, Info("LRING").PendingStep);
-            Assert.AreEqual(12, Info("STICK_POWER").PendingStep);
+            Assert.AreEqual(12, Info("LEFT_STICK_AXIS").PendingStep);
             Assert.AreEqual(14, Info("MUP").PendingStep);
             Assert.AreEqual(15, Info("COUNTER_OS_MOUSE_SPEED").PendingStep);
             Assert.AreEqual(JsmSupport.Implemented, Info("RUMBLE").Support, "the vibration option, relayed through SDL");
