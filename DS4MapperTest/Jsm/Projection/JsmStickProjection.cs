@@ -50,6 +50,7 @@ namespace DS4MapperTest.Jsm.Projection
             "LEFT_STICK_DEADZONE_INNER", "LEFT_STICK_DEADZONE_OUTER", "RIGHT_STICK_DEADZONE_INNER", "RIGHT_STICK_DEADZONE_OUTER",
             "FLICK_TIME", "FLICK_TIME_EXPONENT", "FLICK_SNAP_MODE", "FLICK_SNAP_STRENGTH", "FLICK_DEADZONE_ANGLE", "ROTATE_SMOOTH_OVERRIDE",
             "FLICK_STICK_OUTPUT",
+            "SCREEN_RESOLUTION_X", "SCREEN_RESOLUTION_Y", "MOUSE_RING_RADIUS",
         };
 
         internal const string NoMouse = "NO_MOUSE";
@@ -57,6 +58,7 @@ namespace DS4MapperTest.Jsm.Projection
         internal const string Flick = "FLICK";
         internal const string FlickOnly = "FLICK_ONLY";
         internal const string RotateOnly = "ROTATE_ONLY";
+        internal const string MouseRing = "MOUSE_RING";
 
         // JoyShockMapper's virtual controller stick modes: the stick drives the virtual left or right stick (any physical
         // stick to either), a Joystick (StickTranslateAction) with JsmOutput on.
@@ -68,6 +70,7 @@ namespace DS4MapperTest.Jsm.Projection
         internal const string FlickType = "StickFlickStickAction";
         internal const string PadType = "StickPadAction";
         internal const string NoActionType = "StickNoAction";
+        internal const string RingType = "StickMouseRingAction";
 
         internal const string Sens = "STICK_SENS";
         internal const string FlickTime = "FLICK_TIME";
@@ -79,9 +82,21 @@ namespace DS4MapperTest.Jsm.Projection
         internal const string FlickOutput = "FLICK_STICK_OUTPUT";
         internal const string Inner = "STICK_DEADZONE_INNER";
         internal const string Outer = "STICK_DEADZONE_OUTER";
+        internal const string ResolutionX = "SCREEN_RESOLUTION_X";
+        internal const string ResolutionY = "SCREEN_RESOLUTION_Y";
+        internal const string RingRadius = "MOUSE_RING_RADIUS";
 
-        internal static readonly string[] GlobalSettings = { Sens, FlickTime, Exponent, SnapMode, SnapStrength, DeadzoneAngle, RotateSmooth, FlickOutput };
+        // The order is the generator's: SCREEN_RESOLUTION_Y before MOUSE_RING_RADIUS, which JoyShockMapper
+        // only takes when it is at most SCREEN_RESOLUTION_Y.
+        internal static readonly string[] GlobalSettings = { Sens, FlickTime, Exponent, SnapMode, SnapStrength, DeadzoneAngle, RotateSmooth, FlickOutput,
+            ResolutionX, ResolutionY, RingRadius };
         internal static readonly string[] ZoneSettings = { Inner, Outer };
+
+        // What FLICK uses (FLICK_ONLY the same but ROTATE_SMOOTH_OVERRIDE).
+        private static readonly HashSet<string> FlickSettings = new HashSet<string>(StringComparer.Ordinal)
+        {
+            Inner, Outer, FlickTime, Exponent, SnapMode, SnapStrength, DeadzoneAngle, RotateSmooth, FlickOutput,
+        };
         internal static readonly JsmStick[] Sticks = { JsmStick.Left, JsmStick.Right };
 
         // JoyShockMapper ends a flick when the deadzone-processed length drops below 0.9 (G22).
@@ -95,6 +110,7 @@ namespace DS4MapperTest.Jsm.Projection
         private const double MaxDegreesPerSecond = 7200.0;
         private const double MaxVerticalScale = 10.0;
         private const double MaxFrontAngle = 180.0;
+        private const double MaxScreenResolution = StickActions.StickMouseRing.MaxScreenResolution;
 
         internal static string Prefix(JsmStick stick) => stick == JsmStick.Left ? "LEFT" : "RIGHT";
         internal static string ModeCommand(JsmStick stick) => Prefix(stick) + "_STICK_MODE";
@@ -110,11 +126,13 @@ namespace DS4MapperTest.Jsm.Projection
             {
                 case NoMouse: return setting == Inner;
                 case Aim: return setting == Sens || setting == Inner || setting == Outer;
-                case Flick: return setting != Sens;
-                case FlickOnly: return setting != Sens && setting != RotateSmooth;
+                case Flick: return FlickSettings.Contains(setting);
+                case FlickOnly: return FlickSettings.Contains(setting) && setting != RotateSmooth;
                 case RotateOnly: return setting == Inner || setting == Outer || setting == RotateSmooth || setting == FlickOutput;
                 case VirtualLeft:
                 case VirtualRight: return setting == Inner || setting == Outer;
+                // JoyShock.cpp 1119-1137: only the direction after the inner dead zone is used.
+                case MouseRing: return setting == Inner || setting == ResolutionX || setting == ResolutionY || setting == RingRadius;
                 default: return false;
             }
         }
@@ -130,6 +148,7 @@ namespace DS4MapperTest.Jsm.Projection
                 case RotateOnly: return FlickType;
                 case VirtualLeft:
                 case VirtualRight: return TranslateType;
+                case MouseRing: return RingType;
                 default: return null;
             }
         }
@@ -319,6 +338,10 @@ namespace DS4MapperTest.Jsm.Projection
                     case TranslateType:
                         ReadTranslate(read, payload, model);
                         break;
+                    case RingType:
+                        read.Mode = MouseRing;
+                        ReadRing(read, payload);
+                        break;
                     default:
                         read.Reasons.Add(new JsmUiOnlyReason(string.Empty, "The " + Name(stick) + " is a " + TypeTitle(type, null) +
                             ", which the text cannot describe yet", true));
@@ -426,6 +449,45 @@ namespace DS4MapperTest.Jsm.Projection
             {
                 read.Residue.Add(new JsmUiOnlyReason("Name", "the " + Name(read.Stick) + "'s name is kept", false));
             }
+        }
+
+        // MOUSE_RING: a Mouse Ring. JoyShockMapper floors MOUSE_RING_RADIUS and takes it only up to
+        // SCREEN_RESOLUTION_Y (main.cpp 2407-2409), so the text can say a whole radius up to the height.
+        private static void ReadRing(StickRead read, JObject payload)
+        {
+            JObject settings = read.Settings ?? new JObject();
+            double inner = Number(settings, "DeadZone", 0.1);
+            double width = Number(settings, "ScreenResolutionX", StickActions.StickMouseRing.DefaultScreenResolutionX);
+            double height = Number(settings, "ScreenResolutionY", StickActions.StickMouseRing.DefaultScreenResolutionY);
+            double radius = RingRadiusOf(settings);
+            Value(read, Inner, Exact(inner, out string innerText) && inner >= 0.0 && inner <= 1.0, innerText,
+                "has the dead zone " + Show(inner) + ", which is not a number JoyShockMapper can store exactly");
+            Value(read, ResolutionX, Exact(width, out string widthText) && width > 0.0, widthText,
+                "is worked out on a screen " + Show(width) + " pixels wide, which is not a number JoyShockMapper can store exactly");
+            Value(read, ResolutionY, Exact(height, out string heightText) && height > 0.0, heightText,
+                "is worked out on a screen " + Show(height) + " pixels high, which is not a number JoyShockMapper can store exactly");
+            Value(read, RingRadius, Exact(radius, out string radiusText) && radius == Math.Floor(radius) && radius <= height, radiusText,
+                radius > height
+                    ? "has a ring radius of " + Show(radius) + " pixels, larger than the screen height; JoyShockMapper's MOUSE_RING_RADIUS is at most SCREEN_RESOLUTION_Y"
+                    : "has a ring radius of " + Show(radius) + " pixels; JoyShockMapper's MOUSE_RING_RADIUS is a whole number of pixels");
+
+            if (Text(settings, "Name", null) is string name && name.Length > 0 || Text(payload, "Name", null) is string actionName && actionName.Length > 0)
+            {
+                read.Residue.Add(new JsmUiOnlyReason("Name", "the " + Name(read.Stick) + "'s name is kept", false));
+            }
+        }
+
+        // The ring radius in pixels; a profile saved before the radius was in pixels holds "RingRadius", a
+        // fraction of the screen, which the app loads as that fraction of 1080 pixels.
+        internal static double RingRadiusOf(JObject settings)
+        {
+            if (settings?["RadiusPixels"] == null && settings?["RingRadius"] != null)
+            {
+                double fraction = Number(settings, "RingRadius", 0.0);
+                return Math.Floor(Math.Clamp(fraction, 0.0, 1.0) * StickActions.StickMouseRing.LegacyScreenHeight);
+            }
+
+            return Number(settings, "RadiusPixels", StickActions.StickMouseRing.DefaultRadiusPixels);
         }
 
         // ---- Split Axes ---------------------------------------------------------------------------------
@@ -631,6 +693,9 @@ namespace DS4MapperTest.Jsm.Projection
                 case SnapStrength: return "Flick Stick SnapStrength";
                 case DeadzoneAngle: return "Flick Stick FrontAngleDeadzone";
                 case FlickOutput: return "Flick Stick OutputMode";
+                case ResolutionX: return "Mouse Ring ScreenResolutionX";
+                case ResolutionY: return "Mouse Ring ScreenResolutionY";
+                case RingRadius: return "Mouse Ring RadiusPixels";
                 default: return "Flick Stick RotateSmoothOverride";
             }
         }
@@ -749,6 +814,12 @@ namespace DS4MapperTest.Jsm.Projection
                     if (setting == Inner) return new[] { ("DeadZone", 0.3) };
                     if (setting == Outer) return new[] { ("MaxZone", 1.0) };
                     break;
+                case RingType:
+                    if (setting == Inner) return new[] { ("DeadZone", 0.1) };
+                    if (setting == ResolutionX) return new[] { ("ScreenResolutionX", StickActions.StickMouseRing.DefaultScreenResolutionX) };
+                    if (setting == ResolutionY) return new[] { ("ScreenResolutionY", StickActions.StickMouseRing.DefaultScreenResolutionY) };
+                    if (setting == RingRadius) return new[] { ("RadiusPixels", StickActions.StickMouseRing.DefaultRadiusPixels), ("RingRadius", -1.0) };
+                    break;
                 case FlickType:
                     switch (setting)
                     {
@@ -825,7 +896,8 @@ namespace DS4MapperTest.Jsm.Projection
                 case FlickOnly:
                 case RotateOnly:
                 case VirtualLeft:
-                case VirtualRight: return mode;
+                case VirtualRight:
+                case MouseRing: return mode;
                 default: return null;
             }
         }
@@ -1121,6 +1193,34 @@ namespace DS4MapperTest.Jsm.Projection
                         return Simple(settings, "SnapStrength", 1.0, setting, value => value);
                     case DeadzoneAngle:
                         return Simple(settings, "FrontAngleDeadzone", 7.0, setting, value => Limit(setting, value, 0.0, MaxFrontAngle));
+                    case ResolutionX:
+                    case ResolutionY:
+                    {
+                        // JoyShockMapper turns a negative size into 0 (filterPositive) and then divides by it.
+                        if (Model(state.Settings.Get(setting)) <= 0.0)
+                        {
+                            NotApplied(setting, "A screen size of 0 is not supported in the app (JoyShockMapper would divide by it), so this line has no effect.");
+                            return null;
+                        }
+
+                        return setting == ResolutionX
+                            ? Simple(settings, "ScreenResolutionX", StickActions.StickMouseRing.DefaultScreenResolutionX, setting,
+                                value => Limit(setting, value, 0.0, MaxScreenResolution))
+                            : Simple(settings, "ScreenResolutionY", StickActions.StickMouseRing.DefaultScreenResolutionY, setting,
+                                value => Limit(setting, value, 0.0, MaxScreenResolution));
+                    }
+                    case RingRadius:
+                    {
+                        // A legacy fraction becomes the pixels it loads as, then takes the text's value.
+                        if (settings["RingRadius"] != null)
+                        {
+                            if (settings["RadiusPixels"] == null) settings["RadiusPixels"] = RingRadiusOf(settings);
+                            settings.Remove("RingRadius");
+                        }
+
+                        return Simple(settings, "RadiusPixels", StickActions.StickMouseRing.DefaultRadiusPixels, setting,
+                            value => Limit(setting, value, 0.0, MaxScreenResolution));
+                    }
                     default:
                         // A negative override is JoyShockMapper's default smoothing, as -1 is in the app.
                         return Simple(settings, "RotateSmoothOverride", -1.0, setting, value => value < -1.0 ? -1.0 : Limit(setting, value, -1.0, 1.0));
@@ -1366,6 +1466,20 @@ namespace DS4MapperTest.Jsm.Projection
                             ["JsmOutput"] = true,
                         },
                     };
+                case RingType:
+                    return new JObject
+                    {
+                        ["Id"] = 0,
+                        ["ActionMode"] = RingType,
+                        ["Settings"] = new JObject
+                        {
+                            ["DeadZone"] = 0.15,
+                            ["MaxZone"] = 1.0,
+                            ["ScreenResolutionX"] = StickActions.StickMouseRing.DefaultScreenResolutionX,
+                            ["ScreenResolutionY"] = StickActions.StickMouseRing.DefaultScreenResolutionY,
+                            ["RadiusPixels"] = StickActions.StickMouseRing.DefaultRadiusPixels,
+                        },
+                    };
                 default:
                     return new JObject
                     {
@@ -1487,6 +1601,13 @@ namespace DS4MapperTest.Jsm.Projection
                     if (Bool(settings, "InvertX", false) || Bool(settings, "InvertY", false)) lost.Add("inversion");
                     CheckOwned("DeadZone", 0.3, 0.15, "dead zone");
                     CheckOwned("MaxZone", 1.0, OuterEdge(0.1), "max zone");
+                    break;
+                case RingType:
+                    Check("MaxZone", 1.0, 1.0, "max zone");
+                    CheckOwned("DeadZone", 0.1, 0.15, "dead zone");
+                    CheckOwned("ScreenResolutionX", StickActions.StickMouseRing.DefaultScreenResolutionX, StickActions.StickMouseRing.DefaultScreenResolutionX, "screen width");
+                    CheckOwned("ScreenResolutionY", StickActions.StickMouseRing.DefaultScreenResolutionY, StickActions.StickMouseRing.DefaultScreenResolutionY, "screen height");
+                    CheckOwned("RadiusPixels", StickActions.StickMouseRing.DefaultRadiusPixels, StickActions.StickMouseRing.DefaultRadiusPixels, "ring radius");
                     break;
                 default:
                     if (!read.Unbound) lost.Add("its " + TypeTitle(read.Type, null) + " settings");

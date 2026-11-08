@@ -9254,16 +9254,54 @@ namespace DS4MapperTest
         {
             private StickMouseRing ringAction;
 
-            public double RingRadius
+            public double ScreenResolutionX
             {
-                get => ringAction.RingRadius;
+                get => ringAction.ScreenResolutionX;
                 set
                 {
-                    ringAction.RingRadius = value;
-                    RingRadiusChanged?.Invoke(this, EventArgs.Empty);
+                    ringAction.ScreenResolutionX = value;
+                    ScreenResolutionXChanged?.Invoke(this, EventArgs.Empty);
                 }
             }
-            public event EventHandler RingRadiusChanged;
+            public event EventHandler ScreenResolutionXChanged;
+
+            public double ScreenResolutionY
+            {
+                get => ringAction.ScreenResolutionY;
+                set
+                {
+                    ringAction.ScreenResolutionY = value;
+                    ScreenResolutionYChanged?.Invoke(this, EventArgs.Empty);
+                }
+            }
+            public event EventHandler ScreenResolutionYChanged;
+
+            public double RadiusPixels
+            {
+                get => ringAction.RadiusPixels;
+                set
+                {
+                    ringAction.RadiusPixels = value;
+                    RadiusPixelsChanged?.Invoke(this, EventArgs.Empty);
+                }
+            }
+            public event EventHandler RadiusPixelsChanged;
+
+            // Profiles saved before the radius was in pixels hold a fraction of the screen (read only). A
+            // RadiusPixels later in the same settings wins.
+            [JsonProperty("RingRadius")]
+            public double? LegacyRingRadius
+            {
+                get => null;
+                set
+                {
+                    if (value is double fraction && double.IsFinite(fraction))
+                    {
+                        RadiusPixels = Math.Floor(Math.Clamp(fraction, 0.0, 1.0) * StickMouseRing.LegacyScreenHeight);
+                    }
+                }
+            }
+            public bool ShouldSerializeLegacyRingRadius() => false;
 
             public double DeadZone
             {
@@ -9305,7 +9343,9 @@ namespace DS4MapperTest
             settings = new StickMouseRingSettings(ringAction);
 
             NameChanged += StickMouseRingActionSerializer_NameChanged;
-            settings.RingRadiusChanged += Settings_RingRadiusChanged;
+            settings.ScreenResolutionXChanged += (sender, e) => ringAction.ChangedProperties.Add(StickMouseRing.PropertyKeyStrings.SCREEN_RESOLUTION_X);
+            settings.ScreenResolutionYChanged += (sender, e) => ringAction.ChangedProperties.Add(StickMouseRing.PropertyKeyStrings.SCREEN_RESOLUTION_Y);
+            settings.RadiusPixelsChanged += (sender, e) => ringAction.ChangedProperties.Add(StickMouseRing.PropertyKeyStrings.RADIUS_PIXELS);
             settings.DeadZoneChanged += Settings_DeadZoneChanged;
             settings.MaxZoneChanged += Settings_MaxZoneChanged;
         }
@@ -9324,11 +9364,6 @@ namespace DS4MapperTest
         private void StickMouseRingActionSerializer_NameChanged(object sender, EventArgs e)
         {
             ringAction.ChangedProperties.Add(StickMouseRing.PropertyKeyStrings.NAME);
-        }
-
-        private void Settings_RingRadiusChanged(object sender, EventArgs e)
-        {
-            ringAction.ChangedProperties.Add(StickMouseRing.PropertyKeyStrings.RING_RADIUS);
         }
 
         private void Settings_DeadZoneChanged(object sender, EventArgs e)

@@ -123,9 +123,11 @@ namespace DS4MapperUnitTests.Jsm
                 "LEFT_STICK_UNDEADZONE_INNER", "LEFT_STICK_UNDEADZONE_OUTER", "LEFT_STICK_UNPOWER", "LEFT_STICK_VIRTUAL_SCALE",
                 "RIGHT_STICK_UNDEADZONE_INNER", "RIGHT_STICK_UNDEADZONE_OUTER", "RIGHT_STICK_UNPOWER", "RIGHT_STICK_VIRTUAL_SCALE",
                 "FLICK_STICK_OUTPUT", "RUMBLE",
+                // MOUSE_RING.
+                "SCREEN_RESOLUTION_X", "SCREEN_RESOLUTION_Y", "MOUSE_RING_RADIUS",
             };
             CollectionAssert.AreEqual(expected.OrderBy(name => name).ToArray(), implemented);
-            Assert.AreEqual(90, implemented.Length);
+            Assert.AreEqual(93, implemented.Length);
             Assert.AreEqual(JsmSupport.Implemented, Info("MOUSE_X_FROM_GYRO_AXIS").Support, "Part 2 (G6)");
             Assert.AreEqual(JsmSupport.Implemented, Info("MOUSE_Y_FROM_GYRO_AXIS").Support, "Part 2 (G6)");
             Assert.IsTrue(Table.All.Any(command => command.Info.Support == JsmSupport.Pending));
@@ -211,6 +213,9 @@ namespace DS4MapperUnitTests.Jsm
                 ["RIGHT_STICK_VIRTUAL_SCALE"] = ("", "RIGHT_STICK_VIRTUAL_SCALE = 2"),
                 ["FLICK_STICK_OUTPUT"] = ("VIRTUAL_CONTROLLER = XBOX\nRIGHT_STICK_MODE = FLICK", "FLICK_STICK_OUTPUT = RIGHT_STICK"),
                 ["RUMBLE"] = ("VIRTUAL_CONTROLLER = XBOX", "RUMBLE = OFF"),
+                ["SCREEN_RESOLUTION_X"] = ("RIGHT_STICK_MODE = MOUSE_RING", "SCREEN_RESOLUTION_X = 2560"),
+                ["SCREEN_RESOLUTION_Y"] = ("RIGHT_STICK_MODE = MOUSE_RING", "SCREEN_RESOLUTION_Y = 1440"),
+                ["MOUSE_RING_RADIUS"] = ("RIGHT_STICK_MODE = MOUSE_RING", "MOUSE_RING_RADIUS = 200"),
             };
             foreach (string button in JsmMergeCompiler.ImplementedCommands.Where(name => Info(name).Kind == JsmCommandKind.Button))
             {

@@ -121,7 +121,7 @@ namespace DS4MapperTest.ViewModels
                 StickAbsMousePropViewModel => "Uses stick position for absolute mouse output.",
                 StickFlickStickPropViewModel => "Flicks the camera to a stick angle instantly, with optional continued rotation while held.",
                 StickHybridAimPropViewModel => "Combines aim-stick turn rate near centre with mouse-drag-like motion at the stick's edge.",
-                StickMouseRingPropViewModel => "Places the mouse cursor on a fixed ring around screen centre based on stick angle.",
+                StickMouseRingPropViewModel => "Places the mouse cursor on a ring around the centre of the screen in the stick's direction (JoyShockMapper's MOUSE_RING).",
                 _ => "This stick does not produce any output.",
             };
 

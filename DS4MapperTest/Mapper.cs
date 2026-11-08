@@ -60,6 +60,11 @@ namespace DS4MapperTest
             public int WheelX;
             public int WheelY;
             public bool WheelSync;
+
+            // Motion the poll drops when a Mouse Ring places the cursor (JoyShockMapper's lockMouse): the gyro
+            // mouse, the Joystick Mouse and the flick stick.
+            public double LockableX;
+            public double LockableY;
         }
 
         private static readonly Logger logger = LogManager.GetCurrentClassLogger();
@@ -1846,6 +1851,38 @@ namespace DS4MapperTest
             state.Y = y;
         }
 
+        // Motion JoyShockMapper puts through its gyro mouse path (gyro, AIM and flick sticks), which a Mouse Ring
+        // that places the cursor this poll stops (main.cpp 1118, lockMouse).
+        public void AddLockableRouteRelativeMouseMotion(MouseOutputRoute route, double x, double y)
+        {
+            RelativeRouteMouseState state = GetRouteMouseState(route);
+            state.LockableX += x;
+            state.LockableY += y;
+        }
+
+        public void SetLockableRouteRelativeMouseMotion(MouseOutputRoute route, double x, double y)
+        {
+            RelativeRouteMouseState state = GetRouteMouseState(route);
+            state.LockableX = x;
+            state.LockableY = y;
+        }
+
+        // Set by a Mouse Ring while it places the cursor; cleared when the poll is sent.
+        private bool relativeMouseLocked;
+        internal bool RelativeMouseLocked => relativeMouseLocked;
+
+        public void LockRelativeMouseForPoll()
+        {
+            relativeMouseLocked = true;
+        }
+
+        // Places the cursor at a fraction of the primary monitor, as JoyShockMapper's setMouseNorm does.
+        public void SetAbsoluteMouseOnPrimaryMonitor(double x, double y)
+        {
+            (absMouseX, absMouseY) = DesktopGeometry.PrimaryToVirtualDesktop(x, y);
+            absMouseSync = true;
+        }
+
         public void SetRouteRelativeMouseSync(MouseOutputRoute route, bool sync)
         {
             GetRouteMouseState(route).Sync = sync;
@@ -1936,7 +1973,7 @@ namespace DS4MapperTest
         {
             if (routeMouseStates.TryGetValue(route, out RelativeRouteMouseState state))
             {
-                snapshot = new RouteMouseStateSnapshot(state.X, state.Y, state.Sync,
+                snapshot = new RouteMouseStateSnapshot(state.X + state.LockableX, state.Y + state.LockableY, state.Sync,
                     state.XRemainder, state.YRemainder, state.WheelX, state.WheelY,
                     state.WheelSync);
                 return true;
@@ -3325,6 +3362,14 @@ namespace DS4MapperTest
 
             foreach ((MouseOutputRoute route, RelativeRouteMouseState state) in routeMouseStates)
             {
+                if (!relativeMouseLocked)
+                {
+                    state.X += state.LockableX;
+                    state.Y += state.LockableY;
+                }
+
+                state.LockableX = state.LockableY = 0.0;
+
                 if (route == MouseOutputRoute.Other)
                 {
                     continue;
@@ -3355,6 +3400,7 @@ namespace DS4MapperTest
             }
 
             mouseEventFired = false;
+            relativeMouseLocked = false;
 
             if (absMouseSync)
             {

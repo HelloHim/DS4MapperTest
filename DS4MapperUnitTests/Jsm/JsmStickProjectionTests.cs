@@ -170,7 +170,7 @@ namespace DS4MapperUnitTests.Jsm
             AssertUiOnly(Pad(s => s["Rotation"] = 15), "rotated");
             AssertUiOnly(Pad(s => s["CounterMovementReleasePressEnabled"] = true), "counter movement");
             AssertUiOnly(new JObject { ["ActionMode"] = "StickTranslateAction", ["Settings"] = new JObject() }, "is a Joystick");
-            AssertUiOnly(new JObject { ["ActionMode"] = "StickMouseRingAction", ["Settings"] = new JObject() }, "is a Mouse Ring");
+            AssertUiOnly(new JObject { ["ActionMode"] = "StickAbsMouseAction", ["Settings"] = new JObject() }, "is a Absolute Mouse");
         }
 
         // A d-pad ring zone is on whenever its binding has something bound; the text cannot say either ring yet.
@@ -269,7 +269,6 @@ namespace DS4MapperUnitTests.Jsm
             UniversalProfile start = With(Aim(s => s["DegreesPerSecond"] = 500.0));
             foreach ((string mode, string shown) in new[]
             {
-                ("MOUSE_RING", "This stick mode is not supported in the app yet, so this line has no effect."),
                 ("SCROLL_WHEEL", "This stick mode is not supported in the app yet, so this line has no effect."),
                 ("HYBRID_AIM", "This stick mode is not supported in the app yet, so this line has no effect."),
                 ("INNER_RING", "Ring mode INNER is not supported in the app yet, so this line has no effect."),

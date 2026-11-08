@@ -551,7 +551,7 @@ namespace DS4MapperTest.StickActions
         {
             if (tempMouseDeltaX != 0.0)
             {
-                mapper.AddRouteRelativeMouseMotion(MouseOutputRoute.FlickStick, tempMouseDeltaX, 0.0);
+                mapper.AddLockableRouteRelativeMouseMotion(MouseOutputRoute.FlickStick, tempMouseDeltaX, 0.0);
                 mapper.SetRouteRelativeMouseSync(MouseOutputRoute.FlickStick, true);
                 active = true;
             }

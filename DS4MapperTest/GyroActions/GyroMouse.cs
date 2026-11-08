@@ -943,13 +943,13 @@ namespace DS4MapperTest.GyroActions
                     mouseParams.smoothingFilterSettings.filterY,
                     ref outXMotion, ref outYMotion);
 
-                mapper.AddRouteRelativeMouseMotion(MouseOutputRoute.Gyro, outXMotion, outYMotion);
+                mapper.AddLockableRouteRelativeMouseMotion(MouseOutputRoute.Gyro, outXMotion, outYMotion);
                 mapper.SetRouteRelativeMouseSync(MouseOutputRoute.Gyro, mouseSync);
             }
             else
             {
                 // Allow mapper to handle event
-                mapper.AddRouteRelativeMouseMotion(MouseOutputRoute.Gyro, outXMotion, outYMotion);
+                mapper.AddLockableRouteRelativeMouseMotion(MouseOutputRoute.Gyro, outXMotion, outYMotion);
                 mapper.SetRouteRelativeMouseSync(MouseOutputRoute.Gyro, mouseSync);
             }
 

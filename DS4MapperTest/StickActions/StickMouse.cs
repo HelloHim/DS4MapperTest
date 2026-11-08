@@ -460,7 +460,7 @@ namespace DS4MapperTest.StickActions
 
         public override void Event(Mapper mapper)
         {
-            mapper.SetRouteRelativeMouseMotion(MouseOutputRoute.JoystickMouse, xMotion, yMotion);
+            mapper.SetLockableRouteRelativeMouseMotion(MouseOutputRoute.JoystickMouse, xMotion, yMotion);
             mapper.SetRouteRelativeMouseSync(MouseOutputRoute.JoystickMouse, true);
 
             bool anyButtonActive = false;

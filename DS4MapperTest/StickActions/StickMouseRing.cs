@@ -10,18 +10,20 @@ using DS4MapperTest.ActionUtil;
 
 namespace DS4MapperTest.StickActions
 {
-    // Port of JoyShockMapper's MOUSE_RING stick mode: the stick's angle
-    // (direction only, not magnitude) places the cursor at a fixed point on a
-    // circle around screen centre. Cursor position only updates while the
-    // stick is outside its deadzone; it is left in place on release, exactly
-    // matching JSM's behaviour.
+    // JoyShockMapper's MOUSE_RING stick mode (JoyShock.cpp processStick, bb69784, lines 1119-1137): while the
+    // stick is outside its dead zone, its direction (not its distance) places the cursor RadiusPixels pixels from
+    // the centre of a ScreenResolutionX by ScreenResolutionY screen. The position is worked out in those
+    // configured pixels and sent as a fraction of the primary monitor, which is how JoyShockMapper's
+    // setMouseNorm reaches Windows, so the configured resolution is authoritative: on a screen of another size
+    // the ring scales with it. In the dead zone the cursor is left where it is.
     //
-    // JSM expresses the ring radius in screen pixels plus separate
-    // SCREEN_RESOLUTION_X/Y settings, so the ring stays a true circle
-    // regardless of monitor aspect ratio. This app's absolute-mouse channel
-    // (mapper.AbsMouseX/Y, see StickAbsMouse) is already resolution-agnostic
-    // and works purely in normalized 0-1 screen-fraction space, so RingRadius
-    // here is a normalized fraction applied uniformly to X/Y instead.
+    // While the ring places the cursor, the mapper ignores the gyro mouse, the Joystick Mouse and the flick
+    // stick for that poll (JoyShockMapper's lockMouse, main.cpp 1118); Hybrid Aim, Mouse Area, trackpads and
+    // button mouse movement still move it, as they do in JoyShockMapper.
+    //
+    // One difference from JoyShockMapper bb69784: its vertical centre is SCREEN_RESOLUTION_X * 0.5 + 0.5
+    // divided by SCREEN_RESOLUTION_Y (a typo in line 1129), which puts the ring below the centre on a wide
+    // screen. The app uses SCREEN_RESOLUTION_Y, the centre of the screen its README and help text describe.
     public class StickMouseRing : StickMapAction
     {
         public class PropertyKeyStrings
@@ -29,7 +31,9 @@ namespace DS4MapperTest.StickActions
             public const string NAME = "Name";
             public const string DEAD_ZONE = "DeadZone";
             public const string MAX_ZONE = "MaxZone";
-            public const string RING_RADIUS = "RingRadius";
+            public const string SCREEN_RESOLUTION_X = "ScreenResolutionX";
+            public const string SCREEN_RESOLUTION_Y = "ScreenResolutionY";
+            public const string RADIUS_PIXELS = "RadiusPixels";
         }
 
         private HashSet<string> fullPropertySet = new HashSet<string>()
@@ -37,16 +41,27 @@ namespace DS4MapperTest.StickActions
             PropertyKeyStrings.NAME,
             PropertyKeyStrings.DEAD_ZONE,
             PropertyKeyStrings.MAX_ZONE,
-            PropertyKeyStrings.RING_RADIUS,
+            PropertyKeyStrings.SCREEN_RESOLUTION_X,
+            PropertyKeyStrings.SCREEN_RESOLUTION_Y,
+            PropertyKeyStrings.RADIUS_PIXELS,
         };
 
         public const string ACTION_TYPE_NAME = "StickMouseRingAction";
 
-        public const double DefaultRingRadius = 0.15;
-        public const double MaxRingRadius = 1.0;
+        // JoyShockMapper's defaults (main.cpp initJsmSettings).
+        public const double DefaultScreenResolutionX = 1920.0;
+        public const double DefaultScreenResolutionY = 1080.0;
+        public const double DefaultRadiusPixels = 128.0;
+        public const double MaxScreenResolution = 100000.0;
+
+        // The ring radius of profiles saved before the radius was in pixels: a fraction of the screen
+        // height (it was applied to both axes as a fraction of each).
+        public const double LegacyScreenHeight = DefaultScreenResolutionY;
 
         private StickDeadZone deadMod;
-        private double ringRadius = DefaultRingRadius;
+        private double screenResolutionX = DefaultScreenResolutionX;
+        private double screenResolutionY = DefaultScreenResolutionY;
+        private double radiusPixels = DefaultRadiusPixels;
 
         private double xNorm = 0.0, yNorm = 0.0;
         private double xMotion;
@@ -54,10 +69,25 @@ namespace DS4MapperTest.StickActions
 
         public StickDeadZone DeadMod { get => deadMod; }
 
-        public double RingRadius
+        // The width JoyShockMapper works the position out in (SCREEN_RESOLUTION_X); positive.
+        public double ScreenResolutionX
         {
-            get => ringRadius;
-            set => ringRadius = Math.Clamp(value, 0.0, MaxRingRadius);
+            get => screenResolutionX;
+            set => screenResolutionX = double.IsFinite(value) && value > 0.0 ? Math.Min(value, MaxScreenResolution) : screenResolutionX;
+        }
+
+        // The height (SCREEN_RESOLUTION_Y); positive.
+        public double ScreenResolutionY
+        {
+            get => screenResolutionY;
+            set => screenResolutionY = double.IsFinite(value) && value > 0.0 ? Math.Min(value, MaxScreenResolution) : screenResolutionY;
+        }
+
+        // The distance from the centre in pixels of that screen (MOUSE_RING_RADIUS); zero or more.
+        public double RadiusPixels
+        {
+            get => radiusPixels;
+            set => radiusPixels = double.IsFinite(value) ? Math.Clamp(value, 0.0, MaxScreenResolution) : radiusPixels;
         }
 
         public StickMouseRing()
@@ -83,7 +113,21 @@ namespace DS4MapperTest.StickActions
             mappingId = parentAction.mappingId;
             this.stickDefinition = new StickDefinition(parentAction.stickDefinition);
             deadMod = new StickDeadZone(parentAction.deadMod);
-            ringRadius = parentAction.ringRadius;
+            screenResolutionX = parentAction.screenResolutionX;
+            screenResolutionY = parentAction.screenResolutionY;
+            radiusPixels = parentAction.radiusPixels;
+        }
+
+        // The cursor position for a stick direction, as fractions of the screen (JoyShock.cpp 1124-1132).
+        public static (double X, double Y) RingPosition(double stickX, double stickY, double resolutionX,
+            double resolutionY, double radius)
+        {
+            double length = Math.Sqrt(stickX * stickX + stickY * stickY);
+            double normX = stickX / length;
+            double normY = stickY / length;
+            double mouseX = resolutionX * 0.5 + 0.5 + normX * radius;
+            double mouseY = resolutionY * 0.5 + 0.5 - normY * radius;
+            return (mouseX / resolutionX, mouseY / resolutionY);
         }
 
         public override void Prepare(Mapper mapper, int axisXVal, int axisYVal,
@@ -104,16 +148,7 @@ namespace DS4MapperTest.StickActions
 
             if (xNorm != 0.0 || yNorm != 0.0)
             {
-                double length = Math.Sqrt(xNorm * xNorm + yNorm * yNorm);
-                double normX = xNorm / length;
-                double normY = yNorm / length;
-
-                double ringX = 0.5 + normX * ringRadius;
-                double ringY = 0.5 - normY * ringRadius;
-
-                xMotion = Math.Clamp(ringX, 0.0, 1.0);
-                yMotion = Math.Clamp(ringY, 0.0, 1.0);
-
+                (xMotion, yMotion) = RingPosition(xNorm, yNorm, screenResolutionX, screenResolutionY, radiusPixels);
                 active = true;
                 activeEvent = true;
             }
@@ -123,9 +158,8 @@ namespace DS4MapperTest.StickActions
         {
             if (activeEvent)
             {
-                mapper.AbsMouseX = xMotion;
-                mapper.AbsMouseY = yMotion;
-                mapper.AbsMouseSync = true;
+                mapper.SetAbsoluteMouseOnPrimaryMonitor(xMotion, yMotion);
+                mapper.LockRelativeMouseForPoll();
             }
 
             active = xNorm != 0.0 || yNorm != 0.0;
@@ -213,8 +247,14 @@ namespace DS4MapperTest.StickActions
                 case PropertyKeyStrings.MAX_ZONE:
                     deadMod.MaxZone = tempRingAction.deadMod.MaxZone;
                     break;
-                case PropertyKeyStrings.RING_RADIUS:
-                    ringRadius = tempRingAction.ringRadius;
+                case PropertyKeyStrings.SCREEN_RESOLUTION_X:
+                    screenResolutionX = tempRingAction.screenResolutionX;
+                    break;
+                case PropertyKeyStrings.SCREEN_RESOLUTION_Y:
+                    screenResolutionY = tempRingAction.screenResolutionY;
+                    break;
+                case PropertyKeyStrings.RADIUS_PIXELS:
+                    radiusPixels = tempRingAction.radiusPixels;
                     break;
                 default:
                     break;

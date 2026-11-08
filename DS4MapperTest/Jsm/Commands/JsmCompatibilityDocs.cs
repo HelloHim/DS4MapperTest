@@ -91,8 +91,13 @@ namespace DS4MapperTest.Jsm.Commands
         private static readonly string[] KnownDifferences =
         {
             "Sticks: the stick commands still Pending with Step 12 are the second half of that step (12b): STICK_POWER, " +
-                "the stick acceleration, the stick axis inversion, ring mode INNER, the MOUSE_RING, MOUSE_AREA, SCROLL_WHEEL, " +
+                "the stick acceleration, the stick axis inversion, ring mode INNER, the MOUSE_AREA, SCROLL_WHEEL, " +
                 "HYBRID_AIM modes, and stick settings used as mode shifts.",
+            "MOUSE_RING (not yet approved by the owner): JoyShockMapper bb69784 works the ring's vertical centre out from SCREEN_RESOLUTION_X " +
+                "(JoyShock.cpp line 1129), which puts the ring below the middle of a wide screen; the app uses SCREEN_RESOLUTION_Y, the centre of " +
+                "the screen its README describes. The position is sent as a fraction of the primary monitor, as JoyShockMapper's setMouseNorm does; " +
+                "the app truncates to the absolute mouse grid where JoyShockMapper rounds (at most one grid step, under a pixel). While a ring places " +
+                "the cursor, the gyro mouse, Joystick Mouse (AIM) and flick stick are ignored for that poll, as JoyShockMapper's lockMouse does.",
             "Virtual controller: VIRTUAL_CONTROLLER = XBOX or DS4 selects (and turns on) the Xbox 360 or DualShock 4 virtual controller; NONE turns " +
                 "the output off and keeps the type; DEFAULT is NONE. The app also makes a DualSense Edge and a Switch Pro Controller 2, which the " +
                 "text cannot name: chosen in the app they take effect at once, the text's VIRTUAL_CONTROLLER line stays as written with a warning " +

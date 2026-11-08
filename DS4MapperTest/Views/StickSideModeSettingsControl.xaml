@@ -1752,15 +1752,36 @@
                             <ColumnDefinition Width="170"/>
                             <ColumnDefinition Width="Auto"/>
                         </Grid.ColumnDefinitions>
-                        <TextBlock Grid.Column="0" Text="Ring Radius" Style="{StaticResource JsmccLabelText}"
-                                   ToolTip="Fraction of the screen the cursor ring extends to from center."/>
-                        <hc:NumericUpDown Grid.Column="1" Minimum="0" Maximum="1" DecimalPlaces="2" Increment="0.01"
+                        <TextBlock Grid.Column="0" Text="Ring Radius (px)" Style="{StaticResource JsmccLabelText}"
+                                   ToolTip="How far from the centre of the screen the cursor sits, in pixels of the screen size below (JoyShockMapper's MOUSE_RING_RADIUS)."/>
+                        <hc:NumericUpDown Grid.Column="1" Minimum="0" Maximum="100000" DecimalPlaces="0" Increment="8"
                                           Width="90" Style="{StaticResource JsmccNumericUpDownStyle}"
-                                          Value="{Binding RingRadius, UpdateSourceTrigger=LostFocus}"/>
+                                          Value="{Binding RadiusPixels, UpdateSourceTrigger=LostFocus}"/>
                     </Grid>
                 </Border>
 
-                <TextBlock Text="Stick angle places the cursor on a fixed ring around screen center. Releasing the stick leaves the cursor in place."
+                <Border Style="{StaticResource ModeRowBorder}">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="170"/>
+                            <ColumnDefinition Width="Auto"/>
+                            <ColumnDefinition Width="170"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Grid.Column="0" Text="Screen Width (px)" Style="{StaticResource JsmccLabelText}"
+                                   ToolTip="The screen size the ring is worked out in (JoyShockMapper's SCREEN_RESOLUTION_X). Use your monitor's resolution; on another size the ring scales with the screen."/>
+                        <hc:NumericUpDown Grid.Column="1" Minimum="1" Maximum="100000" DecimalPlaces="0" Increment="1"
+                                          Width="90" Style="{StaticResource JsmccNumericUpDownStyle}"
+                                          Value="{Binding ScreenResolutionX, UpdateSourceTrigger=LostFocus}"/>
+                        <TextBlock Grid.Column="2" Text="Screen Height (px)" Style="{StaticResource JsmccLabelText}"
+                                   ToolTip="JoyShockMapper's SCREEN_RESOLUTION_Y."/>
+                        <hc:NumericUpDown Grid.Column="3" Minimum="1" Maximum="100000" DecimalPlaces="0" Increment="1"
+                                          Width="90" Style="{StaticResource JsmccNumericUpDownStyle}"
+                                          Value="{Binding ScreenResolutionY, UpdateSourceTrigger=LostFocus}"/>
+                    </Grid>
+                </Border>
+
+                <TextBlock Text="Stick direction places the cursor on a ring around the centre of the primary monitor. Releasing the stick leaves the cursor in place. While the ring places the cursor, gyro, Joystick Mouse and flick stick movement are ignored."
                            Style="{StaticResource JsmccMutedText}"
                            TextWrapping="Wrap"
                            Margin="0,4,0,0"/>
