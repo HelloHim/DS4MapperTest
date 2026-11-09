@@ -179,8 +179,11 @@ namespace DS4MapperTest.Jsm.Translation
                     string mode = state.Settings.Get(modeKey)?.Name ?? "NO_MOUSE";
                     if (JsmStickProjection.Supported(mode) != JsmStickProjection.NoMouse)
                     {
-                        NotMergedChord(target.Button, chordButton, "inert while " + modeKey + " is " + mode,
-                            "This chord has no effect while " + modeKey + " is " + mode + ".");
+                        NotMergedChord(target.Button, chordButton, JsmStickProjection.ScrollDirection(mode, target.Direction)
+                                ? "chords on the scroll wheel directions are not supported in the app yet" : "inert while " + modeKey + " is " + mode,
+                            JsmStickProjection.ScrollDirection(mode, target.Direction)
+                                ? "Chords on SCROLL_WHEEL directions are not supported in the app yet, so this line has no effect."
+                                : "This chord has no effect while " + modeKey + " is " + mode + ".");
                         return null;
                     }
                 }

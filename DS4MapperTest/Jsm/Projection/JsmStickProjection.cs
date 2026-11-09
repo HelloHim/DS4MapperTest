@@ -52,6 +52,7 @@ namespace DS4MapperTest.Jsm.Projection
             "FLICK_STICK_OUTPUT",
             "SCREEN_RESOLUTION_X", "SCREEN_RESOLUTION_Y", "MOUSE_RING_RADIUS",
             "STICK_POWER", "MOUSELIKE_FACTOR", "RETURN_DEADZONE_IS_ACTIVE", "EDGE_PUSH_IS_ACTIVE", "RETURN_DEADZONE_ANGLE", "RETURN_DEADZONE_ANGLE_CUTOFF",
+            "SCROLL_SENS",
         };
 
         internal const string NoMouse = "NO_MOUSE";
@@ -62,6 +63,7 @@ namespace DS4MapperTest.Jsm.Projection
         internal const string MouseRing = "MOUSE_RING";
         internal const string MouseArea = "MOUSE_AREA";
         internal const string HybridAim = "HYBRID_AIM";
+        internal const string ScrollWheel = "SCROLL_WHEEL";
 
         // JoyShockMapper's virtual controller stick modes: the stick drives the virtual left or right stick (any physical
         // stick to either), a Joystick (StickTranslateAction) with JsmOutput on.
@@ -76,6 +78,7 @@ namespace DS4MapperTest.Jsm.Projection
         internal const string RingType = "StickMouseRingAction";
         internal const string AreaType = "StickMouseAreaAction";
         internal const string HybridType = "StickHybridAimAction";
+        internal const string CircularType = "StickCircularAction";
 
         internal const string Sens = "STICK_SENS";
         internal const string FlickTime = "FLICK_TIME";
@@ -96,11 +99,12 @@ namespace DS4MapperTest.Jsm.Projection
         internal const string EdgePush = "EDGE_PUSH_IS_ACTIVE";
         internal const string ReturnAngle = "RETURN_DEADZONE_ANGLE";
         internal const string ReturnCutoff = "RETURN_DEADZONE_ANGLE_CUTOFF";
+        internal const string ScrollSens = "SCROLL_SENS";
 
         // The order is the generator's: SCREEN_RESOLUTION_Y before MOUSE_RING_RADIUS, which JoyShockMapper
         // only takes when it is at most SCREEN_RESOLUTION_Y.
         internal static readonly string[] GlobalSettings = { Sens, FlickTime, Exponent, SnapMode, SnapStrength, DeadzoneAngle, RotateSmooth, FlickOutput,
-            ResolutionX, ResolutionY, RingRadius, Power, Mouselike, ReturnActive, EdgePush, ReturnAngle, ReturnCutoff };
+            ResolutionX, ResolutionY, RingRadius, Power, Mouselike, ReturnActive, EdgePush, ReturnAngle, ReturnCutoff, ScrollSens };
         internal static readonly string[] ZoneSettings = { Inner, Outer };
 
         // What FLICK uses (FLICK_ONLY the same but ROTATE_SMOOTH_OVERRIDE).
@@ -149,6 +153,8 @@ namespace DS4MapperTest.Jsm.Projection
                 case MouseRing: return setting == Inner || setting == ResolutionX || setting == ResolutionY || setting == RingRadius;
                 // JoyShock.cpp 1110-1118: the raw stick, no dead zones.
                 case MouseArea: return setting == RingRadius;
+                // JoyShock.cpp 1138-1158: the angle after the inner dead zone, and SCROLL_SENS (its first value).
+                case ScrollWheel: return setting == Inner || setting == ScrollSens;
                 default: return false;
             }
         }
@@ -167,6 +173,7 @@ namespace DS4MapperTest.Jsm.Projection
                 case MouseRing: return RingType;
                 case MouseArea: return AreaType;
                 case HybridAim: return HybridType;
+                case ScrollWheel: return CircularType;
                 default: return null;
             }
         }
@@ -382,6 +389,10 @@ namespace DS4MapperTest.Jsm.Projection
                         read.Mode = HybridAim;
                         ReadHybrid(read, payload);
                         break;
+                    case CircularType:
+                        read.Mode = ScrollWheel;
+                        ReadCircular(read, payload);
+                        break;
                     default:
                         read.Reasons.Add(new JsmUiOnlyReason(string.Empty, "The " + Name(stick) + " is a " + TypeTitle(type, null) +
                             ", which the text cannot describe yet", true));
@@ -562,6 +573,42 @@ namespace DS4MapperTest.Jsm.Projection
             Value(read, ReturnCutoff, Exact(cutoff, out string cutoffText), cutoffText, "has a return dead zone cutoff angle JoyShockMapper cannot store exactly");
 
             if (Text(settings, "Name", null) is string name && name.Length > 0 || Text(payload, "Name", null) is string actionName && actionName.Length > 0)
+            {
+                read.Residue.Add(new JsmUiOnlyReason("Name", "the " + Name(read.Stick) + "'s name is kept", false));
+            }
+        }
+
+        // Whether a stick direction is a binding in this mode besides NO_MOUSE: SCROLL_WHEEL pulses its left and right ones.
+        internal static bool ScrollDirection(string mode, string direction) => mode == ScrollWheel && (direction == "Left" || direction == "Right");
+
+        // A Circular in JoyShockMapper's SCROLL_WHEEL pulses (OutputMode "JsmPulses"; the default is the app's ticks).
+        internal static bool CircularPulses(JObject settings) => settings?["OutputMode"]?.ToString() == "JsmPulses" || settings?["OutputMode"]?.ToString() == "1";
+
+        // SCROLL_WHEEL: a Circular in pulse mode. Its counter-clockwise and clockwise bindings are the LLEFT/LRIGHT
+        // (RLEFT/RRIGHT) lines, read by the button projection.
+        private static void ReadCircular(StickRead read, JObject payload)
+        {
+            JObject settings = read.Settings ?? new JObject();
+            if (!CircularPulses(settings))
+            {
+                Because(read, "turns in the app's ticks (Output: Ticks); JoyShockMapper's SCROLL_WHEEL pulses its bindings (Output: Pulses)");
+            }
+
+            double inner = Number(settings, "DeadZone", StickActions.StickCircular.DEFAULT_DEADZONE);
+            Value(read, Inner, Exact(inner, out string innerText) && inner >= 0.0 && inner <= 1.0, innerText,
+                "has the dead zone " + Show(inner) + ", which is not a number JoyShockMapper can store exactly");
+            double degrees = Number(settings, "DegreesPerPulse", StickActions.StickCircular.DefaultDegreesPerPulse);
+            Value(read, ScrollSens, Exact(degrees, out string degreesText), degreesText,
+                "pulses every " + Show(degrees) + " degrees, which is not a number JoyShockMapper can store exactly");
+
+            string haptics = settings["HapticsIntensity"]?.ToString();
+            if (!string.IsNullOrEmpty(haptics) && haptics != "Off" && haptics != "0")
+            {
+                read.Residue.Add(new JsmUiOnlyReason("Rumble haptics", "the " + Name(read.Stick) + " rumbles the controller on each pulse (" + haptics +
+                    "), which JoyShockMapper does not do", false));
+            }
+
+            if (Text(payload, "Name", null) is string name && name.Length > 0)
             {
                 read.Residue.Add(new JsmUiOnlyReason("Name", "the " + Name(read.Stick) + "'s name is kept", false));
             }
@@ -795,6 +842,7 @@ namespace DS4MapperTest.Jsm.Projection
                 case EdgePush: return "Hybrid Aim EdgePushEnabled";
                 case ReturnAngle: return "Hybrid Aim ReturnDeadzoneAngle";
                 case ReturnCutoff: return "Hybrid Aim ReturnDeadzoneCutoffAngle";
+                case ScrollSens: return "Circular DegreesPerPulse";
                 case Inner: return "Joystick Mouse and Directional Pad DeadZone, Flick Stick ReleaseThreshold";
                 case Outer: return "Joystick Mouse MaxZone, Flick Stick FlickThreshold and ReleaseThreshold";
                 case FlickTime: return "Flick Stick FlickTime";
@@ -883,6 +931,7 @@ namespace DS4MapperTest.Jsm.Projection
                 ["OutputStick"] = read.Type == TranslateType ? OutputStickOf(settings) : null,
                 ["JsmOutput"] = read.Type == TranslateType ? Bool(settings, "JsmOutput", false) : (JToken)null,
                 ["Units"] = read.Type == HybridType ? (HybridCounts(settings) ? "Counts" : "Degrees") : null,
+                ["OutputMode"] = read.Type == CircularType ? (CircularPulses(settings) ? "JsmPulses" : "Ticks") : null,
             };
         }
 
@@ -949,6 +998,10 @@ namespace DS4MapperTest.Jsm.Projection
                     break;
                 case AreaType:
                     if (setting == RingRadius) return new[] { ("RadiusPixels", StickActions.StickMouseArea.DefaultRadiusPixels) };
+                    break;
+                case CircularType:
+                    if (setting == Inner) return new[] { ("DeadZone", StickActions.StickCircular.DEFAULT_DEADZONE) };
+                    if (setting == ScrollSens) return new[] { ("DegreesPerPulse", StickActions.StickCircular.DefaultDegreesPerPulse) };
                     break;
                 case FlickType:
                     switch (setting)
@@ -1027,6 +1080,7 @@ namespace DS4MapperTest.Jsm.Projection
                 case RotateOnly:
                 case VirtualLeft:
                 case VirtualRight:
+                case ScrollWheel:
                 case HybridAim:
                 case MouseArea:
                 case MouseRing: return mode;
@@ -1111,6 +1165,12 @@ namespace DS4MapperTest.Jsm.Projection
                     Report(new JsmMergeEntry(JsmMergeEntryKind.Created, Title(stick), input,
                         "a " + TypeTitle(type, mode) + " set up as JoyShockMapper's " + mode, 0, modeLine));
                 }
+                else if (before.Type == CircularType && type == CircularType && !CircularPulses(before.Settings) && !hasModeLine)
+                {
+                    // A Circular in the app's ticks, and the text does not state its mode: left as it is.
+                    NoteZoneLines(stick, inert: true, "the " + Name(stick) + " is a Circular in the app's ticks");
+                    return;
+                }
                 else if (before.Type == HybridType && type == HybridType && !HybridCounts(before.Settings) && !hasModeLine)
                 {
                     // A Hybrid Aim in calibrated degrees, and the text does not state its mode: its numbers are not
@@ -1118,7 +1178,7 @@ namespace DS4MapperTest.Jsm.Projection
                     NoteZoneLines(stick, inert: true, "the " + Name(stick) + " is a Hybrid Aim in calibrated degrees");
                     return;
                 }
-                else if (before.Type != type || (type == HybridType && !HybridCounts(before.Settings)))
+                else if (before.Type != type || (type == HybridType && !HybridCounts(before.Settings)) || (type == CircularType && !CircularPulses(before.Settings)))
                 {
                     if (!hasModeLine && !before.Readable)
                     {
@@ -1127,7 +1187,8 @@ namespace DS4MapperTest.Jsm.Projection
                         return;
                     }
 
-                    string from = before.Type == HybridType && !HybridCounts(before.Settings) ? "Hybrid Aim (calibrated degrees)" : TypeTitle(before.Type, before.Mode);
+                    string from = before.Type == HybridType && !HybridCounts(before.Settings) ? "Hybrid Aim (calibrated degrees)"
+                        : before.Type == CircularType && !CircularPulses(before.Settings) ? "Circular (ticks)" : TypeTitle(before.Type, before.Mode);
                     List<string> lost = LostContent(before);
                     if (lost.Count > 0)
                     {
@@ -1280,7 +1341,7 @@ namespace DS4MapperTest.Jsm.Projection
                             return JsmFormat.Number(inner);
                         }
 
-                        return SetNumber(settings, "DeadZone", type == PadType || type == TranslateType ? 0.3 : 0.1, inner) ? JsmFormat.Number(inner) : null;
+                        return SetNumber(settings, "DeadZone", type == PadType || type == TranslateType ? 0.3 : type == CircularType ? StickActions.StickCircular.DEFAULT_DEADZONE : 0.1, inner) ? JsmFormat.Number(inner) : null;
                     }
 
                     case Outer:
@@ -1344,6 +1405,19 @@ namespace DS4MapperTest.Jsm.Projection
                         if (Bool(settings, key, true) == on) return null;
                         settings[key] = on;
                         return on ? "ON" : "OFF";
+                    }
+
+                    case ScrollSens:
+                    {
+                        // JoyShockMapper's sticks use the first value (JoyShock.cpp 1155).
+                        if (Model(state.Settings.Get(setting)) <= 0.0)
+                        {
+                            NotApplied(setting, "A SCROLL_SENS of 0 or less is not supported in the app (a pulse needs some turning), so this line has no effect.");
+                            return null;
+                        }
+
+                        return Simple(settings, "DegreesPerPulse", StickActions.StickCircular.DefaultDegreesPerPulse, setting,
+                            value => Limit(setting, value, 0.0, StickActions.StickCircular.MaxDegreesPerPulse));
                     }
 
                     case ReturnAngle:
@@ -1678,6 +1752,21 @@ namespace DS4MapperTest.Jsm.Projection
                         ["ActionMode"] = AreaType,
                         ["Settings"] = new JObject { ["RadiusPixels"] = StickActions.StickMouseArea.DefaultRadiusPixels },
                     };
+                case CircularType:
+                    // JoyShockMapper's SCROLL_WHEEL: pulses every SCROLL_SENS degrees, nothing bound until LLEFT/LRIGHT say.
+                    return new JObject
+                    {
+                        ["Id"] = 0,
+                        ["ActionMode"] = CircularType,
+                        ["Settings"] = new JObject
+                        {
+                            ["OutputMode"] = "JsmPulses",
+                            ["DegreesPerPulse"] = StickActions.StickCircular.DefaultDegreesPerPulse,
+                            ["DeadZone"] = 0.15,
+                        },
+                        ["Clockwise"] = new JObject { ["Functions"] = new JArray() },
+                        ["CounterClockwise"] = new JObject { ["Functions"] = new JArray() },
+                    };
                 case HybridType:
                     // JoyShockMapper's HYBRID_AIM defaults, in its mouse counts.
                     return new JObject
@@ -1832,6 +1921,18 @@ namespace DS4MapperTest.Jsm.Projection
                     break;
                 case AreaType:
                     CheckOwned("RadiusPixels", StickActions.StickMouseArea.DefaultRadiusPixels, StickActions.StickMouseArea.DefaultRadiusPixels, "area radius");
+                    break;
+                case CircularType:
+                    if (!CircularPulses(settings))
+                    {
+                        lost.Add("its ticks");
+                        if (HasFunctions(payload?["Clockwise"]) || HasFunctions(payload?["CounterClockwise"])) lost.Add("its clockwise and counter-clockwise bindings");
+                    }
+
+                    if (!string.IsNullOrEmpty(settings["HapticsIntensity"]?.ToString()) && settings["HapticsIntensity"].ToString() != "Off" && settings["HapticsIntensity"].ToString() != "0") lost.Add("rumble haptics");
+                    if (Number(settings, "Sensitivity", 1.0) != 1.0) lost.Add("tick sensitivity");
+                    CheckOwned("DeadZone", StickActions.StickCircular.DEFAULT_DEADZONE, 0.15, "dead zone");
+                    CheckOwned("DegreesPerPulse", 30.0, 30.0, "degrees per pulse");
                     break;
                 case HybridType:
                     if (!HybridCounts(settings)) lost.Add("its speeds in calibrated degrees");

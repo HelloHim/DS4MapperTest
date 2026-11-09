@@ -269,7 +269,6 @@ namespace DS4MapperUnitTests.Jsm
             UniversalProfile start = With(Aim(s => s["DegreesPerSecond"] = 500.0));
             foreach ((string mode, string shown) in new[]
             {
-                ("SCROLL_WHEEL", "This stick mode is not supported in the app yet, so this line has no effect."),
                 ("INNER_RING", "Ring mode INNER is not supported in the app yet, so this line has no effect."),
             })
             {

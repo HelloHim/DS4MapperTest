@@ -19,6 +19,9 @@ namespace DS4MapperTest.StickActions
             public const string SCROLL_BUTTON_2 = "ScrollButton2";
             public const string SENSITIVITY = "Sensitivity";
             public const string HAPTICS_INTENSITY = "HapticsIntensity";
+            public const string OUTPUT_MODE = "OutputMode";
+            public const string DEGREES_PER_PULSE = "DegreesPerPulse";
+            public const string DEAD_ZONE = "DeadZone";
         }
 
         private HashSet<string> fullPropertySet = new HashSet<string>()
@@ -27,6 +30,9 @@ namespace DS4MapperTest.StickActions
             PropertyKeyStrings.SCROLL_BUTTON_1,
             PropertyKeyStrings.SCROLL_BUTTON_2,
             PropertyKeyStrings.SENSITIVITY,
+            PropertyKeyStrings.OUTPUT_MODE,
+            PropertyKeyStrings.DEGREES_PER_PULSE,
+            PropertyKeyStrings.DEAD_ZONE,
         };
 
         private enum ClickDirection
@@ -37,7 +43,7 @@ namespace DS4MapperTest.StickActions
 
         private const double CLICK_ANGLE_THRESHOLD = 30.0;
         private const double CLICK_RAD_THRESHOLD = CLICK_ANGLE_THRESHOLD * Math.PI / 180.0;
-        private const double DEFAULT_DEADZONE = 0.90;
+        public const double DEFAULT_DEADZONE = 0.90;
         private const double DEFAULT_SENSITIVITY = 1.0;
         public const string ACTION_TYPE_NAME = "StickCircularAction";
 
@@ -82,6 +88,44 @@ namespace DS4MapperTest.StickActions
             get => sensitivity;
             set => sensitivity = value;
         }
+
+        // How rotation turns into output: the app's ticks (every 30 degrees divided by Sensitivity, several a poll
+        // when the stick turns fast), or JoyShockMapper's SCROLL_WHEEL pulses.
+        public enum CircularOutputMode
+        {
+            Ticks = 0,
+            JsmPulses = 1,
+        }
+
+        public const double DefaultDegreesPerPulse = 30.0;
+        public const double MaxDegreesPerPulse = 3600.0;
+
+        // JoyShockMapper's MAGIC_TAP_DURATION (JoyShockMapper.h): a pulse is held at least this long.
+        public const double PulseMilliseconds = 40.0;
+
+        private CircularOutputMode outputMode = CircularOutputMode.Ticks;
+        public CircularOutputMode OutputMode
+        {
+            get => outputMode;
+            set => outputMode = Enum.IsDefined(typeof(CircularOutputMode), value) ? value : CircularOutputMode.Ticks;
+        }
+
+        // SCROLL_SENS: the degrees the stick turns for one pulse. A larger value gives fewer pulses.
+        private double degreesPerPulse = DefaultDegreesPerPulse;
+        public double DegreesPerPulse
+        {
+            get => degreesPerPulse;
+            set => degreesPerPulse = double.IsFinite(value) && value > 0.0 ? Math.Min(value, MaxDegreesPerPulse) : degreesPerPulse;
+        }
+
+        // The pulse state (JoyShockMapper's ScrollAxis: _leftovers and _pressedBtn), and the action's own clock for
+        // how long a pulse has been held.
+        private double pulseLeftovers;
+        private TouchpadCircularButton pulseButton;
+        private double pulseClockMs;
+        private double pulseStartMs;
+        private TouchpadCircularButton pulsePress;
+        private TouchpadCircularButton pulseRelease;
 
         private double xNorm = 0.0, yNorm = 0.0;
         private HapticsIntensity actionHapticsIntensity;
@@ -131,9 +175,127 @@ namespace DS4MapperTest.StickActions
             this.stickDefinition = definition;
         }
 
+        // JoyShockMapper's SCROLL_WHEEL (JoyShock.cpp processStick, bb69784, lines 1138-1158, and Stick.cpp
+        // ScrollAxis::processScroll and reset): the angle the stick turned since the last poll, both after the dead zone,
+        // is added up; past DegreesPerPulse a pulse presses the counter-clockwise (LLEFT, RLEFT) or clockwise (LRIGHT,
+        // RRIGHT) binding for at least 40 ms, and one pulse's worth comes off the total. While a pulse is held the turning
+        // still adds up, and the poll that releases it starts no new one. Back in the dead zone everything is released and
+        // the total starts again. A poll whose previous position is exactly on an axis adds nothing, as in JoyShockMapper.
+        private void PrepareJsmPulses(Mapper mapper, int axisXVal, int axisYVal)
+        {
+            pulseClockMs += mapper.CurrentLatency * 1000.0;
+            pulsePress = pulseRelease = null;
+
+            (int previousX, int previousY) = mapper.PreviousStickAxes;
+            Processed(axisXVal, axisYVal, out double stickX, out double stickY);
+            Processed(previousX, previousY, out double lastX, out double lastY);
+            xNorm = stickX;
+            yNorm = stickY;
+
+            if (stickX == 0.0 && stickY == 0.0)
+            {
+                // ScrollAxis::reset.
+                pulseLeftovers = 0.0;
+                if (pulseButton != null) pulseRelease = pulseButton;
+                pulseButton = null;
+            }
+            else if (lastX != 0.0 && lastY != 0.0)
+            {
+                double lastAngle = Math.Atan2(lastY, lastX) / Math.PI * 180.0;
+                double angle = Math.Atan2(stickY, stickX) / Math.PI * 180.0;
+                if (((lastAngle > 0) ^ (angle > 0)) && Math.Abs(angle - lastAngle) > 270.0)
+                {
+                    // Round the loop.
+                    lastAngle = lastAngle > 0 ? lastAngle - 360.0 : lastAngle + 360.0;
+                }
+
+                ProcessScroll(angle - lastAngle);
+            }
+
+            active = pulsePress != null || pulseRelease != null;
+            activeEvent = active;
+        }
+
+        private void ProcessScroll(double distance)
+        {
+            pulseLeftovers += distance;
+            if (pulseButton != null)
+            {
+                if (pulseClockMs - pulseStartMs < PulseMilliseconds)
+                {
+                    // Still pressed.
+                    return;
+                }
+
+                // The pulse has lasted: release it, and start no new one this poll.
+                pulseRelease = pulseButton;
+                pulseButton = null;
+            }
+            else if (Math.Abs(pulseLeftovers) > degreesPerPulse)
+            {
+                pulseButton = pulseLeftovers > 0 ? counterClockwiseBtn : clockwiseBtn;
+                pulsePress = pulseButton;
+                pulseStartMs = pulseClockMs;
+                pulseLeftovers = pulseLeftovers > 0 ? pulseLeftovers - degreesPerPulse : pulseLeftovers + degreesPerPulse;
+            }
+        }
+
+        private void Processed(int axisXVal, int axisYVal, out double x, out double y)
+        {
+            int axisXMid = stickDefinition.xAxis.mid, axisYMid = stickDefinition.yAxis.mid;
+            int axisXDir = axisXVal - axisXMid, axisYDir = axisYVal - axisYMid;
+            int maxDirX = (axisXDir >= 0 ? stickDefinition.xAxis.max : stickDefinition.xAxis.min) - axisXMid;
+            int maxDirY = (axisYDir >= 0 ? stickDefinition.yAxis.max : stickDefinition.yAxis.min) - axisYMid;
+            deadMod.CalcOutValues(axisXDir, axisYDir, maxDirX, maxDirY, out x, out y);
+        }
+
+        private void EventJsmPulses(Mapper mapper)
+        {
+            if (pulseRelease != null)
+            {
+                pulseRelease.PrepareCircular(mapper, 0.0);
+                pulseRelease.Event(mapper);
+                if (feedbackActive)
+                {
+                    mapper.SetFeedback(mappingId, OFF_HAPTICS_INTENSITY_RATIO);
+                    feedbackActive = false;
+                }
+            }
+
+            if (pulsePress != null)
+            {
+                pulsePress.PrepareActions();
+                pulsePress.PrepareCircular(mapper, 1.0);
+                pulsePress.Event(mapper);
+                mapper.SetFeedback(mappingId, hapticsIntensityRatio);
+                feedbackActive = true;
+            }
+
+            pulsePress = pulseRelease = null;
+            active = false;
+            activeEvent = false;
+        }
+
+        private void ReleaseJsmPulses(Mapper mapper, bool resetState, bool ignoreReleaseActions)
+        {
+            if (pulseButton != null && pulseButton.active)
+            {
+                pulseButton.Release(mapper, resetState, ignoreReleaseActions);
+            }
+
+            pulseButton = pulsePress = pulseRelease = null;
+            pulseLeftovers = 0.0;
+        }
+
         public override void Prepare(Mapper mapper, int axisXVal, int axisYVal,
             bool alterState = true)
         {
+            if (outputMode == CircularOutputMode.JsmPulses)
+            {
+                PrepareJsmPulses(mapper, axisXVal, axisYVal);
+                return;
+            }
+
             bool wasActive = this.xNorm != 0.0 || this.yNorm != 0.0;
 
             active = false;
@@ -234,6 +396,12 @@ namespace DS4MapperTest.StickActions
 
         public override void Event(Mapper mapper)
         {
+            if (outputMode == CircularOutputMode.JsmPulses)
+            {
+                EventJsmPulses(mapper);
+                return;
+            }
+
             // Check for previously activated output actions
             if (previousClickDir != currentClickDir || !activeTicks)
             {
@@ -287,6 +455,7 @@ namespace DS4MapperTest.StickActions
 
         public override void Release(Mapper mapper, bool resetState = true, bool ignoreReleaseActions = false)
         {
+            ReleaseJsmPulses(mapper, resetState, ignoreReleaseActions);
             if (activeCircBtn != null && activeCircBtn.active)
             {
                 activeCircBtn.Release(mapper, resetState, ignoreReleaseActions);
@@ -311,6 +480,11 @@ namespace DS4MapperTest.StickActions
 
         public override void SoftRelease(Mapper mapper, MapAction checkAction, bool resetState = true)
         {
+            if (pulseButton != null && !useParentCircButtons[pulseButton == clockwiseBtn ? 0 : 1])
+            {
+                ReleaseJsmPulses(mapper, resetState, false);
+            }
+
             if (activeCircBtn != null && activeCircBtn.active &&
                 !useParentCircButtons[(int)currentClickDir])
             {
@@ -362,6 +536,15 @@ namespace DS4MapperTest.StickActions
                         case PropertyKeyStrings.SENSITIVITY:
                             sensitivity = tempCirleAction.sensitivity;
                             break;
+                        case PropertyKeyStrings.OUTPUT_MODE:
+                            outputMode = tempCirleAction.outputMode;
+                            break;
+                        case PropertyKeyStrings.DEGREES_PER_PULSE:
+                            degreesPerPulse = tempCirleAction.degreesPerPulse;
+                            break;
+                        case PropertyKeyStrings.DEAD_ZONE:
+                            deadMod.DeadZone = tempCirleAction.deadMod.DeadZone;
+                            break;
                         case PropertyKeyStrings.HAPTICS_INTENSITY:
                             ActionHapticsIntensity = tempCirleAction.actionHapticsIntensity;
                             break;
@@ -406,6 +589,15 @@ namespace DS4MapperTest.StickActions
                 case PropertyKeyStrings.SENSITIVITY:
                     sensitivity = tempCirleAction.sensitivity;
                     break;
+                case PropertyKeyStrings.OUTPUT_MODE:
+                    outputMode = tempCirleAction.outputMode;
+                    break;
+                case PropertyKeyStrings.DEGREES_PER_PULSE:
+                    degreesPerPulse = tempCirleAction.degreesPerPulse;
+                    break;
+                case PropertyKeyStrings.DEAD_ZONE:
+                    deadMod.DeadZone = tempCirleAction.deadMod.DeadZone;
+                    break;
                 case PropertyKeyStrings.HAPTICS_INTENSITY:
                     ActionHapticsIntensity = tempCirleAction.actionHapticsIntensity;
                     break;
@@ -421,6 +613,8 @@ namespace DS4MapperTest.StickActions
             copy.CopyBaseMapProps(this);
             copy.deadMod = new StickDeadZone(deadMod);
             copy.sensitivity = sensitivity;
+            copy.outputMode = outputMode;
+            copy.degreesPerPulse = degreesPerPulse;
             copy.ActionHapticsIntensity = actionHapticsIntensity;
             copy.clockwiseBtn = CopyCircularButton(clockwiseBtn);
             copy.counterClockwiseBtn = CopyCircularButton(counterClockwiseBtn);

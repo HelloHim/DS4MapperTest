@@ -269,7 +269,7 @@ namespace DS4MapperTest.Jsm.Commands
                 example: "MOUSE_RING_RADIUS = 128",
                 defaultText: "128",
                 unit: "px");
-            t.Pending("SCROLL_SENS", 12, valueKind: JsmValueKind.FloatXY,
+            t.Implemented("SCROLL_SENS", valueKind: JsmValueKind.FloatXY,
                 category: "Sticks",
                 help: "Scrolling sensitivity for sticks.",
                 syntax: "x [y]",

@@ -10188,6 +10188,43 @@ namespace DS4MapperTest
                 return stickCircAct.ChangedProperties.Contains(StickCircular.PropertyKeyStrings.HAPTICS_INTENSITY);
             }
 
+            // Ticks (the app's) or JsmPulses (JoyShockMapper's SCROLL_WHEEL); written when not Ticks.
+            [JsonConverter(typeof(StringEnumConverter))]
+            public StickCircular.CircularOutputMode OutputMode
+            {
+                get => stickCircAct.OutputMode;
+                set
+                {
+                    stickCircAct.OutputMode = value;
+                    stickCircAct.ChangedProperties.Add(StickCircular.PropertyKeyStrings.OUTPUT_MODE);
+                }
+            }
+            public bool ShouldSerializeOutputMode() => stickCircAct.OutputMode != StickCircular.CircularOutputMode.Ticks;
+
+            // SCROLL_SENS, used by the pulses; written when not JoyShockMapper's 30.
+            public double DegreesPerPulse
+            {
+                get => stickCircAct.DegreesPerPulse;
+                set
+                {
+                    stickCircAct.DegreesPerPulse = value;
+                    stickCircAct.ChangedProperties.Add(StickCircular.PropertyKeyStrings.DEGREES_PER_PULSE);
+                }
+            }
+            public bool ShouldSerializeDegreesPerPulse() => stickCircAct.DegreesPerPulse != StickCircular.DefaultDegreesPerPulse;
+
+            // The dead zone the stick's angle is read past; written when not the app's 0.9.
+            public double DeadZone
+            {
+                get => stickCircAct.DeadMod.DeadZone;
+                set
+                {
+                    stickCircAct.DeadMod.DeadZone = Math.Clamp(value, 0.0, 1.0);
+                    stickCircAct.ChangedProperties.Add(StickCircular.PropertyKeyStrings.DEAD_ZONE);
+                }
+            }
+            public bool ShouldSerializeDeadZone() => stickCircAct.DeadMod.DeadZone != StickCircular.DEFAULT_DEADZONE;
+
             public StickCircularSettings(StickCircular action)
             {
                 stickCircAct = action;

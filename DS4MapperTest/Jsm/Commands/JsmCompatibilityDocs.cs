@@ -91,7 +91,13 @@ namespace DS4MapperTest.Jsm.Commands
         private static readonly string[] KnownDifferences =
         {
             "Sticks: the stick commands still Pending with Step 12 are the second half of that step (12b): " +
-                "the stick acceleration, the stick axis inversion, ring mode INNER, the SCROLL_WHEEL mode, and stick settings used as mode shifts.",
+                "the stick acceleration, the stick axis inversion, ring mode INNER, and stick settings used as mode shifts.",
+            "SCROLL_WHEEL is the app's Circular stick mode with Output set to Pulses: the stick's angle after the inner dead zone is added up, " +
+                "and every SCROLL_SENS degrees one pulse presses the counter-clockwise (LLEFT, RLEFT) or clockwise (LRIGHT, RRIGHT) binding for " +
+                "40 ms, at most one pulse per release, as JoyShockMapper's ScrollAxis does; the second SCROLL_SENS value is not used by sticks, as " +
+                "in JoyShockMapper. A Circular in the app's ticks stays UI only, and a SCROLL_WHEEL line replaces it, asking first. LUP and LDOWN " +
+                "do nothing in this mode. Chords and simultaneous presses on the scroll directions are not supported yet. The pulse is timed on " +
+                "the mapper's poll clock where JoyShockMapper reads the wall clock.",
             "HYBRID_AIM is the app's Hybrid Aim with Speed Units set to Mouse counts: STICK_SENS and MOUSELIKE_FACTOR are JoyShockMapper's raw " +
                 "mouse counts, with no calibration, as in JoyShockMapper. A Hybrid Aim in calibrated degrees (the app's own units) stays UI only, and " +
                 "a HYBRID_AIM line replaces it, asking first. The algorithm is JoyShockMapper's step for step, including its quirks: radial() is 0 " +

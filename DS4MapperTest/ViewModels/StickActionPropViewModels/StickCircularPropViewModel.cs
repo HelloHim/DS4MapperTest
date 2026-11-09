@@ -60,6 +60,62 @@ namespace DS4MapperTest.ViewModels.StickActionPropViewModels
         }
         public event EventHandler SensitivityChanged;
 
+        // 0: the app's ticks, 1: JoyShockMapper's SCROLL_WHEEL pulses.
+        public int OutputModeIndex
+        {
+            get => (int)action.OutputMode;
+            set
+            {
+                if ((int)action.OutputMode == value) return;
+                action.OutputMode = (StickCircular.CircularOutputMode)value;
+                MarkChanged(StickCircular.PropertyKeyStrings.OUTPUT_MODE);
+                OutputModeIndexChanged?.Invoke(this, EventArgs.Empty);
+                UsesPulsesChanged?.Invoke(this, EventArgs.Empty);
+                UsesTicksChanged?.Invoke(this, EventArgs.Empty);
+            }
+        }
+        public event EventHandler OutputModeIndexChanged;
+
+        public bool UsesPulses => action.OutputMode == StickCircular.CircularOutputMode.JsmPulses;
+        public event EventHandler UsesPulsesChanged;
+        public bool UsesTicks => !UsesPulses;
+        public event EventHandler UsesTicksChanged;
+
+        // SCROLL_SENS.
+        public double DegreesPerPulse
+        {
+            get => action.DegreesPerPulse;
+            set
+            {
+                if (action.DegreesPerPulse == value) return;
+                action.DegreesPerPulse = value;
+                MarkChanged(StickCircular.PropertyKeyStrings.DEGREES_PER_PULSE);
+                DegreesPerPulseChanged?.Invoke(this, EventArgs.Empty);
+            }
+        }
+        public event EventHandler DegreesPerPulseChanged;
+
+        public double DeadZone
+        {
+            get => action.DeadMod.DeadZone;
+            set
+            {
+                double deadZone = Math.Clamp(value, 0.0, 1.0);
+                if (action.DeadMod.DeadZone == deadZone) return;
+                action.DeadMod.DeadZone = deadZone;
+                MarkChanged(StickCircular.PropertyKeyStrings.DEAD_ZONE);
+                DeadZoneChanged?.Invoke(this, EventArgs.Empty);
+            }
+        }
+        public event EventHandler DeadZoneChanged;
+
+        private void MarkChanged(string key)
+        {
+            action.ChangedProperties.Add(key);
+            action.RaiseNotifyPropertyChange(mapper, key);
+            ActionPropertyChanged?.Invoke(this, EventArgs.Empty);
+        }
+
         private List<EnumChoiceSelection<MapAction.HapticsIntensity>> hapticsIntensityItems = new List<EnumChoiceSelection<MapAction.HapticsIntensity>>()
         {
             new EnumChoiceSelection<MapAction.HapticsIntensity>("Off", MapAction.HapticsIntensity.Off),

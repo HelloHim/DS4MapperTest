@@ -575,7 +575,7 @@ namespace DS4MapperTest.Jsm.Translation
                 {
                     string modeKey = target.Inputs[0] == UniversalInputId.LeftStick ? "LEFT_STICK_MODE" : "RIGHT_STICK_MODE";
                     string mode = state.Settings.Get(modeKey)?.Name ?? "NO_MOUSE";
-                    if (JsmStickProjection.Supported(mode) != JsmStickProjection.NoMouse)
+                    if (JsmStickProjection.Supported(mode) != JsmStickProjection.NoMouse && !JsmStickProjection.ScrollDirection(mode, target.Direction))
                     {
                         // JoyShockMapper ignores stick directions in this mode (the interpreter
                         // reports JSM0402); the model's stick is left exactly as it is.
@@ -1029,7 +1029,7 @@ namespace DS4MapperTest.Jsm.Translation
                     case JsmSlotKind.DPadDirection:
                         return new[] { DirectionSlot(layer, target, isDPad: true) };
                     case JsmSlotKind.StickDirection:
-                        return new[] { DirectionSlot(layer, target, isDPad: false) };
+                        return new[] { ScrollSlot(layer, target) ?? DirectionSlot(layer, target, isDPad: false) };
                     case JsmSlotKind.TriggerSoftPull:
                         return new[] { TriggerSlot(layer, target, fullPull: false) };
                     default:
@@ -1084,6 +1084,31 @@ namespace DS4MapperTest.Jsm.Translation
             }
 
             // One direction of the D-pad's DPadAction or a stick's StickPadAction.
+            // SCROLL_WHEEL: a stick that is a Circular in pulse mode holds LLEFT (RLEFT) as its counter-clockwise binding and
+            // LRIGHT (RRIGHT) as its clockwise one (JoyShock.cpp 73-74, ScrollAxis::init). Null for anything else.
+            private static Slot ScrollSlot(Layer layer, JsmButtonTarget target)
+            {
+                if (target.Direction != "Left" && target.Direction != "Right") return null;
+                UniversalProfileBinding binding = layer.Binding(target.Inputs[0]);
+                JObject action = binding == null ? null : layer.Action(binding.Action);
+                JObject payload = action == null ? null : Layer.Payload(action);
+                if (payload == null || Layer.ModeOf(action) != JsmStickProjection.CircularType ||
+                    !JsmStickProjection.CircularPulses(payload["Settings"] as JObject)) return null;
+
+                string key = target.Direction == "Left" ? "CounterClockwise" : "Clockwise";
+                return new Slot
+                {
+                    Input = target.Inputs[0],
+                    Current = payload[key] as JObject,
+                    Empty = new JObject { ["Functions"] = new JArray() },
+                    Write = joined =>
+                    {
+                        payload[key] = joined;
+                        return null;
+                    },
+                };
+            }
+
             private static Slot DirectionSlot(Layer layer, JsmButtonTarget target, bool isDPad)
             {
                 UniversalInputId[] inputs = isDPad

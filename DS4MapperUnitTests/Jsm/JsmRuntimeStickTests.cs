@@ -371,7 +371,8 @@ namespace DS4MapperUnitTests.Jsm
             {
                 Assert.AreEqual("StickMouseAction", (string)JsmMergeTestKit.PayloadOf(result.Model, UniversalInputId.RightStick)["ActionMode"], "AIM from _2Dmouse");
                 Assert.AreEqual(360.0, (double)JsmMergeTestKit.PayloadOf(result.Model, UniversalInputId.RightStick)["Settings"]["DegreesPerSecond"]);
-                Assert.IsTrue(notMerged.Any(line => line.Contains("SCROLL_WHEEL")), "the scroll wheel stick is reported");
+                Assert.AreEqual("StickCircularAction", (string)JsmMergeTestKit.PayloadOf(result.Model, UniversalInputId.LeftStick)["ActionMode"], "SCROLL_WHEEL from _2Dmouse");
+                Assert.AreEqual("JsmPulses", (string)JsmMergeTestKit.PayloadOf(result.Model, UniversalInputId.LeftStick)["Settings"]["OutputMode"]);
                 Assert.IsFalse(pending.Any(line => line.Contains("STICK_POWER")), "STICK_POWER is applied to the AIM stick");
             }
         }

@@ -430,6 +430,13 @@ namespace DS4MapperTest.Jsm.Interpretation
                     return;
                 }
 
+                // SCROLL_WHEEL pulses the left and right bindings (ScrollAxis); up and down do nothing.
+                if (name == "SCROLL_WHEEL")
+                {
+                    CheckInert(modeKey, name, new[] { directions[0], directions[1] });
+                    return;
+                }
+
                 CheckInert(modeKey, name, directions);
             }
 

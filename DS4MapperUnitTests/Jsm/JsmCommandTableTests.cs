@@ -127,9 +127,11 @@ namespace DS4MapperUnitTests.Jsm
                 "SCREEN_RESOLUTION_X", "SCREEN_RESOLUTION_Y", "MOUSE_RING_RADIUS",
                 // HYBRID_AIM and STICK_POWER.
                 "STICK_POWER", "MOUSELIKE_FACTOR", "RETURN_DEADZONE_IS_ACTIVE", "EDGE_PUSH_IS_ACTIVE", "RETURN_DEADZONE_ANGLE", "RETURN_DEADZONE_ANGLE_CUTOFF",
+                // SCROLL_WHEEL.
+                "SCROLL_SENS",
             };
             CollectionAssert.AreEqual(expected.OrderBy(name => name).ToArray(), implemented);
-            Assert.AreEqual(99, implemented.Length);
+            Assert.AreEqual(100, implemented.Length);
             Assert.AreEqual(JsmSupport.Implemented, Info("MOUSE_X_FROM_GYRO_AXIS").Support, "Part 2 (G6)");
             Assert.AreEqual(JsmSupport.Implemented, Info("MOUSE_Y_FROM_GYRO_AXIS").Support, "Part 2 (G6)");
             Assert.IsTrue(Table.All.Any(command => command.Info.Support == JsmSupport.Pending));
@@ -224,6 +226,7 @@ namespace DS4MapperUnitTests.Jsm
                 ["EDGE_PUSH_IS_ACTIVE"] = ("RIGHT_STICK_MODE = HYBRID_AIM", "EDGE_PUSH_IS_ACTIVE = OFF"),
                 ["RETURN_DEADZONE_ANGLE"] = ("RIGHT_STICK_MODE = HYBRID_AIM", "RETURN_DEADZONE_ANGLE = 30"),
                 ["RETURN_DEADZONE_ANGLE_CUTOFF"] = ("RIGHT_STICK_MODE = HYBRID_AIM", "RETURN_DEADZONE_ANGLE_CUTOFF = 60"),
+                ["SCROLL_SENS"] = ("RIGHT_STICK_MODE = SCROLL_WHEEL", "SCROLL_SENS = 45"),
             };
             foreach (string button in JsmMergeCompiler.ImplementedCommands.Where(name => Info(name).Kind == JsmCommandKind.Button))
             {

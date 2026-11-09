@@ -73,6 +73,8 @@ namespace DS4MapperUnitTests.Jsm
                     new UniversalDeviceIdentity(UniversalControllerBackendIds.Sdl3, "stick mode rig"), DateTimeOffset.UnixEpoch),
                 JsmRig.Capabilities(),
                 UniversalControllerStateSnapshot.Disconnected());
+            // Test builds keep pressed keys in this shared table instead of sending them (Mapper.SyncKeyboard, MAKE_TESTS).
+            TestMapper.KeyReferenceCountDict.Clear();
             Mapper = new UniversalMapper(controller, model.Clone());
             Mapper.Start(Output, mapping);
             JsmMergeTestKit.EndStartupGyroCalibration(Mapper);
@@ -113,7 +115,16 @@ namespace DS4MapperUnitTests.Jsm
             elapsedTicks += periodTicks;
             Mapper.ProcessSnapshot(new UniversalControllerStateSnapshot(
                 DateTimeOffset.UnixEpoch.AddTicks(sequence * periodTicks), sequence, true, values));
+            RecordKeys();
             return (Output.X - x, Output.Y - y);
+        }
+
+        // The keys the mapper holds now against the last poll's: presses and releases, in key order.
+        public void RecordKeys()
+        {
+            HashSet<uint> now = new HashSet<uint>(TestMapper.KeyReferenceCountDict.Keys);
+            foreach (uint key in Output.KeysDown.Except(now).OrderBy(key => key).ToList()) Output.PerformKeyRelease(key);
+            foreach (uint key in now.Except(Output.KeysDown).OrderBy(key => key).ToList()) Output.PerformKeyPress(key);
         }
 
         public void Dispose()
