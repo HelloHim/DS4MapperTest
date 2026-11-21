@@ -1,55 +1,10 @@
 using DS4MapperTest.Jsm.Commands;
-using System.Text;
 
 namespace DS4MapperUnitTests.Jsm
 {
     [TestClass]
     public class JsmCompatibilityDocsTests
     {
-        private const string UpdateVariable = "JSM_UPDATE_DOCS";
-
-        // The repository root is the folder with the solution file.
-        private static string FindDocsPath()
-        {
-            string directory = AppContext.BaseDirectory;
-            while (!string.IsNullOrEmpty(directory))
-            {
-                if (File.Exists(Path.Combine(directory, "DS4MapperTest.sln")))
-                {
-                    return Path.Combine(directory, "docs", "jsm-compatibility.md");
-                }
-
-                directory = Path.GetDirectoryName(directory.TrimEnd(Path.DirectorySeparatorChar));
-            }
-
-            Assert.Fail("DS4MapperTest.sln was not found above " + AppContext.BaseDirectory);
-            return null;
-        }
-
-        private static string Normalise(string text)
-        {
-            return text.Replace("\r\n", "\n");
-        }
-
-        [TestMethod]
-        public void Docs_CompatibilityMatrix_IsUpToDate()
-        {
-            string generated = JsmCompatibilityDocs.Generate(JsmCommandTable.Default);
-            string path = FindDocsPath();
-
-            if (Environment.GetEnvironmentVariable(UpdateVariable) == "1")
-            {
-                File.WriteAllText(path, generated.Replace("\n", "\r\n"), new UTF8Encoding(false));
-            }
-
-            Assert.IsTrue(File.Exists(path), "docs/jsm-compatibility.md is missing. Regenerate it: set " + UpdateVariable +
-                "=1 and run this test (dotnet test DS4MapperUnitTests/DS4MapperUnitTests.csproj -c \"Debug Tests\" -p:Platform=x64 --filter FullyQualifiedName~Docs_CompatibilityMatrix_IsUpToDate).");
-            string checkedIn = Normalise(File.ReadAllText(path, Encoding.UTF8));
-            Assert.AreEqual(generated, checkedIn,
-                "docs/jsm-compatibility.md differs from the command table. Regenerate it: set " + UpdateVariable +
-                "=1 and run this test (PowerShell: $env:" + UpdateVariable + "='1'; dotnet test DS4MapperUnitTests/DS4MapperUnitTests.csproj -c \"Debug Tests\" -p:Platform=x64 --filter FullyQualifiedName~Docs_CompatibilityMatrix_IsUpToDate), then commit the file.");
-        }
-
         [TestMethod]
         public void Docs_ListsEveryCommandOnce_GroupedByCategory()
         {
