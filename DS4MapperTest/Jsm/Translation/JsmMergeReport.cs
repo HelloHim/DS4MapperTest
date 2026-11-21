@@ -12,8 +12,7 @@ namespace DS4MapperTest.Jsm.Translation
         Changed,
 
         // A projection (a button slot, a gyro group, a profile setting, a timing setting) read as
-        // exact but its line is gone: its JSM part went back to the JSM default (JSM_PLAN.md
-        // 8.6(c)); its UI only part was kept. Used for nothing else, so the Apply summary can list
+        // exact but its line is gone: its JSM part went back to the JSM default; its UI only part was kept. Used for nothing else, so the Apply summary can list
         // these as "reset because their lines are gone".
         Reset,
 
@@ -68,7 +67,6 @@ namespace DS4MapperTest.Jsm.Translation
             text.Append(Kind).Append(' ').Append(Subject);
             if (Input.Length > 0) text.Append(" [").Append(Input).Append(']');
             if (Detail.Length > 0) text.Append(": ").Append(Detail);
-            if (Step > 0) text.Append(" (Step ").Append(Step.ToString(CultureInfo.InvariantCulture)).Append(')');
             return text.ToString();
         }
     }
@@ -87,7 +85,7 @@ namespace DS4MapperTest.Jsm.Translation
 
         public IEnumerable<JsmMergeEntry> Of(JsmMergeEntryKind kind) => Entries.Where(entry => entry.Kind == kind);
 
-        // The projections reset only because their lines are gone (JSM_PLAN.md 8.6(c)): one name per
+        // The projections reset only because their lines are gone: one name per
         // projection (a button, a gyro group, a profile setting, a timing setting), in report order.
         public IReadOnlyList<string> ResetBecauseLineGone =>
             Of(JsmMergeEntryKind.Reset).Select(entry => entry.Subject).Distinct(StringComparer.Ordinal).ToList();

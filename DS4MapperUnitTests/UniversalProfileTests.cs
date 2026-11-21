@@ -103,7 +103,7 @@ namespace DS4MapperUnitTests
             StringAssert.Contains(roundTrip, "\"value\": 5");
         }
 
-        // The JSM text lives in ExtensionData["jsm"] (JSM_PLAN.md 8.1): it must survive the store and
+        // The JSM text lives in ExtensionData["jsm"]: it must survive the store and
         // the classic editor's save, which rebuilds the profile from the live legacy Profile but
         // clones ExtensionData from the latest universal profile.
         [TestMethod]

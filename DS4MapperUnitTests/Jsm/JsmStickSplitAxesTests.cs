@@ -10,7 +10,7 @@ using Newtonsoft.Json.Linq;
 
 namespace DS4MapperUnitTests.Jsm
 {
-    // Split Axes and the Diagonal Range are the app's own stick settings (JSM_PLAN.md G19, G24). The text
+    // Split Axes and the Diagonal Range are the app's own stick settings. The text
     // never reads or writes them. STICK_DEADZONE_INNER is the action's DeadZone either way; while Split
     // Axes gives the stick sizes of its own, the line is kept but not active, and the line says so.
     [TestClass]

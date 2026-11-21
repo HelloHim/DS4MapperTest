@@ -28,7 +28,7 @@ namespace DS4MapperUnitTests.Jsm
         [TestMethod] public void Jsm0308_BindingTooLong() => AssertCode("E = A" + new string(' ', 127) + "# c", JsmDiagnosticCodes.BindingTooLong, JsmSeverity.Error);
 
         // The value-grammar codes (0201 to 0204, 0206) are produced by the
-        // typed parsers; Step 3 attaches them to commands.
+        // typed parsers; a later step attaches them to commands.
         [TestMethod]
         public void ValueCodes_AreProducedByTheParsers()
         {

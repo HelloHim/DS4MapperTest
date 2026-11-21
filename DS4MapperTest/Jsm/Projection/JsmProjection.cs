@@ -4,9 +4,9 @@ using System.Linq;
 
 namespace DS4MapperTest.Jsm.Projection
 {
-    // A part of the model that JSM commands own (JSM_PLAN.md 7.1, 8.6(a)): the
+    // A part of the model that JSM commands own: the
     // projections are the expressible surface, everything else is residue.
-    // Step 5a only fixes the shape; the button projection (Step 5b) and the
+    // A later step only fixes the shape; the button projection and the
     // others subclass it and add Read and Write.
     public abstract class JsmProjection
     {
@@ -14,7 +14,7 @@ namespace DS4MapperTest.Jsm.Projection
         public string Name { get; }
 
         // The JSM command names this projection reads and writes. The command
-        // table test of JSM_PLAN.md 6.2 checks that every Implemented command
+        // table test checks that every Implemented command
         // is listed by exactly one projection.
         public IReadOnlyList<string> Commands { get; }
 

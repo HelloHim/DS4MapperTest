@@ -6,7 +6,7 @@ using static DS4MapperUnitTests.Jsm.JsmMergeTestKit;
 
 namespace DS4MapperUnitTests.Jsm
 {
-    // The merge changes Step 7 needed (JSM_PLAN.md 8.4 step 5 for the gyro and profile settings): a gyro
+    // The merge changes a later step needed: a gyro
     // projection that reads UiOnly and has no line is left alone; the sensitivity lines write only the
     // values the resulting curve uses; numbers are stored as the decimal of JSM's float; the chosen
     // calibration preset is kept while it still matches.

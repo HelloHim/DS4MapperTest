@@ -9,7 +9,7 @@ using System.Linq;
 
 namespace DS4MapperTest.Jsm.Projection
 {
-    // Where a projection's lines go in generated text (JSM_PLAN.md 8.3 step 3): settings by category,
+    // Where a projection's lines go in generated text: settings by category,
     // then bindings. VIRTUAL_CONTROLLER comes first, so X_* bindings never precede it.
     internal enum JsmProjectionSection
     {
@@ -22,9 +22,9 @@ namespace DS4MapperTest.Jsm.Projection
         Bindings,
     }
 
-    // The identity of a line a projection writes (JSM_PLAN.md 8.5, "Matching lines"): the command and
+    // The identity of a line a projection writes: the command and
     // its chord context. "GYRO_SENS" is GYRO_SENS with no chord; "N,N" is N in the chord context of N
-    // (a double press); Step 11's "ZLF,GYRO_SENS" is GYRO_SENS in the chord context of ZLF.
+    // (a double press); a later step's "ZLF,GYRO_SENS" is GYRO_SENS in the chord context of ZLF.
     // CommandKey is what JsmLine.CommandKey gives for that line.
     public readonly struct JsmEntryKey : IEquatable<JsmEntryKey>
     {
@@ -250,7 +250,7 @@ namespace DS4MapperTest.Jsm.Projection
         public override string ToString() => Name;
     }
 
-    // Every projection, once (JSM_PLAN.md 8.6(a)): the one list the generator (JsmExporter) and the
+    // Every projection, once: the one list the generator (JsmExporter) and the
     // sync (JsmLinePatcher) both walk, in the order the generator writes them. A later step that
     // projects more of the model (chords, sticks, triggers) only registers its entries here; generation
     // and UI to text sync then cover it with no other change.
@@ -305,7 +305,7 @@ namespace DS4MapperTest.Jsm.Projection
             }
         }
 
-        // The timing lines that go with some bindings (JSM_PLAN.md 8.6(a)): the consensus value of each
+        // The timing lines that go with some bindings: the consensus value of each
         // timing command, when it is not JoyShockMapper's default and one of the bindings uses it.
         public static Dictionary<string, JsmSettingLine> TimingLines(JsmTimingSettings consensus, IEnumerable<JsmButtonSlot> written)
         {
@@ -390,7 +390,7 @@ namespace DS4MapperTest.Jsm.Projection
                 JsmGyroProjection.ModeshiftRegion,
                 removesLines: true);
 
-            // The sticks' modes and settings (Step 12a).
+            // The sticks' modes and settings.
             foreach (JsmProjectionEntry entry in JsmStickProjection.Entries())
             {
                 yield return entry;

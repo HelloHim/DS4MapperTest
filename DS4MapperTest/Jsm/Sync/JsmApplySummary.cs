@@ -8,7 +8,7 @@ using System.Text;
 
 namespace DS4MapperTest.Jsm.Sync
 {
-    // What an Apply did or would do, for the non modal summary (JSM_PLAN.md 8.4 step 9, 8.6(c)).
+    // What an Apply did or would do, for the non modal summary.
     // Built from the merge report and the diagnostics; immutable.
     public sealed class JsmApplySummary
     {
@@ -67,7 +67,6 @@ namespace DS4MapperTest.Jsm.Sync
             StringBuilder text = new StringBuilder(entry.Subject);
             if (entry.Input.Length > 0) text.Append(" [").Append(entry.Input).Append(']');
             if (entry.Detail.Length > 0) text.Append(": ").Append(entry.Detail);
-            if (entry.Step > 0) text.Append(" (Step ").Append(entry.Step.ToString(CultureInfo.InvariantCulture)).Append(')');
             if (entry.Line > 0) text.Append(" (line ").Append(entry.Line.ToString(CultureInfo.InvariantCulture)).Append(')');
             return text.ToString();
         }

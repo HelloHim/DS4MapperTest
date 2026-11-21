@@ -5,7 +5,7 @@ using System.Linq;
 
 namespace DS4MapperTest.Jsm.Projection
 {
-    // The consensus rule for timing (JSM_PLAN.md 8.6(a)). JSM has one
+    // The consensus rule for timing. JSM has one
     // HOLD_PRESS_TIME, TURBO_PERIOD, SIM_PRESS_WINDOW and DBL_PRESS_WINDOW; the
     // app keeps a time per func. The generated value of each is the time used by
     // the most funcs of a layer that would be exact with it (ties: the smallest),

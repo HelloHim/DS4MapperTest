@@ -66,7 +66,7 @@ namespace DS4MapperTest.Jsm.Commands
 
     // The result of a JSM filter: the accepted value, or "rejected, keep the
     // current value" (Accepted false, Value is then the current value), plus
-    // the diagnostic JSM_PLAN.md 6.3 names for it. JoyShockMapper prints its
+    // the diagnostic for it. JoyShockMapper prints its
     // warning only for some rejections and clamps silently; this port reports
     // every change.
     public readonly struct JsmFilterResult<T>
@@ -97,7 +97,7 @@ namespace DS4MapperTest.Jsm.Commands
     }
 
     // Ports of the filters in JoyShockMapper's main.cpp. Each is a pure
-    // function (JSM_PLAN.md 6.3): given the current and the next value it says
+    // function: given the current and the next value it says
     // what the setting becomes. The names match the JoyShockMapper functions.
     public static class JsmFilters
     {

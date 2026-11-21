@@ -9,7 +9,7 @@ namespace DS4MapperTest.Jsm.Commands
         Macro,
     }
 
-    // How far this app goes with a command (JSM_PLAN.md 5.3). Step 3 registers
+    // How far this app goes with a command. a later step registers
     // everything as Pending, Preserved or Ignored; later steps promote
     // commands to Implemented one projection at a time.
     public enum JsmSupport

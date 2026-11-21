@@ -1,11 +1,11 @@
 // Generated from the JoyShockMapper sources pinned in JsmCorpus/jsm-3.6.2-commands.txt (and JSM-CC for
-// the Jsmcc file) with the status of each command from JSM_PLAN.md section 2. Help text is JoyShockMapper's
+// the Jsmcc file) with the status of each command. Help text is JoyShockMapper's
 // own (MIT licence), shortened where it is very long.
 using DS4MapperTest.Jsm.Parsing;
 
 namespace DS4MapperTest.Jsm.Commands
 {
-    // Button bindings, one command per JoyShockMapper button name (JSM_PLAN.md 2.3), plus SL and SR and the JSM-CC buttons.
+    // Button bindings, one command per JoyShockMapper button name, plus SL and SR and the JSM-CC buttons.
     internal static class JsmButtonDefinitions
     {
         public static void Register(JsmCommandTableBuilder t)
@@ -272,31 +272,31 @@ namespace DS4MapperTest.Jsm.Commands
                 help: "Full pull binding of right trigger, only on controllers with analog triggers",
                 syntax: "key [key]",
                 example: "ZRF = key");
-            t.Preserved("TUP", "The touch stick is outside version 1 (JSM_PLAN.md 2.3).", kind: JsmCommandKind.Button,
+            t.Preserved("TUP", "The touch stick is outside version 1.", kind: JsmCommandKind.Button,
                 valueKind: JsmValueKind.Binding,
                 category: "Buttons",
                 help: "Touch stick tilted forward",
                 syntax: "key [key]",
                 example: "TUP = key");
-            t.Preserved("TDOWN", "The touch stick is outside version 1 (JSM_PLAN.md 2.3).", kind: JsmCommandKind.Button,
+            t.Preserved("TDOWN", "The touch stick is outside version 1.", kind: JsmCommandKind.Button,
                 valueKind: JsmValueKind.Binding,
                 category: "Buttons",
                 help: "Touch stick tilted back",
                 syntax: "key [key]",
                 example: "TDOWN = key");
-            t.Preserved("TLEFT", "The touch stick is outside version 1 (JSM_PLAN.md 2.3).", kind: JsmCommandKind.Button,
+            t.Preserved("TLEFT", "The touch stick is outside version 1.", kind: JsmCommandKind.Button,
                 valueKind: JsmValueKind.Binding,
                 category: "Buttons",
                 help: "Touch stick tilted left",
                 syntax: "key [key]",
                 example: "TLEFT = key");
-            t.Preserved("TRIGHT", "The touch stick is outside version 1 (JSM_PLAN.md 2.3).", kind: JsmCommandKind.Button,
+            t.Preserved("TRIGHT", "The touch stick is outside version 1.", kind: JsmCommandKind.Button,
                 valueKind: JsmValueKind.Binding,
                 category: "Buttons",
                 help: "Touch stick tilted right",
                 syntax: "key [key]",
                 example: "TRIGHT = key");
-            t.Preserved("TRING", "The touch stick is outside version 1 (JSM_PLAN.md 2.3).", kind: JsmCommandKind.Button,
+            t.Preserved("TRING", "The touch stick is outside version 1.", kind: JsmCommandKind.Button,
                 valueKind: JsmValueKind.Binding,
                 category: "Buttons",
                 help: "Touch ring binding, either inner or outer.",
@@ -466,70 +466,70 @@ namespace DS4MapperTest.Jsm.Commands
                 syntax: "key [key]",
                 example: "SR = key",
                 aliases: new[] { "LSR", "RSR" });
-            t.Preserved("LMINI", "JSM-CC controller button with no mapping to an app input yet; the app's extra inputs are UI only (JSM_PLAN.md 3.2).", kind: JsmCommandKind.Button,
+            t.Preserved("LMINI", "JSM-CC controller button with no mapping to an app input yet; the app's extra inputs are UI only.", kind: JsmCommandKind.Button,
                 valueKind: JsmValueKind.Binding,
                 category: "JSM-CC",
                 help: "Left mini shoulder button (JSM-CC only).",
                 syntax: "key [key]",
                 example: "LMINI = key",
                 jsmcc: true);
-            t.Preserved("LTOUCH", "JSM-CC controller button with no mapping to an app input yet; the app's extra inputs are UI only (JSM_PLAN.md 3.2).", kind: JsmCommandKind.Button,
+            t.Preserved("LTOUCH", "JSM-CC controller button with no mapping to an app input yet; the app's extra inputs are UI only.", kind: JsmCommandKind.Button,
                 valueKind: JsmValueKind.Binding,
                 category: "JSM-CC",
                 help: "Left stick capacitive touch (JSM-CC only).",
                 syntax: "key [key]",
                 example: "LTOUCH = key",
                 jsmcc: true);
-            t.Preserved("MISC1", "JSM-CC controller button with no mapping to an app input yet; the app's extra inputs are UI only (JSM_PLAN.md 3.2).", kind: JsmCommandKind.Button,
+            t.Preserved("MISC1", "JSM-CC controller button with no mapping to an app input yet; the app's extra inputs are UI only.", kind: JsmCommandKind.Button,
                 valueKind: JsmValueKind.Binding,
                 category: "JSM-CC",
                 help: "Additional button that varies by controller (JSM-CC only).",
                 syntax: "key [key]",
                 example: "MISC1 = key",
                 jsmcc: true);
-            t.Preserved("MISC2", "JSM-CC controller button with no mapping to an app input yet; the app's extra inputs are UI only (JSM_PLAN.md 3.2).", kind: JsmCommandKind.Button,
+            t.Preserved("MISC2", "JSM-CC controller button with no mapping to an app input yet; the app's extra inputs are UI only.", kind: JsmCommandKind.Button,
                 valueKind: JsmValueKind.Binding,
                 category: "JSM-CC",
                 help: "Additional button that varies by controller (JSM-CC only).",
                 syntax: "key [key]",
                 example: "MISC2 = key",
                 jsmcc: true);
-            t.Preserved("MISC3", "JSM-CC controller button with no mapping to an app input yet; the app's extra inputs are UI only (JSM_PLAN.md 3.2).", kind: JsmCommandKind.Button,
+            t.Preserved("MISC3", "JSM-CC controller button with no mapping to an app input yet; the app's extra inputs are UI only.", kind: JsmCommandKind.Button,
                 valueKind: JsmValueKind.Binding,
                 category: "JSM-CC",
                 help: "Additional button that varies by controller (JSM-CC only).",
                 syntax: "key [key]",
                 example: "MISC3 = key",
                 jsmcc: true);
-            t.Preserved("MISC4", "JSM-CC controller button with no mapping to an app input yet; the app's extra inputs are UI only (JSM_PLAN.md 3.2).", kind: JsmCommandKind.Button,
+            t.Preserved("MISC4", "JSM-CC controller button with no mapping to an app input yet; the app's extra inputs are UI only.", kind: JsmCommandKind.Button,
                 valueKind: JsmValueKind.Binding,
                 category: "JSM-CC",
                 help: "Additional button that varies by controller (JSM-CC only).",
                 syntax: "key [key]",
                 example: "MISC4 = key",
                 jsmcc: true);
-            t.Preserved("MISC5", "JSM-CC controller button with no mapping to an app input yet; the app's extra inputs are UI only (JSM_PLAN.md 3.2).", kind: JsmCommandKind.Button,
+            t.Preserved("MISC5", "JSM-CC controller button with no mapping to an app input yet; the app's extra inputs are UI only.", kind: JsmCommandKind.Button,
                 valueKind: JsmValueKind.Binding,
                 category: "JSM-CC",
                 help: "Additional button that varies by controller (JSM-CC only).",
                 syntax: "key [key]",
                 example: "MISC5 = key",
                 jsmcc: true);
-            t.Preserved("MISC6", "JSM-CC controller button with no mapping to an app input yet; the app's extra inputs are UI only (JSM_PLAN.md 3.2).", kind: JsmCommandKind.Button,
+            t.Preserved("MISC6", "JSM-CC controller button with no mapping to an app input yet; the app's extra inputs are UI only.", kind: JsmCommandKind.Button,
                 valueKind: JsmValueKind.Binding,
                 category: "JSM-CC",
                 help: "Additional button that varies by controller (JSM-CC only).",
                 syntax: "key [key]",
                 example: "MISC6 = key",
                 jsmcc: true);
-            t.Preserved("RMINI", "JSM-CC controller button with no mapping to an app input yet; the app's extra inputs are UI only (JSM_PLAN.md 3.2).", kind: JsmCommandKind.Button,
+            t.Preserved("RMINI", "JSM-CC controller button with no mapping to an app input yet; the app's extra inputs are UI only.", kind: JsmCommandKind.Button,
                 valueKind: JsmValueKind.Binding,
                 category: "JSM-CC",
                 help: "Right mini shoulder button (JSM-CC only).",
                 syntax: "key [key]",
                 example: "RMINI = key",
                 jsmcc: true);
-            t.Preserved("RTOUCH", "JSM-CC controller button with no mapping to an app input yet; the app's extra inputs are UI only (JSM_PLAN.md 3.2).", kind: JsmCommandKind.Button,
+            t.Preserved("RTOUCH", "JSM-CC controller button with no mapping to an app input yet; the app's extra inputs are UI only.", kind: JsmCommandKind.Button,
                 valueKind: JsmValueKind.Binding,
                 category: "JSM-CC",
                 help: "Right stick capacitive touch (JSM-CC only).",

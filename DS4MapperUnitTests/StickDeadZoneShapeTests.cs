@@ -15,7 +15,7 @@ using Newtonsoft.Json.Linq;
 
 namespace DS4MapperUnitTests
 {
-    // The stick dead zone (JSM_PLAN.md G19): one step on the stick's distance from the centre with the
+    // The stick dead zone: one step on the stick's distance from the centre with the
     // direction kept, as JoyShockMapper's processDeadZones does. With Split Axes it is an oval with the
     // semi-axes DeadZoneX and DeadZoneY, worked out the same way; with the two equal it is the circle.
     [TestClass]

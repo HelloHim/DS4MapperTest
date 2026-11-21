@@ -4,7 +4,7 @@ using System.Collections.Generic;
 
 namespace DS4MapperTest.Jsm.Commands
 {
-    // SL and SR, the side buttons (JSM_PLAN.md 2.3).
+    // SL and SR, the side buttons.
     //
     // What they are. JoyShockMapper has four side buttons: LSL, LSR on the left and RSL, RSR on the right
     // (ButtonID). "SL" and "SR" are names that stand for two of them: SL is LSL and RSL (the SL button of a
@@ -37,7 +37,7 @@ namespace DS4MapperTest.Jsm.Commands
     //     SL  -> LeftSidePrimary and RightSidePrimary
     //     SR  -> LeftSideSecondary and RightSideSecondary
     // A controller that supplies none of these inputs (most pads) cannot press a binding written on them.
-    // That is not an error in the text: the translator (Step 5) drops the binding for that controller and
+    // That is not an error in the text: the translator drops the binding for that controller and
     // reports it as an inert line (JSM0402, a warning), the way the existing runtime compiler drops bindings
     // a controller cannot supply. A controller with only one side (a single Joy-Con) keeps the half that it has.
     public static class JsmSideButtons

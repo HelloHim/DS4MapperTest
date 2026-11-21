@@ -5,7 +5,7 @@ using System.Reflection;
 
 namespace DS4MapperUnitTests
 {
-    // Step 7 cutover: proves the legacy per-device reader/mapper types and
+    // A later step cutover: proves the legacy per-device reader/mapper types and
     // the BackendManager methods that used to construct and register them
     // are actually gone from the compiled assembly, not merely unreferenced.
     // The SDL3 universal backend and the native Steam Controller adapter

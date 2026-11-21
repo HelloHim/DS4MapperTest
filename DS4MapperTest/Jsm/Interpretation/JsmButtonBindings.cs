@@ -4,7 +4,7 @@ using System.Collections.Generic;
 
 namespace DS4MapperTest.Jsm.Interpretation
 {
-    // What the script bound to one button (JSM_PLAN.md 7.2).
+    // What the script bound to one button.
     //
     // A chord "A,B = v" is stored under B keyed by A; a double press "N,N" is stored under N keyed
     // by N. A simultaneous press "A+B" and a diagonal press "A*B" are stored under both buttons,

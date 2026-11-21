@@ -14,7 +14,7 @@ using static DS4MapperUnitTests.Jsm.JsmExportTestKit;
 
 namespace DS4MapperUnitTests.Jsm
 {
-    // The generator (JSM_PLAN.md 8.3, 12.4 "Generation", Step 7): generated text merged back onto the
+    // The generator: generated text merged back onto the
     // same profile changes nothing, for every template profile and for seeded random profiles; the
     // text is official, deterministic and idempotent; the report says what stays in the UI.
     [TestClass]
@@ -330,7 +330,7 @@ namespace DS4MapperUnitTests.Jsm
             (string text, JsmGenerationReport report) = JsmExporter.Generate(profile);
             TestContext.WriteLine(report.Render());
             Assert.IsTrue(report.Succeeded, report.Render());
-            // Step 12a: the sticks are read by their mode projections. These two use settings JoyShockMapper does not
+            // A later step: the sticks are read by their mode projections. These two use settings JoyShockMapper does not
             // have, so they are UI only, each reported once by its mode (they were "not exported yet" before).
             Assert.IsTrue(report.UiOnly.Any(item => item.Feature == "Right stick mode" && item.Reason.Contains("output curve Quadratic")), report.Render());
             Assert.IsTrue(report.UiOnly.Any(item => item.Feature == "Left stick mode" && item.Reason.Contains("EightWay mode")), report.Render());

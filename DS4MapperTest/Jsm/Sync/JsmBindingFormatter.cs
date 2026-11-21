@@ -5,7 +5,7 @@ using System.Linq;
 namespace DS4MapperTest.Jsm.Sync
 {
     // A button slot value as the shortest JSM binding text that reads back as the same binding
-    // (JSM_PLAN.md 8.5, "bindings"). JsmButtonSlot.TryFormatBase spells every item explicitly
+    //. JsmButtonSlot.TryFormatBase spells every item explicitly
     // ("R' E_"); JSM's grammar gives the first two items of a binding default events (one item:
     // start press; two items: tap then hold), so an event modifier on either of them can often go
     // ("R E"). Every candidate is checked with the same re-read Split uses (JsmSlotAnalysis.ReadsBackAs),

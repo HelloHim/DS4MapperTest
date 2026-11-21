@@ -5,7 +5,7 @@ using Newtonsoft.Json.Linq;
 
 namespace DS4MapperUnitTests.Jsm
 {
-    // Shared by the Step 8 tests: a fake runtime and a snapshot of a session's state.
+    // Shared by the tests: a fake runtime and a snapshot of a session's state.
     internal static class JsmSessionTestKit
     {
         // One controller's runtime: GetLiveModel is the model it runs plus any unsaved UI edit

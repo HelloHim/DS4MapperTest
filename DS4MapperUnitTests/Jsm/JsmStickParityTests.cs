@@ -11,7 +11,7 @@ using Newtonsoft.Json.Linq;
 
 namespace DS4MapperUnitTests.Jsm
 {
-    // Stick feel parity (JSM_PLAN.md Step 12a, commit 1). The same deterministic right stick streams
+    // Stick feel parity. The same deterministic right stick streams
     // go through JsmStickReference (JoyShockMapper's stick step) and through the app: the stick
     // action configured with the exact JSM values (JsmStickKit), loaded in the real UniversalMapper,
     // with the integer mouse counts recorded at the output handler. Per poll the movement before
@@ -391,7 +391,7 @@ namespace DS4MapperUnitTests.Jsm
             Assert.IsTrue(rows.Where(r => r.Stream == "full push").All(r => r.PollMismatches == 0));
         }
 
-        // AIM everywhere (JSM_PLAN.md G19): the dead zone is applied to the stick's distance from the centre and the
+        // AIM everywhere: the dead zone is applied to the stick's distance from the centre and the
         // direction is kept, as JSM's processDeadZones does. Every stream, the 45 degree full push, the quick flicks
         // and the circle on the rim included, matches JSM per poll before
         // rounding within 1e-6 (worst measured 9.1e-7), and the whole counts lose only the mouse remainder (G18: at most

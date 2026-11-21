@@ -10,7 +10,7 @@ using Newtonsoft.Json.Linq;
 
 namespace DS4MapperUnitTests.Jsm
 {
-    // The stick projections (JSM_PLAN.md Step 12a): LEFT_/RIGHT_STICK_MODE, STICK_SENS, the dead zones and
+    // The stick projections: LEFT_/RIGHT_STICK_MODE, STICK_SENS, the dead zones and
     // the flick settings, read from the model, merged into it, generated and synced.
     [TestClass]
     public class JsmStickProjectionTests

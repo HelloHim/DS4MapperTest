@@ -17,7 +17,7 @@ using static DS4MapperUnitTests.Jsm.JsmMergeTestKit;
 
 namespace DS4MapperUnitTests.Jsm
 {
-    // Button chords "A,B = keys" as the app's Chorded press (JSM_PLAN.md, Step 11, lightweight chords):
+    // Button chords "A,B = keys" as the app's Chorded press:
     // the merge, the read, the generator and the sync. One chord per button; the text's Chorded press
     // is the first one of exactly its shape on B's slot; every other one is UI only and never touched.
     [TestClass]

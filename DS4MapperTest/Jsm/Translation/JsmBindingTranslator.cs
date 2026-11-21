@@ -63,7 +63,7 @@ namespace DS4MapperTest.Jsm.Translation
         }
     }
 
-    // A parsed JSM binding to the JsmButtonSlot value of Step 5a, by table 2.2 of JSM_PLAN.md
+    // A parsed JSM binding to the JsmButtonSlot value, by the translation table
     // as revised by the 5a spikes:
     //   K, K\    regular press (NormalPress)        !K\   instant press (StartPress, 40 ms)
     //   K'       tap (Release, max hold)            K_    hold (HoldPress, HOLD_PRESS_TIME)

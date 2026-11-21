@@ -4,7 +4,7 @@ using System;
 
 namespace DS4MapperTest.Jsm.Translation
 {
-    // The starting model of a brand new profile made from JSM text (JSM_PLAN.md 8.8).
+    // The starting model of a brand new profile made from JSM text.
     // It starts at JSM's profile-wide defaults. Gyro action defaults are written only
     // when the merge has to create a GyroMouseAction. Stick actions: CreateNewTextProfile.
     public static class JsmBaseline

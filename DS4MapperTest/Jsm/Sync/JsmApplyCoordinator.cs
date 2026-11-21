@@ -12,7 +12,7 @@ using System.Linq;
 
 namespace DS4MapperTest.Jsm.Sync
 {
-    // Text to model (JSM_PLAN.md 8.4):
+    // Text to model:
     //
     //   1. parse and interpret the draft (always from JSM's defaults, as a JSM file is run);
     //   2. the policy (8.7): Strict refuses any Error line and changes nothing; SkipInvalidLines
@@ -100,7 +100,7 @@ namespace DS4MapperTest.Jsm.Sync
                     ". Nothing was applied; the running profile is unchanged.", diagnostics: errors);
             }
 
-            // Sync first (8.4 step 1): the draft gets the UI edits made since the text last matched the model.
+            // Sync first: the draft gets the UI edits made since the text last matched the model.
             UniversalProfile liveModel = live?.GetLiveModel();
             JsmSyncOutcome sync = session.SyncFromModel(liveModel);
             if (!string.Equals(draft, session.DraftText, StringComparison.Ordinal))

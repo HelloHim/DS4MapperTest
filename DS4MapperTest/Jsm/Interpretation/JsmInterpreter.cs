@@ -10,7 +10,7 @@ namespace DS4MapperTest.Jsm.Interpretation
     // ======================
     // Read from JoyShockMapper at commit bb69784488937e0a5e21988b966eccd9f04d504e: CmdRegistry.cpp,
     // JSMAssignment.hpp, JSMVariable.hpp, Mapping.cpp, main.cpp (do_RESET_MAPPINGS, the setFilter calls,
-    // GyroButtonAssignment, updateSimPressPartner), SettingsManager.cpp, operators.cpp. Where JSM_PLAN.md 7.2
+    // GyroButtonAssignment, updateSimPressPartner), SettingsManager.cpp, operators.cpp. Where the design
     // or 7.5 says something else, this file follows the source.
     //
     // Lines
@@ -32,7 +32,7 @@ namespace DS4MapperTest.Jsm.Interpretation
     //    in place holding the default.
     //  - "X = DEFAULT" on the base value resets the base value AND drops every chord of that variable
     //    (ChordedVariable::reset). On a chord it only sets the chord variable to the default; the chord stays.
-    //    (JSM_PLAN.md 7.2 says "removes the value for that context" for both.)
+    //
     //  - A setting chord assigned exactly "NONE" removes the modeshift (markModeshiftForRemoval), even if it
     //    did not exist. The comparison is on the text the command receives, so "NONE   # c" (spaces before
     //    the comment) is not "NONE". GYRO_ON and GYRO_OFF assign "no button" with "NONE\" instead.
@@ -42,7 +42,7 @@ namespace DS4MapperTest.Jsm.Interpretation
     //    STICK_DEADZONE_INNER and _OUTER write the LEFT_ and RIGHT_ variables the same way.
     //  - Listeners run only when the BASE value changes: LEFT_, RIGHT_, MOTION_ and TOUCH_STICK_MODE set their
     //    ring mode when the new mode is INNER_RING or OUTER_RING (the stick mode itself keeps that value;
-    //    JSM_PLAN.md 6.4 stores NO_MOUSE), and the legacy STICK_AXIS_X / _Y write the first or second axis of
+    //    the design stores NO_MOUSE), and the legacy STICK_AXIS_X / _Y write the first or second axis of
     //    the four axis pairs.
     //  - Filters (main.cpp, mirrored by JsmFilters and JsmSettingFilters) run on every set. A rejection keeps
     //    the current value of that variable. filterMapping, filterTriggerMode, filterStickMode,
@@ -61,7 +61,7 @@ namespace DS4MapperTest.Jsm.Interpretation
     //    variable to its default, so a chord goes away.
     //  - A binding that is not valid (empty text) keeps the current one. A binding with a quoted command that
     //    is neither a file nor a known command is rejected (Mapping::AddMapping); this is not modelled until
-    //    Step 17 can see files.
+    //    A later step can see files.
     //  - Mapping reads its value with getline into 128 bytes. A longer value sets the failbit and the whole
     //    assignment is rejected, it is not cut short (JSM0308, raised by the line parser).
     //  - SL and SR are shorthand names for two side buttons each (LSL and RSL, LSR and RSR), written as buttons in
@@ -72,7 +72,7 @@ namespace DS4MapperTest.Jsm.Interpretation
     // RESET_MAPPINGS
     //  - Resets every button (chords, sim and diagonal tables included) and every setting registered with
     //    SettingsManager EXCEPT AUTOLOAD, JSM_DIRECTORY, HIDE_MINIMIZED, VIRTUAL_CONTROLLER, ADAPTIVE_TRIGGER
-    //    and RUMBLE, then runs OnReset.txt. (JSM_PLAN.md 7.2 says "everything".) It also forgets
+    //    and RUMBLE, then runs OnReset.txt. It also forgets
     //    COUNTER_OS_MOUSE_SPEED and ONE_EURO_FILTER.
     //  - At startup JSM runs RESET_MAPPINGS, so OnReset.txt runs before the first line of any config.
     //

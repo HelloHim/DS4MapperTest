@@ -3,7 +3,7 @@ using System.Collections.Generic;
 
 namespace DS4MapperTest.Jsm.Document
 {
-    // One problem found in a line (JSM_PLAN.md 5.1, 5.4). Immutable.
+    // One problem found in a line. Immutable.
     //
     // A diagnostic created by the line parser has Line == 0 because a JsmLine
     // does not know its position (lines are shared between documents).

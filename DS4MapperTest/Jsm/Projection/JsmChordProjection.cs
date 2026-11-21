@@ -35,8 +35,7 @@ namespace DS4MapperTest.Jsm.Projection
         public override string ToString() => Chord.Name + " " + Text;
     }
 
-    // Button chords "A,B = keys" as the app's Chorded press (JSM_PLAN.md, Step 11, lightweight
-    // chords). The text describes action set 0, layer 0 only; a chord is one ChordedPress func on B's
+    // Button chords "A,B = keys" as the app's Chorded press. The text describes action set 0, layer 0 only; a chord is one ChordedPress func on B's
     // slot whose Trigger is A. Since the Chorded press claims B's press while A is held and lasts until
     // B's release, this is JoyShockMapper's chord for one chord per button.
     //

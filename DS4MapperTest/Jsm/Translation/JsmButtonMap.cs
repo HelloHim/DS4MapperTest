@@ -8,7 +8,7 @@ using System.Linq;
 
 namespace DS4MapperTest.Jsm.Translation
 {
-    // Where a JSM button's binding lives in a UniversalProfile (JSM_PLAN.md 2.3).
+    // Where a JSM button's binding lives in a UniversalProfile.
     public enum JsmSlotKind
     {
         // A ButtonAction (or ButtonNoAction) bound to a button input.
@@ -36,7 +36,7 @@ namespace DS4MapperTest.Jsm.Translation
         public JsmSlotKind Kind { get; }
 
         // The inputs the binding is written to. Two for CAPTURE (Capture and the touchpad
-        // click, JSM_PLAN.md 2.3); one otherwise. For a direction: the D-pad input or stick.
+        // click); one otherwise. For a direction: the D-pad input or stick.
         // For a full pull: the trigger, then the full pull button input.
         public IReadOnlyList<UniversalInputId> Inputs { get; }
 
@@ -62,8 +62,7 @@ namespace DS4MapperTest.Jsm.Translation
     }
 
     // JsmButton -> model slot, for every official JSM button the app can hold
-    // (JSM_PLAN.md 2.3 with the SL/SR fix: SL and SR are names for LSL+RSL and
-    // LSR+RSR, which the interpreter already expands). Every other button stays
+    //. Every other button stays
     // in the command table but has no slot yet (Unmapped says why).
     public static class JsmButtonMap
     {
@@ -135,11 +134,11 @@ namespace DS4MapperTest.Jsm.Translation
         public static string Unmapped(JsmButton button)
         {
             if (byButton.ContainsKey(button)) return null;
-            if (button == JsmButton.LRING || button == JsmButton.RRING) return "the stick ring binding arrives with the stick projection (Step 12)";
+            if (button == JsmButton.LRING || button == JsmButton.RRING) return "the stick ring binding arrives with the stick projection";
             if (button >= JsmButton.MUP && button <= JsmButton.MRING || button == JsmButton.LEAN_LEFT || button == JsmButton.LEAN_RIGHT)
-                return "motion stick and lean buttons need a gyro direction action (Step 14)";
+                return "motion stick and lean buttons need a gyro direction action";
             if (button >= JsmButton.TUP && button <= JsmButton.TRING) return "touch stick directions are not supported in v1";
-            if (button >= JsmButton.T1 && button <= JsmButton.T25) return "touch grid buttons arrive with the touchpad projection (Step 15)";
+            if (button >= JsmButton.T1 && button <= JsmButton.T25) return "touch grid buttons arrive with the touchpad projection";
             return "this button has no input in the app";
         }
 

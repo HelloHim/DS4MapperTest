@@ -14,7 +14,7 @@ using static DS4MapperUnitTests.Jsm.JsmMergeTestKit;
 
 namespace DS4MapperUnitTests.Jsm
 {
-    // The Step 6 Part 1 gyro commands merged into a profile: GYRO_ON, GYRO_OFF, NO_GYRO_BUTTON,
+    // The gyro commands merged into a profile: GYRO_ON, GYRO_OFF, NO_GYRO_BUTTON,
     // GYRO_SPACE, GYRO_AXIS_X/Y and MOUSE_X/Y_FROM_GYRO_AXIS. Every merge is followed by a
     // read-then-write identity: merging the same text again onto the result changes nothing.
     // Lines that do not merge are always reported, and chorded lines never touch the base model.
@@ -453,7 +453,7 @@ namespace DS4MapperUnitTests.Jsm
             yield return new object[] { "L,IN_GAME_SENS = 3" };
         }
 
-        // The gyro sensitivity modeshifts are the Button Sensitivity Override (Step 11): they write only
+        // The gyro sensitivity modeshifts are the Button Sensitivity Override: they write only
         // its keys, and on a profile with no gyro action the JSM baseline action that holds it.
         private static bool IsSensitivityModeshift(string line)
         {

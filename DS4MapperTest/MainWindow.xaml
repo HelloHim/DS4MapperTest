@@ -1494,7 +1494,7 @@
                 </ScrollViewer>
 
                 <!-- The JSM editor fills the height and scrolls inside itself, so it sits
-                     next to the page ScrollViewer rather than in it (JSM_PLAN.md 9.1). -->
+                     next to the page ScrollViewer rather than in it. -->
                 <Border Visibility="{Binding IsChecked, ElementName=navJsm, Converter={StaticResource BoolToVis}}"
                         Margin="{StaticResource JsmccShellPadding}"
                         Style="{StaticResource JsmccPanelBorder}">

@@ -51,7 +51,7 @@ namespace DS4MapperTest.Jsm.Sync
         // True when the model changed, so the editor has to rebind and the profile is dirty.
         public bool ModelChanged { get; }
 
-        // What the sync at the start of the Apply wrote into the text (JSM_PLAN.md 8.4 step 1); null when
+        // What the sync at the start of the Apply wrote into the text; null when
         // the Apply stopped before it (a rejected draft).
         public JsmSyncOutcome Sync { get; internal set; }
 
@@ -87,7 +87,7 @@ namespace DS4MapperTest.Jsm.Sync
         Failed,
     }
 
-    // The result of JsmProfileSession.SyncFromModel (JSM_PLAN.md 8.5). Immutable.
+    // The result of JsmProfileSession.SyncFromModel. Immutable.
     public sealed class JsmSyncOutcome
     {
         public JsmSyncStatus Status { get; }

@@ -8,7 +8,7 @@ using System.Windows.Media;
 
 namespace DS4MapperTest.Views.Jsm
 {
-    // Colours the editor text from the parsed document's spans (JSM_PLAN.md 9.2), so what is
+    // Colours the editor text from the parsed document's spans, so what is
     // coloured is what the parser understood. Runs are placed by offset (JsmTextMap) and clipped
     // to the editor line being drawn, so a lone '\r' (a line break to the editor, not to JSM)
     // can never put a run outside the line.

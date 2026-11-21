@@ -12,7 +12,7 @@ using static DS4MapperUnitTests.Jsm.JsmMergeTestKit;
 
 namespace DS4MapperUnitTests.Jsm
 {
-    // A line removed from the text (JSM_PLAN.md 8.6(c)): an Exact (or Default) projection with no
+    // A line removed from the text: an Exact (or Default) projection with no
     // line goes back to JSM's default, touching only its expressible part; a UiOnly projection with
     // no line is left alone; the merge report lists what was reset only because its line is gone.
     [TestClass]
@@ -305,7 +305,7 @@ namespace DS4MapperUnitTests.Jsm
         [TestMethod]
         public void Rows_ARemovedStickModeResetsToNoMouse_AChordLineRemovesOnlyItsChordedPress()
         {
-            // A stick mode line sets the stick up (Step 12a); with its line gone the stick the text could
+            // A stick mode line sets the stick up; with its line gone the stick the text could
             // describe goes back to JoyShockMapper's default NO_MOUSE (8.6(c)).
             UniversalProfile profile = Merge(Baseline(), "E = A").Model;
             JsmMergeResult mode = Merge(profile, "E = A\nRIGHT_STICK_MODE = FLICK");

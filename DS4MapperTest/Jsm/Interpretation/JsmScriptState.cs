@@ -5,8 +5,7 @@ using System.Collections.Generic;
 
 namespace DS4MapperTest.Jsm.Interpretation
 {
-    // The semantic model of a script: what JoyShockMapper would hold after running its lines (JSM_PLAN.md
-    // 7.2). Nothing here knows about the app's profile model. Written only by the interpreter.
+    // The semantic model of a script: what JoyShockMapper would hold after running its lines. Nothing here knows about the app's profile model. Written only by the interpreter.
     public sealed class JsmScriptState
     {
         // Settings that RESET_MAPPINGS leaves alone (SettingsManager::resetAllSettings in main.cpp).

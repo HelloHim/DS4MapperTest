@@ -20,7 +20,7 @@ namespace DS4MapperTest.Jsm.Sync
         Delete,
     }
 
-    // One line the patcher wrote (JSM_PLAN.md 8.5). Immutable.
+    // One line the patcher wrote. Immutable.
     public sealed class JsmPatch
     {
         // The projection whose change it writes ("GYRO_SENS", "E"); empty for a blank line.

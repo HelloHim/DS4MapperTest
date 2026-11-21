@@ -30,7 +30,7 @@ namespace DS4MapperTest.Jsm.Commands
             text.Append("(`jsm-cc-commands.txt`) accepts is listed. Status:\n");
             text.Append("\n");
             text.Append("- **Implemented**: applied to the profile.\n");
-            text.Append("- **Pending**: valid JoyShockMapper that a later step of `JSM_PLAN.md` will apply. The step is shown.\n");
+            text.Append("- **Pending**: valid JoyShockMapper that a later version will apply.\n");
             text.Append("- **Preserved**: valid JoyShockMapper that the profile model cannot express yet. The line is kept untouched.\n");
             text.Append("- **Ignored**: valid JoyShockMapper that belongs to the app itself. The reason says what owns it.\n");
             text.Append("\n");
@@ -87,10 +87,10 @@ namespace DS4MapperTest.Jsm.Commands
         }
 
         // What an Implemented command does slightly differently in the app, measured and accepted
-        // (JSM_PLAN.md, Step 12a results).
+        //.
         private static readonly string[] KnownDifferences =
         {
-            "Sticks: the stick commands still Pending with Step 12 are the second half of that step (12b): " +
+            "Sticks: the stick commands still Pending are the second half of the stick work: " +
                 "the stick acceleration, the stick axis inversion, ring mode INNER, and stick settings used as mode shifts.",
             "SCROLL_WHEEL is the app's Circular stick mode with Output set to Pulses: the stick's angle after the inner dead zone is added up, " +
                 "and every SCROLL_SENS degrees one pulse presses the counter-clockwise (LLEFT, RLEFT) or clockwise (LRIGHT, RRIGHT) binding for " +
@@ -188,7 +188,7 @@ namespace DS4MapperTest.Jsm.Commands
         {
             switch (info.Support)
             {
-                case JsmSupport.Pending: return "Step " + info.PendingStep;
+                case JsmSupport.Pending: return "Planned";
                 case JsmSupport.Implemented: return string.Empty;
                 default: return info.SupportReason;
             }

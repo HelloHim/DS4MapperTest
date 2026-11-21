@@ -14,7 +14,7 @@ namespace DS4MapperUnitTests
 {
     // The flick stick's "Release threshold" (StickFlickStickAction "ReleaseThreshold"): how far back
     // towards the centre the stick has to move before a flick ends. Unset, it is the flick threshold
-    // itself, which is how every flick stick behaved before the setting existed (JSM_PLAN.md G22).
+    // itself, which is how every flick stick behaved before the setting existed.
     [TestClass]
     public class StickFlickReleaseThresholdTests
     {

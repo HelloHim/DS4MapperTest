@@ -1,6 +1,6 @@
 namespace DS4MapperTest.ViewModels.Jsm
 {
-    // The JSM Editor entry of the left nav (JSM_PLAN.md 9.1): its name, and a small accent dot only
+    // The JSM Editor entry of the left nav: its name, and a small accent dot only
     // while some of the text is not running (a draft that differs from the text last applied, or
     // saved text that was never applied).
     public static class JsmNavMarker

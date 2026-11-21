@@ -10,7 +10,7 @@ using static DS4MapperUnitTests.Jsm.JsmSessionTestKit;
 
 namespace DS4MapperUnitTests.Jsm
 {
-    // JsmEditorViewModel (JSM_PLAN.md 9.3, 9.4): the session as bindable state. Time and threads
+    // JsmEditorViewModel: the session as bindable state. Time and threads
     // come from a manual scheduler, so the 150 ms debounce and the 800 ms auto apply are stepped.
     [TestClass]
     public class JsmEditorViewModelTests

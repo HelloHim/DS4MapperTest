@@ -8,7 +8,7 @@ using Newtonsoft.Json.Linq;
 
 namespace DS4MapperUnitTests.Jsm
 {
-    // The stick lines run through the real mapper (JSM_PLAN.md Step 12a, commit 4): one report a millisecond
+    // The stick lines run through the real mapper: one report a millisecond
     // (JsmRig), the mouse counts the app sends compared with JsmStickReference fed the same stick, every 10 ms,
     // and keys checked down and up explicitly. Each scenario also runs a deliberately broken variant that must
     // fail the same check, so the check can fail.

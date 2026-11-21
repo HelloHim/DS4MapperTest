@@ -6,7 +6,7 @@ using static DS4MapperUnitTests.Jsm.JsmSessionTestKit;
 
 namespace DS4MapperUnitTests.Jsm
 {
-    // Saving and loading the JSM view (JSM_PLAN.md 8.1, 8.4 "Save" and "Load", 8.7): StampInto writes
+    // Saving and loading the JSM view: StampInto writes
     // the draft exactly as typed with the hash of the applied text; the model saved is the session's
     // last valid one; reloading gives the same text and an equivalent model.
     [TestClass]
@@ -20,7 +20,7 @@ namespace DS4MapperUnitTests.Jsm
             return profile;
         }
 
-        // What the save path does (Step 9 wires it): the session's model with the JSM node stamped in.
+        // What the save path does (a later step wires it): the session's model with the JSM node stamped in.
         private static UniversalProfile SaveAndReload(UniversalProfileStore store, JsmProfileSession session)
         {
             UniversalProfile saved = session.Baseline.Clone();

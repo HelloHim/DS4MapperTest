@@ -114,7 +114,7 @@ namespace DS4MapperUnitTests.Jsm
                 "MIN_GYRO_SENS", "MIN_GYRO_THRESHOLD", "MOUSE_X_FROM_GYRO_AXIS", "MOUSE_Y_FROM_GYRO_AXIS",
                 "REAL_WORLD_CALIBRATION", "VIRTUAL_CONTROLLER",
                 "ZL_MODE", "ZR_MODE", "TRIGGER_THRESHOLD", "TRIGGER_SKIP_DELAY",
-                // Sticks (Step 12a).
+                // Sticks.
                 "LEFT_STICK_MODE", "RIGHT_STICK_MODE", "STICK_SENS", "STICK_DEADZONE_INNER", "STICK_DEADZONE_OUTER",
                 "LEFT_STICK_DEADZONE_INNER", "LEFT_STICK_DEADZONE_OUTER", "RIGHT_STICK_DEADZONE_INNER", "RIGHT_STICK_DEADZONE_OUTER",
                 "FLICK_TIME", "FLICK_TIME_EXPONENT", "FLICK_SNAP_MODE", "FLICK_SNAP_STRENGTH", "FLICK_DEADZONE_ANGLE", "ROTATE_SMOOTH_OVERRIDE",
@@ -369,8 +369,8 @@ namespace DS4MapperUnitTests.Jsm
             Assert.AreEqual(JsmSupport.Implemented, Info("REAL_WORLD_CALIBRATION").Support);
             Assert.AreEqual(JsmSupport.Implemented, Info("VIRTUAL_CONTROLLER").Support);
             Assert.AreEqual(JsmSupport.Implemented, Info("LIGHT_BAR").Support);
-            Assert.AreEqual(JsmSupport.Implemented, Info("LEFT_STICK_MODE").Support, "Step 12a");
-            Assert.AreEqual(12, Info("LEFT_RING_MODE").PendingStep, "Step 12b");
+            Assert.AreEqual(JsmSupport.Implemented, Info("LEFT_STICK_MODE").Support);
+            Assert.AreEqual(12, Info("LEFT_RING_MODE").PendingStep);
             Assert.AreEqual(0, Info("ZL_MODE").PendingStep);
             Assert.AreEqual(JsmSupport.Implemented, Info("ZL_MODE").Support);
             Assert.AreEqual(14, Info("GYRO_CUTOFF_SPEED").PendingStep);

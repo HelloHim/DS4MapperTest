@@ -11,7 +11,7 @@ using Newtonsoft.Json.Linq;
 
 namespace DS4MapperUnitTests.Jsm
 {
-    // Gyro feel parity (JSM_PLAN.md 12.7 layer 2). The same deterministic gyro streams go
+    // Gyro feel parity. The same deterministic gyro streams go
     // through JsmGyroReference (JoyShockMapper's gyro step) and through the app: a profile
     // built from JSM text on the JSM baseline, loaded in the real UniversalMapper, with the
     // integer mouse counts recorded at the output handler. Per poll the movement before
@@ -334,7 +334,7 @@ namespace DS4MapperUnitTests.Jsm
 
         // Filled from the measured table (see the test output); each entry is app minus JSM. With RWC
         // 5.3333 the app stores the decimal 5.3333 (JsmNumber.ToModelValue) while JoyShockMapper keeps
-        // the float 5.33330011, 8e-8 apart; at 250 Hz that moves one count across a truncation (Step 7:
+        // the float 5.33330011, 8e-8 apart; at 250 Hz that moves one count across a truncation (a later step:
         // -4 before, -5 since).
         private static Dictionary<string, (int X, int Y)> KnownRemainderGaps()
         {

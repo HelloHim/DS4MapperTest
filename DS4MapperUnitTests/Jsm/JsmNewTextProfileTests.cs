@@ -7,7 +7,7 @@ using static DS4MapperUnitTests.Jsm.JsmSessionTestKit;
 
 namespace DS4MapperUnitTests.Jsm
 {
-    // A brand new text profile from the New Profile panel (JSM_PLAN.md 8.8, 9): valid text is applied
+    // A brand new text profile from the New Profile panel: valid text is applied
     // onto JsmBaseline at creation; text with errors is still created, stored exactly as given and
     // not applied, so the model is the baseline until the text is fixed and applied.
     [TestClass]

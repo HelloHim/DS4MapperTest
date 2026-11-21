@@ -28,7 +28,7 @@ namespace DS4MapperTest.ViewModels.Jsm
         }
     }
 
-    // The JSM Editor of the open profile (JSM_PLAN.md 9.3, 9.4): JsmProfileSession as bindable state
+    // The JSM Editor of the open profile: JsmProfileSession as bindable state
     // for Views/Jsm/JsmEditorControl. No WPF types, so it is unit tested with fakes. Every string it
     // shows comes from JsmEditorText and is in plain words.
     //
@@ -850,10 +850,10 @@ namespace DS4MapperTest.ViewModels.Jsm
 
         // ---- saving --------------------------------------------------------------------------------
 
-        // The profile Save writes (JSM_PLAN.md 8.4 "Save"), with ExtensionData["jsm"] stamped into it.
+        // The profile Save writes, with ExtensionData["jsm"] stamped into it.
         // When the text changed the model since the last save and nothing was edited in the classic
         // editor since, it is the model as of that Apply, exact, with no legacy round trip (which
-        // drops some content, Step 8 known difference 7). Otherwise it is the classic editor's
+        // drops some content, a later step known difference 7). Otherwise it is the classic editor's
         // projection, which holds the applied model plus the classic edits. Stamping stores the
         // draft only: an invalid or unapplied draft never replaces the model or the applied hash.
         // displayName is the profile's current name (a rename since the Apply is kept); null keeps

@@ -33,7 +33,7 @@ namespace DS4MapperUnitTests.Jsm
             JsmLine line = Line("TOUCHPAD_SENS = 1");
 
             Assert.AreEqual(JsmLineStatus.Pending, line.Status);
-            Assert.AreEqual("Planned in step 15.", line.StatusReason);
+            Assert.AreEqual("Not supported yet.", line.StatusReason);
             Assert.AreEqual("TOUCHPAD_SENS", line.Command.Name);
             Assert.AreSame(line.Command, line.CommandHandler.Info);
             JsmDiagnostic diagnostic = Single("TOUCHPAD_SENS = 1", JsmDiagnosticCodes.Pending);
@@ -42,7 +42,7 @@ namespace DS4MapperUnitTests.Jsm
             Assert.AreEqual(Line("TOUCHPAD_SENS = 1").Name, diagnostic.Span);
         }
 
-        // Step 6 projects these (the gyro axis sources since Part 2, with NONE).
+        // A later step projects these (the gyro axis sources since Part 2, with NONE).
         [TestMethod]
         [DataRow("MOUSE_X_FROM_GYRO_AXIS = NONE")]
         [DataRow("MOUSE_Y_FROM_GYRO_AXIS = NONE")]

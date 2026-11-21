@@ -12,7 +12,7 @@ using System.Linq;
 
 namespace DS4MapperTest.Jsm.Sync
 {
-    // The JSM text view of one open profile (JSM_PLAN.md 8.2): the draft the editor shows, the text
+    // The JSM text view of one open profile: the draft the editor shows, the text
     // last applied or generated, the model as of that text, and the model before the last Apply.
     //
     // The profile model runs the mapper; the text is a second view of it. Looking at a profile never
@@ -123,7 +123,7 @@ namespace DS4MapperTest.Jsm.Sync
             return FromProfile(profile, new JsmApplyCoordinator(live, runtime));
         }
 
-        // What the editor opens (8.3 step 1): the live model, unsaved classic edits included, so the
+        // What the editor opens: the live model, unsaved classic edits included, so the
         // generated text describes what is running and its first Apply changes nothing. The stored
         // text always comes from the profile file. With no live model, the file is the model.
         public static JsmProfileSession Open(UniversalProfile storedProfile, IJsmLiveModelSource live, IJsmRuntimeSwitch runtime)
@@ -287,7 +287,7 @@ namespace DS4MapperTest.Jsm.Sync
             OnChanged();
         }
 
-        // ---- model to text (Step 10) ------------------------------------------------------------------
+        // ---- model to text ------------------------------------------------------------------
 
         // Writes into the text what changed in the app since the text last matched the model (8.5):
         // Baseline is the model as of the last generation, Apply or sync, 'liveModel' the model now

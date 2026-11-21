@@ -6,7 +6,7 @@ using static DS4MapperUnitTests.Jsm.JsmSessionTestKit;
 
 namespace DS4MapperUnitTests.Jsm
 {
-    // Saving text that first open generated and nobody touched (JSM_PLAN.md 8.3): it describes the
+    // Saving text that first open generated and nobody touched: it describes the
     // model as it was when the view opened, so the save generates it again from the model being
     // saved. Text that was typed, applied or loaded is stored exactly as it is.
     [TestClass]

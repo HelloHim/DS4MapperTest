@@ -12,8 +12,7 @@ using static DS4MapperUnitTests.Jsm.JsmMergeTestKit;
 
 namespace DS4MapperUnitTests.Jsm
 {
-    // Gyro sensitivity modeshifts as the Button Sensitivity Override (JSM_PLAN.md, Step 11, lightweight
-    // chords): "A,GYRO_SENS = x y" and MIN/MAX_GYRO_SENS, MIN/MAX_GYRO_THRESHOLD at A. One set of values,
+    // Gyro sensitivity modeshifts as the Button Sensitivity Override: "A,GYRO_SENS = x y" and MIN/MAX_GYRO_SENS, MIN/MAX_GYRO_THRESHOLD at A. One set of values,
     // written in full; the first line's set when buttons need different ones.
     [TestClass]
     public class JsmGyroModeshiftTests
@@ -145,7 +144,7 @@ namespace DS4MapperUnitTests.Jsm
             Assert.AreEqual(2, other.Diagnostics.Count(d => d.Code == JsmDiagnosticCodes.Pending));
             foreach (JsmDiagnostic diagnostic in other.Diagnostics)
             {
-                // Stick settings have their own message since Step 12a.
+                // Stick settings have their own message since a later step.
                 string shown = JsmEditorText.Message(new JsmDiagnosticRow(diagnostic));
                 Assert.AreEqual(diagnostic.Line == 2
                     ? "Stick mode shifts are not supported in the app yet. This line is not applied."

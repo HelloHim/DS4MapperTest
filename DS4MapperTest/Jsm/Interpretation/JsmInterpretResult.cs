@@ -32,7 +32,7 @@ namespace DS4MapperTest.Jsm.Interpretation
         }
     }
 
-    // The outcome of running a script (JSM_PLAN.md 5.3, 7.1).
+    // The outcome of running a script.
     public sealed class JsmInterpretResult
     {
         private readonly Dictionary<(string File, int Line), JsmLineStatus> statusByLine;

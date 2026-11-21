@@ -53,7 +53,7 @@ namespace DS4MapperUnitTests.Jsm
             Assert.AreEqual("[{\"Type\":\"Keyboard\",\"Code\":\"A\"}]", FuncsOf(merged, UniversalInputId.FaceButtonWest)[0]["OutputActions"].ToString(Formatting.None));
         }
 
-        // ---- the decision table of JSM_PLAN.md 8.4 step 5 ---------------------------------------
+        // ---- the merge decision table ---------------------------------------
 
         [TestMethod]
         public void ExactAndEqual_LeavesTheActionByteEqual()
@@ -208,13 +208,13 @@ namespace DS4MapperUnitTests.Jsm
             JObject pad = PayloadOf(created.Model, UniversalInputId.LeftStick);
             Assert.AreEqual("StickPadAction", (string)pad["ActionMode"]);
             Assert.AreEqual("W", (string)pad["Bindings"]["Up"]["Functions"][0]["OutputActions"][0]["Code"]);
-            // Step 12a: the stick merge sets the pad up as JoyShockMapper's NO_MOUSE stick (it was the app's defaults).
+            // A later step: the stick merge sets the pad up as JoyShockMapper's NO_MOUSE stick (it was the app's defaults).
             StringAssert.Contains(created.Report.Render(), "Created Left stick [LeftStick]: a Directional Pad set up as JoyShockMapper's NO_MOUSE");
             Assert.AreEqual(0.15, (double)pad["Settings"]["DeadZone"]);
             Assert.IsNull(pad["Settings"]["CircularDeadZone"]);
             Assert.AreEqual(37, (int)pad["Settings"]["DiagonalRange"]);
 
-            // In AIM the stick is a Joystick Mouse (Step 12a) and the direction lines change nothing.
+            // In AIM the stick is a Joystick Mouse and the direction lines change nothing.
             JsmMergeResult otherMode = Merge(Baseline(), "LEFT_STICK_MODE = AIM\nLUP = W");
             Assert.AreEqual("StickMouseAction", (string)PayloadOf(otherMode.Model, UniversalInputId.LeftStick)["ActionMode"]);
             StringAssert.Contains(otherMode.Report.Render(), "inert while LEFT_STICK_MODE is AIM");
@@ -279,7 +279,7 @@ namespace DS4MapperUnitTests.Jsm
             JsmMergeResult result = Merge(Baseline(), "L,W = 3\nUP*RIGHT = 2\nZLF,GYRO_SENS = 0.5\nT1 = A");
             string text = result.Report.Render();
             StringAssert.Contains(text, "Changed L,W [FaceButtonWest]: now a Chorded press on L sending 3");
-            StringAssert.Contains(text, "NotMerged UP*RIGHT: a diagonal press needs a new func (Step 15) (Step 15)");
+            StringAssert.Contains(text, "NotMerged UP*RIGHT: a diagonal press needs a new func");
             Assert.IsFalse(text.Contains("RIGHT*UP"), "a diagonal is reported once");
             StringAssert.Contains(text, "Changed Gyro mode shifts [Gyroscope]: the button sensitivity override, held by ZLF: ZLF,GYRO_SENS = 0.5");
             StringAssert.Contains(text, "NotMerged T1: no model slot yet");

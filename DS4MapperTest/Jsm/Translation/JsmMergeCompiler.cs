@@ -80,8 +80,7 @@ namespace DS4MapperTest.Jsm.Translation
         public override string ToString() => JsmButtons.NameOf(Button) + " " + Kind + " " + (BaseText ?? Reason);
     }
 
-    // Merges the button bindings of a JSM script into a UniversalProfile (JSM_PLAN.md 7.1, 8.4
-    // step 5 and 8.6, buttons only, Step 5b). Base layer only: action set 0, layer 0. Pure: the
+    // Merges the button bindings of a JSM script into a UniversalProfile. Base layer only: action set 0, layer 0. Pure: the
     // input model is cloned and never changed.
     //
     // For every button of JsmButtonMap, vText is the script's binding (unbound when no line)
@@ -95,7 +94,7 @@ namespace DS4MapperTest.Jsm.Translation
     // Everything else in the profile is residue and is never touched: other sets and layers,
     // gyro, stick and trigger settings, ProfileSettings, ExtensionData, inputs JSM has no name for.
     //
-    // Model facts this relies on (checked in Step 5b, JsmButtonMergeTests):
+    // Model facts this relies on (checked in a later step, JsmButtonMergeTests):
     //  - an action is { "id", "type", "payload" }; a binding is (set, layer, input) -> id, one per
     //    input; ids are unique per layer. A new action gets the layer's highest id plus one.
     //  - the validator lets two inputs share an action, but the legacy loader then gives one
@@ -111,7 +110,7 @@ namespace DS4MapperTest.Jsm.Translation
         private const int BaseLayer = 0;
 
         // A stick setting held under a chord ("R,RIGHT_STICK_MODE = FLICK"): no app feature changes a stick
-        // while a button is held (Step 12 spike g).
+        // while a button is held (a later step spike g).
         internal const string StickModeShiftMessage = "Stick mode shifts are not supported in the app yet. This line is not applied.";
 
         // The Implemented commands this merge applies (each Implemented command has one consumer):
@@ -188,7 +187,7 @@ namespace DS4MapperTest.Jsm.Translation
             return new JsmMergeResult(model, report, Sorted(diagnostics));
         }
 
-        // The timing consensus of the profile's base layer (JSM_PLAN.md 8.6(a)).
+        // The timing consensus of the profile's base layer.
         public static JsmTimingSettings Consensus(UniversalProfile model)
         {
             Layer layer = Layer.Open(model, create: false);
@@ -524,7 +523,7 @@ namespace DS4MapperTest.Jsm.Translation
                     foreach (JsmButton partner in pair.Value.Diagonals.Keys.Where(partner => button < partner))
                     {
                         string subject = name + "*" + JsmButtons.NameOf(partner);
-                        report.Add(new JsmMergeEntry(JsmMergeEntryKind.NotMerged, subject, null, "a diagonal press needs a new func (Step 15)", 15,
+                        report.Add(new JsmMergeEntry(JsmMergeEntryKind.NotMerged, subject, null, "a diagonal press needs a new func", 15,
                             LineOf(button, JsmChordKind.Diagonal, partner)));
                         Diagnose(button, JsmChordKind.Diagonal, partner, JsmDiagnosticCodes.Create(JsmDiagnosticCodes.Pending, default(JsmSpan), null, null, subject, 15));
                     }
@@ -754,7 +753,7 @@ namespace DS4MapperTest.Jsm.Translation
                 return true;
             }
 
-            // A timing setting whose line is gone (JSM_PLAN.md 8.6(c)): the bindings that have lines
+            // A timing setting whose line is gone: the bindings that have lines
             // took JSM's default time instead of the model's consensus. Reported when the generator
             // would have written the line: the consensus differs from JSM's default and an exact
             // binding with a line used it.

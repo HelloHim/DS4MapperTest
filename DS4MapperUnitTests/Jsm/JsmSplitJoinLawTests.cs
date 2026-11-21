@@ -4,7 +4,7 @@ using Newtonsoft.Json.Linq;
 
 namespace DS4MapperUnitTests.Jsm
 {
-    // The Split/Join laws of JSM_PLAN.md 8.6(b), over every slot in
+    // The Split/Join laws, over every slot in
     // template_profiles/ and JsmSlotCorpus.GeneratedCount seeded generated
     // payloads (all func kinds, outputs of every type, residue keys, odd
     // timings).

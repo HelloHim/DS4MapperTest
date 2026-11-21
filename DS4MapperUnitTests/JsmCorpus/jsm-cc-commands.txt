@@ -7,7 +7,7 @@
 # and the JSMMacro registrations in JoyShockMapper/src/main.cpp against the upstream commit pinned in
 # jsm-3.6.2-commands.txt. Every name here is absent upstream. Nothing in upstream is missing in JSM-CC.
 #
-# JSM_PLAN.md 2.11 lists the settings and the ONE_EURO_FILTER macro. The extra buttons are not in the plan.
+# The settings and the ONE_EURO_FILTER macro.
 #
 # One name per line. Lines starting with # are comments.
 

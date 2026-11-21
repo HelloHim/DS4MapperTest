@@ -137,7 +137,7 @@ namespace DS4MapperUnitTests.Jsm
             Assert.AreEqual(0, failures.Count, failures.Count + " findings: " + string.Join(" || ", failures.Take(10)));
         }
 
-        // Step 12a: profiles whose sticks are of every kind the stick projections read.
+        // A later step: profiles whose sticks are of every kind the stick projections read.
         [TestMethod]
         public void StickProfiles_GeneratedLinesAreOkAndSilent()
         {

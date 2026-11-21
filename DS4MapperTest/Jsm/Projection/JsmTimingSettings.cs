@@ -2,7 +2,7 @@ using System;
 
 namespace DS4MapperTest.Jsm.Projection
 {
-    // The four JSM timing settings the button funcs carry (JSM_PLAN.md 2.8).
+    // The four JSM timing settings the button funcs carry.
     // JSM keeps one value each; the app keeps one per func, so the generator
     // uses the consensus value (JsmTimingConsensus) and Join writes these into
     // the funcs it creates or changes. Whole milliseconds, like the funcs.

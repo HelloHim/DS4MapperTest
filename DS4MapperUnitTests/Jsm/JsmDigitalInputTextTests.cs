@@ -143,7 +143,7 @@ namespace DS4MapperUnitTests.Jsm
         }
 
         // A line that names a binding made in the app replaces the value and keeps the app-only
-        // settings next to it, as every other binding does (JSM_PLAN.md 8.6(b)); the report says
+        // settings next to it, as every other binding does; the report says
         // that Interruptable on was kept.
         [TestMethod]
         public void ExplicitLine_KeepsInterruptableAndReportsIt()

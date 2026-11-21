@@ -9,7 +9,7 @@ using System.Reflection;
 
 namespace DS4MapperUnitTests.Jsm
 {
-    // A tick stepped harness for the Step 5a spikes (JSM_PLAN.md 12.6): loads
+    // A tick stepped harness for the spikes: loads
     // ButtonAction payloads through the real ProfileSerializer, drives
     // TestMapper.Reader_Report once per virtual millisecond and records when
     // each key and mouse button goes down and up.

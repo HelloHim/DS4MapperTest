@@ -7,7 +7,7 @@ using System.Text;
 
 namespace DS4MapperTest.Jsm.Sync
 {
-    // One thing in the profile that the generated text does not say (JSM_PLAN.md 3.2, 8.3 step 5).
+    // One thing in the profile that the generated text does not say.
     public sealed class JsmUiOnlyItem
     {
         // What it is: "Gyro dead zone", "Button E", "GYRO_SENS".
@@ -39,13 +39,12 @@ namespace DS4MapperTest.Jsm.Sync
             text.Append(Feature);
             if (Location.Length > 0) text.Append(" [").Append(Location).Append(']');
             if (Reason.Length > 0) text.Append(": ").Append(Reason);
-            if (Step > 0) text.Append(" (Step ").Append(Step.ToString(CultureInfo.InvariantCulture)).Append(')');
             if (AffectsFeelInJsm) text.Append(" {affects feel in JSM}");
             return text.ToString();
         }
     }
 
-    // What generating JSM text from a profile wrote and what it left in the UI (JSM_PLAN.md 8.3).
+    // What generating JSM text from a profile wrote and what it left in the UI.
     // It describes the model, not the text: generating again from the same model gives the same
     // report. Lists keep the order the generator found them in, which is fixed.
     public sealed class JsmGenerationReport
@@ -56,7 +55,7 @@ namespace DS4MapperTest.Jsm.Sync
         // Everything JSM cannot say exactly, and the UI only content kept next to written lines.
         public IReadOnlyList<JsmUiOnlyItem> UiOnly { get; }
 
-        // Lines the self check removed (8.3 step 4). Empty in normal operation.
+        // Lines the self check removed. Empty in normal operation.
         public IReadOnlyList<JsmUiOnlyItem> Demoted { get; }
 
         // Model content whose projection arrives in a later step (stick modes, trigger modes, chords...).

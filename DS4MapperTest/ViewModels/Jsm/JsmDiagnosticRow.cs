@@ -5,7 +5,7 @@ using System.Globalization;
 
 namespace DS4MapperTest.ViewModels.Jsm
 {
-    // One row of the JSM editor's error list (JSM_PLAN.md 9.3). Immutable.
+    // One row of the JSM editor's error list. Immutable.
     public sealed class JsmDiagnosticRow
     {
         public JsmSeverity Severity { get; }

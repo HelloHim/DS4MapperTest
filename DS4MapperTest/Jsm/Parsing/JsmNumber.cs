@@ -165,7 +165,7 @@ namespace DS4MapperTest.Jsm.Parsing
             return Classify(value, 0, 0).Status == JsmNumberStatus.Ok;
         }
 
-        // The double the model stores for a JSM number (JSM_PLAN.md 2.12, Step 7). JoyShockMapper
+        // The double the model stores for a JSM number. JoyShockMapper
         // keeps 32 bit floats; the model keeps the shortest decimal that names the same float, so
         // "GYRO_SENS = 1.3" stores 1.3 rather than 1.2999999523162842, and a model value that is
         // already such a decimal reads back as itself. Values a float cannot hold come back as given.

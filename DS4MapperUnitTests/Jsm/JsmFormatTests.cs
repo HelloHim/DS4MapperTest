@@ -8,7 +8,7 @@ using System.Globalization;
 
 namespace DS4MapperUnitTests.Jsm
 {
-    // Number and binding text for generated lines (JSM_PLAN.md 8.3 step 3): the shortest spelling that
+    // Number and binding text for generated lines: the shortest spelling that
     // reads back as the same value. JSM numbers are single precision; the model keeps the shortest
     // decimal naming the same float (JsmNumber.ToModelValue), so a model value round trips exactly.
     [TestClass]

@@ -1,11 +1,11 @@
 // Generated from the JoyShockMapper sources pinned in JsmCorpus/jsm-3.6.2-commands.txt (and JSM-CC for
-// the Jsmcc file) with the status of each command from JSM_PLAN.md section 2. Help text is JoyShockMapper's
+// the Jsmcc file) with the status of each command. Help text is JoyShockMapper's
 // own (MIT licence), shortened where it is very long.
 using DS4MapperTest.Jsm.Parsing;
 
 namespace DS4MapperTest.Jsm.Commands
 {
-    // Output settings (JSM_PLAN.md 2.10).
+    // Output settings.
     internal static class JsmOutputDefinitions
     {
         public static void Register(JsmCommandTableBuilder t)

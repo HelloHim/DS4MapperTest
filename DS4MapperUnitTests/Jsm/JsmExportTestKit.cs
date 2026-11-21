@@ -10,7 +10,7 @@ using Newtonsoft.Json.Linq;
 
 namespace DS4MapperUnitTests.Jsm
 {
-    // Shared by the Step 7 tests: the round trip check (JSM_PLAN.md 12.4, "Generation") and the
+    // Shared by the tests: the round trip check and the
     // seeded random profiles it runs over.
     internal static class JsmExportTestKit
     {

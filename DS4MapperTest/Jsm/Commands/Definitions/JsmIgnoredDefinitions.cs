@@ -1,16 +1,16 @@
 // Generated from the JoyShockMapper sources pinned in JsmCorpus/jsm-3.6.2-commands.txt (and JSM-CC for
-// the Jsmcc file) with the status of each command from JSM_PLAN.md section 2. Help text is JoyShockMapper's
+// the Jsmcc file) with the status of each command. Help text is JoyShockMapper's
 // own (MIT licence), shortened where it is very long.
 using DS4MapperTest.Jsm.Parsing;
 
 namespace DS4MapperTest.Jsm.Commands
 {
-    // Commands that belong to the host app or are console only (JSM_PLAN.md 2.5 and 2.8 to 2.10).
+    // Commands that belong to the host app or are console only.
     internal static class JsmIgnoredDefinitions
     {
         public static void Register(JsmCommandTableBuilder t)
         {
-            t.Ignored("AUTOLOAD", "Per-game profile switching is a profile setting in this app, not a config command (Step 17).", valueKind: JsmValueKind.Switch,
+            t.Ignored("AUTOLOAD", "Per-game profile switching is a profile setting in this app, not a config command.", valueKind: JsmValueKind.Switch,
                 category: "App",
                 help: "AUTOLOAD will attempt to load a file from the AutoLoad folder when a window with a matching executable name enters focus. Valid values are ON and OFF.",
                 syntax: "ON | OFF",

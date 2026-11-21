@@ -5,8 +5,7 @@ using Newtonsoft.Json.Linq;
 
 namespace DS4MapperUnitTests.Jsm
 {
-    // One test per row of the func to JSM item table (JSM_PLAN.md 2.12, as
-    // revised by the Step 5a spikes), the output rules and Join's behaviour.
+    // One test per row of the func to JSM item table, the output rules and Join's behaviour.
     [TestClass]
     public class JsmButtonSlotTests
     {
@@ -404,7 +403,7 @@ namespace DS4MapperUnitTests.Jsm
                 joined.ToString(Formatting.None));
 
             JObject press = JsmButtonSlot.Join(JsmButtonSlot.FromBinding(JsmBindingValueParser.Parse("A").Value, null, out _), split.Residue);
-            Assert.IsFalse((bool)press["Functions"][0]["Settings"]["Interruptable"], "a regular press made from text never waits (JSM_PLAN.md 8.8)");
+            Assert.IsFalse((bool)press["Functions"][0]["Settings"]["Interruptable"], "a regular press made from text never waits");
         }
 
         [TestMethod]

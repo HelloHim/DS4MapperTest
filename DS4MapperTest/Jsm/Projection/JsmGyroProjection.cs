@@ -33,7 +33,7 @@ namespace DS4MapperTest.Jsm.Projection
         private const string NoGyroButton = "NO_GYRO_BUTTON";
 
         // A JSM-CC value of GYRO_SPACE: the app expresses it as a horizontal YawPlusRoll source,
-        // which needs ROLL_CONTRIBUTION (Step 14).
+        // which needs ROLL_CONTRIBUTION.
         private const string YawPlusRoll = "YAW_PLUS_ROLL";
 
         private static readonly string[] Keys =
@@ -115,7 +115,7 @@ namespace DS4MapperTest.Jsm.Projection
             }
 
             // An existing action is read before anything is written: a group that reads UiOnly and
-            // has no line is left exactly as it is (JSM_PLAN.md 8.4 step 5). A created action has
+            // has no line is left exactly as it is. A created action has
             // nothing of the user's, so every group is written.
             bool created = false;
             Dictionary<string, JsmSettingRead> before = null;
@@ -146,7 +146,7 @@ namespace DS4MapperTest.Jsm.Projection
             }
 
             // A group of an existing action that read Exact and has no line went back to JSM's default
-            // because its line is gone (JSM_PLAN.md 8.6(c)): reported as a Reset. A group that read
+            // because its line is gone: reported as a Reset. A group that read
             // Default is written too, but that only fills in keys with the values the loader already
             // uses (equivalent), so it is not a reset.
             void ResetIfLineGone(string group, bool changed)
@@ -190,7 +190,7 @@ namespace DS4MapperTest.Jsm.Projection
 
         // ---- the projections ----------------------------------------------------------------------
 
-        // The gyro projections (JSM_PLAN.md 2.5, 2.12), in the order the generator writes them. Each
+        // The gyro projections, in the order the generator writes them. Each
         // is merged, read and reported on its own: the sensitivity group owns GYRO_SENS, MIN/MAX_GYRO_SENS
         // and both thresholds; GYRO_ON owns GYRO_ON, GYRO_OFF and NO_GYRO_BUTTON.
         internal const string SensitivityGroup = "GYRO_SENS";
@@ -297,7 +297,7 @@ namespace DS4MapperTest.Jsm.Projection
             }
         }
 
-        // Model to text for every gyro projection (JSM_PLAN.md 2.12). Exact means writing the lines
+        // Model to text for every gyro projection. Exact means writing the lines
         // back changes nothing in the action: each read runs the merge's own write on a copy.
         internal static GyroRead Read(UniversalProfile model)
         {
@@ -1149,7 +1149,7 @@ namespace DS4MapperTest.Jsm.Projection
             }
         }
 
-        // Model to text for MOUSE_X_FROM_GYRO_AXIS and MOUSE_Y_FROM_GYRO_AXIS (JSM_PLAN.md 2.12): exact for
+        // Model to text for MOUSE_X_FROM_GYRO_AXIS and MOUSE_Y_FROM_GYRO_AXIS: exact for
         // the base GyroMouseAction whose source is Yaw, Pitch, Roll or None, in LocalSpace for anything but
         // JSM's own default (Y for the X axis, X for the Y axis), which reads as Default.
         internal static JsmReadResult ReadAxisSource(UniversalProfile model, string key)

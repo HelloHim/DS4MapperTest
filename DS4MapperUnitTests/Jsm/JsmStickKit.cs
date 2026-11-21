@@ -10,8 +10,8 @@ using Newtonsoft.Json.Linq;
 
 namespace DS4MapperUnitTests.Jsm
 {
-    // Hand built stick actions for the Step 12a spikes and parity harness: each JSM mode as the app
-    // action JSM_PLAN.md 2.6 names, with the exact JSM values (deadzones as DeadZone and
+    // Hand built stick actions for the spikes and parity harness: each JSM mode as the app
+    // action, with the exact JSM values (deadzones as DeadZone and
     // MaxZone = 1 - outer, STICK_SENS as DegreesPerSecond and VerticalScale = y / x, the flick
     // settings), and the app's own options that JoyShockMapper does not have set to their neutral
     // values (no output curve, no delta acceleration, no release dampening, sweep sensitivity 1).

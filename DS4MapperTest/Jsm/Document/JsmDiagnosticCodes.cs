@@ -4,11 +4,11 @@ using System.Globalization;
 
 namespace DS4MapperTest.Jsm.Document
 {
-    // The JSM0xxx codes (JSM_PLAN.md 4.5). Tests assert on these constants, not
+    // The JSM0xxx codes. Tests assert on these constants, not
     // on message text.
     //
     // Steps 2 and 3 implement the structural codes: 0001, 0002, 0101 to 0106, 0201 to 0206,
-    // 0301 to 0308, 0401, 0402, 0405, 0406, 0407, 0408, 0501 to 0503, 0601, 0602 and 0700, and Step 10 adds 0420. Everything else is reserved here so the numbering is in one
+    // 0301 to 0308, 0401, 0402, 0405, 0406, 0407, 0408, 0501 to 0503, 0601, 0602 and 0700, and a later step adds 0420. Everything else is reserved here so the numbering is in one
     // place; Create() refuses to build a reserved code.
     public static class JsmDiagnosticCodes
     {
@@ -16,7 +16,7 @@ namespace DS4MapperTest.Jsm.Document
         public const string UnterminatedQuote = "JSM0001";
         public const string ControlCharacter = "JSM0002";
 
-        // Command level (Step 3)
+        // Command level
         public const string UnknownCommand = "JSM0101";
         public const string NameNotUpperCase = "JSM0102";
         public const string CommandCannotBeChorded = "JSM0103";
@@ -31,7 +31,7 @@ namespace DS4MapperTest.Jsm.Document
         public const string NotFinite = "JSM0204";
         public const string ExpectedEquals = "JSM0205";
 
-        // Added in Step 2, not in JSM_PLAN.md 4.5: JSM ignores text after a
+        // Added with the line parser: JSM ignores text after a
         // value ("2 abc" is 2), and the plan asks for that to be flagged.
         public const string TextAfterValue = "JSM0206";
 
@@ -45,7 +45,7 @@ namespace DS4MapperTest.Jsm.Document
         public const string TrailingTextIgnored = "JSM0307";
         public const string BindingTooLong = "JSM0308";
 
-        // Semantic (Step 4 and later)
+        // Semantic (a later step and later)
         public const string Overridden = "JSM0401";
         public const string Inert = "JSM0402";
         public const string NotAGyroTrigger = "JSM0403";
@@ -59,7 +59,7 @@ namespace DS4MapperTest.Jsm.Document
         public const string SyncConflict = "JSM0420";
 
         // A text line merged into the profile where the app's func is known to
-        // behave differently from JoyShockMapper (Step 5a spikes): simultaneous
+        // behave differently from JoyShockMapper (a later step spikes): simultaneous
         // press, turbo, a double press next to a regular press, a full pull
         // binding, a side button the app cannot drive yet.
         public const string MergedWithDifference = "JSM0411";
@@ -76,7 +76,7 @@ namespace DS4MapperTest.Jsm.Document
         // does not have, so part of it reaches nothing.
         public const string OutputCapability = "JSM0414";
 
-        // Support status (Step 3)
+        // Support status
         public const string Pending = "JSM0501";
         public const string Preserved = "JSM0502";
         public const string Ignored = "JSM0503";

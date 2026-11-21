@@ -15,7 +15,7 @@ using Newtonsoft.Json.Linq;
 
 namespace DS4MapperUnitTests.Jsm
 {
-    // Step 12a spikes (JSM_PLAN.md "Step 12 spike results"). Each test pins one finding about the app's
+    // A later step spikes. Each test pins one finding about the app's
     // stick actions against JoyShockMapper at bb69784 (JoyShock.cpp processStick, processDeadZones,
     // handleFlickStick; main.cpp initJsmSettings). No production code is changed by these tests.
     [TestClass]
@@ -31,7 +31,7 @@ namespace DS4MapperUnitTests.Jsm
 
         // ---- spike a: mode to action, owned properties and residue ---------------------------------
         //
-        // JSM mode   -> app action (JSM_PLAN.md 2.6)
+        // JSM mode   -> app action
         //   NO_MOUSE (and INNER_RING/OUTER_RING) -> StickPadAction
         //   AIM                                   -> StickMouseAction
         //   FLICK, FLICK_ONLY, ROTATE_ONLY        -> StickFlickStickAction, SubMode Standard, FlickOnly, RotateOnly
@@ -446,7 +446,7 @@ namespace DS4MapperUnitTests.Jsm
         // lightweight chord features are the Chorded press (button bindings), the Button Sensitivity Override and
         // the trigger sensitivity modifier (gyro sensitivity only) and the gyro invert gate: none changes a stick
         // action or its settings while a button is held. Only action layers could, and the text does not build
-        // layers (Step 11). So these lines stay not applied, reported once each, and change nothing.
+        // layers. So these lines stay not applied, reported once each, and change nothing.
         [TestMethod]
         public void SpikeG_StickModeShiftsHaveNoLightweightFeature()
         {
@@ -461,7 +461,7 @@ namespace DS4MapperUnitTests.Jsm
             Assert.AreEqual(JsmMergeTestKit.Json(without.Model).ToString(), JsmMergeTestKit.Json(with.Model).ToString(),
                 "the chorded lines change nothing");
             string report = with.Report.Render();
-            // Step 12a words the stick lines as the owner asked.
+            // A later step words the stick lines as the owner asked.
             StringAssert.Contains(report, "R,RIGHT_STICK_MODE: Stick mode shifts are not supported in the app yet. This line is not applied.");
             StringAssert.Contains(report, "R,STICK_SENS: Stick mode shifts are not supported in the app yet. This line is not applied.");
             StringAssert.Contains(report, "L,LEFT_STICK_DEADZONE_INNER: Stick mode shifts are not supported in the app yet. This line is not applied.");

@@ -4,7 +4,7 @@ using System.Text;
 
 namespace DS4MapperTest.Jsm.Files
 {
-    // How a JSM .txt file becomes editor text and back (JSM_PLAN.md 11.1, 11.2).
+    // How a JSM .txt file becomes editor text and back.
     //
     // Reading: a UTF-8 or UTF-16 byte order mark is honoured and dropped; without one the bytes
     // are decoded as strict UTF-8, and when they are not valid UTF-8 as Windows-1252 (what an old
@@ -59,7 +59,7 @@ namespace DS4MapperTest.Jsm.Files
             }
         }
 
-        // The profile name an imported file suggests (JSM_PLAN.md 11.1): the file name only, with the
+        // The profile name an imported file suggests: the file name only, with the
         // directories and a ".txt" extension dropped.
         public static string ProfileNameFor(string path)
         {

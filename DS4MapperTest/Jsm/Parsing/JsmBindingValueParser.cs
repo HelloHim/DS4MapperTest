@@ -5,7 +5,7 @@ using System.Collections.Generic;
 namespace DS4MapperTest.Jsm.Parsing
 {
     // Reads the right hand side of a button assignment: the Mapping grammar of
-    // JSM_PLAN.md 4.4, which is JoyShockMapper's operator>>(istream&, Mapping&).
+    // The binding grammar, which is JoyShockMapper's operator>>(istream&, Mapping&).
     //
     // JSM reads one item at a time with this regular expression:
     //     \s*([!\^-]?)((\".*?\")|\w*[0-9A-Z]|\W)([\\\/+'_]?)\s*(.*)

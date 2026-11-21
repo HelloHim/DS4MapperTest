@@ -25,7 +25,7 @@ namespace DS4MapperTest.Jsm.Parsing
     //   keys     JoyShockMapper/src/win32/PlatformDefinitions.cpp, nameToKey()
     //   buttons  JoyShockMapper/include/JoyShockMapper.h, enum class ButtonID
     //   README   "1. Digital Inputs" lists
-    // Translation to app outputs is Step 5; this file only says what is valid.
+    // Translation to app outputs is a later step; this file only says what is valid.
     public static class JsmKeyNames
     {
         // Single characters nameToKey accepts besides 0-9 and A-Z.
@@ -93,7 +93,7 @@ namespace DS4MapperTest.Jsm.Parsing
         // The commands JSM registers as JSMMacro: they run a function and take
         // their arguments without an '='. From main.cpp (commandRegistry.add of
         // each JSMMacro and HelpCmd), plus JSM_custom_curve's ONE_EURO_FILTER.
-        // This is only the shape of the line; the full command table is Step 3.
+        // This is only the shape of the line; the full command table is a later step.
         public static readonly IReadOnlyList<string> MacroCommandNames = new[]
         {
             "RESET_MAPPINGS", "NO_GYRO_BUTTON", "RECONNECT_CONTROLLERS", "COUNTER_OS_MOUSE_SPEED",

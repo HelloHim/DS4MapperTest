@@ -7,7 +7,7 @@ using System.Linq;
 
 namespace DS4MapperTest.Jsm.Translation
 {
-    // The output action types a JSM key name can stand for (JSM_PLAN.md 2.4).
+    // The output action types a JSM key name can stand for.
     public enum JsmOutputKind
     {
         Keyboard,
@@ -102,7 +102,7 @@ namespace DS4MapperTest.Jsm.Translation
         }
     }
 
-    // JSM key name <-> OutputActionData JSON fragment (JSM_PLAN.md 2.4, 7.3).
+    // JSM key name <-> OutputActionData JSON fragment.
     //
     // Source of the names and their virtual keys: JoyShockMapper
     // src/win32/PlatformDefinitions.cpp nameToKey() at commit bb69784.

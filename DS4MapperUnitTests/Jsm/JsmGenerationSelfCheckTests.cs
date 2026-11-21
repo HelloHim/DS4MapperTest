@@ -8,7 +8,7 @@ using static DS4MapperUnitTests.Jsm.JsmExportTestKit;
 
 namespace DS4MapperUnitTests.Jsm
 {
-    // The generator's self check (JSM_PLAN.md 8.3 step 4) as mutation control: a deliberately broken
+    // The generator's self check as mutation control: a deliberately broken
     // read, injected through JsmExporter's test seam, is caught and demoted, never silently written;
     // a profile the demotions cannot fix gives no text and JSM0700.
     [TestClass]
@@ -85,7 +85,7 @@ namespace DS4MapperUnitTests.Jsm
         }
 
         // E really reads "E = SPACE" but the broken read writes "E = Q": dropping the line does not help,
-        // because a binding JSM can say and the text does not mention is reset (JSM_PLAN.md 8.6(c)).
+        // because a binding JSM can say and the text does not mention is reset.
         [TestMethod]
         public void AFaultTheDemotionsCannotFix_GivesNoTextAndJsm0700()
         {

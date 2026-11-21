@@ -501,7 +501,7 @@ namespace DS4MapperTest.Universal.Profiles
                 ["Touchpad"] = UniversalInputId.PrimaryTouchSurface,
                 ["TouchpadLeft"] = UniversalInputId.PrimaryTouchSurface,
                 ["TouchpadRight"] = UniversalInputId.PrimaryTouchSurface,
-            }, "PlayStation touchpad regions migrate to the primary touch surface; Step 6 will decide editor visibility.");
+            }, "PlayStation touchpad regions migrate to the primary touch surface; a later change will decide editor visibility.");
         }
 
         private static IReadOnlyDictionary<string, LegacyInputMapping> DualSense()
@@ -513,7 +513,7 @@ namespace DS4MapperTest.Universal.Profiles
             values["FnR"] = UniversalInputId.RightSidePrimary;
             values["BLP"] = UniversalInputId.LeftRearPrimary;
             values["BRP"] = UniversalInputId.RightRearPrimary;
-            return BaseModern(values, "PlayStation touchpad regions migrate to the primary touch surface; Step 6 will decide editor visibility.");
+            return BaseModern(values, "PlayStation touchpad regions migrate to the primary touch surface; a later change will decide editor visibility.");
         }
 
         private static IReadOnlyDictionary<string, LegacyInputMapping> Nintendo(bool joyCon)

@@ -11,7 +11,7 @@ Everything comes from <https://github.com/Electronicks/JoyShockMapper> at commit
 
     bb69784488937e0a5e21988b966eccd9f04d504e   (master, 2025-10-16)
 
-`JSM_PLAN.md` calls this "JSM 3.6.2". **There is no `v3.6.2` tag or release.** The
+This is called "JSM 3.6.2". **There is no `v3.6.2` tag or release.** The
 newest tag is `v3.6.1`; the 3.6.2 entry in `CHANGELOG.md` is the unreleased state
 of `master`. The corpus is pinned to the commit above so it cannot move.
 

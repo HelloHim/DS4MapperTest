@@ -91,8 +91,8 @@ namespace DS4MapperTest.Jsm.Parsing
         }
     }
 
-    // Pure parsers for the typed values of JSM_PLAN.md 4.3. They are not
-    // attached to commands yet (Step 3). All are case sensitive, like JSM's
+    // Pure parsers for the typed values. They are not
+    // attached to commands yet. All are case sensitive, like JSM's
     // magic_enum, and none throws.
     public static class JsmValueParsers
     {

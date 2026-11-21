@@ -1,11 +1,11 @@
 // Generated from the JoyShockMapper sources pinned in JsmCorpus/jsm-3.6.2-commands.txt (and JSM-CC for
-// the Jsmcc file) with the status of each command from JSM_PLAN.md section 2. Help text is JoyShockMapper's
+// the Jsmcc file) with the status of each command. Help text is JoyShockMapper's
 // own (MIT licence), shortened where it is very long.
 using DS4MapperTest.Jsm.Parsing;
 
 namespace DS4MapperTest.Jsm.Commands
 {
-    // Touchpad settings (JSM_PLAN.md 2.9).
+    // Touchpad settings.
     internal static class JsmTouchpadDefinitions
     {
         public static void Register(JsmCommandTableBuilder t)
@@ -30,34 +30,34 @@ namespace DS4MapperTest.Jsm.Commands
                 syntax: "x [y]",
                 example: "TOUCHPAD_SENS = 1",
                 defaultText: "1");
-            t.Preserved("TOUCH_STICK_MODE", "The touch stick is outside version 1 (JSM_PLAN.md 2.9).", valueKind: JsmValueKind.Enum,
+            t.Preserved("TOUCH_STICK_MODE", "The touch stick is outside version 1.", valueKind: JsmValueKind.Enum,
                 category: "Touchpad",
                 help: "Set a mouse mode for the touchpad stick. Valid values are the following: NO_MOUSE, AIM, FLICK, FLICK_ONLY, ROTATE_ONLY, MOUSE_RING, MOUSE_AREA, OUTER_RING, INNER_RING",
                 syntax: "VALUE",
                 example: "TOUCH_STICK_MODE = NO_MOUSE",
                 defaultText: "NO_MOUSE",
                 enumValues: new[] { "NO_MOUSE", "AIM", "FLICK", "FLICK_ONLY", "ROTATE_ONLY", "MOUSE_RING", "MOUSE_AREA", "OUTER_RING", "INNER_RING", "SCROLL_WHEEL", "HYBRID_AIM", "LEFT_STICK", "RIGHT_STICK", "LEFT_ANGLE_TO_X", "LEFT_ANGLE_TO_Y", "RIGHT_ANGLE_TO_X", "RIGHT_ANGLE_TO_Y", "LEFT_STEER_X", "RIGHT_STEER_X", "LEFT_WIND_X", "RIGHT_WIND_X" });
-            t.Preserved("TOUCH_RING_MODE", "The touch stick is outside version 1 (JSM_PLAN.md 2.9).", valueKind: JsmValueKind.Enum,
+            t.Preserved("TOUCH_RING_MODE", "The touch stick is outside version 1.", valueKind: JsmValueKind.Enum,
                 category: "Touchpad",
                 help: "Sets the ring mode for the touch stick. Valid values are INNER and OUTER",
                 syntax: "OUTER | INNER",
                 example: "TOUCH_RING_MODE = OUTER",
                 defaultText: "OUTER",
                 enumValues: new[] { "OUTER", "INNER" });
-            t.Preserved("TOUCH_STICK_AXIS", "The touch stick is outside version 1 (JSM_PLAN.md 2.9).", valueKind: JsmValueKind.AxisSignPair,
+            t.Preserved("TOUCH_STICK_AXIS", "The touch stick is outside version 1.", valueKind: JsmValueKind.AxisSignPair,
                 category: "Touchpad",
                 help: "When in AIM mode, set stick X axis inversion. Valid values are the following: STANDARD or 1, and INVERTED or -1",
                 syntax: "AXIS [AXIS]",
                 example: "TOUCH_STICK_AXIS = STANDARD",
                 defaultText: "STANDARD");
-            t.Preserved("TOUCH_STICK_RADIUS", "The touch stick is outside version 1 (JSM_PLAN.md 2.9).", valueKind: JsmValueKind.Float,
+            t.Preserved("TOUCH_STICK_RADIUS", "The touch stick is outside version 1.", valueKind: JsmValueKind.Float,
                 category: "Touchpad",
                 help: "Set the radius of the touchpad stick. The center of the stick is always the first point of contact. Use a very large value (ex: 800) to use it as swipe gesture.",
                 syntax: "x",
                 example: "TOUCH_STICK_RADIUS = 300",
                 defaultText: "300",
                 unit: "px");
-            t.Preserved("TOUCH_DEADZONE_INNER", "The touch stick is outside version 1 (JSM_PLAN.md 2.9).", valueKind: JsmValueKind.Float,
+            t.Preserved("TOUCH_DEADZONE_INNER", "The touch stick is outside version 1.", valueKind: JsmValueKind.Float,
                 category: "Touchpad",
                 help: "Sets the radius of the circle in which a touch stick input sends no output.",
                 syntax: "x",

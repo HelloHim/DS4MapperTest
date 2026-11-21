@@ -65,7 +65,7 @@ namespace DS4MapperUnitTests
             Assert.AreEqual(KnownLosses.Length, ActionFuncSettingsCases.OutputCases().Count(c => KnownLosses.Contains(c.Label)));
         }
 
-        // The cases reported by the Step 5a spikes, by name.
+        // The cases reported by the spikes, by name.
         [TestMethod]
         [DataRow("{\"Type\":\"HoldPress\",\"OutputActions\":[],\"Settings\":{\"HoldTime\":30}}")]
         [DataRow("{\"Type\":\"DoublePress\",\"OutputActions\":[],\"Settings\":{\"DurationMs\":0}}")]

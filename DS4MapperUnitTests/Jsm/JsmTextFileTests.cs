@@ -3,7 +3,7 @@ using System.Text;
 
 namespace DS4MapperUnitTests.Jsm
 {
-    // JsmTextFile (JSM_PLAN.md 11.1, 11.2): how a .txt file is read and named.
+    // JsmTextFile: how a .txt file is read and named.
     [TestClass]
     public class JsmTextFileTests
     {

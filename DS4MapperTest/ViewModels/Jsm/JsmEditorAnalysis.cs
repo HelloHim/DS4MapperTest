@@ -28,7 +28,7 @@ namespace DS4MapperTest.ViewModels.Jsm
     }
 
     // What the editor shows about one draft: its diagnostics and the counts in the status bar.
-    // Pure and immutable, so it is computed off the UI thread (JSM_PLAN.md 8.7, 8.9). It never
+    // Pure and immutable, so it is computed off the UI thread. It never
     // touches a profile or the runtime: the merge it runs for its notes works on a copy.
     public sealed class JsmEditorAnalysis
     {

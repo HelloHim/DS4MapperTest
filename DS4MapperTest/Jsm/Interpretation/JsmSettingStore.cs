@@ -34,7 +34,7 @@ namespace DS4MapperTest.Jsm.Interpretation
         }
     }
 
-    // Setting values the script set explicitly (JSM_PLAN.md 7.2): key, then chord context, then value.
+    // Setting values the script set explicitly: key, then chord context, then value.
     // Chord context JsmButton.NONE is the base value. A setting the script never wrote is not stored;
     // Get falls back to the JSM default.
     public sealed class JsmSettingStore

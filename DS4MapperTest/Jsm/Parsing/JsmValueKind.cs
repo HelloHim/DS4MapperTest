@@ -1,8 +1,8 @@
 namespace DS4MapperTest.Jsm.Parsing
 {
-    // The shape of the text after '=' for a command (JSM_PLAN.md 6.1). Step 2
+    // The shape of the text after '=' for a command. a later step
     // defines the kinds and their pure parsers (JsmValueParsers, JsmBindingValueParser);
-    // Step 3 attaches a kind to every command.
+    // A later step attaches a kind to every command.
     public enum JsmValueKind
     {
         None,

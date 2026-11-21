@@ -33,7 +33,7 @@ namespace DS4MapperTest.Jsm.Sync
     }
 
     // What the patcher reads off one text: the run, the last RESET_MAPPINGS, and for a line key the
-    // line that wins (JSM_PLAN.md 8.5, "Matching lines").
+    // line that wins.
     internal sealed class JsmTextFacts
     {
         private readonly Dictionary<string, List<int>> assignments = new Dictionary<string, List<int>>(StringComparer.Ordinal);
@@ -145,7 +145,7 @@ namespace DS4MapperTest.Jsm.Sync
             return -1;
         }
 
-        // Includes cannot be resolved yet (Step 17), so no line is inside one. A line must never be
+        // Includes cannot be resolved yet, so no line is inside one. A line must never be
         // inserted into the lines an include brings in.
         private static bool IsInsideInclude(int index) => false;
 
@@ -173,7 +173,7 @@ namespace DS4MapperTest.Jsm.Sync
         }
     }
 
-    // Model to text (JSM_PLAN.md 8.5): writes into JSM text the changes between two models, touching
+    // Model to text: writes into JSM text the changes between two models, touching
     // only the lines whose projection changed. Pure and deterministic; never throws.
     //
     //   1. Every projection of the registry is read on 'before' (what the text last described) and on

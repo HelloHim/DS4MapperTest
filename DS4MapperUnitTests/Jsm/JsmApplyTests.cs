@@ -18,7 +18,7 @@ using static DS4MapperUnitTests.Jsm.JsmSessionTestKit;
 
 namespace DS4MapperUnitTests.Jsm
 {
-    // Apply (JSM_PLAN.md 8.4 without the sync of step 1, 8.6(c), 8.7): the policy, the merge onto the
+    // Apply: the policy, the merge onto the
     // live model, the resets caused by missing lines and their confirmation, the runtime switch only
     // after everything succeeded, Undo, JSM0700, and the merged model surviving the legacy loader.
     [TestClass]
@@ -74,7 +74,7 @@ namespace DS4MapperUnitTests.Jsm
             }
         }
 
-        // ---- the table of 8.4 step 5 --------------------------------------------------------------
+        // ---- the merge table --------------------------------------------------------------
 
         [TestMethod]
         public void Row_ExactAndEqual_TheActionIsNotRewritten()

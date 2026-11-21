@@ -13,8 +13,7 @@ using static DS4MapperUnitTests.Jsm.JsmButtonSlotTests;
 
 namespace DS4MapperUnitTests.Jsm
 {
-    // The Step 11 lightweight chord spikes (JSM_PLAN.md, "Step 11 spike results (lightweight
-    // chords)"): how the app's ChordedPressFunc and the gyro's Button Sensitivity Override behave
+    // The lightweight chord spikes: how the app's ChordedPressFunc and the gyro's Button Sensitivity Override behave
     // when they carry JSM chords and modeshifts, compared with JoyShockMapper at bb69784 and with
     // the layer version (commits 5cb8952 to 39358b2). Profiles are UniversalProfiles run in the real
     // UniversalMapper through JsmRig: one report per virtual millisecond, "K down@60" meaning the key
@@ -72,7 +71,7 @@ namespace DS4MapperUnitTests.Jsm
     // .ClaimChordedPress, ChordedPressFunc). A chorded press whose trigger is held at the target's
     // press claims it (the target's other functions do not fire) and lasts until the target's
     // release. The assertions that pinned the old behaviour (the target's binding firing too, the
-    // chord cut at the trigger's release) now pin the new one; JSM_PLAN.md lists each old and new
+    // chord cut at the trigger's release) now pin the new one; each old and new
     // value. The comments of spike B below describe the behaviour the spikes measured.
     [TestClass]
     public class JsmLightweightChordSpikeTests
@@ -98,7 +97,7 @@ namespace DS4MapperUnitTests.Jsm
         // E = Y with a Chorded press of E on L sending X.
         private static UniversalProfile ChordOnL(string text = "E = Y") => Model(text, (E, Chorded("BtnLShoulder", "X")));
 
-        // The layer version: what the Step 11a compiler (reverted, kept on archive/jsm-chord-layers)
+        // The layer version: what the compiler (reverted, kept on archive/jsm-chord-layers)
         // made of "E = Y\nL,E = X", built by hand: layer 1 "JSM chord L" with E = X, and L holding
         // layer 1 with its non interruptable hold func.
         private static UniversalProfile LayerChord()
@@ -542,7 +541,7 @@ namespace DS4MapperUnitTests.Jsm
             Assert.AreEqual(2.0, layered.mouseParams.buttonSensitivityOverride.values.sensitivity);
         }
 
-        // SPIKE F. The lightweight Chorded press against the layer version (Step 11a) on the same
+        // SPIKE F. The lightweight Chorded press against the layer version on the same
         // timelines. E = Y; chord L,E = X. L held 50-200, E pressed before, with or after L, up at 100.
         //  - E 1 to 20 ms before L: Chorded press Y only (JSM's rule b exactly); the layer version
         //    switches E from Y to X one report after L (D2).

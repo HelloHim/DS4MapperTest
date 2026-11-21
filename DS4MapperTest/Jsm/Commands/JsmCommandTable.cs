@@ -5,7 +5,7 @@ using System.Linq;
 
 namespace DS4MapperTest.Jsm.Commands
 {
-    // Every JSM command this app knows, by name (JSM_PLAN.md 6.1). Immutable.
+    // Every JSM command this app knows, by name. Immutable.
     // Names are case sensitive, like JoyShockMapper's.
     public sealed class JsmCommandTable
     {

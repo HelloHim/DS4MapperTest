@@ -2082,7 +2082,7 @@ namespace DS4MapperTest
             overlayNewProfileVM.ClearOldErrors();
         }
 
-        // "JSM Editor profile > Import file" (JSM_PLAN.md 9.1, 11.1): the file's text becomes the new
+        // "JSM Editor profile > Import file": the file's text becomes the new
         // profile's text, decoded by the same rules as the editor's Import.
         private void NewProfileImportJsmBtn_Click(object sender, RoutedEventArgs e)
         {

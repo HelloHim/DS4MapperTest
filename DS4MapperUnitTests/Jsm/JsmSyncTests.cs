@@ -10,7 +10,7 @@ using static DS4MapperUnitTests.Jsm.JsmSessionTestKit;
 
 namespace DS4MapperUnitTests.Jsm
 {
-    // UI to text sync in the session and the editor (JSM_PLAN.md 8.5, Step 10): a change made on the
+    // UI to text sync in the session and the editor: a change made on the
     // app's other pages reaches the JSM text when the editor is shown, at the start of an Apply and
     // before a save; only the affected lines change; both views changing the same thing leaves the
     // draft as typed (JSM0420); Apply never takes a UI edit back.
@@ -90,7 +90,7 @@ namespace DS4MapperUnitTests.Jsm
             }
         }
 
-        // ---- the acceptance cases of Step 10 ------------------------------------------------------
+        // ---- the acceptance cases of a later step ------------------------------------------------------
 
         [TestMethod]
         public void AGyroSensitivityChangedInTheApp_ChangesOnlyItsLine()

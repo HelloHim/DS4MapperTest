@@ -20,7 +20,7 @@ namespace DS4MapperUnitTests.Jsm
 
         private static readonly HeadCase[] HeadCases =
         {
-            // The buttons "+" and "-" work as the first token (JSM_PLAN.md 4.1 fact 2).
+            // The buttons "+" and "-" work as the first token.
             new HeadCase { Raw = "+ = LALT\\ !TAB\\", Combo = "", Op = '\0', Name = "+", Value = "LALT\\ !TAB\\", Key = "+" },
             new HeadCase { Raw = "- = CONTROL\\ LWINDOWS\\ O\\", Combo = "", Op = '\0', Name = "-", Value = "CONTROL\\ LWINDOWS\\ O\\", Key = "-" },
             new HeadCase { Raw = "-,S = SPACE+", Combo = "-", Op = ',', Name = "S", Value = "SPACE+", Key = "-,S" },
@@ -108,7 +108,7 @@ namespace DS4MapperUnitTests.Jsm
 
             Assert.AreEqual("gyro_sens", JsmTestHelpers.TextOf(lower, lower.Name));
             Assert.AreEqual("gyro_sens", lower.CommandKey, "no upper casing");
-            Assert.AreEqual(0, lower.Diagnostics.Count, "whether the name is a command is Step 3");
+            Assert.AreEqual(0, lower.Diagnostics.Count, "whether the name is a command is a later step");
         }
 
         [TestMethod]
@@ -272,7 +272,7 @@ namespace DS4MapperUnitTests.Jsm
             Assert.IsNotNull(JsmTestHelpers.ParseLine("+ = LALT\\").Binding);
             Assert.IsNotNull(JsmTestHelpers.ParseLine("SL = A").Binding);
             Assert.IsNotNull(JsmTestHelpers.ParseLine("T25 = A").Binding);
-            Assert.IsNull(JsmTestHelpers.ParseLine("GYRO_SENS = 2").Binding, "settings are parsed by their value kind in Step 3");
+            Assert.IsNull(JsmTestHelpers.ParseLine("GYRO_SENS = 2").Binding, "settings are parsed by their value kind in a later step");
             Assert.IsNull(JsmTestHelpers.ParseLine("W").Binding);
         }
 

@@ -11,7 +11,7 @@ using System.Linq;
 
 namespace DS4MapperTest.Jsm.Projection
 {
-    // TOUCHPAD_MODE (JSM_PLAN.md 2.9, 2.10), for the touchpad's passthrough only: PS_TOUCHPAD is the app's
+    // TOUCHPAD_MODE, for the touchpad's passthrough only: PS_TOUCHPAD is the app's
     // Touchpad Passthrough action (TouchPassthruAction) on the primary touchpad (set 0, layer 0), which sends the
     // touch contacts to the virtual controller's touchpad (MapperUtil.VirtualTouchPassthrough). GRID_AND_STICK,
     // JoyShockMapper's default, with nothing bound to its grid does nothing, as the app's Touchpad No Action

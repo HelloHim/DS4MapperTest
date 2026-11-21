@@ -51,7 +51,7 @@ namespace DS4MapperTest.Jsm.Projection
     }
 
     // One func of a slot's value: a role, its outputs in order, and the func
-    // settings JSM owns (JSM_PLAN.md 8.6(b)). A null time means "the JSM
+    // settings JSM owns. A null time means "the JSM
     // setting": Resolve fills it from JsmTimingSettings.
     public sealed class JsmSlotItem : IEquatable<JsmSlotItem>
     {
@@ -156,7 +156,7 @@ namespace DS4MapperTest.Jsm.Projection
     }
 
     // What JSM can say about one button slot: the items of its roles
-    // (JSM_PLAN.md 2.12, 8.6(b)). The value of "W = R E" is a Tap item [R] and
+    //. The value of "W = R E" is a Tap item [R] and
     // a Hold item [E]; "W,W = X" adds a Double item [X]. Items are kept in role
     // order and a role appears at most once.
     public sealed class JsmButtonSlot : IEquatable<JsmButtonSlot>
@@ -339,7 +339,7 @@ namespace DS4MapperTest.Jsm.Projection
             }
         }
 
-        // Text to value (JSM_PLAN.md 2.2): the items a parsed binding stands
+        // Text to value: the items a parsed binding stands
         // for, with every JSM timing left null (Resolve fills them). 'doublePress'
         // is the "N,N" binding, or null. Problems lists what has no app func
         // (CALIBRATE, GYRO_*, rumble, commands, "-K", "!K_", two items that need
@@ -489,7 +489,7 @@ namespace DS4MapperTest.Jsm.Projection
         // ---- Split and Join ---------------------------------------------------
 
         // Splits a slot into the value JSM owns and the residue it does not
-        // (JSM_PLAN.md 8.6(b)), and reads the value against 'timing' (normally
+        //, and reads the value against 'timing' (normally
         // the layer's consensus, JsmTimingConsensus) using the func table of 2.12.
         //
         // A slot is a ButtonAction or ButtonNoAction payload ({ "Id", "ActionMode",
@@ -515,7 +515,7 @@ namespace DS4MapperTest.Jsm.Projection
         // value's outputs are the ones it was split from; otherwise the value's
         // outputs come first in value order and residue outputs follow in their
         // original order. A ButtonAction payload left with no funcs becomes a
-        // ButtonNoAction payload (JSM_PLAN.md 8.6(c)). Null times in the value
+        // ButtonNoAction payload. Null times in the value
         // come from 'timing'. Neither argument is changed.
         public static JObject Join(JsmButtonSlot value, JsmButtonResidue residue, JsmTimingSettings timing = null)
         {
@@ -541,12 +541,12 @@ namespace DS4MapperTest.Jsm.Projection
 
         // UI only content that sits next to the value without changing how the
         // value's keys behave (a CameraTurn after the keys, a ChordedPress func).
-        // The line stays exact; the generator's report lists these (JSM_PLAN.md 8.3).
+        // The line stays exact; the generator's report lists these.
         public IReadOnlyList<JsmUiOnlyReason> ResidueNotes { get; }
 
         // True when the slot has a SimultaneousPress func. Its exactness also
         // needs the mirrored func on the partner button, a cross button check
-        // that is Step 5b's (spike 7 found it is never exact on its own anyway).
+        // that is a later step's (spike 7 found it is never exact on its own anyway).
         public bool NeedsMirrorCheck { get; }
 
         internal JsmButtonSplit(JsmReadResult read, JsmButtonSlot value, JsmButtonResidue residue,
@@ -601,7 +601,7 @@ namespace DS4MapperTest.Jsm.Projection
         All,
     }
 
-    // The exactness rules of JSM_PLAN.md 2.12 as revised by the Step 5a spikes
+    // The exactness rules, as revised by the spikes
     // (JsmSpikeTests records the timelines behind each rule).
     //
     // A reason makes the value UiOnly: something the value owns, or residue
@@ -786,7 +786,7 @@ namespace DS4MapperTest.Jsm.Projection
 
     }
 
-    // Everything of a slot its value does not own (JSM_PLAN.md 8.6(b)): the
+    // Everything of a slot its value does not own: the
     // payload's other keys (Id, Name, unknown keys, a trigger's Settings),
     // funcs of other kinds and second funcs of a role, and per role the func's
     // other keys, the Settings keys JSM lacks (Interruptable, FireDelayMs,
@@ -1127,7 +1127,7 @@ namespace DS4MapperTest.Jsm.Projection
             }
         }
 
-        // Output rules of JSM_PLAN.md 8.6(b) rule 2 and 2.12 (outputs). An
+        // Output rules. An
         // output of another type after the keys is a note; before or between
         // them it changes when the keys go down (spike 5), so it is a reason.
         public void AddOutputReasons(string subject, List<JsmUiOnlyReason> reasons, List<JsmUiOnlyReason> notes)
@@ -1255,8 +1255,7 @@ namespace DS4MapperTest.Jsm.Projection
 
         // A func for a role the residue does not have: the JSM owned settings
         // with every time written out, and the JSM baseline for the residue
-        // (JSM_PLAN.md 8.8: a regular press made from text never waits, so
-        // Interruptable is false).
+        //.
         public static JObject Create(JsmSlotItem item, JsmTimingSettings timing)
         {
             // Residue keys first, owned keys after: the order Join writes them

@@ -21,7 +21,7 @@ namespace DS4MapperTest.ViewModels.Jsm
         Error,
     }
 
-    // Everything the editor says to the user about the text, in plain words (JSM_PLAN.md 9.3). The
+    // Everything the editor says to the user about the text, in plain words. The
     // engine's diagnostics are written for developers and tests; this turns them into what a player
     // reads. Internal words never reach the screen: a test checks every string built here against
     // BannedTerms, and the code of a diagnostic only appears in the muted Details line of an error
@@ -168,7 +168,7 @@ namespace DS4MapperTest.ViewModels.Jsm
 
         // ---- helpers -----------------------------------------------------------------------------
 
-        // Takes internal references out of an engine sentence: "(Step 12)", "arrive in Step 13" and the like.
+        // Takes internal references out of an engine sentence: "", "arrive in a later version" and the like.
         public static string Clean(string text)
         {
             if (string.IsNullOrEmpty(text)) return string.Empty;

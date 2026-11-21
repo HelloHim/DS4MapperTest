@@ -6,7 +6,7 @@ using System.Text;
 
 namespace DS4MapperUnitTests.Jsm
 {
-    // ExtensionData["jsm"] (JSM_PLAN.md 8.1): the text is stored exactly as typed and comes back byte
+    // ExtensionData["jsm"]: the text is stored exactly as typed and comes back byte
     // identical through the serializer and the store; keys this version does not own survive; a
     // node it cannot read is reported, never thrown, and left alone until the next explicit write.
     [TestClass]

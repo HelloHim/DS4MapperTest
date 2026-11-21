@@ -11,8 +11,7 @@ using static DS4MapperUnitTests.Jsm.JsmButtonSlotTests;
 
 namespace DS4MapperUnitTests
 {
-    // The Chorded Press behaves like a JoyShockMapper chord (JSM_PLAN.md, Step 11, rules
-    // a, b, c and f of spike A): a chorded press whose trigger is held when its input is
+    // The Chorded Press behaves like a JoyShockMapper chord: a chorded press whose trigger is held when its input is
     // pressed (the same report counts) claims that press, so the input's other functions
     // do not fire for it, and its outputs last until the input is released. An input
     // pressed before the trigger keeps its other functions. The trigger button's own

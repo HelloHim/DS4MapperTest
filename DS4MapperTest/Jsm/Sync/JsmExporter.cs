@@ -15,7 +15,7 @@ using System.Text;
 
 namespace DS4MapperTest.Jsm.Sync
 {
-    // Generates official JSM text from a profile (JSM_PLAN.md 8.3, Step 7). Pure and deterministic:
+    // Generates official JSM text from a profile. Pure and deterministic:
     // the model is never changed, the same model always gives the same text and report, and nothing
     // throws (a failure is JSM0700 in the report, with empty text).
     //
@@ -67,7 +67,7 @@ namespace DS4MapperTest.Jsm.Sync
             }
         }
 
-        // True when the profile already has JSM text (ExtensionData["jsm"].text, JSM_PLAN.md 8.1).
+        // True when the profile already has JSM text (ExtensionData["jsm"].text).
         public static bool HasStoredText(UniversalProfile model)
         {
             return model?.ExtensionData?["jsm"] is JObject jsm && jsm["text"] != null;
@@ -229,7 +229,7 @@ namespace DS4MapperTest.Jsm.Sync
                 !demoted.Contains(projection.Name) && reads[projection.Name].Kind == JsmReadKind.Exact;
 
             // Timing: the consensus value, when it is not JoyShockMapper's default and a written binding
-            // uses it (JSM_PLAN.md 8.6(a)).
+            // uses it.
             List<JsmButtonSlot> written = projections
                 .Where(projection => projection.Section == JsmProjectionSection.Bindings && Writes(projection))
                 .Select(projection => reads[projection.Name].Value)
@@ -444,7 +444,7 @@ namespace DS4MapperTest.Jsm.Sync
         }
 
         // The gyro action's UI only settings that make it feel different from JoyShockMapper
-        // (JSM_PLAN.md 3.2). A missing key is the app's own default (GyroMouseParams).
+        //. A missing key is the app's own default (GyroMouseParams).
         private static IEnumerable<JsmUiOnlyItem> GyroResidue(JObject settings)
         {
             if (settings == null)

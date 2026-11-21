@@ -44,7 +44,7 @@ namespace DS4MapperTest.Jsm.Interpretation
         }
     }
 
-    // Which line wrote the value that is in force, for every stored value (JSM_PLAN.md 7.2).
+    // Which line wrote the value that is in force, for every stored value.
     // Rebuilt by every run and never stored. A value that was overridden, removed or
     // reset has no entry.
     public sealed class JsmLineMap

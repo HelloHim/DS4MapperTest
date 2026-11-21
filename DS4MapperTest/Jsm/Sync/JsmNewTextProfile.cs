@@ -7,7 +7,7 @@ using System.Linq;
 
 namespace DS4MapperTest.Jsm.Sync
 {
-    // A brand new text profile from the New Profile panel (JSM_PLAN.md 8.8), ready to save. Blank
+    // A brand new text profile from the New Profile panel, ready to save. Blank
     // text is the template. Text that applies is applied onto JsmBaseline at creation. Text that
     // does not (Error lines, or a merge that fails) is still created: the model is JsmBaseline's and
     // the text is stored exactly as given with no applied hash, so the editor opens on it with its

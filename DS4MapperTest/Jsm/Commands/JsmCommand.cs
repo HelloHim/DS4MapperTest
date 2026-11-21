@@ -8,7 +8,7 @@ using System.Collections.Generic;
 
 namespace DS4MapperTest.Jsm.Commands
 {
-    // One JSM command (JSM_PLAN.md 6.1). The command table holds one per name.
+    // One JSM command. The command table holds one per name.
     public abstract class JsmCommand
     {
         public JsmCommandInfo Info { get; }
@@ -33,7 +33,7 @@ namespace DS4MapperTest.Jsm.Commands
             JsmCommandApplier.Apply(this, state, chord, value, line);
         }
 
-        // 3. Projection, model to text (JSM_PLAN.md 2.12 and 8.6). Says what the
+        // 3. Projection, model to text. Says what the
         //    model holds for the properties this command owns in 'chord'.
         //    Steps 5 and later override it.
         public virtual JsmReadResult Read(UniversalProfile model, JsmChord chord)
@@ -43,12 +43,12 @@ namespace DS4MapperTest.Jsm.Commands
 
         // 4. Projection, text to model. Writes 'value' (null means the JSM
         //    default) into the properties this command owns, through Split and
-        //    Join so every UI only property is kept (JSM_PLAN.md 8.6(b)).
+        //    Join so every UI only property is kept.
         public virtual void Write(JsmMergeContext ctx, JsmChord chord, JsmValue value)
         {
         }
 
-        // 5. Completion candidates for the value position. Step 16 overrides it.
+        // 5. Completion candidates for the value position. a later step overrides it.
         public virtual IEnumerable<JsmCompletionItem> CompleteValue(JsmCompletionContext ctx)
         {
             yield break;
@@ -61,7 +61,7 @@ namespace DS4MapperTest.Jsm.Commands
     }
 
     // The command every table entry is, until a later step gives a command its
-    // own projection. TryParse follows Info.ValueKind with the Step 2 parsers.
+    // own projection. TryParse follows Info.ValueKind with the parsers.
     internal sealed class JsmTableCommand : JsmCommand
     {
         public JsmTableCommand(JsmCommandInfo info)

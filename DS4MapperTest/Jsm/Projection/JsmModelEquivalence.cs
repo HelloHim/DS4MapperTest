@@ -9,7 +9,7 @@ using System.Linq;
 namespace DS4MapperTest.Jsm.Projection
 {
     // Whether two models are the same for the generator's self check and the
-    // Split/Join laws (JSM_PLAN.md 8.3 step 4): a JSON compare after a
+    // Split/Join laws: a JSON compare after a
     // normalisation that removes only differences the app cannot observe.
     //
     // What it ignores, exactly:
@@ -43,7 +43,7 @@ namespace DS4MapperTest.Jsm.Projection
     //     GamepadControl "PadOutput" compare by enum value ("BtnEast" is
     //     "X360_B"; the serializer writes the latter).
     //  7. A ButtonAction payload with no funcs equals a ButtonNoAction payload:
-    //     both bind nothing (Join writes the second, JSM_PLAN.md 8.6(c)).
+    //     both bind nothing (Join writes the second, see the Split and Join laws).
     //  8. In a GyroMouseAction payload's Settings, a key the JSM projections own
     //     that is missing equals that key at the value the loader then uses
     //     (GyroMouseParams' defaults; for an axis without HorizontalControl or

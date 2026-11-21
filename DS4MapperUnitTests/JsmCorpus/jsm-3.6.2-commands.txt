@@ -2,7 +2,7 @@
 #
 # Source:  https://github.com/Electronicks/JoyShockMapper
 # Commit:  bb69784488937e0a5e21988b966eccd9f04d504e  (master, committed 2025-10-16)
-# There is no v3.6.2 tag; the file keeps that name because JSM_PLAN.md uses it. The newest tag is v3.6.1.
+# There is no v3.6.2 tag; the file keeps that name. The newest tag is v3.6.1.
 #
 # Settings: the SettingID enum in JoyShockMapper/include/JoyShockMapper.h, without INVALID, ZERO,
 #   the entries that are macros (listed under [macro]) and STICKLIKE_FACTOR, which is in the enum but

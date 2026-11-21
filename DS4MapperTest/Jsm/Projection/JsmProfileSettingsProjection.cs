@@ -43,7 +43,7 @@ namespace DS4MapperTest.Jsm.Projection
             ReportChordedCalibration(state, diagnostics);
         }
 
-        // Model to text for the profile settings (JSM_PLAN.md 2.12). Exact means writing the lines back
+        // Model to text for the profile settings. Exact means writing the lines back
         // changes nothing: each read runs the merge's own write on a copy.
         internal static IReadOnlyList<(string Projection, JsmSettingRead Read)> Read(UniversalProfile model)
         {
@@ -552,7 +552,7 @@ namespace DS4MapperTest.Jsm.Projection
 
         // ---- shared -------------------------------------------------------------------------------
 
-        // A projection with no line that reads Exact goes back to JSM's default (JSM_PLAN.md 8.6(c)),
+        // A projection with no line that reads Exact goes back to JSM's default,
         // reported as a Reset. Default and UiOnly projections with no line are left alone.
         private static void ResetIfLineGone(UniversalProfile model, string projection, JsmMergeReport report,
             Func<JObject, bool> writeDefault, string defaultText)

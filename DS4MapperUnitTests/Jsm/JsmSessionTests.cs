@@ -7,7 +7,7 @@ using static DS4MapperUnitTests.Jsm.JsmSessionTestKit;
 
 namespace DS4MapperUnitTests.Jsm
 {
-    // JsmProfileSession (JSM_PLAN.md 8.2, 8.3): making a session only looks; first open generates
+    // JsmProfileSession: making a session only looks; first open generates
     // text without touching the profile; stored text loads exactly; a changed hash is flagged and
     // nothing is applied; brand new text profiles start from the JSM baseline.
     [TestClass]
@@ -72,7 +72,7 @@ namespace DS4MapperUnitTests.Jsm
         }
 
         // The editor opens on the profile file, but the classic editor may hold unsaved edits. Text
-        // generated from the file would undo them on the first Apply of untouched text (8.3 step 1).
+        // generated from the file would undo them on the first Apply of untouched text.
         [TestMethod]
         public void Open_GeneratesFromTheLiveModel_SoUnsavedClassicEditsSurviveTheFirstApply()
         {
@@ -257,7 +257,7 @@ namespace DS4MapperUnitTests.Jsm
             Assert.IsTrue(template.IsDraftDirty, "nothing is applied yet");
             Assert.IsNull(template.AppliedTextHash);
             Assert.AreEqual("fresh", template.Baseline.DisplayName);
-            // A brand new text profile has both sticks as JoyShockMapper's default NO_MOUSE stick (Step 12a).
+            // A brand new text profile has both sticks as JoyShockMapper's default NO_MOUSE stick.
             UniversalProfile baseline = JsmBaseline.CreateNewTextProfile("fresh");
             baseline.ProfileId = template.Baseline.ProfileId;
             baseline.CreatedUtc = template.Baseline.CreatedUtc;

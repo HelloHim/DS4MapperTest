@@ -11,7 +11,7 @@ using System.Text;
 
 namespace DS4MapperUnitTests.Jsm
 {
-    // Model to text (JSM_PLAN.md 8.5, 12.4 "Sync"): JsmLinePatcher writes the changes between two
+    // Model to text: JsmLinePatcher writes the changes between two
     // models into a text, touching only the value span of the lines whose projection changed.
     // Each case is (input text, model change, expected text); the model change is made on the model
     // the input text describes.

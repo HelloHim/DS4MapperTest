@@ -14,7 +14,7 @@ using DS4MapperTest.ViewModels;
 
 namespace DS4MapperUnitTests.Jsm
 {
-    // Angle Calibration is one setting per profile (JSM_PLAN.md Step 6 acceptance). The
+    // Angle Calibration is one setting per profile. The
     // calibration merged from JSM text is what the running gyro action uses and what both
     // panels that show CalibrationModeControl report: the Gyro panel (GyroCalibrationViewModel)
     // and the camera turn half of the button editor (ButtonActionEditViewModel). Both view

@@ -22,7 +22,7 @@ namespace DS4MapperTest.Jsm.Projection
         Right,
     }
 
-    // The two sticks' modes and settings (JSM_PLAN.md 2.6, 2.12, Step 12a). Base layer only: the
+    // The two sticks' modes and settings. Base layer only: the
     // action bound to LeftStick or RightStick in set 0, layer 0.
     //
     // Mode to action: NO_MOUSE (and the legacy OUTER_RING) is a StickPadAction, or no action at all;
@@ -1025,7 +1025,7 @@ namespace DS4MapperTest.Jsm.Projection
 
         // ---- text to model --------------------------------------------------------------------------------
 
-        // Merges the stick lines into the model (JSM_PLAN.md 8.4, 8.6). Runs before the button merge, so
+        // Merges the stick lines into the model. Runs before the button merge, so
         // the direction lines of a stick in NO_MOUSE land in the directional pad it sets up.
         public static void Merge(UniversalProfile model, JsmScriptState state, JsmMergeReport report, List<JsmDiagnostic> diagnostics)
         {

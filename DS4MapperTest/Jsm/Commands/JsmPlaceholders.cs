@@ -6,10 +6,10 @@ using System.Collections.Generic;
 namespace DS4MapperTest.Jsm.Commands
 {
     // The smallest versions of the types the JsmCommand signatures need
-    // (JSM_PLAN.md 6.1). Each is filled in by the step named on it; nothing
+    //. Each is filled in by the step named on it; nothing
     // here may depend on WPF.
 
-    // A typed value after "=" (JSM_PLAN.md 6.1). Immutable.
+    // A typed value after "=". Immutable.
     public sealed class JsmValue
     {
         public JsmValueKind Kind { get; }
@@ -173,12 +173,12 @@ namespace DS4MapperTest.Jsm.Commands
 
 
     // What a projection writes into when a script is applied to a profile.
-    // Filled in at Step 5.
+    // Filled in later.
     public sealed class JsmMergeContext
     {
     }
 
-    // One completion candidate. Filled in at Step 16.
+    // One completion candidate. Filled in later.
     public sealed class JsmCompletionItem
     {
         public string Text { get; }
@@ -191,7 +191,7 @@ namespace DS4MapperTest.Jsm.Commands
         }
     }
 
-    // What completion is asked for. Filled in at Step 16.
+    // What completion is asked for. Filled in later.
     public sealed class JsmCompletionContext
     {
         // The text typed so far in the value position.

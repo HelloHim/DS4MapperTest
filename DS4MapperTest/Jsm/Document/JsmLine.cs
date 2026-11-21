@@ -29,7 +29,7 @@ namespace DS4MapperTest.Jsm.Document
         public string Eol { get; }
 
         // Blank, Comment, Command, or Include (a line that names a file to load,
-        // recognised by its shape until Step 17 can resolve file names).
+        // recognised by its shape until a later step can resolve file names).
         public JsmLineKind Kind => parsed.Kind;
 
         // Query (NAME), Help (NAME HELP), Assignment (NAME = value), Include,
@@ -125,7 +125,7 @@ namespace DS4MapperTest.Jsm.Document
             return c == ' ' || c == '\t' || c == '\r' || c == '\v' || c == '\f';
         }
 
-        // Blank, Comment or Command from the text alone (Step 1's rule). The
+        // Blank, Comment or Command from the text alone (a later step's rule). The
         // line parser refines Command into Include.
         internal static JsmLineKind Classify(string raw)
         {

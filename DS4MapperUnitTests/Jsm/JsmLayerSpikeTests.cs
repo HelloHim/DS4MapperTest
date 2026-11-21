@@ -10,7 +10,7 @@ using static DS4MapperUnitTests.Jsm.JsmButtonSlotTests;
 
 namespace DS4MapperUnitTests.Jsm
 {
-    // The Step 11a spikes (JSM_PLAN.md 13, Step 11): how the app's action layers and
+    // The spikes: how the app's action layers and
     // HoldActionLayer outputs behave when they carry JSM chords, compared with
     // JoyShockMapper at commit bb69784 (src/DigitalButton.cpp: a button's binding is fixed
     // when it is pressed, _nameToRelease; chords are looked up latest pressed first).
@@ -167,7 +167,7 @@ namespace DS4MapperUnitTests.Jsm
         // A NoSkip trigger now releases its full and soft stages on successive polls,
         // so releasing it directly to zero no longer queues two layer removals together.
         // JSM has no such limit. No key is left down in any of these; the wrong layer is.
-        // Recorded as deviation D7 (JSM_PLAN.md "Step 11a results").
+        // Recorded as deviation D7.
         [TestMethod]
         public void Spike3_TwoChordChangesInOneReport_KeepOnlyTheLast()
         {
@@ -319,7 +319,7 @@ namespace DS4MapperUnitTests.Jsm
             return rig.Describe();
         }
 
-        // SPIKE 6 (for Step 11b). A GyroMouseAction in a layer whose payload has only
+        // SPIKE 6 (for a later step). A GyroMouseAction in a layer whose payload has only
         // {"ActionMode":"GyroMouseAction","Settings":{"Sensitivity":2}} inherits everything
         // else from the base layer's GyroMouseAction (the loader calls SoftCopyFromParent for
         // a gyro action of the same type; GyroMouse copies every property whose key is not in
@@ -327,7 +327,7 @@ namespace DS4MapperUnitTests.Jsm
         // sensitivity and the calibration. At 90 deg/s of yaw with GYRO_SENS = 1 and the JSM
         // calibration the base moves 359 counts per 100 ms and the layer 719 (twice; integer
         // remainders), and the base value comes back when the chord is released.
-        // So Step 11b can emit partial gyro payloads holding only the changed keys.
+        // So a later step can emit partial gyro payloads holding only the changed keys.
         [TestMethod]
         public void Spike6_LayeredGyroMouse_WithOnlySensitivity_InheritsTheRest()
         {

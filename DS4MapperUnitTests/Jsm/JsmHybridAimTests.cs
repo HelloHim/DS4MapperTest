@@ -189,7 +189,7 @@ namespace DS4MapperUnitTests.Jsm
                 foreach ((double x, double y) in Hold(0.6, 0, 1000)) rig.Poll(rightX: x, rightY: y);
                 double length = (0.6 - 0.15) / (0.9 - 0.15);
                 Assert.AreEqual(Math.Pow(length, 2) * 360.0 * 40.0, rig.Output.X - start, 10.0,
-                    "a second at 0.6 with STICK_POWER 2 (within the Joystick Mouse's dropped remainder, G18 in JSM_PLAN.md)");
+                    "a second at 0.6 with STICK_POWER 2 (within the Joystick Mouse's dropped remainder)");
             }
         }
 

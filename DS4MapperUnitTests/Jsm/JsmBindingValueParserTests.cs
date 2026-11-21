@@ -103,7 +103,7 @@ namespace DS4MapperUnitTests.Jsm
             Assert.AreEqual(new JsmSpan(14, 1), second.EventSpan);
         }
 
-        // ---- The ambiguities of JSM_PLAN.md 4.4, one test each ---------------
+        // ---- The binding grammar ambiguities, one test each ---------------
 
         [TestMethod]
         public void Ambiguity_PlusKeyFollowedByTurbo()

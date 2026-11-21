@@ -3,7 +3,7 @@ using System;
 
 namespace DS4MapperTest.Jsm.Sync
 {
-    // Where Apply takes its merge base from (JSM_PLAN.md 8.4 step 4). Never a stale disk copy.
+    // Where Apply takes its merge base from. Never a stale disk copy.
     public interface IJsmLiveModelSource
     {
         // The model the profile has now, including unsaved UI edits (the classic editor's

@@ -166,7 +166,7 @@ namespace DS4MapperUnitTests.Jsm
         [TestMethod]
         public void Line_BlankLinesHaveNoCommandParts()
         {
-            // Step 1 asserted empty placeholders for every line. Step 2 fills the
+            // A later step asserted empty placeholders for every line. a later step fills the
             // command parts in for command lines (JsmLineParserTests), so only
             // the lines that have no command keep the empty defaults.
             foreach (string raw in new[] { "", "   ", "\t" })

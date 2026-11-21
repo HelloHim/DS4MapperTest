@@ -6,7 +6,7 @@ using DS4MapperTest.MapperUtil;
 
 namespace DS4MapperUnitTests.Jsm
 {
-    // Table 2.2 of JSM_PLAN.md, as revised by the 5a spikes: one JSM item to one app func.
+    // The translation table, as revised by the spikes: one JSM item to one app func.
     // Values are shown resolved with the JSM default timing (HOLD_PRESS_TIME 150,
     // DBL_PRESS_WINDOW 150, SIM_PRESS_WINDOW 50, the 40 ms pulse).
     [TestClass]

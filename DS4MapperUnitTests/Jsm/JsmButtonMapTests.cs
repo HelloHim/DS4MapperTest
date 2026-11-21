@@ -30,7 +30,7 @@ namespace DS4MapperUnitTests.Jsm
             Assert.AreEqual(34, JsmButtonMap.Targets.Count);
         }
 
-        // The slot kinds of JSM_PLAN.md 2.3, one row per button.
+        // The slot kinds, one row per button.
         [TestMethod]
         public void TheTable_MatchesThePlan()
         {
@@ -95,10 +95,10 @@ namespace DS4MapperUnitTests.Jsm
         [TestMethod]
         public void UnmappedButtons_SayWhy()
         {
-            StringAssert.Contains(JsmButtonMap.Unmapped(JsmButton.LRING), "Step 12");
-            StringAssert.Contains(JsmButtonMap.Unmapped(JsmButton.MUP), "Step 14");
-            StringAssert.Contains(JsmButtonMap.Unmapped(JsmButton.LEAN_LEFT), "Step 14");
-            StringAssert.Contains(JsmButtonMap.Unmapped(JsmButton.T1), "Step 15");
+            Assert.IsFalse(string.IsNullOrEmpty(JsmButtonMap.Unmapped(JsmButton.LRING)));
+            Assert.IsFalse(string.IsNullOrEmpty(JsmButtonMap.Unmapped(JsmButton.MUP)));
+            Assert.IsFalse(string.IsNullOrEmpty(JsmButtonMap.Unmapped(JsmButton.LEAN_LEFT)));
+            Assert.IsFalse(string.IsNullOrEmpty(JsmButtonMap.Unmapped(JsmButton.T1)));
             StringAssert.Contains(JsmButtonMap.Unmapped(JsmButton.TUP), "not supported");
             foreach (JsmButton button in Enum.GetValues<JsmButton>().Where(b => b != JsmButton.NONE))
             {

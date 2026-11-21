@@ -21,7 +21,7 @@ namespace DS4MapperTest.Jsm.Commands
         }
     }
 
-    // Looks the command of a parsed line up in the command table (JSM_PLAN.md 5.3, first pass) and
+    // Looks the command of a parsed line up in the command table and
     // adds the diagnostics JSM0101 to JSM0106, JSM0407 and JSM0501 to JSM0503. It never throws.
     internal static class JsmCommandResolver
     {

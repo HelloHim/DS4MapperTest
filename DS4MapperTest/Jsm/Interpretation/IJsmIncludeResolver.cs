@@ -17,9 +17,9 @@ namespace DS4MapperTest.Jsm.Interpretation
         }
     }
 
-    // Finds the file a bare path line ("GyroConfigs/_3Dmouse.txt") names (JSM_PLAN.md 11.3). Files are
+    // Finds the file a bare path line ("GyroConfigs/_3Dmouse.txt") names. Files are
     // found by name only: directories and ".txt" are ignored and case does not matter, so a config's
-    // includes resolve wherever it was written. Step 17 adds the real resolver.
+    // includes resolve wherever it was written. a later step adds the real resolver.
     public interface IJsmIncludeResolver
     {
         // 'name' is already normalised with JsmIncludeNames.Normalise.

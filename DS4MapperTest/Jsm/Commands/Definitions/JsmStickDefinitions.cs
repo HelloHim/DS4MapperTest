@@ -1,11 +1,11 @@
 // Generated from the JoyShockMapper sources pinned in JsmCorpus/jsm-3.6.2-commands.txt (and JSM-CC for
-// the Jsmcc file) with the status of each command from JSM_PLAN.md section 2. Help text is JoyShockMapper's
+// the Jsmcc file) with the status of each command. Help text is JoyShockMapper's
 // own (MIT licence), shortened where it is very long.
 using DS4MapperTest.Jsm.Parsing;
 
 namespace DS4MapperTest.Jsm.Commands
 {
-    // Stick settings (JSM_PLAN.md 2.6).
+    // Stick settings.
     internal static class JsmStickDefinitions
     {
         public static void Register(JsmCommandTableBuilder t)
@@ -24,7 +24,7 @@ namespace DS4MapperTest.Jsm.Commands
                 example: "RIGHT_STICK_MODE = NO_MOUSE",
                 defaultText: "NO_MOUSE",
                 enumValues: new[] { "NO_MOUSE", "AIM", "FLICK", "FLICK_ONLY", "ROTATE_ONLY", "MOUSE_RING", "MOUSE_AREA", "OUTER_RING", "INNER_RING", "SCROLL_WHEEL", "HYBRID_AIM", "LEFT_STICK", "RIGHT_STICK", "LEFT_ANGLE_TO_X", "LEFT_ANGLE_TO_Y", "RIGHT_ANGLE_TO_X", "RIGHT_ANGLE_TO_Y", "LEFT_STEER_X", "RIGHT_STEER_X", "LEFT_WIND_X", "RIGHT_WIND_X" });
-            t.Preserved("MOTION_STICK_MODE", "The app has no motion stick action; MOTION_* is outside version 1 (JSM_PLAN.md 2.6).", valueKind: JsmValueKind.Enum,
+            t.Preserved("MOTION_STICK_MODE", "The app has no motion stick action; MOTION_* is outside version 1.", valueKind: JsmValueKind.Enum,
                 category: "Sticks",
                 help: "Set a mouse mode for the motion-stick -- the whole controller is treated as a stick. Valid values are the following: NO_MOUSE, AIM, FLICK, FLICK_ONLY, ROTATE_ONLY, MOUSE_RING, MOUSE_AREA, OUTER_RING, INNER_RING LEFT_STICK, RIGHT_STICK",
                 syntax: "VALUE",
@@ -45,7 +45,7 @@ namespace DS4MapperTest.Jsm.Commands
                 example: "RIGHT_RING_MODE = OUTER",
                 defaultText: "OUTER",
                 enumValues: new[] { "OUTER", "INNER" });
-            t.Preserved("MOTION_RING_MODE", "The app has no motion stick action; MOTION_* is outside version 1 (JSM_PLAN.md 2.6).", valueKind: JsmValueKind.Enum,
+            t.Preserved("MOTION_RING_MODE", "The app has no motion stick action; MOTION_* is outside version 1.", valueKind: JsmValueKind.Enum,
                 category: "Sticks",
                 help: "Pick a ring where to apply the MOTION_RING binding. Valid values are the following: INNER and OUTER.",
                 syntax: "OUTER | INNER",
@@ -90,7 +90,7 @@ namespace DS4MapperTest.Jsm.Commands
                 syntax: "AXIS [AXIS]",
                 example: "RIGHT_STICK_AXIS = STANDARD",
                 defaultText: "STANDARD");
-            t.Preserved("MOTION_STICK_AXIS", "The app has no motion stick action; MOTION_* is outside version 1 (JSM_PLAN.md 2.6).", valueKind: JsmValueKind.AxisSignPair,
+            t.Preserved("MOTION_STICK_AXIS", "The app has no motion stick action; MOTION_* is outside version 1.", valueKind: JsmValueKind.AxisSignPair,
                 category: "Sticks",
                 help: "When in AIM mode, set stick X axis inversion. Valid values are the following: STANDARD or 1, and INVERTED or -1",
                 syntax: "AXIS [AXIS]",
@@ -148,14 +148,14 @@ namespace DS4MapperTest.Jsm.Commands
                 syntax: "x [y]",
                 example: "STICK_DEADZONE_OUTER = 0.1",
                 defaultText: "0.1");
-            t.Preserved("MOTION_DEADZONE_INNER", "The app has no motion stick action; MOTION_* is outside version 1 (JSM_PLAN.md 2.6).", valueKind: JsmValueKind.Float,
+            t.Preserved("MOTION_DEADZONE_INNER", "The app has no motion stick action; MOTION_* is outside version 1.", valueKind: JsmValueKind.Float,
                 category: "Sticks",
                 help: "Defines a radius of the motion-stick within which all values will be ignored. This value can only be between 0 and 1 but it should be small. Stick input out of this radius will be adjusted.",
                 syntax: "x",
                 example: "MOTION_DEADZONE_INNER = 15",
                 defaultText: "15",
                 unit: "deg");
-            t.Preserved("MOTION_DEADZONE_OUTER", "The app has no motion stick action; MOTION_* is outside version 1 (JSM_PLAN.md 2.6).", valueKind: JsmValueKind.Float,
+            t.Preserved("MOTION_DEADZONE_OUTER", "The app has no motion stick action; MOTION_* is outside version 1.", valueKind: JsmValueKind.Float,
                 category: "Sticks",
                 help: "Defines a distance from the motion-stick's outer edge for which the stick will be considered fully tilted. Stick input out of this deadzone will be adjusted.",
                 syntax: "x",
@@ -176,7 +176,7 @@ namespace DS4MapperTest.Jsm.Commands
                 example: "ANGLE_TO_AXIS_DEADZONE_OUTER = 10",
                 defaultText: "10",
                 unit: "deg");
-            t.Preserved("LEAN_THRESHOLD", "Leaning the controller (LEAN_LEFT and LEAN_RIGHT) has no equivalent trigger yet (JSM_PLAN.md 2.6).", valueKind: JsmValueKind.Float,
+            t.Preserved("LEAN_THRESHOLD", "Leaning the controller (LEAN_LEFT and LEAN_RIGHT) has no equivalent trigger yet.", valueKind: JsmValueKind.Float,
                 category: "Sticks",
                 help: "How far the controller must be leaned left or right to trigger a LEAN_LEFT or LEAN_RIGHT binding.",
                 syntax: "x",

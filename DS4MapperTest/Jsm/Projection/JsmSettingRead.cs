@@ -19,7 +19,7 @@ namespace DS4MapperTest.Jsm.Projection
         public override string ToString() => Command + " = " + Value;
     }
 
-    // What the model holds for one setting projection (JSM_PLAN.md 2.12): Default (nothing to
+    // What the model holds for one setting projection: Default (nothing to
     // write), Exact with the lines that say it (GYRO_SENS can need four: MIN_GYRO_SENS,
     // MAX_GYRO_SENS and both thresholds), or UiOnly with why. Immutable.
     public sealed class JsmSettingRead

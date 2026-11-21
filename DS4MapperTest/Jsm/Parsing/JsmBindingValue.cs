@@ -36,7 +36,7 @@ namespace DS4MapperTest.Jsm.Parsing
         public JsmEventModifier Event { get; }
 
         // True when the event modifier character was written. When false Event
-        // is the default for the item's position (JSM_PLAN.md 4.4).
+        // is the default for the item's position.
         public bool EventExplicit { get; }
 
         // The key text exactly as written; quotes included for a console command.
@@ -73,7 +73,7 @@ namespace DS4MapperTest.Jsm.Parsing
     }
 
     // The parsed right hand side of a button assignment. Structure only: key
-    // names are checked against JsmKeyNames, translation to outputs is Step 5.
+    // names are checked against JsmKeyNames, translation to outputs is a later step.
     public sealed class JsmBindingValue
     {
         public string Text { get; }

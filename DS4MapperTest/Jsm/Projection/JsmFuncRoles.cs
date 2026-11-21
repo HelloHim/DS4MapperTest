@@ -8,7 +8,7 @@ using System.Linq;
 
 namespace DS4MapperTest.Jsm.Projection
 {
-    // The func kinds a JSM binding can be made of (JSM_PLAN.md 2.12). Order is
+    // The func kinds a JSM binding can be made of. Order is
     // the canonical order of a slot's items.
     public enum JsmFuncKind
     {
@@ -22,7 +22,7 @@ namespace DS4MapperTest.Jsm.Projection
     }
 
     // The role of a func: its kind plus, for SimultaneousPress, the partner
-    // button (JSM_PLAN.md 8.6(b) rule 1). A binding has at most one func per
+    // button. A binding has at most one func per
     // role; Split and Join match funcs by role, never by position.
     public readonly struct JsmFuncRole : IEquatable<JsmFuncRole>, IComparable<JsmFuncRole>
     {
@@ -65,7 +65,7 @@ namespace DS4MapperTest.Jsm.Projection
         public const string DoublePress = "DoublePress";
         public const string SimultaneousPress = "SimultaneousPress";
 
-        // Settings keys the JSM value owns, per kind (JSM_PLAN.md 8.6(b)). Every
+        // Settings keys the JSM value owns, per kind. Every
         // other key of a func is residue: Interruptable (the regular press's and
         // the legacy one on activators), FireDelayMs, unknown keys and MaxHoldTimeMs
         // on a release press, where it does nothing. Two keys are kept with the

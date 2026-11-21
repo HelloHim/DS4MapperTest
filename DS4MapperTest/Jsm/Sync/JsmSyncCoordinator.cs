@@ -61,7 +61,7 @@ namespace DS4MapperTest.Jsm.Sync
         }
     }
 
-    // Model to text for the two texts of a session (JSM_PLAN.md 8.5, Step 10). Pure: it only reads
+    // Model to text for the two texts of a session. Pure: it only reads
     // the texts and the two models.
     //
     // The applied text is what the model last matched. The patch is computed against it and always

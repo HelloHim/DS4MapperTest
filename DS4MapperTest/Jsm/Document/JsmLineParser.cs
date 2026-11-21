@@ -4,7 +4,7 @@ using System.Collections.Generic;
 
 namespace DS4MapperTest.Jsm.Document
 {
-    // The shape of the part after the command name (JSM_PLAN.md 4.2).
+    // The shape of the part after the command name.
     public enum JsmLineForm
     {
         None,       // blank and comment lines
@@ -44,14 +44,14 @@ namespace DS4MapperTest.Jsm.Document
     }
 
     // Splits one line into its parts, hand written, case sensitive and without
-    // regular expressions (JSM_PLAN.md 4.1, 4.2). It follows JoyShockMapper's
+    // regular expressions. It follows JoyShockMapper's
     // CmdRegistry::processLine, which cuts a line with
     //     ^\s*([+-]?\w*)\s*([,+\*]\s*([+-]?\w*))?\s*([^#\n]*)(#\s*(.*))?$
     // i.e. an optional sign and word, an optional chord operator and a second
     // name, the arguments up to the first '#', and a label after the '#'.
     //
     // It never throws. It does not know which commands exist: whether a name is
-    // a command is Step 3. It only records structure, and the structural
+    // a command is a later step. It only records structure, and the structural
     // diagnostics JSM0002 (control character) and JSM0205 (expected '='), plus
     // the binding value of a line whose name is a button.
     public static class JsmLineParser
@@ -186,7 +186,7 @@ namespace DS4MapperTest.Jsm.Document
         }
 
         // JSM first tries to open every line as a file (loadConfigFile) and only
-        // then parses it as a command. File names are Step 17; until then a line
+        // then parses it as a command. File names are a later step; until then a line
         // that is not a valid command form and looks like a path is a file line.
         private static void ParseMalformed(string raw, int first, int limit, int afterHead,
             JsmParsedLine parsed, List<JsmDiagnostic> diagnostics)

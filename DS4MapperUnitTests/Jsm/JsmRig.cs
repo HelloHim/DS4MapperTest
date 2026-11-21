@@ -7,11 +7,11 @@ using DS4MapperTest.Universal.Profiles;
 
 namespace DS4MapperUnitTests.Jsm
 {
-    // The runtime rig of JSM_PLAN.md 12.6: a UniversalProfile (built from JSM text or given)
+    // The runtime rig: a UniversalProfile (built from JSM text or given)
     // runs in the real UniversalMapper (UniversalProfileRuntimeCompiler, then
     // Mapper.LoadProfileFromJson) for a controller that has every input of the catalog. One
     // report per virtual millisecond; the Stopwatches of the loaded profile follow a virtual
-    // clock (JsmVirtualClock, the Step 5a harness), so timelines are exact to the millisecond.
+    // clock (JsmVirtualClock, the harness), so timelines are exact to the millisecond.
     //
     //   JsmRig rig = JsmRig.FromText("W = R E");
     //   rig.Press(UniversalInputId.FaceButtonWest).Tick(60).Release(UniversalInputId.FaceButtonWest).Tick(100);

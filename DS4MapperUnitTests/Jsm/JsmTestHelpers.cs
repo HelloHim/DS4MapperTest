@@ -73,7 +73,7 @@ namespace DS4MapperUnitTests.Jsm
             }
         }
 
-        // ---- Step 2 helpers -------------------------------------------------
+        // ---- a later step helpers -------------------------------------------------
 
         public static JsmLine ParseLine(string raw)
         {

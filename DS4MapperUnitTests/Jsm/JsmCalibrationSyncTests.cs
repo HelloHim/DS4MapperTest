@@ -367,7 +367,7 @@ namespace DS4MapperUnitTests.Jsm
             Assert.AreEqual(3.0, Number(Gyro(runtime.Running), "VerticalSensitivity"));
         }
 
-        // A removed line goes back to JoyShockMapper's default (JSM_PLAN.md 8.6(c)); the input mode stays.
+        // A removed line goes back to JoyShockMapper's default; the input mode stays.
         [TestMethod]
         public void RemovedLines_ResetToJsmDefault_InTheSameInputMode()
         {

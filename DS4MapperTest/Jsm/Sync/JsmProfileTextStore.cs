@@ -19,7 +19,7 @@ namespace DS4MapperTest.Jsm.Sync
         Malformed,
     }
 
-    // What a profile stores in ExtensionData["jsm"] (JSM_PLAN.md 8.1), as read. Immutable.
+    // What a profile stores in ExtensionData["jsm"], as read. Immutable.
     public sealed class JsmStoredText
     {
         public JsmStoredTextStatus Status { get; }
@@ -68,7 +68,7 @@ namespace DS4MapperTest.Jsm.Sync
         }
     }
 
-    // Reads and writes UniversalProfile.ExtensionData["jsm"] (JSM_PLAN.md 8.1):
+    // Reads and writes UniversalProfile.ExtensionData["jsm"]:
     //
     //   "jsm": {
     //     "version": 1,

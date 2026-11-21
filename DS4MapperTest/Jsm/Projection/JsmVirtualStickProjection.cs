@@ -83,7 +83,7 @@ namespace DS4MapperTest.Jsm.Projection
                     continue;
                 }
 
-                // No line: an exact value goes back to JoyShockMapper's default (JSM_PLAN.md 8.6(c)).
+                // No line: an exact value goes back to JoyShockMapper's default.
                 if (Read(model, setting).Kind == JsmReadKind.Exact && Write(model, setting, setting.Default))
                 {
                     report.Add(new JsmMergeEntry(JsmMergeEntryKind.Reset, setting.Command, null,

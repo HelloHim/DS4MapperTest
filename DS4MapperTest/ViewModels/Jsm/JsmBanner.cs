@@ -1,6 +1,6 @@
 namespace DS4MapperTest.ViewModels.Jsm
 {
-    // The one message the JSM Editor shows under its toolbar (JSM_PLAN.md 9.3). Typing changes
+    // The one message the JSM Editor shows under its toolbar. Typing changes
     // nothing here: the status bar says when there are unapplied changes.
     public enum JsmBannerKind
     {

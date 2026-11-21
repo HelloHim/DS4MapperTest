@@ -14,7 +14,7 @@ using System.Linq;
 
 namespace DS4MapperTest.Jsm.Projection
 {
-    // Gyro sensitivity modeshifts (JSM_PLAN.md, Step 11, lightweight chords): "A,GYRO_SENS = x y",
+    // Gyro sensitivity modeshifts: "A,GYRO_SENS = x y",
     // "A,MIN_GYRO_SENS", "A,MAX_GYRO_SENS", "A,MIN_GYRO_THRESHOLD" and "A,MAX_GYRO_THRESHOLD" are the
     // base GyroMouseAction's Button Sensitivity Override: enabled, held by the buttons A, Or.
     //

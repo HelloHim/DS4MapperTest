@@ -6,7 +6,7 @@ using System.Linq;
 namespace DS4MapperTest.Jsm.Projection
 {
     // What Read says about the model for the properties a projection owns
-    // (JSM_PLAN.md 2.12 and 6.1).
+    //.
     public enum JsmReadKind
     {
         // The JSM default, nothing to write.

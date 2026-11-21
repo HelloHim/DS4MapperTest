@@ -12,7 +12,7 @@ using static DS4MapperUnitTests.Jsm.JsmButtonSlotTests;
 
 namespace DS4MapperUnitTests.Jsm
 {
-    // The Step 5a spikes (JSM_PLAN.md 13, Step 5): how the app's real button
+    // The spikes: how the app's real button
     // funcs behave, compared with JoyShockMapper at commit bb69784
     // (src/DigitalButton.cpp, src/Mapping.cpp, include/JoyShockMapper.h).
     // Each test records the observed timeline and asserts it, so a change in
@@ -135,7 +135,7 @@ namespace DS4MapperUnitTests.Jsm
         }
 
         // SPIKE 2 (continued). What the real serializers change or lose. These
-        // are app behaviours, recorded and not fixed here (Step 5a changes no
+        // are app behaviours, recorded and not fixed here (a later step changes no
         // app code); Join never produces the lossy forms, and the laws compare
         // with JsmModelEquivalence, which documents what it ignores.
         //  - NormalPress settings gain "FireDelayMs": 0 and the junk
@@ -143,7 +143,7 @@ namespace DS4MapperUnitTests.Jsm
         //    ShouldSerialize method).
         //  - The legacy "Interruptable": false on a HoldPress moves to the
         //    NormalPress on load (ButtonAction.MigrateLegacyInterruptable).
-        //  - Fixed after Step 5a (ActionFuncPersistenceTests): HoldTime 30 and a
+        //  - Fixed after a later step (ActionFuncPersistenceTests): HoldTime 30 and a
         //    DoublePress or StartPress DurationMs of 0 are written, and Analog
         //    "MinOutput", "MaxOutput" and "OutputAxis" are written when they
         //    are not the defaults.
@@ -156,7 +156,7 @@ namespace DS4MapperUnitTests.Jsm
         //  - SimultaneousPress "Trigger" is written by the enum's first name
         //    ("BtnEast" is saved as "X360_B": the same value).
         //  - Keyboard codes are kept as written and loaded through
-        //    ParseKeyboardCodeString's list. Fixed after Step 5a: the names the
+        //    ParseKeyboardCodeString's list. Fixed after a later step: the names the
         //    UI writes ("Semicolon", "Equal", "PrintScreen", "Numpad1") now
         //    load as the keys it writes them for (KeyboardCodeNameTests); a
         //    name outside the list, such as "OEM1", still loads as no key.
@@ -343,7 +343,7 @@ namespace DS4MapperUnitTests.Jsm
         // BtnRSideL, BtnRSideR). Its outputs GYRO_OFF and GYRO_INVERT have no
         // app output yet (gap G3/G4), so that line is not expressible anyway.
         // Finding: table 2.12 changes. SimultaneousPress is never exact; Split
-        // still recognises it and flags NeedsMirrorCheck for Step 5b.
+        // still recognises it and flags NeedsMirrorCheck for a later step.
         // The pairing rule was then changed to JSM's (digital inputs, "align
         // simultaneous press detection with jsm"): B 51 or 80 ms after A no
         // longer pairs, and B sends its own E after its own window. Both regular
@@ -416,7 +416,7 @@ namespace DS4MapperUnitTests.Jsm
         }
 
         // SPIKE 9. Toggle on each func against JSM "^K\", "^K_", "^K/" (and "^K'").
-        // The findings below are the Step 5a observations. The toggles of the
+        // The findings below are the observations. The toggles of the
         // regular, hold, start and double press were then fixed to follow JSM
         // (digital inputs, "align toggle events with jsm"); the assertions below
         // are the fixed timelines and JsmToggleParityTests compares them with
@@ -429,7 +429,7 @@ namespace DS4MapperUnitTests.Jsm
         //    second press, up at its release. JSM ^K_: down@161, up when the
         //    second press is held past 150 ms. Not exact; the re-press at 401
         //    looks like an app bug in HoldPressFunc toggling (reported, not
-        //    fixed: Step 5a changes no app code).
+        //    fixed: a later step changes no app code).
         //  - Release Toggle: down@60, up@260, down@450: on each release. JSM ^K/:
         //    the same. Exact, whatever DelayDuration says.
         //  - Release Toggle with max hold (^K'): taps toggle (down@60, up@260),

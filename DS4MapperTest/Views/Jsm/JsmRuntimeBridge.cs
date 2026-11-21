@@ -7,7 +7,7 @@ using System;
 
 namespace DS4MapperTest.Views.Jsm
 {
-    // The live model Apply merges onto (JSM_PLAN.md 8.4 step 4): what Save would write now, unsaved
+    // The live model Apply merges onto: what Save would write now, unsaved
     // classic editor edits included. It is the same projection the classic save uses
     // (UniversalClassicProfileProjector.BuildUpdatedProfile over the profile file), read under
     // the controller's session lock because the mapper thread owns the live Profile.
@@ -52,7 +52,7 @@ namespace DS4MapperTest.Views.Jsm
     }
 
     // Switches the controller's running profile through UniversalMappingRuntime.SwitchProfile, the
-    // call the classic save path uses (JSM_PLAN.md 8.4 step 7).
+    // call the classic save path uses.
     public sealed class JsmRuntimeSwitch : IJsmRuntimeSwitch
     {
         private readonly Func<UniversalMappingRuntime> runtime;

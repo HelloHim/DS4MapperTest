@@ -6,7 +6,7 @@ using System.Linq;
 
 namespace DS4MapperTest.Jsm.Sync
 {
-    // Text for JSM values (JSM_PLAN.md 8.3 step 3): the shortest spelling that JoyShockMapper reads
+    // Text for JSM values: the shortest spelling that JoyShockMapper reads
     // back as the same value. JSM numbers are 32 bit floats (JsmNumber), so a number is written as the
     // shortest text naming the same float, and the model value it stands for is that text read as a
     // double (JsmNumber.ToModelValue).

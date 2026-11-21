@@ -1,7 +1,7 @@
 namespace DS4MapperTest.Jsm.Document
 {
-    // What a line is. Step 1 only ever produces Blank, Comment and Command;
-    // Include and Invalid are reserved for the line parser (JSM_PLAN.md 5.1).
+    // What a line is. a later step only ever produces Blank, Comment and Command;
+    // Include and Invalid are reserved for the line parser.
     public enum JsmLineKind
     {
         Blank,
@@ -11,7 +11,7 @@ namespace DS4MapperTest.Jsm.Document
         Invalid,
     }
 
-    // What a line does to the model (JSM_PLAN.md 5.3). Nothing computes this
+    // What a line does to the model. Nothing computes this
     // yet, every line reports Ok until the command table exists.
     public enum JsmLineStatus
     {

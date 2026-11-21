@@ -8,7 +8,7 @@
 //                                    sent once through shapedSensitivityMoveMouse(.., camSpeedX, -camSpeedY)
 //   JoyShockMapper/include/InputHelpers.h shapedSensitivityMoveMouse
 //   JoyShockMapper/src/win32/InputHelpers.cpp moveMouse (float accumulation, truncation to int)
-// It covers the modes of JSM_PLAN.md Step 12a (NO_MOUSE gives no mouse motion, AIM, FLICK,
+// It covers the modes (NO_MOUSE gives no mouse motion, AIM, FLICK,
 // FLICK_ONLY, ROTATE_ONLY) for one stick, with STICK_POWER fixed at 1 and no stick acceleration
 // (STICK_ACCELERATION_RATE 0), CONTROLLER_ORIENTATION FORWARD, FLICK_STICK_OUTPUT MOUSE and
 // os_mouse_speed 1 (the Windows default). Arithmetic is single precision, as in JoyShockMapper;

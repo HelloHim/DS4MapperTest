@@ -4,7 +4,7 @@ using System.Collections.Generic;
 
 namespace DS4MapperTest.Jsm.Commands
 {
-    // The static description of one JSM command (JSM_PLAN.md 6.1). Immutable.
+    // The static description of one JSM command. Immutable.
     public sealed class JsmCommandInfo
     {
         // "GYRO_SENS", "-", "T7".
@@ -19,7 +19,7 @@ namespace DS4MapperTest.Jsm.Commands
         public JsmValueKind ValueKind { get; }
         public JsmSupport Support { get; }
 
-        // The step of JSM_PLAN.md section 13 that implements it; 0 unless Pending.
+        // The step that implements it; 0 unless Pending.
         public int PendingStep { get; }
 
         // Why it does nothing, for Preserved and Ignored. Shown in hover and the error list.
@@ -44,7 +44,7 @@ namespace DS4MapperTest.Jsm.Commands
 
         public bool Chordable { get; }
 
-        // Phase 2 hook (JSM_PLAN.md section 16). No v1 entry sets it.
+        // Phase 2 hook. No v1 entry sets it.
         public bool IsExtension { get; }
 
         // Exists in JoyShockMapper (pinned commit, see JsmCorpus/jsm-3.6.2-commands.txt) or in JSM-CC.
@@ -89,7 +89,7 @@ namespace DS4MapperTest.Jsm.Commands
             {
                 switch (Support)
                 {
-                    case JsmSupport.Pending: return "Planned in step " + PendingStep + ".";
+                    case JsmSupport.Pending: return "Not supported yet.";
                     case JsmSupport.Implemented: return string.Empty;
                     default: return SupportReason;
                 }
