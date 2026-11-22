@@ -233,7 +233,7 @@
                                     <ColumnDefinition Width="Auto"/>
                                 </Grid.ColumnDefinitions>
                                 <TextBlock Grid.Column="0" Text="Power Exponent" Style="{StaticResource SensRowLabel}"/>
-                                <hc:NumericUpDown Grid.Column="1" Minimum="1.0" Maximum="500.0" DecimalPlaces="2" Increment="0.5"
+                                <hc:NumericUpDown Grid.Column="1" Minimum="0.01" Maximum="500.0" DecimalPlaces="2" Increment="0.5"
                                                   Width="110" Style="{StaticResource JsmccNumericUpDownStyle}"
                                                   Value="{Binding PowerCurveExponent, FallbackValue='1.0'}"/>
                             </Grid>
@@ -246,7 +246,7 @@
                                 </Grid.ColumnDefinitions>
                                 <TextBlock Grid.Column="0" Text="Power Reference Velocity" Style="{StaticResource SensRowLabel}"/>
                                 <StackPanel Grid.Column="1" Orientation="Horizontal">
-                                    <hc:NumericUpDown Minimum="0.1" Maximum="500.0" DecimalPlaces="2" Increment="0.5"
+                                    <hc:NumericUpDown Minimum="0.001" Maximum="500.0" DecimalPlaces="3" Increment="0.5"
                                                       Width="110" Style="{StaticResource JsmccNumericUpDownStyle}"
                                                       Value="{Binding PowerCurveVRef, FallbackValue='1.0'}"/>
                                     <TextBlock Text="dps" Style="{StaticResource SensUnitLabel}"/>
@@ -270,6 +270,68 @@
                                 <hc:NumericUpDown Grid.Column="1" Minimum="1.0" Maximum="500.0" DecimalPlaces="2" Increment="0.5"
                                                   Width="110" Style="{StaticResource JsmccNumericUpDownStyle}"
                                                   Value="{Binding NaturalVHalf, FallbackValue='20.0'}"/>
+                            </Grid>
+                        </Border>
+                    </StackPanel>
+                </Border>
+
+                <Border Style="{StaticResource JsmccCardBorder}"
+                        Visibility="{Binding SigmoidCurveUsed, Converter={StaticResource Boolean2VisibilityConverter}}">
+                    <StackPanel>
+                        <TextBlock Text="Mode Parameters - Sigmoid" Style="{StaticResource JsmccCardTitle}" Margin="0,0,0,6"/>
+                        <Border Style="{StaticResource SensRowBorder}">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="190"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Grid.Column="0" Text="Sigmoid Midpoint" Style="{StaticResource SensRowLabel}"
+                                           ToolTip="ACCEL_SIGMOID_MID. The gyro speed past the minimum threshold at the middle of the S curve."/>
+                                <StackPanel Grid.Column="1" Orientation="Horizontal">
+                                    <hc:NumericUpDown Minimum="0.0" Maximum="1000.0" DecimalPlaces="2" Increment="0.5"
+                                                      Width="110" Style="{StaticResource JsmccNumericUpDownStyle}"
+                                                      Value="{Binding SigmoidMid, FallbackValue='20.0'}"/>
+                                    <TextBlock Text="dps" Style="{StaticResource SensUnitLabel}"/>
+                                </StackPanel>
+                            </Grid>
+                        </Border>
+                        <Border Style="{StaticResource SensRowBorder}">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="190"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Grid.Column="0" Text="Sigmoid Width" Style="{StaticResource SensRowLabel}"
+                                           ToolTip="ACCEL_SIGMOID_WIDTH. How wide the S curve is; larger values give a gentler transition."/>
+                                <StackPanel Grid.Column="1" Orientation="Horizontal">
+                                    <hc:NumericUpDown Minimum="0.0" Maximum="1000.0" DecimalPlaces="2" Increment="0.5"
+                                                      Width="110" Style="{StaticResource JsmccNumericUpDownStyle}"
+                                                      Value="{Binding SigmoidWidth, FallbackValue='8.0'}"/>
+                                    <TextBlock Text="dps" Style="{StaticResource SensUnitLabel}"/>
+                                </StackPanel>
+                            </Grid>
+                        </Border>
+                    </StackPanel>
+                </Border>
+
+                <Border Style="{StaticResource JsmccCardBorder}"
+                        Visibility="{Binding JumpCurveUsed, Converter={StaticResource Boolean2VisibilityConverter}}">
+                    <StackPanel>
+                        <TextBlock Text="Mode Parameters - Jump" Style="{StaticResource JsmccCardTitle}" Margin="0,0,0,6"/>
+                        <Border Style="{StaticResource SensRowBorder}">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="190"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Grid.Column="0" Text="Jump Rise Length" Style="{StaticResource SensRowLabel}"
+                                           ToolTip="ACCEL_JUMP_TAU. How long the rise to the maximum sensitivity is before the maximum threshold; smaller is steeper, 0 is an instant step."/>
+                                <StackPanel Grid.Column="1" Orientation="Horizontal">
+                                    <hc:NumericUpDown Minimum="0.0" Maximum="1000.0" DecimalPlaces="2" Increment="0.5"
+                                                      Width="110" Style="{StaticResource JsmccNumericUpDownStyle}"
+                                                      Value="{Binding JumpTau, FallbackValue='1.5'}"/>
+                                    <TextBlock Text="dps" Style="{StaticResource SensUnitLabel}"/>
+                                </StackPanel>
                             </Grid>
                         </Border>
                     </StackPanel>

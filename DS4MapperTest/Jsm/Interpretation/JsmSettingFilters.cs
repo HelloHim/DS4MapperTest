@@ -25,6 +25,9 @@ namespace DS4MapperTest.Jsm.Interpretation
         private static readonly HashSet<string> positives = new HashSet<string>(StringComparer.Ordinal)
         {
             "GYRO_SMOOTH_THRESHOLD", "GYRO_CUTOFF_SPEED", "GYRO_CUTOFF_RECOVERY", "STICK_ACCELERATION_RATE",
+            // JSM-CC: filterPositive.
+            "ACCEL_NATURAL_VHALF", "ACCEL_POWER_VREF", "ACCEL_POWER_EXPONENT", "ACCEL_SIGMOID_MID", "ACCEL_SIGMOID_WIDTH",
+            "ACCEL_JUMP_TAU", "ONE_EURO_MIN_CUTOFF", "ONE_EURO_SPEED_COEFF", "DECEL_BRAKE_THRESHOLD",
             "FLICK_DEADZONE_ANGLE", "MOTION_DEADZONE_INNER", "MOTION_DEADZONE_OUTER", "ANGLE_TO_AXIS_DEADZONE_INNER",
             "ANGLE_TO_AXIS_DEADZONE_OUTER", "LEAN_THRESHOLD", "TRACKBALL_DECAY", "SCREEN_RESOLUTION_X", "SCREEN_RESOLUTION_Y",
             "TRIGGER_SKIP_DELAY", "TURBO_PERIOD", "SIM_PRESS_WINDOW", "DBL_PRESS_WINDOW", "TOUCH_DEADZONE_INNER",
@@ -63,6 +66,10 @@ namespace DS4MapperTest.Jsm.Interpretation
                 case "STICK_ACCELERATION_CAP": return OnFloat(current, next, (c, n) => FloorAt(n, 1f));
                 case "TICK_TIME": return OnFloat(current, next, JsmFilters.FilterTickTime);
                 case "RETURN_DEADZONE_ANGLE": return OnFloat(current, next, (c, n) => Clamp(n, 0f, 90f));
+                // JSM-CC: clamps its setting filters apply.
+                case "ROLL_CONTRIBUTION": return OnFloat(current, next, (c, n) => Clamp(n, -100f, 100f));
+                case "GYRO_ANGLE_SNAP": return OnFloat(current, next, (c, n) => Clamp(n, 0f, 45f));
+                case "DECEL_BRAKE_STRENGTH": return OnFloat(current, next, (c, n) => Clamp(n, 0f, 1f));
                 case "TOUCH_STICK_RADIUS": return OnFloat(current, next, (c, n) => JsmFilters.FilterPositive(c, (float)Math.Floor(n)));
                 case "HOLD_PRESS_TIME":
                     return OnFloat(current, next, (c, n) => JsmFilters.FilterHoldPressDelay(c, n, SimPressWindow(state)));

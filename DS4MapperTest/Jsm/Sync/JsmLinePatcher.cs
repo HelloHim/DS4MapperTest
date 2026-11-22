@@ -557,7 +557,10 @@ namespace DS4MapperTest.Jsm.Sync
                                 // No value to change: a line that still says it is kept, one that must go off says the opposite macro.
                                 if (target.Neutral)
                                 {
-                                    replaces[target.Index] = (change, target, line.Raw.Replace("COUNTER_OS_MOUSE_SPEED", "IGNORE_OS_MOUSE_SPEED"));
+                                    // ONE_EURO_FILTER has no opposite macro, so a line that must go off (and has a comment to keep) is commented out.
+                                    replaces[target.Index] = (change, target, target.Key.Command == "ONE_EURO_FILTER"
+                                        ? "# " + line.Raw
+                                        : line.Raw.Replace("COUNTER_OS_MOUSE_SPEED", "IGNORE_OS_MOUSE_SPEED"));
                                 }
 
                                 continue;

@@ -10482,6 +10482,96 @@ namespace DS4MapperTest
                 return gyroMouseAction.ChangedProperties.Contains(GyroMouse.PropertyKeyStrings.GYRO_CUTOFF_RECOVERY);
             }
 
+            public bool GyroSmoothingDecay
+            {
+                get => gyroMouseAction.mouseParams.gyroSmoothingDecay;
+                set
+                {
+                    gyroMouseAction.mouseParams.gyroSmoothingDecay = value;
+                    GyroSmoothingDecayChanged?.Invoke(this, EventArgs.Empty);
+                }
+            }
+            public event EventHandler GyroSmoothingDecayChanged;
+            public bool ShouldSerializeGyroSmoothingDecay()
+            {
+                return gyroMouseAction.ChangedProperties.Contains(GyroMouse.PropertyKeyStrings.GYRO_SMOOTHING_DECAY);
+            }
+
+            public bool GyroOneEuro
+            {
+                get => gyroMouseAction.mouseParams.gyroOneEuro;
+                set
+                {
+                    gyroMouseAction.mouseParams.gyroOneEuro = value;
+                    GyroOneEuroChanged?.Invoke(this, EventArgs.Empty);
+                }
+            }
+            public event EventHandler GyroOneEuroChanged;
+            public bool ShouldSerializeGyroOneEuro()
+            {
+                return gyroMouseAction.ChangedProperties.Contains(GyroMouse.PropertyKeyStrings.GYRO_ONE_EURO);
+            }
+
+            public double GyroOneEuroMinCutoff
+            {
+                get => gyroMouseAction.mouseParams.gyroOneEuroMinCutoff;
+                set
+                {
+                    gyroMouseAction.mouseParams.gyroOneEuroMinCutoff = Math.Clamp(value, 0.0, 1000.0);
+                    GyroOneEuroMinCutoffChanged?.Invoke(this, EventArgs.Empty);
+                }
+            }
+            public event EventHandler GyroOneEuroMinCutoffChanged;
+            public bool ShouldSerializeGyroOneEuroMinCutoff()
+            {
+                return gyroMouseAction.ChangedProperties.Contains(GyroMouse.PropertyKeyStrings.GYRO_ONE_EURO_MIN_CUTOFF);
+            }
+
+            public double GyroOneEuroSpeedCoeff
+            {
+                get => gyroMouseAction.mouseParams.gyroOneEuroSpeedCoeff;
+                set
+                {
+                    gyroMouseAction.mouseParams.gyroOneEuroSpeedCoeff = Math.Clamp(value, 0.0, 1000.0);
+                    GyroOneEuroSpeedCoeffChanged?.Invoke(this, EventArgs.Empty);
+                }
+            }
+            public event EventHandler GyroOneEuroSpeedCoeffChanged;
+            public bool ShouldSerializeGyroOneEuroSpeedCoeff()
+            {
+                return gyroMouseAction.ChangedProperties.Contains(GyroMouse.PropertyKeyStrings.GYRO_ONE_EURO_SPEED_COEFF);
+            }
+
+            public double DecelBrakeStrength
+            {
+                get => gyroMouseAction.mouseParams.decelBrakeStrength;
+                set
+                {
+                    gyroMouseAction.mouseParams.decelBrakeStrength = Math.Clamp(value, 0.0, 1.0);
+                    DecelBrakeStrengthChanged?.Invoke(this, EventArgs.Empty);
+                }
+            }
+            public event EventHandler DecelBrakeStrengthChanged;
+            public bool ShouldSerializeDecelBrakeStrength()
+            {
+                return gyroMouseAction.ChangedProperties.Contains(GyroMouse.PropertyKeyStrings.DECEL_BRAKE_STRENGTH);
+            }
+
+            public double DecelBrakeThreshold
+            {
+                get => gyroMouseAction.mouseParams.decelBrakeThreshold;
+                set
+                {
+                    gyroMouseAction.mouseParams.decelBrakeThreshold = Math.Clamp(value, 0.0, 10000.0);
+                    DecelBrakeThresholdChanged?.Invoke(this, EventArgs.Empty);
+                }
+            }
+            public event EventHandler DecelBrakeThresholdChanged;
+            public bool ShouldSerializeDecelBrakeThreshold()
+            {
+                return gyroMouseAction.ChangedProperties.Contains(GyroMouse.PropertyKeyStrings.DECEL_BRAKE_THRESHOLD);
+            }
+
             public double GyroAngleSnapDegrees
             {
                 get => gyroMouseAction.mouseParams.gyroAngleSnapDegrees;
@@ -10655,7 +10745,7 @@ namespace DS4MapperTest
                 get => gyroMouseAction.mouseParams.powerVRef;
                 set
                 {
-                    gyroMouseAction.mouseParams.powerVRef = Math.Clamp(value, 0.1, 500.0);
+                    gyroMouseAction.mouseParams.powerVRef = Math.Clamp(value, 0.001, 500.0);
                     PowerVRefChanged?.Invoke(this, EventArgs.Empty);
                 }
             }
@@ -10695,6 +10785,51 @@ namespace DS4MapperTest
             public bool ShouldSerializeNaturalVHalf()
             {
                 return gyroMouseAction.ChangedProperties.Contains(GyroMouse.PropertyKeyStrings.NATURAL_CURVE_VHALF);
+            }
+
+            public double SigmoidMid
+            {
+                get => gyroMouseAction.mouseParams.sigmoidMid;
+                set
+                {
+                    gyroMouseAction.mouseParams.sigmoidMid = Math.Clamp(value, 0.0, 1000.0);
+                    SigmoidMidChanged?.Invoke(this, EventArgs.Empty);
+                }
+            }
+            public event EventHandler SigmoidMidChanged;
+            public bool ShouldSerializeSigmoidMid()
+            {
+                return gyroMouseAction.ChangedProperties.Contains(GyroMouse.PropertyKeyStrings.SIGMOID_CURVE_MID);
+            }
+
+            public double SigmoidWidth
+            {
+                get => gyroMouseAction.mouseParams.sigmoidWidth;
+                set
+                {
+                    gyroMouseAction.mouseParams.sigmoidWidth = Math.Clamp(value, 0.0, 1000.0);
+                    SigmoidWidthChanged?.Invoke(this, EventArgs.Empty);
+                }
+            }
+            public event EventHandler SigmoidWidthChanged;
+            public bool ShouldSerializeSigmoidWidth()
+            {
+                return gyroMouseAction.ChangedProperties.Contains(GyroMouse.PropertyKeyStrings.SIGMOID_CURVE_WIDTH);
+            }
+
+            public double JumpTau
+            {
+                get => gyroMouseAction.mouseParams.jumpTau;
+                set
+                {
+                    gyroMouseAction.mouseParams.jumpTau = Math.Clamp(value, 0.0, 1000.0);
+                    JumpTauChanged?.Invoke(this, EventArgs.Empty);
+                }
+            }
+            public event EventHandler JumpTauChanged;
+            public bool ShouldSerializeJumpTau()
+            {
+                return gyroMouseAction.ChangedProperties.Contains(GyroMouse.PropertyKeyStrings.JUMP_CURVE_TAU);
             }
 
             public double Sensitivity
@@ -11486,6 +11621,15 @@ namespace DS4MapperTest
             settings.GyroSmoothThresholdChanged += Settings_GyroSmoothThresholdChanged;
             settings.GyroCutoffSpeedChanged += Settings_GyroCutoffSpeedChanged;
             settings.GyroCutoffRecoveryChanged += Settings_GyroCutoffRecoveryChanged;
+            settings.GyroSmoothingDecayChanged += Settings_GyroSmoothingDecayChanged;
+            settings.GyroOneEuroChanged += Settings_GyroOneEuroChanged;
+            settings.GyroOneEuroMinCutoffChanged += Settings_GyroOneEuroMinCutoffChanged;
+            settings.GyroOneEuroSpeedCoeffChanged += Settings_GyroOneEuroSpeedCoeffChanged;
+            settings.DecelBrakeStrengthChanged += Settings_DecelBrakeStrengthChanged;
+            settings.DecelBrakeThresholdChanged += Settings_DecelBrakeThresholdChanged;
+            settings.SigmoidMidChanged += Settings_SigmoidMidChanged;
+            settings.SigmoidWidthChanged += Settings_SigmoidWidthChanged;
+            settings.JumpTauChanged += Settings_JumpTauChanged;
             settings.GyroAngleSnapDegreesChanged += Settings_GyroAngleSnapDegreesChanged;
             settings.GyroSmoothAngleSnapChanged += Settings_GyroSmoothAngleSnapChanged;
             settings.RealWorldCalibrationChanged += Settings_RealWorldCalibrationChanged;
@@ -11871,6 +12015,51 @@ namespace DS4MapperTest
         private void Settings_GyroCutoffSpeedChanged(object sender, EventArgs e)
         {
             gyroMouseAction.ChangedProperties.Add(GyroMouse.PropertyKeyStrings.GYRO_CUTOFF_SPEED);
+        }
+
+        private void Settings_GyroSmoothingDecayChanged(object sender, EventArgs e)
+        {
+            gyroMouseAction.ChangedProperties.Add(GyroMouse.PropertyKeyStrings.GYRO_SMOOTHING_DECAY);
+        }
+
+        private void Settings_GyroOneEuroChanged(object sender, EventArgs e)
+        {
+            gyroMouseAction.ChangedProperties.Add(GyroMouse.PropertyKeyStrings.GYRO_ONE_EURO);
+        }
+
+        private void Settings_GyroOneEuroMinCutoffChanged(object sender, EventArgs e)
+        {
+            gyroMouseAction.ChangedProperties.Add(GyroMouse.PropertyKeyStrings.GYRO_ONE_EURO_MIN_CUTOFF);
+        }
+
+        private void Settings_GyroOneEuroSpeedCoeffChanged(object sender, EventArgs e)
+        {
+            gyroMouseAction.ChangedProperties.Add(GyroMouse.PropertyKeyStrings.GYRO_ONE_EURO_SPEED_COEFF);
+        }
+
+        private void Settings_DecelBrakeStrengthChanged(object sender, EventArgs e)
+        {
+            gyroMouseAction.ChangedProperties.Add(GyroMouse.PropertyKeyStrings.DECEL_BRAKE_STRENGTH);
+        }
+
+        private void Settings_DecelBrakeThresholdChanged(object sender, EventArgs e)
+        {
+            gyroMouseAction.ChangedProperties.Add(GyroMouse.PropertyKeyStrings.DECEL_BRAKE_THRESHOLD);
+        }
+
+        private void Settings_SigmoidMidChanged(object sender, EventArgs e)
+        {
+            gyroMouseAction.ChangedProperties.Add(GyroMouse.PropertyKeyStrings.SIGMOID_CURVE_MID);
+        }
+
+        private void Settings_SigmoidWidthChanged(object sender, EventArgs e)
+        {
+            gyroMouseAction.ChangedProperties.Add(GyroMouse.PropertyKeyStrings.SIGMOID_CURVE_WIDTH);
+        }
+
+        private void Settings_JumpTauChanged(object sender, EventArgs e)
+        {
+            gyroMouseAction.ChangedProperties.Add(GyroMouse.PropertyKeyStrings.JUMP_CURVE_TAU);
         }
 
         private void Settings_GyroCutoffRecoveryChanged(object sender, EventArgs e)

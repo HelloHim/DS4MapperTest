@@ -442,7 +442,26 @@ namespace DS4MapperUnitTests.Jsm
                 case "MAX_GYRO_SENS":
                 case "MIN_GYRO_THRESHOLD":
                 case "MAX_GYRO_THRESHOLD":
+                case "ACCEL_CURVE":
+                case "ACCEL_NATURAL_VHALF":
+                case "ACCEL_POWER_VREF":
+                case "ACCEL_POWER_EXPONENT":
+                case "ACCEL_SIGMOID_MID":
+                case "ACCEL_SIGMOID_WIDTH":
+                case "ACCEL_JUMP_TAU":
                     return "GYRO_SENS";
+                case "ROLL_CONTRIBUTION":
+                    return "GYRO_SPACE";
+                case "GYRO_SMOOTH_TIME":
+                    return "GYRO_SMOOTH_THRESHOLD";
+                case "GYRO_CUTOFF_RECOVERY":
+                    return "GYRO_CUTOFF_SPEED";
+                case "ONE_EURO_SPEED_COEFF":
+                    return "ONE_EURO_MIN_CUTOFF";
+                case "GYRO_ANGLE_SNAP_EASE":
+                    return "GYRO_ANGLE_SNAP";
+                case "DECEL_BRAKE_THRESHOLD":
+                    return "DECEL_BRAKE_STRENGTH";
                 case "GYRO_OFF":
                 case "NO_GYRO_BUTTON":
                     return "GYRO_ON";
@@ -514,8 +533,16 @@ namespace DS4MapperUnitTests.Jsm
                     // RUMBLE relays through the virtual controller: with VIRTUAL_CONTROLLER removed there is none,
                     // the app does not keep the vibration option, and RUMBLE reads its default.
                     if (line.StartsWith("VIRTUAL_CONTROLLER ", StringComparison.Ordinal)) missing.RemoveAll(l => l.StartsWith("RUMBLE ", StringComparison.Ordinal));
+                    // A YawPlusRoll horizontal source the app made in another space is the same: in LOCAL space it is
+                    // GYRO_SPACE = YAW_PLUS_ROLL. And ROLL_CONTRIBUTION says nothing without that space, so it goes with it.
+                    if (line.StartsWith("GYRO_SPACE ", StringComparison.Ordinal))
+                    {
+                        missing.RemoveAll(l => l.StartsWith("ROLL_CONTRIBUTION ", StringComparison.Ordinal));
+                    }
+
                     bool dependentSource = line.StartsWith("GYRO_SPACE ", StringComparison.Ordinal) && missing.Count == 0 &&
-                        extra.All(l => l.StartsWith("MOUSE_X_FROM_GYRO_AXIS ", StringComparison.Ordinal) || l.StartsWith("MOUSE_Y_FROM_GYRO_AXIS ", StringComparison.Ordinal)) &&
+                        extra.All(l => l.StartsWith("MOUSE_X_FROM_GYRO_AXIS ", StringComparison.Ordinal) || l.StartsWith("MOUSE_Y_FROM_GYRO_AXIS ", StringComparison.Ordinal) ||
+                            l.StartsWith("GYRO_SPACE = YAW_PLUS_ROLL", StringComparison.Ordinal) || l.StartsWith("ROLL_CONTRIBUTION ", StringComparison.Ordinal)) &&
                         new[] { "MOUSE_X_FROM_GYRO_AXIS", "MOUSE_Y_FROM_GYRO_AXIS" }.All(g =>
                             JToken.DeepEquals(JsmGyroProjection.Region(profile, g), JsmGyroProjection.Region(result.Model, g)));
                     // Two more follow from the projection itself: removing the last binding that used a

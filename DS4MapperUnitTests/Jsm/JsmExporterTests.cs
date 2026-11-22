@@ -258,7 +258,7 @@ namespace DS4MapperUnitTests.Jsm
             string[] expected =
             {
                 "Gyro dead zone", "Gyro vertical dead zone", "Gyro jitter compensation", "Gyro smoothing", "Gyro minimum output threshold",
-                "Gyro angle snap", "Gyro smooth angle snap", "Gyro multiplier compensation", "Gyro acceleration multiplier", "Gyro toggle",
+                "Gyro multiplier compensation", "Gyro acceleration multiplier", "Gyro toggle",
                 "Gyro activation hold", "Gyro invert by buttons", "Trigger sensitivity modifier", "Button sensitivity override", "Gyro mouse offset",
             };
             foreach (string feature in expected)
@@ -456,7 +456,8 @@ namespace DS4MapperUnitTests.Jsm
         [DataRow("{\"Sensitivity\":0.123456789012,\"VerticalSensitivity\":1.0}", "GYRO_SENS", "single precision")]
         [DataRow("{\"HorizontalControl\":\"Yaw\",\"HorizontalInvert\":true,\"GyroSpaceInvertX\":false}", "GYRO_AXIS_X", "inverted differently")]
         [DataRow("{\"GyroSpace\":\"PlayerTurn\",\"HorizontalControl\":\"Roll\"}", "MOUSE_X_FROM_GYRO_AXIS", "LocalSpace")]
-        [DataRow("{\"HorizontalControl\":\"YawPlusRoll\"}", "MOUSE_X_FROM_GYRO_AXIS", "YawPlusRoll")]
+        [DataRow("{\"HorizontalControl\":\"YawPlusRoll\",\"HorizontalYawContribution\":60.0}", "MOUSE_X_FROM_GYRO_AXIS", "yaw share")]
+        [DataRow("{\"HorizontalControl\":\"YawPlusRoll\",\"VerticalControl\":\"Roll\"}", "MOUSE_X_FROM_GYRO_AXIS", "vertical")]
         [DataRow("{\"TriggerButtons\":[\"BtnSouth\",\"BtnEast\"]}", "GYRO_ON", "several")]
         [DataRow("{\"TriggerButtons\":[]}", "GYRO_ON", "never")]
         [DataRow("{\"TriggerButtons\":\"BtnSouth\",\"ActivationHoldMs\":100}", "GYRO_ON", "hold")]

@@ -130,9 +130,13 @@ namespace DS4MapperUnitTests.Jsm
                 "STICK_POWER", "MOUSELIKE_FACTOR", "RETURN_DEADZONE_IS_ACTIVE", "EDGE_PUSH_IS_ACTIVE", "RETURN_DEADZONE_ANGLE", "RETURN_DEADZONE_ANGLE_CUTOFF",
                 // SCROLL_WHEEL.
                 "SCROLL_SENS",
+                // JSM-CC gyro: the curves, smoothing decay, One Euro filter, angle snap, deceleration brake and yaw plus roll.
+                "ACCEL_CURVE", "ACCEL_NATURAL_VHALF", "ACCEL_POWER_VREF", "ACCEL_POWER_EXPONENT", "ACCEL_SIGMOID_MID", "ACCEL_SIGMOID_WIDTH",
+                "ACCEL_JUMP_TAU", "ONE_EURO_FILTER", "ONE_EURO_MIN_CUTOFF", "ONE_EURO_SPEED_COEFF", "GYRO_ANGLE_SNAP", "GYRO_ANGLE_SNAP_EASE",
+                "ROLL_CONTRIBUTION", "GYRO_SMOOTHING_DECAY", "DECEL_BRAKE_STRENGTH", "DECEL_BRAKE_THRESHOLD",
             };
             CollectionAssert.AreEqual(expected.OrderBy(name => name).ToArray(), implemented);
-            Assert.AreEqual(106, implemented.Length);
+            Assert.AreEqual(122, implemented.Length);
             Assert.AreEqual(JsmSupport.Implemented, Info("MOUSE_X_FROM_GYRO_AXIS").Support, "Part 2 (G6)");
             Assert.AreEqual(JsmSupport.Implemented, Info("MOUSE_Y_FROM_GYRO_AXIS").Support, "Part 2 (G6)");
             Assert.IsTrue(Table.All.Any(command => command.Info.Support == JsmSupport.Pending));
@@ -234,6 +238,22 @@ namespace DS4MapperUnitTests.Jsm
                 ["RETURN_DEADZONE_ANGLE"] = ("RIGHT_STICK_MODE = HYBRID_AIM", "RETURN_DEADZONE_ANGLE = 30"),
                 ["RETURN_DEADZONE_ANGLE_CUTOFF"] = ("RIGHT_STICK_MODE = HYBRID_AIM", "RETURN_DEADZONE_ANGLE_CUTOFF = 60"),
                 ["SCROLL_SENS"] = ("RIGHT_STICK_MODE = SCROLL_WHEEL", "SCROLL_SENS = 45"),
+                ["ACCEL_CURVE"] = ("GYRO_SENS = 2", "ACCEL_CURVE = NATURAL"),
+                ["ACCEL_NATURAL_VHALF"] = ("ACCEL_CURVE = NATURAL", "ACCEL_NATURAL_VHALF = 80"),
+                ["ACCEL_POWER_VREF"] = ("ACCEL_CURVE = POWER", "ACCEL_POWER_VREF = 30"),
+                ["ACCEL_POWER_EXPONENT"] = ("ACCEL_CURVE = POWER", "ACCEL_POWER_EXPONENT = 1.7"),
+                ["ACCEL_SIGMOID_MID"] = ("ACCEL_CURVE = SIGMOID", "ACCEL_SIGMOID_MID = 40"),
+                ["ACCEL_SIGMOID_WIDTH"] = ("ACCEL_CURVE = SIGMOID", "ACCEL_SIGMOID_WIDTH = 4"),
+                ["ACCEL_JUMP_TAU"] = ("ACCEL_CURVE = JUMP", "ACCEL_JUMP_TAU = 6"),
+                ["ONE_EURO_FILTER"] = ("GYRO_SENS = 2", "ONE_EURO_FILTER"),
+                ["ONE_EURO_MIN_CUTOFF"] = ("ONE_EURO_FILTER", "ONE_EURO_MIN_CUTOFF = 3"),
+                ["ONE_EURO_SPEED_COEFF"] = ("ONE_EURO_FILTER", "ONE_EURO_SPEED_COEFF = 0.1"),
+                ["GYRO_ANGLE_SNAP"] = ("GYRO_SENS = 2", "GYRO_ANGLE_SNAP = 10"),
+                ["GYRO_ANGLE_SNAP_EASE"] = ("GYRO_SENS = 2", "GYRO_ANGLE_SNAP_EASE = ON"),
+                ["ROLL_CONTRIBUTION"] = ("GYRO_SPACE = YAW_PLUS_ROLL", "ROLL_CONTRIBUTION = 40"),
+                ["GYRO_SMOOTHING_DECAY"] = ("GYRO_SENS = 2", "GYRO_SMOOTHING_DECAY = ON"),
+                ["DECEL_BRAKE_STRENGTH"] = ("GYRO_SENS = 2", "DECEL_BRAKE_STRENGTH = 0.5"),
+                ["DECEL_BRAKE_THRESHOLD"] = ("DECEL_BRAKE_STRENGTH = 0.5", "DECEL_BRAKE_THRESHOLD = 10"),
             };
             foreach (string button in JsmMergeCompiler.ImplementedCommands.Where(name => Info(name).Kind == JsmCommandKind.Button))
             {

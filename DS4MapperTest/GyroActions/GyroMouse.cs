@@ -92,6 +92,9 @@ namespace DS4MapperTest.GyroActions
         Cubic,
         Power,
         Natural,
+        // JoyShockMapper custom curve's ACCEL_CURVE SIGMOID and JUMP (JsmccCurves).
+        Sigmoid,
+        Jump,
     }
 
     public struct SmoothingFilterSettings
@@ -239,6 +242,14 @@ namespace DS4MapperTest.GyroActions
         public const double POWER_VREF_DEFAULT = 1.0;
         public const double POWER_EXPONENT_DEFAULT = 1.0;
         public const double NATURAL_VHALF_DEFAULT = 20.0;
+        // JoyShockMapper custom curve's own defaults for its gyro settings.
+        public const double SIGMOID_MID_DEFAULT = 20.0;
+        public const double SIGMOID_WIDTH_DEFAULT = 8.0;
+        public const double JUMP_TAU_DEFAULT = 1.5;
+        public const double GYRO_ONE_EURO_MIN_CUTOFF_DEFAULT = 6.0;
+        public const double GYRO_ONE_EURO_SPEED_COEFF_DEFAULT = 0.3;
+        public const double DECEL_BRAKE_STRENGTH_DEFAULT = 0.0;
+        public const double DECEL_BRAKE_THRESHOLD_DEFAULT = 25.0;
         public const bool MULTIPLIER_COMPENSATION_DEFAULT = false;
         public const double ACCELERATION_MULTIPLIER_DEFAULT = 1.0;
         public const double VERTICAL_ACCELERATION_MULTIPLIER_DEFAULT = 1.0;
@@ -252,6 +263,15 @@ namespace DS4MapperTest.GyroActions
         public double gyroSmoothThreshold;
         public double gyroCutoffSpeed;
         public double gyroCutoffRecovery;
+        // JoyShockMapper custom curve's gyro settings (JsmccGyro.cs): GYRO_SMOOTHING_DECAY, ONE_EURO_FILTER with
+        // ONE_EURO_MIN_CUTOFF and ONE_EURO_SPEED_COEFF, DECEL_BRAKE_STRENGTH and DECEL_BRAKE_THRESHOLD. Not the app's
+        // own smoothing filter below.
+        public bool gyroSmoothingDecay;
+        public bool gyroOneEuro;
+        public double gyroOneEuroMinCutoff;
+        public double gyroOneEuroSpeedCoeff;
+        public double decelBrakeStrength;
+        public double decelBrakeThreshold;
         public double gyroAngleSnapDegrees;
         public bool gyroSmoothAngleSnap;
         public JoypadActionCodes[] gyroTriggerButtons;
@@ -270,6 +290,11 @@ namespace DS4MapperTest.GyroActions
         public double powerVRef;
         public double powerExponent;
         public double naturalVHalf;
+        // The Sigmoid and Jump curves' numbers (ACCEL_SIGMOID_MID, ACCEL_SIGMOID_WIDTH, ACCEL_JUMP_TAU). The button
+        // sensitivity override uses these as well.
+        public double sigmoidMid;
+        public double sigmoidWidth;
+        public double jumpTau;
         public double sensitivity;
         public double verticalSensitivity;
         // Legacy inversion/axis-selection fields. Retained only for backward-compatible
@@ -311,6 +336,12 @@ namespace DS4MapperTest.GyroActions
             public const string GYRO_SMOOTH_THRESHOLD = "GyroSmoothThreshold";
             public const string GYRO_CUTOFF_SPEED = "GyroCutoffSpeed";
             public const string GYRO_CUTOFF_RECOVERY = "GyroCutoffRecovery";
+            public const string GYRO_SMOOTHING_DECAY = "GyroSmoothingDecay";
+            public const string GYRO_ONE_EURO = "GyroOneEuro";
+            public const string GYRO_ONE_EURO_MIN_CUTOFF = "GyroOneEuroMinCutoff";
+            public const string GYRO_ONE_EURO_SPEED_COEFF = "GyroOneEuroSpeedCoeff";
+            public const string DECEL_BRAKE_STRENGTH = "DecelBrakeStrength";
+            public const string DECEL_BRAKE_THRESHOLD = "DecelBrakeThreshold";
             public const string ANGLE_SNAP_DEGREES = "AngleSnapDegrees";
             public const string SMOOTH_ANGLE_SNAP = "SmoothAngleSnap";
             public const string SENSITIVITY = "Sensitivity";
@@ -348,6 +379,9 @@ namespace DS4MapperTest.GyroActions
             public const string POWER_CURVE_VREF = "PowerCurveVRef";
             public const string POWER_CURVE_EXPONENT = "PowerCurveExponent";
             public const string NATURAL_CURVE_VHALF = "NaturalCurveVHalf";
+            public const string SIGMOID_CURVE_MID = "SigmoidCurveMid";
+            public const string SIGMOID_CURVE_WIDTH = "SigmoidCurveWidth";
+            public const string JUMP_CURVE_TAU = "JumpCurveTau";
 
             public const string TRIGGER_BUTTONS = "Triggers";
             public const string TRIGGER_ACTIVATE = "TriggersActivate";
@@ -377,6 +411,12 @@ namespace DS4MapperTest.GyroActions
             PropertyKeyStrings.GYRO_SMOOTH_THRESHOLD,
             PropertyKeyStrings.GYRO_CUTOFF_SPEED,
             PropertyKeyStrings.GYRO_CUTOFF_RECOVERY,
+            PropertyKeyStrings.GYRO_SMOOTHING_DECAY,
+            PropertyKeyStrings.GYRO_ONE_EURO,
+            PropertyKeyStrings.GYRO_ONE_EURO_MIN_CUTOFF,
+            PropertyKeyStrings.GYRO_ONE_EURO_SPEED_COEFF,
+            PropertyKeyStrings.DECEL_BRAKE_STRENGTH,
+            PropertyKeyStrings.DECEL_BRAKE_THRESHOLD,
             PropertyKeyStrings.ANGLE_SNAP_DEGREES,
             PropertyKeyStrings.SMOOTH_ANGLE_SNAP,
             PropertyKeyStrings.SENSITIVITY,
@@ -414,6 +454,9 @@ namespace DS4MapperTest.GyroActions
             PropertyKeyStrings.POWER_CURVE_VREF,
             PropertyKeyStrings.POWER_CURVE_EXPONENT,
             PropertyKeyStrings.NATURAL_CURVE_VHALF,
+            PropertyKeyStrings.SIGMOID_CURVE_MID,
+            PropertyKeyStrings.SIGMOID_CURVE_WIDTH,
+            PropertyKeyStrings.JUMP_CURVE_TAU,
             PropertyKeyStrings.TRIGGER_BUTTONS,
             PropertyKeyStrings.TRIGGER_ACTIVATE,
             PropertyKeyStrings.ACTIVATION_HOLD_MS,
@@ -450,6 +493,11 @@ namespace DS4MapperTest.GyroActions
         private readonly GyroActivationHold invertActivationHold = new GyroActivationHold();
         private bool useParentSmoothingFilter;
         private readonly JsmGyroSmoother jsmGyroSmoother = new JsmGyroSmoother();
+        private readonly JsmccDecaySmoother jsmccDecay = new JsmccDecaySmoother();
+        private readonly JsmccOneEuro jsmccOneEuro = new JsmccOneEuro();
+        private readonly JsmccDecelBrake jsmccBrake = new JsmccDecelBrake();
+        // JSMCC's decelBrakeOmegaRaw: the gyro speed after smoothing and before the cutoff.
+        private float decelOmegaRaw;
 
         public GyroMouse()
         {
@@ -463,6 +511,12 @@ namespace DS4MapperTest.GyroActions
                 gyroSmoothThreshold = GyroMouseParams.GYRO_SMOOTH_THRESHOLD_DEFAULT,
                 gyroCutoffSpeed = GyroMouseParams.GYRO_CUTOFF_SPEED_DEFAULT,
                 gyroCutoffRecovery = GyroMouseParams.GYRO_CUTOFF_RECOVERY_DEFAULT,
+                gyroSmoothingDecay = false,
+                gyroOneEuro = false,
+                gyroOneEuroMinCutoff = GyroMouseParams.GYRO_ONE_EURO_MIN_CUTOFF_DEFAULT,
+                gyroOneEuroSpeedCoeff = GyroMouseParams.GYRO_ONE_EURO_SPEED_COEFF_DEFAULT,
+                decelBrakeStrength = GyroMouseParams.DECEL_BRAKE_STRENGTH_DEFAULT,
+                decelBrakeThreshold = GyroMouseParams.DECEL_BRAKE_THRESHOLD_DEFAULT,
                 gyroAngleSnapDegrees = 0.0,
                 gyroSmoothAngleSnap = false,
                 realWorldCalibration = GyroMouseParams.REAL_WORLD_CALIBRATION_DEFAULT,
@@ -477,6 +531,9 @@ namespace DS4MapperTest.GyroActions
                 powerExponent = GyroMouseParams.POWER_EXPONENT_DEFAULT,
                 powerVRef = GyroMouseParams.POWER_VREF_DEFAULT,
                 naturalVHalf = GyroMouseParams.NATURAL_VHALF_DEFAULT,
+                sigmoidMid = GyroMouseParams.SIGMOID_MID_DEFAULT,
+                sigmoidWidth = GyroMouseParams.SIGMOID_WIDTH_DEFAULT,
+                jumpTau = GyroMouseParams.JUMP_TAU_DEFAULT,
                 verticalSensitivity = GyroMouseParams.VERTICAL_SENSITIVITY_DEFAULT,
                 triggerActivates = true,
                 activationHoldMs = 0,
@@ -573,6 +630,9 @@ namespace DS4MapperTest.GyroActions
                 // still writes the stick (centred, or the physical stick alone).
                 if (stickOutput != StickActionCodes.Empty) mapper.JsmVirtualSticks.AddGyro(stickOutput, 0.0, 0.0);
                 jsmGyroSmoother.Reset();
+                jsmccDecay.Reset();
+                jsmccOneEuro.Reset();
+                jsmccBrake.Reset();
                 mapper.ResetRouteMouseRemainder(MouseOutputRoute.Gyro);
                 mouseParams.smoothingFilterSettings.filterX.Filter(0.0, mapper.CurrentRate);
                 mouseParams.smoothingFilterSettings.filterY.Filter(0.0, mapper.CurrentRate);
@@ -708,6 +768,11 @@ namespace DS4MapperTest.GyroActions
 
             if (mouseParams.verticalDeadZone > 0.0 && Math.Abs(deltaAngVelY) < mouseParams.verticalDeadZone) deltaAngVelY = 0;
 
+            // JSMCC's decel brake looks at the gyro speed before the angle snap and scales the velocity after the curve.
+            float decelMultiplier = jsmccBrake.Step(decelOmegaRaw,
+                MathF.Sqrt((float)deltaAngVelX * (float)deltaAngVelX + (float)deltaAngVelY * (float)deltaAngVelY),
+                (float)timeElapsed, (float)mouseParams.decelBrakeStrength, (float)mouseParams.decelBrakeThreshold);
+
             AngleSnapping.Apply(ref deltaAngVelX, ref deltaAngVelY,
                 mouseParams.gyroAngleSnapDegrees, mouseParams.gyroSmoothAngleSnap);
 
@@ -745,88 +810,89 @@ namespace DS4MapperTest.GyroActions
                 modSensMultiX = minXSens;
                 modSensMultiY = minYSens;
 
-                double minThresSquared = activeMinThreshold * activeMinThreshold;
-                double distSquared = (deltaAngVelX * deltaAngVelX) + (deltaAngVelY * deltaAngVelY);
-                bool isPastMinThreshold = distSquared >= minThresSquared;
-                if (isPastMinThreshold)
+                if (IsJsmccCurve(sens.accelCurve))
                 {
-                    double dps_test = activeMaxThreshold - activeMinThreshold;
-                    double dpsTestSquared = dps_test * dps_test;
-                    double dist = Math.Sqrt(distSquared);
-                    double pastMinThreshold = dist - activeMinThreshold;
-                    bool filled = false;
-                    double alpha = 0.0;
-
+                    // JoyShockMapper custom curve's maths, in single precision, on the speed past the minimum
+                    // threshold. Quadratic and Jump reach the top at the width of the threshold range.
+                    float omega = MathF.Sqrt((float)deltaAngVelX * (float)deltaAngVelX + (float)deltaAngVelY * (float)deltaAngVelY);
+                    float omegaAdjusted = MathF.Max(0.0f, omega - (float)activeMinThreshold);
+                    float vSpan = (float)(activeMaxThreshold - activeMinThreshold);
+                    float sMinX = (float)minXSens, sMaxX = (float)maxXSens, sMinY = (float)minYSens, sMaxY = (float)maxYSens;
                     switch (sens.accelCurve)
                     {
-                        case GyroMouseAccelCurveChoice.Linear:
-                            if (pastMinThreshold < dps_test)
-                            {
-                                alpha = (dist - activeMinThreshold) / dps_test;
-                            }
-                            else
-                            {
-                                alpha = 1.0;
-                            }
-
-                            break;
-
-                        case GyroMouseAccelCurveChoice.Quadratic:
-                            if (pastMinThreshold < dps_test)
-                            {
-                                alpha = (dist - activeMinThreshold) / dps_test;
-                                alpha = alpha * alpha;
-                            }
-                            else
-                            {
-                                alpha = 1.0;
-                            }
-
-                            break;
-                        case GyroMouseAccelCurveChoice.Cubic:
-                            if (pastMinThreshold < dps_test)
-                            {
-                                alpha = (dist - activeMinThreshold) / dps_test;
-                                alpha = alpha * alpha * alpha;
-                            }
-                            else
-                            {
-                                alpha = 1.0;
-                            }
-
+                        case GyroMouseAccelCurveChoice.Natural:
+                            modSensMultiX = JsmccCurves.Natural(omegaAdjusted, sMinX, sMaxX, (float)sens.naturalVHalf);
+                            modSensMultiY = JsmccCurves.Natural(omegaAdjusted, sMinY, sMaxY, (float)sens.naturalVHalf);
                             break;
                         case GyroMouseAccelCurveChoice.Power:
-                            double ratio = pastMinThreshold / sens.powerVRef;
-                            double x = Math.Pow(ratio, sens.powerExponent);
-                            alpha = 1.0 - Math.Exp(-x);
-                            alpha = Math.Clamp(alpha, 0.0, 1.0);
-
+                            modSensMultiX = JsmccCurves.Power(omegaAdjusted, sMinX, sMaxX, (float)sens.powerVRef, (float)sens.powerExponent);
+                            modSensMultiY = JsmccCurves.Power(omegaAdjusted, sMinY, sMaxY, (float)sens.powerVRef, (float)sens.powerExponent);
                             break;
-                        case GyroMouseAccelCurveChoice.Natural:
-                            if (sens.naturalVHalf <= 0.0)
-                            {
-                                modSensMultiX = maxXSens;
-                                modSensMultiY = maxYSens;
-                                break;
-                            }
-
-                            double sensRangeX = maxXSens - minXSens;
-                            double sensRangeY = maxYSens - minYSens;
-                            double temp = Math.Log(2.0) / sens.naturalVHalf;
-                            modSensMultiX = maxXSens - sensRangeX * Math.Exp(-temp * pastMinThreshold);
-                            modSensMultiY = maxYSens - sensRangeY * Math.Exp(-temp * pastMinThreshold);
-                            filled = true;
-
+                        case GyroMouseAccelCurveChoice.Quadratic:
+                            modSensMultiX = JsmccCurves.Quadratic(omegaAdjusted, sMinX, sMaxX, vSpan);
+                            modSensMultiY = JsmccCurves.Quadratic(omegaAdjusted, sMinY, sMaxY, vSpan);
                             break;
-                        default: break;
+                        case GyroMouseAccelCurveChoice.Sigmoid:
+                            modSensMultiX = JsmccCurves.Sigmoid(omegaAdjusted, sMinX, sMaxX, (float)mouseParams.sigmoidMid, (float)mouseParams.sigmoidWidth);
+                            modSensMultiY = JsmccCurves.Sigmoid(omegaAdjusted, sMinY, sMaxY, (float)mouseParams.sigmoidMid, (float)mouseParams.sigmoidWidth);
+                            break;
+                        case GyroMouseAccelCurveChoice.Jump:
+                            modSensMultiX = JsmccCurves.Jump(omegaAdjusted, sMinX, sMaxX, vSpan, (float)mouseParams.jumpTau);
+                            modSensMultiY = JsmccCurves.Jump(omegaAdjusted, sMinY, sMaxY, vSpan, (float)mouseParams.jumpTau);
+                            break;
                     }
-
-                    if (!filled)
+                }
+                else
+                {
+                    double minThresSquared = activeMinThreshold * activeMinThreshold;
+                    double distSquared = (deltaAngVelX * deltaAngVelX) + (deltaAngVelY * deltaAngVelY);
+                    bool isPastMinThreshold = distSquared >= minThresSquared;
+                    if (isPastMinThreshold)
                     {
+                        double dps_test = activeMaxThreshold - activeMinThreshold;
+                        double dist = Math.Sqrt(distSquared);
+                        double pastMinThreshold = dist - activeMinThreshold;
+                        double alpha = 0.0;
+
+                        switch (sens.accelCurve)
+                        {
+                            case GyroMouseAccelCurveChoice.Linear:
+                                if (pastMinThreshold < dps_test)
+                                {
+                                    alpha = (dist - activeMinThreshold) / dps_test;
+                                }
+                                else
+                                {
+                                    alpha = 1.0;
+                                }
+
+                                break;
+
+                            case GyroMouseAccelCurveChoice.Cubic:
+                                if (pastMinThreshold < dps_test)
+                                {
+                                    alpha = (dist - activeMinThreshold) / dps_test;
+                                    alpha = alpha * alpha * alpha;
+                                }
+                                else
+                                {
+                                    alpha = 1.0;
+                                }
+
+                                break;
+                            default: break;
+                        }
+
                         modSensMultiX = minXSens + (maxXSens - minXSens) * alpha;
                         modSensMultiY = minYSens + (maxYSens - minYSens) * alpha;
                     }
                 }
+            }
+
+            if (decelMultiplier < 1.0f)
+            {
+                modSensMultiX *= decelMultiplier;
+                modSensMultiY *= decelMultiplier;
             }
 
             // Find degrees displacement for gamepad poll
@@ -933,32 +999,68 @@ namespace DS4MapperTest.GyroActions
             activeEvent = true;
         }
 
-        // JoyShockMapper's gyro smoothing, then its gyro cutoff, on the gyro speed after the gyro space and before any
-        // sensitivity (main.cpp joyShockPollCallback). With nothing set they are left out and the window is cleared.
+        // The curves that run through JsmccCurves: JoyShockMapper custom curve's own five.
+        private static bool IsJsmccCurve(GyroMouseAccelCurveChoice curve)
+        {
+            return curve == GyroMouseAccelCurveChoice.Natural || curve == GyroMouseAccelCurveChoice.Power ||
+                curve == GyroMouseAccelCurveChoice.Quadratic || curve == GyroMouseAccelCurveChoice.Sigmoid ||
+                curve == GyroMouseAccelCurveChoice.Jump;
+        }
+
+        // JoyShockMapper's gyro smoothing (or JSMCC's decay smoothing), JSMCC's One Euro filter, then the gyro cutoff,
+        // on the gyro speed after the gyro space and before any sensitivity (main.cpp joyShockPollCallback). With
+        // nothing set they are left out and what they keep is cleared.
         private void ApplyJsmGyroFilters(ref double deltaAngVelX, ref double deltaAngVelY, double timeElapsed)
         {
             float smoothThreshold = (float)mouseParams.gyroSmoothThreshold;
             float cutoffSpeed = (float)mouseParams.gyroCutoffSpeed;
             float cutoffRecovery = (float)mouseParams.gyroCutoffRecovery;
-            if (smoothThreshold <= 0.0f && cutoffSpeed <= 0.0f && cutoffRecovery <= 0.0f)
+            bool decay = mouseParams.gyroSmoothingDecay;
+            bool oneEuro = mouseParams.gyroOneEuro;
+            bool brake = mouseParams.decelBrakeStrength > 0.0;
+            if (smoothThreshold <= 0.0f && cutoffSpeed <= 0.0f && cutoffRecovery <= 0.0f && !decay && !oneEuro && !brake)
             {
                 jsmGyroSmoother.Reset();
+                jsmccDecay.Reset();
+                jsmccOneEuro.Reset();
+                decelOmegaRaw = 0.0f;
                 return;
             }
 
             float x = (float)deltaAngVelX;
             float y = (float)deltaAngVelY;
-            if (smoothThreshold > 0.0f)
+            float deltaTime = (float)timeElapsed;
+            if (decay)
             {
-                // The poll time is JoyShockMapper's TICK_TIME; here it is the time since the last gyro report.
-                jsmGyroSmoother.Apply(x, y, (float)mouseParams.gyroSmoothTime, smoothThreshold,
-                    (float)(timeElapsed * 1000.0), out x, out y);
+                jsmGyroSmoother.Reset();
+                jsmccDecay.Apply(x, y, deltaTime, (float)mouseParams.gyroSmoothTime, smoothThreshold, out x, out y);
             }
             else
             {
-                jsmGyroSmoother.Reset();
+                jsmccDecay.Reset();
+                if (smoothThreshold > 0.0f)
+                {
+                    // The poll time is JoyShockMapper's TICK_TIME; here it is the time since the last gyro report.
+                    jsmGyroSmoother.Apply(x, y, (float)mouseParams.gyroSmoothTime, smoothThreshold,
+                        (float)(timeElapsed * 1000.0), out x, out y);
+                }
+                else
+                {
+                    jsmGyroSmoother.Reset();
+                }
             }
 
+            if (oneEuro)
+            {
+                jsmccOneEuro.Apply(x, y, deltaTime, (float)mouseParams.gyroOneEuroMinCutoff,
+                    (float)mouseParams.gyroOneEuroSpeedCoeff, out x, out y);
+            }
+            else
+            {
+                jsmccOneEuro.Reset();
+            }
+
+            decelOmegaRaw = MathF.Sqrt(x * x + y * y);
             JsmGyroCutoff.Apply(ref x, ref y, cutoffSpeed, cutoffRecovery);
             deltaAngVelX = x;
             deltaAngVelY = y;
@@ -1111,6 +1213,24 @@ namespace DS4MapperTest.GyroActions
                         case PropertyKeyStrings.GYRO_CUTOFF_RECOVERY:
                             mouseParams.gyroCutoffRecovery = tempMouseAction.mouseParams.gyroCutoffRecovery;
                             break;
+                        case PropertyKeyStrings.GYRO_SMOOTHING_DECAY:
+                            mouseParams.gyroSmoothingDecay = tempMouseAction.mouseParams.gyroSmoothingDecay;
+                            break;
+                        case PropertyKeyStrings.GYRO_ONE_EURO:
+                            mouseParams.gyroOneEuro = tempMouseAction.mouseParams.gyroOneEuro;
+                            break;
+                        case PropertyKeyStrings.GYRO_ONE_EURO_MIN_CUTOFF:
+                            mouseParams.gyroOneEuroMinCutoff = tempMouseAction.mouseParams.gyroOneEuroMinCutoff;
+                            break;
+                        case PropertyKeyStrings.GYRO_ONE_EURO_SPEED_COEFF:
+                            mouseParams.gyroOneEuroSpeedCoeff = tempMouseAction.mouseParams.gyroOneEuroSpeedCoeff;
+                            break;
+                        case PropertyKeyStrings.DECEL_BRAKE_STRENGTH:
+                            mouseParams.decelBrakeStrength = tempMouseAction.mouseParams.decelBrakeStrength;
+                            break;
+                        case PropertyKeyStrings.DECEL_BRAKE_THRESHOLD:
+                            mouseParams.decelBrakeThreshold = tempMouseAction.mouseParams.decelBrakeThreshold;
+                            break;
                         case PropertyKeyStrings.ANGLE_SNAP_DEGREES:
                             mouseParams.gyroAngleSnapDegrees = tempMouseAction.mouseParams.gyroAngleSnapDegrees;
                             break;
@@ -1164,6 +1284,15 @@ namespace DS4MapperTest.GyroActions
                             break;
                         case PropertyKeyStrings.NATURAL_CURVE_VHALF:
                             mouseParams.naturalVHalf = tempMouseAction.mouseParams.naturalVHalf;
+                            break;
+                        case PropertyKeyStrings.SIGMOID_CURVE_MID:
+                            mouseParams.sigmoidMid = tempMouseAction.mouseParams.sigmoidMid;
+                            break;
+                        case PropertyKeyStrings.SIGMOID_CURVE_WIDTH:
+                            mouseParams.sigmoidWidth = tempMouseAction.mouseParams.sigmoidWidth;
+                            break;
+                        case PropertyKeyStrings.JUMP_CURVE_TAU:
+                            mouseParams.jumpTau = tempMouseAction.mouseParams.jumpTau;
                             break;
                         case PropertyKeyStrings.SENSITIVITY:
                             mouseParams.sensitivity = tempMouseAction.mouseParams.sensitivity;
@@ -1324,6 +1453,24 @@ namespace DS4MapperTest.GyroActions
                 case PropertyKeyStrings.GYRO_CUTOFF_RECOVERY:
                     mouseParams.gyroCutoffRecovery = tempMouseAction.mouseParams.gyroCutoffRecovery;
                     break;
+                case PropertyKeyStrings.GYRO_SMOOTHING_DECAY:
+                    mouseParams.gyroSmoothingDecay = tempMouseAction.mouseParams.gyroSmoothingDecay;
+                    break;
+                case PropertyKeyStrings.GYRO_ONE_EURO:
+                    mouseParams.gyroOneEuro = tempMouseAction.mouseParams.gyroOneEuro;
+                    break;
+                case PropertyKeyStrings.GYRO_ONE_EURO_MIN_CUTOFF:
+                    mouseParams.gyroOneEuroMinCutoff = tempMouseAction.mouseParams.gyroOneEuroMinCutoff;
+                    break;
+                case PropertyKeyStrings.GYRO_ONE_EURO_SPEED_COEFF:
+                    mouseParams.gyroOneEuroSpeedCoeff = tempMouseAction.mouseParams.gyroOneEuroSpeedCoeff;
+                    break;
+                case PropertyKeyStrings.DECEL_BRAKE_STRENGTH:
+                    mouseParams.decelBrakeStrength = tempMouseAction.mouseParams.decelBrakeStrength;
+                    break;
+                case PropertyKeyStrings.DECEL_BRAKE_THRESHOLD:
+                    mouseParams.decelBrakeThreshold = tempMouseAction.mouseParams.decelBrakeThreshold;
+                    break;
                 case PropertyKeyStrings.ANGLE_SNAP_DEGREES:
                     mouseParams.gyroAngleSnapDegrees = tempMouseAction.mouseParams.gyroAngleSnapDegrees;
                     break;
@@ -1377,6 +1524,15 @@ namespace DS4MapperTest.GyroActions
                     break;
                 case PropertyKeyStrings.NATURAL_CURVE_VHALF:
                     mouseParams.naturalVHalf = tempMouseAction.mouseParams.naturalVHalf;
+                    break;
+                case PropertyKeyStrings.SIGMOID_CURVE_MID:
+                    mouseParams.sigmoidMid = tempMouseAction.mouseParams.sigmoidMid;
+                    break;
+                case PropertyKeyStrings.SIGMOID_CURVE_WIDTH:
+                    mouseParams.sigmoidWidth = tempMouseAction.mouseParams.sigmoidWidth;
+                    break;
+                case PropertyKeyStrings.JUMP_CURVE_TAU:
+                    mouseParams.jumpTau = tempMouseAction.mouseParams.jumpTau;
                     break;
                 case PropertyKeyStrings.SENSITIVITY:
                     mouseParams.sensitivity = tempMouseAction.mouseParams.sensitivity;

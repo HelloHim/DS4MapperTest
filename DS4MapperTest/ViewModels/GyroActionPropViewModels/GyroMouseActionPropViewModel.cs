@@ -100,6 +100,137 @@ namespace DS4MapperTest.ViewModels.GyroActionPropViewModels
         }
         public event EventHandler GyroCutoffRecoveryChanged;
 
+        public bool GyroSmoothingDecay
+        {
+            get => action.mouseParams.gyroSmoothingDecay;
+            set
+            {
+                if (action.mouseParams.gyroSmoothingDecay == value) return;
+                action.mouseParams.gyroSmoothingDecay = value;
+                GyroSmoothingDecayChanged?.Invoke(this, EventArgs.Empty);
+                ActionPropertyChanged?.Invoke(this, EventArgs.Empty);
+            }
+        }
+        public event EventHandler GyroSmoothingDecayChanged;
+
+        public bool GyroOneEuro
+        {
+            get => action.mouseParams.gyroOneEuro;
+            set
+            {
+                if (action.mouseParams.gyroOneEuro == value) return;
+                action.mouseParams.gyroOneEuro = value;
+                GyroOneEuroChanged?.Invoke(this, EventArgs.Empty);
+                ActionPropertyChanged?.Invoke(this, EventArgs.Empty);
+            }
+        }
+        public event EventHandler GyroOneEuroChanged;
+
+        public double GyroOneEuroMinCutoff
+        {
+            get => action.mouseParams.gyroOneEuroMinCutoff;
+            set
+            {
+                if (!_modelReady) return;
+                double clamped = Math.Clamp(value, 0.0, 1000.0);
+                if (action.mouseParams.gyroOneEuroMinCutoff == clamped) return;
+                action.mouseParams.gyroOneEuroMinCutoff = clamped;
+                GyroOneEuroMinCutoffChanged?.Invoke(this, EventArgs.Empty);
+                ActionPropertyChanged?.Invoke(this, EventArgs.Empty);
+            }
+        }
+        public event EventHandler GyroOneEuroMinCutoffChanged;
+
+        public double GyroOneEuroSpeedCoeff
+        {
+            get => action.mouseParams.gyroOneEuroSpeedCoeff;
+            set
+            {
+                if (!_modelReady) return;
+                double clamped = Math.Clamp(value, 0.0, 1000.0);
+                if (action.mouseParams.gyroOneEuroSpeedCoeff == clamped) return;
+                action.mouseParams.gyroOneEuroSpeedCoeff = clamped;
+                GyroOneEuroSpeedCoeffChanged?.Invoke(this, EventArgs.Empty);
+                ActionPropertyChanged?.Invoke(this, EventArgs.Empty);
+            }
+        }
+        public event EventHandler GyroOneEuroSpeedCoeffChanged;
+
+        public double DecelBrakeStrength
+        {
+            get => action.mouseParams.decelBrakeStrength;
+            set
+            {
+                if (!_modelReady) return;
+                double clamped = Math.Clamp(value, 0.0, 1.0);
+                if (action.mouseParams.decelBrakeStrength == clamped) return;
+                action.mouseParams.decelBrakeStrength = clamped;
+                DecelBrakeStrengthChanged?.Invoke(this, EventArgs.Empty);
+                ActionPropertyChanged?.Invoke(this, EventArgs.Empty);
+            }
+        }
+        public event EventHandler DecelBrakeStrengthChanged;
+
+        public double DecelBrakeThreshold
+        {
+            get => action.mouseParams.decelBrakeThreshold;
+            set
+            {
+                if (!_modelReady) return;
+                double clamped = Math.Clamp(value, 0.0, 10000.0);
+                if (action.mouseParams.decelBrakeThreshold == clamped) return;
+                action.mouseParams.decelBrakeThreshold = clamped;
+                DecelBrakeThresholdChanged?.Invoke(this, EventArgs.Empty);
+                ActionPropertyChanged?.Invoke(this, EventArgs.Empty);
+            }
+        }
+        public event EventHandler DecelBrakeThresholdChanged;
+
+        public double SigmoidMid
+        {
+            get => action.mouseParams.sigmoidMid;
+            set
+            {
+                if (!_modelReady) return;
+                double clamped = Math.Clamp(value, 0.0, 1000.0);
+                if (action.mouseParams.sigmoidMid == clamped) return;
+                action.mouseParams.sigmoidMid = clamped;
+                SigmoidMidChanged?.Invoke(this, EventArgs.Empty);
+                ActionPropertyChanged?.Invoke(this, EventArgs.Empty);
+            }
+        }
+        public event EventHandler SigmoidMidChanged;
+
+        public double SigmoidWidth
+        {
+            get => action.mouseParams.sigmoidWidth;
+            set
+            {
+                if (!_modelReady) return;
+                double clamped = Math.Clamp(value, 0.0, 1000.0);
+                if (action.mouseParams.sigmoidWidth == clamped) return;
+                action.mouseParams.sigmoidWidth = clamped;
+                SigmoidWidthChanged?.Invoke(this, EventArgs.Empty);
+                ActionPropertyChanged?.Invoke(this, EventArgs.Empty);
+            }
+        }
+        public event EventHandler SigmoidWidthChanged;
+
+        public double JumpTau
+        {
+            get => action.mouseParams.jumpTau;
+            set
+            {
+                if (!_modelReady) return;
+                double clamped = Math.Clamp(value, 0.0, 1000.0);
+                if (action.mouseParams.jumpTau == clamped) return;
+                action.mouseParams.jumpTau = clamped;
+                JumpTauChanged?.Invoke(this, EventArgs.Empty);
+                ActionPropertyChanged?.Invoke(this, EventArgs.Empty);
+            }
+        }
+        public event EventHandler JumpTauChanged;
+
         public double GyroAngleSnapDegrees
         {
             get => action.mouseParams.gyroAngleSnapDegrees;
@@ -283,6 +414,8 @@ namespace DS4MapperTest.ViewModels.GyroActionPropViewModels
             new AccelCurveChoiceItem("Cubic", GyroMouseAccelCurveChoice.Cubic),
             new AccelCurveChoiceItem("Power", GyroMouseAccelCurveChoice.Power),
             new AccelCurveChoiceItem("Natural", GyroMouseAccelCurveChoice.Natural),
+            new AccelCurveChoiceItem("Sigmoid", GyroMouseAccelCurveChoice.Sigmoid),
+            new AccelCurveChoiceItem("Jump", GyroMouseAccelCurveChoice.Jump),
         };
         public List<AccelCurveChoiceItem> AccelCurveChoiceItems => accelCurveChoiceItems;
 
@@ -404,6 +537,7 @@ namespace DS4MapperTest.ViewModels.GyroActionPropViewModels
                     case GyroMouseAccelCurveChoice.Linear:
                     case GyroMouseAccelCurveChoice.Quadratic:
                     case GyroMouseAccelCurveChoice.Cubic:
+                    case GyroMouseAccelCurveChoice.Jump:
                         result = true;
                         break;
                     default:
@@ -440,13 +574,23 @@ namespace DS4MapperTest.ViewModels.GyroActionPropViewModels
             get => action.mouseParams.accelCurve == GyroMouseAccelCurveChoice.Natural;
         }
 
+        public bool SigmoidCurveUsed
+        {
+            get => action.mouseParams.accelCurve == GyroMouseAccelCurveChoice.Sigmoid;
+        }
+
+        public bool JumpCurveUsed
+        {
+            get => action.mouseParams.accelCurve == GyroMouseAccelCurveChoice.Jump;
+        }
+
         public double PowerCurveVRef
         {
             get => action.mouseParams.powerVRef;
             set
             {
                 if (!_modelReady) return;
-                double powerVRef = Math.Clamp(value, 0.1, 500.0);
+                double powerVRef = Math.Clamp(value, 0.001, 500.0);
                 if (action.mouseParams.powerVRef == powerVRef) return;
                 action.mouseParams.powerVRef = powerVRef;
                 PowerCurveVRefChanged?.Invoke(this, EventArgs.Empty);
@@ -461,7 +605,7 @@ namespace DS4MapperTest.ViewModels.GyroActionPropViewModels
             set
             {
                 if (!_modelReady) return;
-                double powerExponent = Math.Clamp(value, 1.0, 500.0);
+                double powerExponent = Math.Clamp(value, 0.01, 500.0);
                 if (action.mouseParams.powerExponent == powerExponent) return;
                 action.mouseParams.powerExponent = powerExponent;
                 PowerCurveExponentChanged?.Invoke(this, EventArgs.Empty);
@@ -1546,6 +1690,69 @@ namespace DS4MapperTest.ViewModels.GyroActionPropViewModels
         public event EventHandler HighlightGyroCutoffRecoveryChanged;
 
 
+        public bool HighlightGyroSmoothingDecay
+        {
+            get => action.ParentAction == null ||
+                baseAction.ChangedProperties.Contains(GyroMouse.PropertyKeyStrings.GYRO_SMOOTHING_DECAY);
+        }
+        public event EventHandler HighlightGyroSmoothingDecayChanged;
+
+        public bool HighlightGyroOneEuro
+        {
+            get => action.ParentAction == null ||
+                baseAction.ChangedProperties.Contains(GyroMouse.PropertyKeyStrings.GYRO_ONE_EURO);
+        }
+        public event EventHandler HighlightGyroOneEuroChanged;
+
+        public bool HighlightGyroOneEuroMinCutoff
+        {
+            get => action.ParentAction == null ||
+                baseAction.ChangedProperties.Contains(GyroMouse.PropertyKeyStrings.GYRO_ONE_EURO_MIN_CUTOFF);
+        }
+        public event EventHandler HighlightGyroOneEuroMinCutoffChanged;
+
+        public bool HighlightGyroOneEuroSpeedCoeff
+        {
+            get => action.ParentAction == null ||
+                baseAction.ChangedProperties.Contains(GyroMouse.PropertyKeyStrings.GYRO_ONE_EURO_SPEED_COEFF);
+        }
+        public event EventHandler HighlightGyroOneEuroSpeedCoeffChanged;
+
+        public bool HighlightDecelBrakeStrength
+        {
+            get => action.ParentAction == null ||
+                baseAction.ChangedProperties.Contains(GyroMouse.PropertyKeyStrings.DECEL_BRAKE_STRENGTH);
+        }
+        public event EventHandler HighlightDecelBrakeStrengthChanged;
+
+        public bool HighlightDecelBrakeThreshold
+        {
+            get => action.ParentAction == null ||
+                baseAction.ChangedProperties.Contains(GyroMouse.PropertyKeyStrings.DECEL_BRAKE_THRESHOLD);
+        }
+        public event EventHandler HighlightDecelBrakeThresholdChanged;
+
+        public bool HighlightSigmoidMid
+        {
+            get => action.ParentAction == null ||
+                baseAction.ChangedProperties.Contains(GyroMouse.PropertyKeyStrings.SIGMOID_CURVE_MID);
+        }
+        public event EventHandler HighlightSigmoidMidChanged;
+
+        public bool HighlightSigmoidWidth
+        {
+            get => action.ParentAction == null ||
+                baseAction.ChangedProperties.Contains(GyroMouse.PropertyKeyStrings.SIGMOID_CURVE_WIDTH);
+        }
+        public event EventHandler HighlightSigmoidWidthChanged;
+
+        public bool HighlightJumpTau
+        {
+            get => action.ParentAction == null ||
+                baseAction.ChangedProperties.Contains(GyroMouse.PropertyKeyStrings.JUMP_CURVE_TAU);
+        }
+        public event EventHandler HighlightJumpTauChanged;
+
         public bool HighlightGyroAngleSnapDegrees
         {
             get => action.ParentAction == null ||
@@ -1800,6 +2007,9 @@ namespace DS4MapperTest.ViewModels.GyroActionPropViewModels
                     NaturalVHalf = GyroMouseParams.NATURAL_VHALF_DEFAULT;
                     PowerCurveVRef = GyroMouseParams.POWER_VREF_DEFAULT;
                     PowerCurveExponent = GyroMouseParams.POWER_EXPONENT_DEFAULT;
+                    SigmoidMid = GyroMouseParams.SIGMOID_MID_DEFAULT;
+                    SigmoidWidth = GyroMouseParams.SIGMOID_WIDTH_DEFAULT;
+                    JumpTau = GyroMouseParams.JUMP_TAU_DEFAULT;
                 }
                 finally
                 {
@@ -1819,6 +2029,15 @@ namespace DS4MapperTest.ViewModels.GyroActionPropViewModels
             GyroSmoothThresholdChanged += GyroMouseActionPropViewModel_GyroSmoothThresholdChanged;
             GyroCutoffSpeedChanged += GyroMouseActionPropViewModel_GyroCutoffSpeedChanged;
             GyroCutoffRecoveryChanged += GyroMouseActionPropViewModel_GyroCutoffRecoveryChanged;
+            GyroSmoothingDecayChanged += GyroMouseActionPropViewModel_GyroSmoothingDecayChanged;
+            GyroOneEuroChanged += GyroMouseActionPropViewModel_GyroOneEuroChanged;
+            GyroOneEuroMinCutoffChanged += GyroMouseActionPropViewModel_GyroOneEuroMinCutoffChanged;
+            GyroOneEuroSpeedCoeffChanged += GyroMouseActionPropViewModel_GyroOneEuroSpeedCoeffChanged;
+            DecelBrakeStrengthChanged += GyroMouseActionPropViewModel_DecelBrakeStrengthChanged;
+            DecelBrakeThresholdChanged += GyroMouseActionPropViewModel_DecelBrakeThresholdChanged;
+            SigmoidMidChanged += GyroMouseActionPropViewModel_SigmoidMidChanged;
+            SigmoidWidthChanged += GyroMouseActionPropViewModel_SigmoidWidthChanged;
+            JumpTauChanged += GyroMouseActionPropViewModel_JumpTauChanged;
             GyroAngleSnapDegreesChanged += GyroMouseActionPropViewModel_GyroAngleSnapDegreesChanged;
             GyroSmoothAngleSnapChanged += GyroMouseActionPropViewModel_GyroSmoothAngleSnapChanged;
             GyroTriggerCondChoiceChanged += GyroMouseActionPropViewModel_GyroTriggerCondChoiceChanged;
@@ -2027,6 +2246,11 @@ namespace DS4MapperTest.ViewModels.GyroActionPropViewModels
                 nameof(UsesMaxThreshold),
                 nameof(PowerCurveUsed),
                 nameof(NaturalCurveUsed),
+                nameof(SigmoidCurveUsed),
+                nameof(JumpCurveUsed),
+                nameof(SigmoidMid),
+                nameof(SigmoidWidth),
+                nameof(JumpTau),
                 nameof(MinAccelXSens),
                 nameof(MinAccelYSens),
                 nameof(MaxAccelXSens),
@@ -2447,6 +2671,141 @@ namespace DS4MapperTest.ViewModels.GyroActionPropViewModels
             });
 
             HighlightVerticalDeadZoneChanged?.Invoke(this, EventArgs.Empty);
+        }
+
+        private void GyroMouseActionPropViewModel_GyroSmoothingDecayChanged(object sender, EventArgs e)
+        {
+            if (!action.ChangedProperties.Contains(GyroMouse.PropertyKeyStrings.GYRO_SMOOTHING_DECAY))
+            {
+                action.ChangedProperties.Add(GyroMouse.PropertyKeyStrings.GYRO_SMOOTHING_DECAY);
+            }
+
+            ExecuteInMapperThread(() =>
+            {
+                action.RaiseNotifyPropertyChange(mapper, GyroMouse.PropertyKeyStrings.GYRO_SMOOTHING_DECAY);
+            });
+
+            HighlightGyroSmoothingDecayChanged?.Invoke(this, EventArgs.Empty);
+        }
+
+        private void GyroMouseActionPropViewModel_GyroOneEuroChanged(object sender, EventArgs e)
+        {
+            if (!action.ChangedProperties.Contains(GyroMouse.PropertyKeyStrings.GYRO_ONE_EURO))
+            {
+                action.ChangedProperties.Add(GyroMouse.PropertyKeyStrings.GYRO_ONE_EURO);
+            }
+
+            ExecuteInMapperThread(() =>
+            {
+                action.RaiseNotifyPropertyChange(mapper, GyroMouse.PropertyKeyStrings.GYRO_ONE_EURO);
+            });
+
+            HighlightGyroOneEuroChanged?.Invoke(this, EventArgs.Empty);
+        }
+
+        private void GyroMouseActionPropViewModel_GyroOneEuroMinCutoffChanged(object sender, EventArgs e)
+        {
+            if (!action.ChangedProperties.Contains(GyroMouse.PropertyKeyStrings.GYRO_ONE_EURO_MIN_CUTOFF))
+            {
+                action.ChangedProperties.Add(GyroMouse.PropertyKeyStrings.GYRO_ONE_EURO_MIN_CUTOFF);
+            }
+
+            ExecuteInMapperThread(() =>
+            {
+                action.RaiseNotifyPropertyChange(mapper, GyroMouse.PropertyKeyStrings.GYRO_ONE_EURO_MIN_CUTOFF);
+            });
+
+            HighlightGyroOneEuroMinCutoffChanged?.Invoke(this, EventArgs.Empty);
+        }
+
+        private void GyroMouseActionPropViewModel_GyroOneEuroSpeedCoeffChanged(object sender, EventArgs e)
+        {
+            if (!action.ChangedProperties.Contains(GyroMouse.PropertyKeyStrings.GYRO_ONE_EURO_SPEED_COEFF))
+            {
+                action.ChangedProperties.Add(GyroMouse.PropertyKeyStrings.GYRO_ONE_EURO_SPEED_COEFF);
+            }
+
+            ExecuteInMapperThread(() =>
+            {
+                action.RaiseNotifyPropertyChange(mapper, GyroMouse.PropertyKeyStrings.GYRO_ONE_EURO_SPEED_COEFF);
+            });
+
+            HighlightGyroOneEuroSpeedCoeffChanged?.Invoke(this, EventArgs.Empty);
+        }
+
+        private void GyroMouseActionPropViewModel_DecelBrakeStrengthChanged(object sender, EventArgs e)
+        {
+            if (!action.ChangedProperties.Contains(GyroMouse.PropertyKeyStrings.DECEL_BRAKE_STRENGTH))
+            {
+                action.ChangedProperties.Add(GyroMouse.PropertyKeyStrings.DECEL_BRAKE_STRENGTH);
+            }
+
+            ExecuteInMapperThread(() =>
+            {
+                action.RaiseNotifyPropertyChange(mapper, GyroMouse.PropertyKeyStrings.DECEL_BRAKE_STRENGTH);
+            });
+
+            HighlightDecelBrakeStrengthChanged?.Invoke(this, EventArgs.Empty);
+        }
+
+        private void GyroMouseActionPropViewModel_DecelBrakeThresholdChanged(object sender, EventArgs e)
+        {
+            if (!action.ChangedProperties.Contains(GyroMouse.PropertyKeyStrings.DECEL_BRAKE_THRESHOLD))
+            {
+                action.ChangedProperties.Add(GyroMouse.PropertyKeyStrings.DECEL_BRAKE_THRESHOLD);
+            }
+
+            ExecuteInMapperThread(() =>
+            {
+                action.RaiseNotifyPropertyChange(mapper, GyroMouse.PropertyKeyStrings.DECEL_BRAKE_THRESHOLD);
+            });
+
+            HighlightDecelBrakeThresholdChanged?.Invoke(this, EventArgs.Empty);
+        }
+
+        private void GyroMouseActionPropViewModel_SigmoidMidChanged(object sender, EventArgs e)
+        {
+            if (!action.ChangedProperties.Contains(GyroMouse.PropertyKeyStrings.SIGMOID_CURVE_MID))
+            {
+                action.ChangedProperties.Add(GyroMouse.PropertyKeyStrings.SIGMOID_CURVE_MID);
+            }
+
+            ExecuteInMapperThread(() =>
+            {
+                action.RaiseNotifyPropertyChange(mapper, GyroMouse.PropertyKeyStrings.SIGMOID_CURVE_MID);
+            });
+
+            HighlightSigmoidMidChanged?.Invoke(this, EventArgs.Empty);
+        }
+
+        private void GyroMouseActionPropViewModel_SigmoidWidthChanged(object sender, EventArgs e)
+        {
+            if (!action.ChangedProperties.Contains(GyroMouse.PropertyKeyStrings.SIGMOID_CURVE_WIDTH))
+            {
+                action.ChangedProperties.Add(GyroMouse.PropertyKeyStrings.SIGMOID_CURVE_WIDTH);
+            }
+
+            ExecuteInMapperThread(() =>
+            {
+                action.RaiseNotifyPropertyChange(mapper, GyroMouse.PropertyKeyStrings.SIGMOID_CURVE_WIDTH);
+            });
+
+            HighlightSigmoidWidthChanged?.Invoke(this, EventArgs.Empty);
+        }
+
+        private void GyroMouseActionPropViewModel_JumpTauChanged(object sender, EventArgs e)
+        {
+            if (!action.ChangedProperties.Contains(GyroMouse.PropertyKeyStrings.JUMP_CURVE_TAU))
+            {
+                action.ChangedProperties.Add(GyroMouse.PropertyKeyStrings.JUMP_CURVE_TAU);
+            }
+
+            ExecuteInMapperThread(() =>
+            {
+                action.RaiseNotifyPropertyChange(mapper, GyroMouse.PropertyKeyStrings.JUMP_CURVE_TAU);
+            });
+
+            HighlightJumpTauChanged?.Invoke(this, EventArgs.Empty);
         }
 
         private void GyroMouseActionPropViewModel_GyroAngleSnapDegreesChanged(object sender, EventArgs e)

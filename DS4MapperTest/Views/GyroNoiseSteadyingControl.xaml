@@ -204,6 +204,20 @@
                                     <ColumnDefinition Width="190"/>
                                     <ColumnDefinition Width="Auto"/>
                                 </Grid.ColumnDefinitions>
+                                <TextBlock Grid.Column="0" Text="Speed Dependent Smoothing" Style="{StaticResource NoiseRowLabel}"
+                                           ToolTip="GYRO_SMOOTHING_DECAY. Replaces the smoothing window with JoyShockMapper custom curve's speed dependent smoothing: the time constant shrinks as the gyro speeds up, using the smoothing time and threshold above."/>
+                                <CheckBox Grid.Column="1" Style="{StaticResource JsmccToggleStyle}"
+                                          ToolTip="GYRO_SMOOTHING_DECAY. Replaces the smoothing window with JoyShockMapper custom curve's speed dependent smoothing: the time constant shrinks as the gyro speeds up, using the smoothing time and threshold above."
+                                          IsChecked="{Binding GyroSmoothingDecay}"/>
+                            </Grid>
+                        </Border>
+
+                        <Border Style="{StaticResource NoiseRowBorder}">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="190"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                </Grid.ColumnDefinitions>
                                 <TextBlock Grid.Column="0" Text="Cutoff Speed" Style="{StaticResource NoiseRowLabel}"
                                            ToolTip="GYRO_CUTOFF_SPEED. Gyro input is ignored below this speed. A last resort stability option."/>
                                 <StackPanel Grid.Column="1" Orientation="Horizontal">
@@ -228,6 +242,94 @@
                                                       Width="110" Style="{StaticResource JsmccNumericUpDownStyle}"
                                                       Value="{Binding GyroCutoffRecovery, FallbackValue='0.0'}"/>
                                     <TextBlock Text="dps" Style="{StaticResource NoiseUnitLabel}"/>
+                                </StackPanel>
+                            </Grid>
+                        </Border>
+                    </StackPanel>
+                </Border>
+
+                <Border Style="{StaticResource JsmccCardBorder}">
+                    <StackPanel>
+                        <TextBlock Text="JoyShockMapper One Euro Filter" Style="{StaticResource JsmccCardTitle}" Margin="0,0,0,6"
+                                   ToolTip="JoyShockMapper custom curve's One Euro filter on the gyro (ONE_EURO_FILTER, ONE_EURO_MIN_CUTOFF, ONE_EURO_SPEED_COEFF). It runs on the gyro speed before the cutoff and the sensitivity, and is not the app's own smoothing filter."/>
+                        <Border Style="{StaticResource NoiseRowBorder}">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="190"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Grid.Column="0" Text="One Euro Filter" Style="{StaticResource NoiseRowLabel}"
+                                           ToolTip="ONE_EURO_FILTER. Smooths the gyro at low speed and leaves it responsive at high speed."/>
+                                <CheckBox Grid.Column="1" Style="{StaticResource JsmccToggleStyle}"
+                                          ToolTip="ONE_EURO_FILTER. Smooths the gyro at low speed and leaves it responsive at high speed."
+                                          IsChecked="{Binding GyroOneEuro}"/>
+                            </Grid>
+                        </Border>
+                        <Border Style="{StaticResource NoiseRowBorder}">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="190"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Grid.Column="0" Text="Minimum Cutoff" Style="{StaticResource NoiseRowLabel}"
+                                           ToolTip="ONE_EURO_MIN_CUTOFF. The filter's cutoff frequency when the gyro is nearly still. Lower it to reduce slow speed jitter."/>
+                                <StackPanel Grid.Column="1" Orientation="Horizontal">
+                                    <hc:NumericUpDown Minimum="0.0" Maximum="1000.0" DecimalPlaces="2" Increment="0.5"
+                                                      Width="110" Style="{StaticResource JsmccNumericUpDownStyle}"
+                                                      Value="{Binding GyroOneEuroMinCutoff, FallbackValue='6.0'}"/>
+                                    <TextBlock Text="Hz" Style="{StaticResource NoiseUnitLabel}"/>
+                                </StackPanel>
+                            </Grid>
+                        </Border>
+                        <Border Style="{StaticResource NoiseRowBorder}">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="190"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Grid.Column="0" Text="Speed Coefficient" Style="{StaticResource NoiseRowLabel}"
+                                           ToolTip="ONE_EURO_SPEED_COEFF. How fast the cutoff rises with the gyro speed. Raise it to reduce speed lag."/>
+                                <StackPanel Grid.Column="1" Orientation="Horizontal">
+                                    <hc:NumericUpDown Minimum="0.0" Maximum="1000.0" DecimalPlaces="3" Increment="0.05"
+                                                      Width="110" Style="{StaticResource JsmccNumericUpDownStyle}"
+                                                      Value="{Binding GyroOneEuroSpeedCoeff, FallbackValue='0.3'}"/>
+                                </StackPanel>
+                            </Grid>
+                        </Border>
+                    </StackPanel>
+                </Border>
+
+                <Border Style="{StaticResource JsmccCardBorder}">
+                    <StackPanel>
+                        <TextBlock Text="Deceleration Brake" Style="{StaticResource JsmccCardTitle}" Margin="0,0,0,6"
+                                   ToolTip="JoyShockMapper custom curve's deceleration brake (DECEL_BRAKE_STRENGTH, DECEL_BRAKE_THRESHOLD): it scales the gyro down while the gyro slows quickly, between 2 and 60 deg/s."/>
+                        <Border Style="{StaticResource NoiseRowBorder}">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="190"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Grid.Column="0" Text="Strength" Style="{StaticResource NoiseRowLabel}"
+                                           ToolTip="DECEL_BRAKE_STRENGTH. How much the gyro is scaled down at full braking, 0 to 1. 0 turns the brake off."/>
+                                <StackPanel Grid.Column="1" Orientation="Horizontal">
+                                    <hc:NumericUpDown Minimum="0.0" Maximum="1.0" DecimalPlaces="2" Increment="0.05"
+                                                      Width="110" Style="{StaticResource JsmccNumericUpDownStyle}"
+                                                      Value="{Binding DecelBrakeStrength, FallbackValue='0.0'}"/>
+                                </StackPanel>
+                            </Grid>
+                        </Border>
+                        <Border Style="{StaticResource NoiseRowBorder}">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="190"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Grid.Column="0" Text="Threshold" Style="{StaticResource NoiseRowLabel}"
+                                           ToolTip="DECEL_BRAKE_THRESHOLD. How quickly the gyro must slow down before the brake starts. Lower values brake more easily."/>
+                                <StackPanel Grid.Column="1" Orientation="Horizontal">
+                                    <hc:NumericUpDown Minimum="0.0" Maximum="10000.0" DecimalPlaces="1" Increment="1"
+                                                      Width="110" Style="{StaticResource JsmccNumericUpDownStyle}"
+                                                      Value="{Binding DecelBrakeThreshold, FallbackValue='25.0'}"/>
                                 </StackPanel>
                             </Grid>
                         </Border>

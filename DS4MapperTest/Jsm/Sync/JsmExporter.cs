@@ -435,12 +435,6 @@ namespace DS4MapperTest.Jsm.Sync
                 yield break;
             }
 
-            JObject settings = gyro.Settings;
-            if (settings?["HorizontalControl"]?.Type == JTokenType.String && settings["HorizontalControl"].Value<string>() == "YawPlusRoll")
-            {
-                yield return new JsmUiOnlyItem("GYRO_SPACE = YAW_PLUS_ROLL", "Gyroscope GyroMouseAction HorizontalControl",
-                    "a YawPlusRoll horizontal source is JSM-CC's YAW_PLUS_ROLL with ROLL_CONTRIBUTION", true, 14);
-            }
         }
 
         // The gyro action's UI only settings that make it feel different from JoyShockMapper
@@ -486,18 +480,6 @@ namespace DS4MapperTest.Jsm.Sync
                         ? "0: only polls with no motion are dropped (1.0 turns it off); JoyShockMapper has no equivalent"
                         : "output below " + Show(minThreshold) + " is dropped (1.0 turns it off); JoyShockMapper has no equivalent",
                     minThreshold != 0.0);
-            }
-
-            double angleSnap = Number(settings, "GyroAngleSnapDegrees", 0.0);
-            if (angleSnap != 0.0)
-            {
-                yield return new JsmUiOnlyItem("Gyro angle snap", where + "GyroAngleSnapDegrees", Show(angleSnap) +
-                    " degrees; official JoyShockMapper has no angle snap", true);
-            }
-
-            if (Bool(settings, "GyroSmoothAngleSnap", false))
-            {
-                yield return new JsmUiOnlyItem("Gyro smooth angle snap", where + "GyroSmoothAngleSnap", "official JoyShockMapper has no angle snap", true);
             }
 
             bool compensation = Bool(settings, "MultiplierCompensation", false);

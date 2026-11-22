@@ -284,23 +284,24 @@ namespace DS4MapperUnitTests.Jsm
         }
 
         // YAW_PLUS_ROLL is a JSM-CC value (official JSM at bb69784 has no such GyroSpace). The app
-        // holds it as a horizontal YawPlusRoll source with ROLL_CONTRIBUTION, so for now it is
-        // reported and the model's space is left alone instead of being read as LOCAL.
+        // holds it as a horizontal YawPlusRoll source: all of the yaw and ROLL_CONTRIBUTION percent
+        // of the roll, with pitch on the vertical axis (JsmccGyroProjectionTests has the rest).
         [TestMethod]
-        public void GyroSpace_YawPlusRoll_IsReportedAndLeavesTheSpaceAlone()
+        public void GyroSpace_YawPlusRoll_IsTheYawPlusRollSource()
         {
             UniversalProfile before = Merge(WithUiGyroAction(), "GYRO_SENS = 1\nGYRO_SPACE = WORLD_TURN").Model;
 
-            JsmMergeResult result = MergeWithIdentity(before, "GYRO_SENS = 1\nGYRO_SPACE = YAW_PLUS_ROLL");
+            JsmMergeResult result = MergeWithIdentity(before, "GYRO_SENS = 1\nGYRO_SPACE = YAW_PLUS_ROLL\nROLL_CONTRIBUTION = 25");
 
-            Assert.AreEqual("WorldTurn", (string)GyroSettings(result.Model)["GyroSpace"]);
-            JsmMergeEntry entry = NotMergedOnLine(result, 2).Single();
-            Assert.AreEqual("GYRO_SPACE", entry.Subject);
-            Assert.AreEqual(14, entry.Step);
+            JObject settings = GyroSettings(result.Model);
+            Assert.AreEqual("LocalSpace", (string)settings["GyroSpace"]);
+            Assert.AreEqual("YawPlusRoll", (string)settings["HorizontalControl"]);
+            Assert.AreEqual(25.0, (double)settings["HorizontalRollContribution"]);
+            Assert.AreEqual(0, NotMergedOnLine(result, 2).Count(), result.Report.Render());
 
             JsmMergeResult alone = MergeWithIdentity(Baseline(), "GYRO_SPACE = YAW_PLUS_ROLL");
-            Assert.IsNull(PayloadOf(alone.Model, UniversalInputId.Gyroscope), "a line that is not merged creates no action");
-            Assert.AreEqual(1, NotMergedOnLine(alone, 1).Count());
+            Assert.IsNotNull(PayloadOf(alone.Model, UniversalInputId.Gyroscope), "a line that is merged creates the action");
+            Assert.AreEqual(0, NotMergedOnLine(alone, 1).Count());
         }
 
         // ---- GYRO_AXIS_X and GYRO_AXIS_Y ----------------------------------------------------------
@@ -402,6 +403,9 @@ namespace DS4MapperUnitTests.Jsm
 
             UniversalProfile yawPlusRoll = Merge(WithUiGyroAction(), "GYRO_SENS = 1").Model;
             GyroSettings(yawPlusRoll)["HorizontalControl"] = "YawPlusRoll";
+            // JSM-CC's YAW_PLUS_ROLL (all of the yaw, any roll share, pitch below) is the space's, not the axis source's.
+            Assert.AreEqual(JsmReadKind.Default, DS4MapperTest.Jsm.Projection.JsmGyroProjection.ReadAxisSource(yawPlusRoll, "MOUSE_X_FROM_GYRO_AXIS").Kind);
+            GyroSettings(yawPlusRoll)["HorizontalYawContribution"] = 60.0;
             Assert.AreEqual(JsmReadKind.UiOnly, DS4MapperTest.Jsm.Projection.JsmGyroProjection.ReadAxisSource(yawPlusRoll, "MOUSE_X_FROM_GYRO_AXIS").Kind);
         }
 

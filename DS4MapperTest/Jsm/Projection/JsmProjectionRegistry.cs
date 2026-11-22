@@ -385,7 +385,8 @@ namespace DS4MapperTest.Jsm.Projection
                     string.Join(", ", JsmGyroProjection.OwnedKeys[group]), JsmProjectionSection.Gyro,
                     JsmGyroProjection.GroupCommands(group).Select(command => new JsmEntryKey(command)),
                     (model, context) => JsmProjectionRead.From(JsmGyroProjection.Read(model).Reads.Single(read => read.Group == group).Read),
-                    model => JsmGyroProjection.Region(model, group));
+                    model => JsmGyroProjection.Region(model, group),
+                    removesLines: group == JsmGyroProjection.EuroGroup);
             }
 
             // "A,GYRO_SENS = ..." and the other sensitivity modeshifts: the gyro's Button Sensitivity

@@ -29,12 +29,16 @@ namespace DS4MapperTest.Jsm.Projection
             "GYRO_SPACE", "GYRO_AXIS_X", "GYRO_AXIS_Y", "GYRO_ON", "GYRO_OFF", "NO_GYRO_BUTTON",
             "MOUSE_X_FROM_GYRO_AXIS", "MOUSE_Y_FROM_GYRO_AXIS", "GYRO_OUTPUT",
             "GYRO_SMOOTH_TIME", "GYRO_SMOOTH_THRESHOLD", "GYRO_CUTOFF_SPEED", "GYRO_CUTOFF_RECOVERY",
+            "ACCEL_CURVE", "ACCEL_NATURAL_VHALF", "ACCEL_POWER_VREF", "ACCEL_POWER_EXPONENT", "ACCEL_SIGMOID_MID",
+            "ACCEL_SIGMOID_WIDTH", "ACCEL_JUMP_TAU", "ONE_EURO_FILTER", "ONE_EURO_MIN_CUTOFF", "ONE_EURO_SPEED_COEFF",
+            "GYRO_ANGLE_SNAP", "GYRO_ANGLE_SNAP_EASE", "ROLL_CONTRIBUTION", "GYRO_SMOOTHING_DECAY",
+            "DECEL_BRAKE_STRENGTH", "DECEL_BRAKE_THRESHOLD",
         };
 
         private const string NoGyroButton = "NO_GYRO_BUTTON";
 
-        // A JSM-CC value of GYRO_SPACE: the app expresses it as a horizontal YawPlusRoll source,
-        // which needs ROLL_CONTRIBUTION.
+        // A JSM-CC value of GYRO_SPACE: the app expresses it as a horizontal YawPlusRoll source (the whole yaw and
+        // ROLL_CONTRIBUTION percent of the roll) with the vertical axis on pitch.
         private const string YawPlusRoll = "YAW_PLUS_ROLL";
 
         private static readonly string[] Keys =
@@ -43,7 +47,14 @@ namespace DS4MapperTest.Jsm.Projection
             "GYRO_SPACE", "MOUSE_X_FROM_GYRO_AXIS", "MOUSE_Y_FROM_GYRO_AXIS",
             "GYRO_AXIS_X", "GYRO_AXIS_Y", JsmSettingKeys.GyroButton, "GYRO_OUTPUT",
             "GYRO_SMOOTH_TIME", "GYRO_SMOOTH_THRESHOLD", "GYRO_CUTOFF_SPEED", "GYRO_CUTOFF_RECOVERY",
+            "ACCEL_CURVE", "ACCEL_NATURAL_VHALF", "ACCEL_POWER_VREF", "ACCEL_POWER_EXPONENT", "ACCEL_SIGMOID_MID",
+            "ACCEL_SIGMOID_WIDTH", "ACCEL_JUMP_TAU", "ONE_EURO_MIN_CUTOFF", "ONE_EURO_SPEED_COEFF",
+            "GYRO_ANGLE_SNAP", "GYRO_ANGLE_SNAP_EASE", "ROLL_CONTRIBUTION", "GYRO_SMOOTHING_DECAY",
+            "DECEL_BRAKE_STRENGTH", "DECEL_BRAKE_THRESHOLD",
         };
+
+        // ONE_EURO_FILTER is a macro, so it is not one of the keys above.
+        private const string OneEuroMacro = "ONE_EURO_FILTER";
 
         public static void Merge(UniversalProfile model, JsmScriptState state, JsmMergeReport report,
             List<JsmDiagnostic> diagnostics)
@@ -190,12 +201,38 @@ namespace DS4MapperTest.Jsm.Projection
             {
                 ResetIfLineGone(CutoffGroup, ApplyFilter(state, settings, report, CutoffGroup, "updated gyro cutoff"));
             }
+
+            if (Writes(DecayGroup))
+            {
+                ResetIfLineGone(DecayGroup, ApplySwitch(state, settings, report, "GYRO_SMOOTHING_DECAY", "GyroSmoothingDecay", "speed dependent gyro smoothing"));
+            }
+
+            if (Writes(EuroGroup))
+            {
+                ResetIfLineGone(EuroGroup, ApplyOneEuroMacro(state, settings, report));
+            }
+
+            if (Writes(EuroValuesGroup))
+            {
+                ResetIfLineGone(EuroValuesGroup, ApplyFilter(state, settings, report, EuroValuesGroup, "updated the gyro One Euro filter"));
+            }
+
+            if (Writes(SnapGroup))
+            {
+                ResetIfLineGone(SnapGroup, ApplySnap(state, settings, report));
+            }
+
+            if (Writes(BrakeGroup))
+            {
+                ResetIfLineGone(BrakeGroup, ApplyFilter(state, settings, report, BrakeGroup, "updated the gyro deceleration brake"));
+            }
         }
 
         private static string DefaultText(JsmScriptState state, string group)
         {
             if (group == SensitivityGroup) return "GYRO_SENS = 0";
             if (group == ButtonGroup) return "no gyro button, always on";
+            if (group == EuroGroup) return "the One Euro filter off";
             string key = groupKeys[group][0];
             return key + " = " + (state.Defaults.TryGet(key, out JsmValue value) ? value.Format() : "default");
         }
@@ -217,6 +254,15 @@ namespace DS4MapperTest.Jsm.Projection
         // JoyShockMapper smoothing window and cutoff (GyroActions/JsmGyroFilter.cs).
         internal const string SmoothGroup = "GYRO_SMOOTH_THRESHOLD";
         internal const string CutoffGroup = "GYRO_CUTOFF_SPEED";
+
+        // The JoyShockMapper custom curve gyro settings (GyroActions/JsmccGyro.cs): GYRO_SMOOTHING_DECAY; ONE_EURO_FILTER
+        // (the macro) and its two numbers; GYRO_ANGLE_SNAP with its ease; DECEL_BRAKE_STRENGTH with its threshold. The
+        // curve settings (ACCEL_*) are part of the sensitivity group, and ROLL_CONTRIBUTION of the space group.
+        internal const string DecayGroup = "GYRO_SMOOTHING_DECAY";
+        internal const string EuroGroup = "ONE_EURO_FILTER";
+        internal const string EuroValuesGroup = "ONE_EURO_MIN_CUTOFF";
+        internal const string SnapGroup = "GYRO_ANGLE_SNAP";
+        internal const string BrakeGroup = "DECEL_BRAKE_STRENGTH";
 
         // GYRO_OUTPUT: the gyro mouse's OutputMode (MOUSE, LEFT_STICK, RIGHT_STICK, PS_MOTION). A GyroPassthruAction
         // with no gyro buttons also reads as PS_MOTION.
@@ -245,13 +291,18 @@ namespace DS4MapperTest.Jsm.Projection
         internal static readonly string[] Groups =
         {
             SensitivityGroup, SpaceGroup, HorizontalSourceGroup, VerticalSourceGroup, HorizontalAxisGroup, VerticalAxisGroup, ButtonGroup, OutputGroup, SmoothGroup, CutoffGroup,
+            DecayGroup, EuroGroup, EuroValuesGroup, SnapGroup, BrakeGroup,
         };
 
         // The script variables of each group.
         private static readonly Dictionary<string, string[]> groupKeys = new Dictionary<string, string[]>(StringComparer.Ordinal)
         {
-            [SensitivityGroup] = new[] { "MIN_GYRO_SENS", "MAX_GYRO_SENS", "MIN_GYRO_THRESHOLD", "MAX_GYRO_THRESHOLD" },
-            [SpaceGroup] = new[] { "GYRO_SPACE" },
+            [SensitivityGroup] = new[]
+            {
+                "MIN_GYRO_SENS", "MAX_GYRO_SENS", "MIN_GYRO_THRESHOLD", "MAX_GYRO_THRESHOLD", "ACCEL_CURVE", "ACCEL_NATURAL_VHALF",
+                "ACCEL_POWER_VREF", "ACCEL_POWER_EXPONENT", "ACCEL_SIGMOID_MID", "ACCEL_SIGMOID_WIDTH", "ACCEL_JUMP_TAU",
+            },
+            [SpaceGroup] = new[] { "GYRO_SPACE", "ROLL_CONTRIBUTION" },
             [HorizontalSourceGroup] = new[] { "MOUSE_X_FROM_GYRO_AXIS" },
             [VerticalSourceGroup] = new[] { "MOUSE_Y_FROM_GYRO_AXIS" },
             [HorizontalAxisGroup] = new[] { "GYRO_AXIS_X" },
@@ -260,6 +311,11 @@ namespace DS4MapperTest.Jsm.Projection
             [OutputGroup] = new[] { "GYRO_OUTPUT" },
             [SmoothGroup] = new[] { "GYRO_SMOOTH_TIME", "GYRO_SMOOTH_THRESHOLD" },
             [CutoffGroup] = new[] { "GYRO_CUTOFF_SPEED", "GYRO_CUTOFF_RECOVERY" },
+            [DecayGroup] = new[] { "GYRO_SMOOTHING_DECAY" },
+            [EuroGroup] = new[] { OneEuroMacro },
+            [EuroValuesGroup] = new[] { "ONE_EURO_MIN_CUTOFF", "ONE_EURO_SPEED_COEFF" },
+            [SnapGroup] = new[] { "GYRO_ANGLE_SNAP", "GYRO_ANGLE_SNAP_EASE" },
+            [BrakeGroup] = new[] { "DECEL_BRAKE_STRENGTH", "DECEL_BRAKE_THRESHOLD" },
         };
 
         // The commands whose lines a group writes, in the order it writes them.
@@ -279,9 +335,9 @@ namespace DS4MapperTest.Jsm.Projection
             [SensitivityGroup] = new[]
             {
                 "AccelCurve", "Sensitivity", "VerticalSensitivity", "MinAccelXSens", "MinAccelYSens", "MaxAccelXSens", "MaxAccelYSens",
-                "MinGyroThreshold", "MaxGyroThreshold",
+                "MinGyroThreshold", "MaxGyroThreshold", "NaturalVHalf", "PowerVRef", "PowerExponent", "SigmoidMid", "SigmoidWidth", "JumpTau",
             },
-            [SpaceGroup] = new[] { "GyroSpace" },
+            [SpaceGroup] = new[] { "GyroSpace", "HorizontalControl", "VerticalControl", "HorizontalYawContribution", "HorizontalRollContribution" },
             [HorizontalSourceGroup] = new[] { "HorizontalControl", "HorizontalInvert" },
             [VerticalSourceGroup] = new[] { "VerticalControl", "VerticalInvert" },
             [HorizontalAxisGroup] = new[] { "HorizontalControl", "HorizontalInvert", "GyroSpaceInvertX" },
@@ -290,12 +346,18 @@ namespace DS4MapperTest.Jsm.Projection
             [OutputGroup] = new[] { "OutputMode" },
             [SmoothGroup] = new[] { "GyroSmoothTime", "GyroSmoothThreshold" },
             [CutoffGroup] = new[] { "GyroCutoffSpeed", "GyroCutoffRecovery" },
+            [DecayGroup] = new[] { "GyroSmoothingDecay" },
+            [EuroGroup] = new[] { "GyroOneEuro" },
+            [EuroValuesGroup] = new[] { "GyroOneEuroMinCutoff", "GyroOneEuroSpeedCoeff" },
+            [SnapGroup] = new[] { "GyroAngleSnapDegrees", "GyroSmoothAngleSnap" },
+            [BrakeGroup] = new[] { "DecelBrakeStrength", "DecelBrakeThreshold" },
         };
 
         private static bool HasLine(JsmScriptState state, string group)
         {
             return groupKeys[group].Any(key => state.Settings.TryGetExplicit(key, JsmButton.NONE, out _)) ||
-                (group == ButtonGroup && NoGyroButtonLine(state) > 0);
+                (group == ButtonGroup && NoGyroButtonLine(state) > 0) ||
+                (group == EuroGroup && state.Origins.TryGetMacro(OneEuroMacro, out _));
         }
 
         // What the base layer's gyro action is, and how each projection reads it.
@@ -395,6 +457,11 @@ namespace DS4MapperTest.Jsm.Projection
             reads[OutputGroup] = Guarded(() => ReadOutput(settings, profileSettings));
             reads[SmoothGroup] = Guarded(() => ReadFilter(settings, SmoothGroup));
             reads[CutoffGroup] = Guarded(() => ReadFilter(settings, CutoffGroup));
+            reads[DecayGroup] = Guarded(() => ReadSwitch(settings, "GYRO_SMOOTHING_DECAY", "GyroSmoothingDecay"));
+            reads[EuroGroup] = Guarded(() => ReadOneEuroMacro(settings));
+            reads[EuroValuesGroup] = Guarded(() => ReadFilter(settings, EuroValuesGroup));
+            reads[SnapGroup] = Guarded(() => ReadSnap(settings));
+            reads[BrakeGroup] = Guarded(() => ReadFilter(settings, BrakeGroup));
             return reads;
         }
 
@@ -405,9 +472,13 @@ namespace DS4MapperTest.Jsm.Projection
         // precision) numbers inside what JoyShockMapper accepts.
         private static (string FirstText, string FirstKey, double FirstDefault, string SecondText, string SecondKey, double SecondDefault) FilterKeys(string group)
         {
-            return group == SmoothGroup
-                ? ("GYRO_SMOOTH_TIME", "GyroSmoothTime", DefaultSmoothTime, "GYRO_SMOOTH_THRESHOLD", "GyroSmoothThreshold", 0.0)
-                : ("GYRO_CUTOFF_SPEED", "GyroCutoffSpeed", 0.0, "GYRO_CUTOFF_RECOVERY", "GyroCutoffRecovery", 0.0);
+            switch (group)
+            {
+                case SmoothGroup: return ("GYRO_SMOOTH_TIME", "GyroSmoothTime", DefaultSmoothTime, "GYRO_SMOOTH_THRESHOLD", "GyroSmoothThreshold", 0.0);
+                case EuroValuesGroup: return ("ONE_EURO_MIN_CUTOFF", "GyroOneEuroMinCutoff", 6.0, "ONE_EURO_SPEED_COEFF", "GyroOneEuroSpeedCoeff", 0.3);
+                case BrakeGroup: return ("DECEL_BRAKE_STRENGTH", "DecelBrakeStrength", 0.0, "DECEL_BRAKE_THRESHOLD", "DecelBrakeThreshold", 25.0);
+                default: return ("GYRO_CUTOFF_SPEED", "GyroCutoffSpeed", 0.0, "GYRO_CUTOFF_RECOVERY", "GyroCutoffRecovery", 0.0);
+            }
         }
 
         private static JsmSettingRead ReadFilter(JObject settings, string group)
@@ -420,6 +491,11 @@ namespace DS4MapperTest.Jsm.Projection
             if (why == null && group == SmoothGroup && first < MinimumSmoothTime)
             {
                 why = keys.FirstKey + " is below JoyShockMapper's minimum of " + MinimumSmoothTime.ToString(CultureInfo.InvariantCulture);
+            }
+
+            if (why == null && group == BrakeGroup && first > 1.0)
+            {
+                why = keys.FirstKey + " is above JSM-CC's maximum of 1";
             }
 
             if (why != null)
@@ -474,6 +550,275 @@ namespace DS4MapperTest.Jsm.Projection
                 report.Add(new JsmMergeEntry(JsmMergeEntryKind.Changed, key, UniversalInputId.Gyroscope.ToString(), what, 0, LineOf(state, key)));
             }
 
+            return changed;
+        }
+
+        // ---- GYRO_SMOOTHING_DECAY, ONE_EURO_FILTER, GYRO_ANGLE_SNAP --------------------------------
+
+        private static JsmSettingRead ReadSwitch(JObject settings, string command, string key)
+        {
+            if (!TryBool(settings, key, false, out bool on)) return Unreadable(key);
+            return on ? JsmSettingRead.Exact(new JsmSettingLine(command, "ON")) : JsmSettingRead.Default;
+        }
+
+        // The app does not save the default (off).
+        private static bool SetBoolOrKeepDefault(JObject settings, string key, bool value)
+        {
+            if ((settings[key] == null || settings[key].Type == JTokenType.Null) && !value)
+            {
+                return false;
+            }
+
+            return Set(settings, key, value);
+        }
+
+        private static bool ApplySwitch(JsmScriptState state, JObject settings, JsmMergeReport report, string command, string key, string what)
+        {
+            bool on = state.Settings.Get(command)?.IsOn ?? false;
+            bool changed = SetBoolOrKeepDefault(settings, key, on);
+            if (changed && HasAnyExplicit(state, command))
+            {
+                report.Add(new JsmMergeEntry(JsmMergeEntryKind.Changed, command, UniversalInputId.Gyroscope.ToString(),
+                    what + (on ? " on" : " off"), 0, LineOf(state, command)));
+            }
+
+            return changed;
+        }
+
+        // ONE_EURO_FILTER is a macro: the gyro goes through the filter once a line has said so, until the lines go.
+        private static JsmSettingRead ReadOneEuroMacro(JObject settings)
+        {
+            if (!TryBool(settings, "GyroOneEuro", false, out bool on)) return Unreadable("GyroOneEuro");
+            return on ? JsmSettingRead.Exact(new JsmSettingLine(OneEuroMacro, string.Empty)) : JsmSettingRead.Default;
+        }
+
+        private static bool ApplyOneEuroMacro(JsmScriptState state, JObject settings, JsmMergeReport report)
+        {
+            bool on = state.Origins.TryGetMacro(OneEuroMacro, out JsmOrigin origin);
+            bool changed = SetBoolOrKeepDefault(settings, "GyroOneEuro", on);
+            if (changed && on)
+            {
+                report.Add(new JsmMergeEntry(JsmMergeEntryKind.Changed, OneEuroMacro, UniversalInputId.Gyroscope.ToString(),
+                    "the gyro goes through the One Euro filter", 0, origin.Line));
+            }
+
+            return changed;
+        }
+
+        // GYRO_ANGLE_SNAP is a number of degrees from 0 to 45; GYRO_ANGLE_SNAP_EASE is a switch.
+        private static JsmSettingRead ReadSnap(JObject settings)
+        {
+            if (!TryNumber(settings, "GyroAngleSnapDegrees", 0.0, out double degrees)) return Unreadable("GyroAngleSnapDegrees");
+            if (!TryBool(settings, "GyroSmoothAngleSnap", false, out bool ease)) return Unreadable("GyroSmoothAngleSnap");
+            string why = ThresholdProblem("GyroAngleSnapDegrees", degrees);
+            if (why == null && degrees > 45.0) why = "GyroAngleSnapDegrees is above JSM-CC's maximum of 45";
+            if (why != null) return JsmSettingRead.UiOnly(why, true);
+
+            List<JsmSettingLine> lines = new List<JsmSettingLine>();
+            if (degrees != 0.0) lines.Add(new JsmSettingLine("GYRO_ANGLE_SNAP", Sync.JsmFormat.Number(degrees)));
+            if (ease) lines.Add(new JsmSettingLine("GYRO_ANGLE_SNAP_EASE", "ON"));
+            if (lines.Count == 0) return JsmSettingRead.Default;
+
+            why = Trial(settings, copy => WriteSnap(copy, degrees, ease));
+            return why != null ? JsmSettingRead.UiOnly(why, true) : JsmSettingRead.Exact(lines);
+        }
+
+        private static bool WriteSnap(JObject settings, double degrees, bool ease)
+        {
+            bool changed = SetOrKeepDefault(settings, "GyroAngleSnapDegrees", degrees, 0.0);
+            changed |= SetBoolOrKeepDefault(settings, "GyroSmoothAngleSnap", ease);
+            return changed;
+        }
+
+        private static bool ApplySnap(JsmScriptState state, JObject settings, JsmMergeReport report)
+        {
+            double degrees = JsmNumber.ToModelValue(state.Settings.Get("GYRO_ANGLE_SNAP").X);
+            bool ease = state.Settings.Get("GYRO_ANGLE_SNAP_EASE")?.IsOn ?? false;
+            bool changed = WriteSnap(settings, degrees, ease);
+            if (changed && HasAnyExplicit(state, "GYRO_ANGLE_SNAP", "GYRO_ANGLE_SNAP_EASE"))
+            {
+                string key = state.Settings.TryGetExplicit("GYRO_ANGLE_SNAP", JsmButton.NONE, out _) ? "GYRO_ANGLE_SNAP" : "GYRO_ANGLE_SNAP_EASE";
+                report.Add(new JsmMergeEntry(JsmMergeEntryKind.Changed, key, UniversalInputId.Gyroscope.ToString(), "updated gyro angle snapping", 0, LineOf(state, key)));
+            }
+
+            return changed;
+        }
+
+        // ---- ACCEL_CURVE and its numbers ------------------------------------------------------------
+
+        // JSM-CC curve name -> the app curve. The app's Linear and None are LINEAR (see WriteSensitivity); its Cubic has no
+        // JSM-CC name.
+        private static readonly Dictionary<string, string> curveModelNames = new Dictionary<string, string>(StringComparer.Ordinal)
+        {
+            ["NATURAL"] = "Natural", ["POWER"] = "Power", ["QUADRATIC"] = "Quadratic", ["SIGMOID"] = "Sigmoid", ["JUMP"] = "Jump",
+        };
+
+        // The numbers of the curves: the command, the key the app stores it under, JSM-CC's default and the app's own
+        // default (what a missing key means).
+        private static readonly (string Text, string Key, double JsmDefault, double AppDefault)[] curveNumbers =
+        {
+            ("ACCEL_NATURAL_VHALF", "NaturalVHalf", 200.0, 20.0),
+            ("ACCEL_POWER_VREF", "PowerVRef", 0.01, 1.0),
+            ("ACCEL_POWER_EXPONENT", "PowerExponent", 0.5, 1.0),
+            ("ACCEL_SIGMOID_MID", "SigmoidMid", 20.0, 20.0),
+            ("ACCEL_SIGMOID_WIDTH", "SigmoidWidth", 8.0, 8.0),
+            ("ACCEL_JUMP_TAU", "JumpTau", 1.5, 1.5),
+        };
+
+        private static IEnumerable<(string Text, string Key, double JsmDefault, double AppDefault)> NumbersOf(string curve)
+        {
+            switch (curve)
+            {
+                case "NATURAL": return curveNumbers.Where(number => number.Key == "NaturalVHalf");
+                case "POWER": return curveNumbers.Where(number => number.Key == "PowerVRef" || number.Key == "PowerExponent");
+                case "SIGMOID": return curveNumbers.Where(number => number.Key == "SigmoidMid" || number.Key == "SigmoidWidth");
+                case "JUMP": return curveNumbers.Where(number => number.Key == "JumpTau");
+                default: return Enumerable.Empty<(string, string, double, double)>();
+            }
+        }
+
+        // JSM-CC reaches the top of QUADRATIC and JUMP MAX_GYRO_THRESHOLD past MIN_GYRO_THRESHOLD; the app's thresholds are
+        // speeds, so its MaxGyroThreshold is the two added.
+        private static bool SpansThreshold(string curve) => curve == "QUADRATIC" || curve == "JUMP";
+
+        private static double AppMaxThreshold(string curve, double minThreshold, double textMax)
+        {
+            return SpansThreshold(curve) ? JsmNumber.ToModelValue((double)(float)(minThreshold + textMax)) : textMax;
+        }
+
+        private static JsmSettingRead ReadCurveSensitivity(JObject settings, string curve, double minX, double minY, double maxX, double maxY,
+            double minThreshold, double maxThreshold)
+        {
+            string jsmCurve = curveModelNames.First(pair => pair.Value == curve).Key;
+            string why = SensitivityProblem("MinAccelXSens", minX) ?? SensitivityProblem("MinAccelYSens", minY) ??
+                SensitivityProblem("MaxAccelXSens", maxX) ?? SensitivityProblem("MaxAccelYSens", maxY) ??
+                ThresholdProblem("MinGyroThreshold", minThreshold) ?? ThresholdProblem("MaxGyroThreshold", maxThreshold);
+            if (why != null) return JsmSettingRead.UiOnly(why, true);
+            if (minThreshold > maxThreshold)
+            {
+                return JsmSettingRead.UiOnly("MinGyroThreshold is above MaxGyroThreshold; JoyShockMapper does not swap them", true);
+            }
+
+            double textMax = SpansThreshold(jsmCurve) ? JsmNumber.ToModelValue((double)(float)(maxThreshold - minThreshold)) : maxThreshold;
+            if ((why = ThresholdProblem("MaxGyroThreshold", textMax)) != null) return JsmSettingRead.UiOnly(why, true);
+
+            Dictionary<string, double> values = new Dictionary<string, double>(StringComparer.Ordinal);
+            foreach (var number in curveNumbers)
+            {
+                if (!TryNumber(settings, number.Key, number.AppDefault, out double value)) return Unreadable(number.Key);
+                values[number.Key] = value;
+            }
+
+            foreach (var number in NumbersOf(jsmCurve))
+            {
+                if ((why = ThresholdProblem(number.Key, values[number.Key])) != null) return JsmSettingRead.UiOnly(why, true);
+            }
+
+            List<JsmSettingLine> lines = new List<JsmSettingLine>();
+            if (minX != 0.0 || minY != 0.0) lines.Add(new JsmSettingLine("MIN_GYRO_SENS", Sync.JsmFormat.Pair(minX, minY)));
+            if (maxX != 0.0 || maxY != 0.0) lines.Add(new JsmSettingLine("MAX_GYRO_SENS", Sync.JsmFormat.Pair(maxX, maxY)));
+            if (minThreshold != 0.0) lines.Add(new JsmSettingLine("MIN_GYRO_THRESHOLD", Sync.JsmFormat.Number(minThreshold)));
+            if (textMax != 0.0) lines.Add(new JsmSettingLine("MAX_GYRO_THRESHOLD", Sync.JsmFormat.Number(textMax)));
+            lines.Add(new JsmSettingLine("ACCEL_CURVE", jsmCurve));
+            foreach (var number in NumbersOf(jsmCurve))
+            {
+                if (values[number.Key] != number.JsmDefault) lines.Add(new JsmSettingLine(number.Text, Sync.JsmFormat.Number(values[number.Key])));
+            }
+
+            why = Trial(settings, copy => WriteCurveSensitivity(copy, jsmCurve, minX, minY, maxX, maxY, minThreshold, textMax, values, created: false));
+            return why != null ? JsmSettingRead.UiOnly(why, true) : JsmSettingRead.Exact(lines);
+        }
+
+        // A curve uses the acceleration values and thresholds, and only its own numbers; the others stay as the UI left
+        // them. A created action gets all of them.
+        private static bool WriteCurveSensitivity(JObject settings, string jsmCurve, double minX, double minY, double maxX, double maxY,
+            double minThreshold, double textMaxThreshold, IReadOnlyDictionary<string, double> values, bool created)
+        {
+            bool changed = Set(settings, "AccelCurve", curveModelNames[jsmCurve]);
+            if (created)
+            {
+                changed |= Set(settings, "Sensitivity", maxX);
+                changed |= Set(settings, "VerticalSensitivity", maxY);
+            }
+
+            changed |= Set(settings, "MinAccelXSens", minX);
+            changed |= Set(settings, "MinAccelYSens", minY);
+            changed |= Set(settings, "MaxAccelXSens", maxX);
+            changed |= Set(settings, "MaxAccelYSens", maxY);
+            changed |= Set(settings, "MinGyroThreshold", minThreshold);
+            changed |= Set(settings, "MaxGyroThreshold", AppMaxThreshold(jsmCurve, minThreshold, textMaxThreshold));
+            foreach (var number in created ? curveNumbers : NumbersOf(jsmCurve))
+            {
+                changed |= Set(settings, number.Key, values[number.Key]);
+            }
+
+            return changed;
+        }
+
+        // ---- YAW_PLUS_ROLL and ROLL_CONTRIBUTION -----------------------------------------------------
+
+        // The app's horizontal YawPlusRoll source in LocalSpace, with its two shares.
+        private static bool TryYawPlusRoll(JObject settings, out double yawShare, out double rollShare)
+        {
+            yawShare = rollShare = 0.0;
+            if (!TryText(settings, "GyroSpace", "LocalSpace", out string space) || space != "LocalSpace") return false;
+            if (!TryAxis(settings, true, out string source, out _) || source != "YawPlusRoll") return false;
+            return TryNumber(settings, "HorizontalYawContribution", 100.0, out yawShare) &&
+                TryNumber(settings, "HorizontalRollContribution", 100.0, out rollShare);
+        }
+
+        // ROLL_CONTRIBUTION as the text says it: the roll share, turned round when the yaw share is.
+        private static double RollContributionOf(double yawShare, double rollShare)
+        {
+            double value = yawShare < 0.0 ? -rollShare : rollShare;
+            return value == 0.0 ? 0.0 : value;
+        }
+
+        // Why a YawPlusRoll source is not JSM-CC's YAW_PLUS_ROLL, or null: that takes all of the yaw, the roll as a percentage
+        // (-100 to 100) and pitch for the vertical axis.
+        private static string YawPlusRollProblem(JObject settings, double yawShare, double rollShare)
+        {
+            if (Math.Abs(Math.Abs(yawShare) - 100.0) > 1e-9)
+            {
+                return "the YawPlusRoll yaw share is " + yawShare.ToString("0.###", CultureInfo.InvariantCulture) +
+                    " percent; YAW_PLUS_ROLL always takes all of the yaw";
+            }
+
+            if (!TryAxis(settings, false, out string vertical, out _) || vertical != "Pitch")
+            {
+                return "YAW_PLUS_ROLL always takes pitch for the vertical axis, and the vertical source is " + vertical;
+            }
+
+            double rollContribution = RollContributionOf(yawShare, rollShare);
+            if (rollContribution < -100.0 || rollContribution > 100.0 || !JsmNumber.IsExactModelValue(rollContribution))
+            {
+                return "HorizontalRollContribution " + rollShare.ToString("R", CultureInfo.InvariantCulture) + " is not a JoyShockMapper ROLL_CONTRIBUTION";
+            }
+
+            return null;
+        }
+
+        private static JsmSettingRead ReadYawPlusRoll(JObject settings, double yawShare, double rollShare)
+        {
+            string why = YawPlusRollProblem(settings, yawShare, rollShare);
+            if (why != null) return JsmSettingRead.UiOnly(why, true);
+
+            double rollContribution = RollContributionOf(yawShare, rollShare);
+            List<JsmSettingLine> lines = new List<JsmSettingLine> { new JsmSettingLine("GYRO_SPACE", YawPlusRoll) };
+            if (rollContribution != 0.0) lines.Add(new JsmSettingLine("ROLL_CONTRIBUTION", Sync.JsmFormat.Number(rollContribution)));
+            why = Trial(settings, copy => WriteYawPlusRoll(copy, rollContribution, yawShare < 0.0));
+            return why != null ? JsmSettingRead.UiOnly(why, true) : JsmSettingRead.Exact(lines);
+        }
+
+        // The horizontal gyro is yaw plus the roll share; GYRO_AXIS_X INVERTED turns both round, as the sign of the shares.
+        private static bool WriteYawPlusRoll(JObject settings, double rollContribution, bool inverted)
+        {
+            double sign = inverted ? -1.0 : 1.0;
+            bool changed = Set(settings, "GyroSpace", "LocalSpace");
+            changed |= Set(settings, "HorizontalControl", "YawPlusRoll");
+            changed |= Set(settings, "VerticalControl", "Pitch");
+            changed |= Set(settings, "HorizontalYawContribution", sign * 100.0);
+            changed |= Set(settings, "HorizontalRollContribution", rollContribution == 0.0 ? 0.0 : sign * rollContribution);
             return changed;
         }
 
@@ -673,7 +1018,12 @@ namespace DS4MapperTest.Jsm.Projection
                     why = Trial(settings, copy => WriteSensitivity(copy, minX, minY, maxX, maxY, minThreshold, maxThreshold, created: false));
                     break;
                 default:
-                    return JsmSettingRead.UiOnly("the " + curve + " acceleration curve has no official JoyShockMapper name", true);
+                    if (curve == "Natural" || curve == "Power" || curve == "Quadratic" || curve == "Sigmoid" || curve == "Jump")
+                    {
+                        return ReadCurveSensitivity(settings, curve, minX, minY, maxX, maxY, minThreshold, maxThreshold);
+                    }
+
+                    return JsmSettingRead.UiOnly("the " + curve + " acceleration curve has no JoyShockMapper name", true);
             }
 
             return why != null ? JsmSettingRead.UiOnly(why, true) : JsmSettingRead.Exact(lines);
@@ -684,6 +1034,11 @@ namespace DS4MapperTest.Jsm.Projection
             if (!TryText(settings, "GyroSpace", "LocalSpace", out string space))
             {
                 return Unreadable("GyroSpace");
+            }
+
+            if (TryYawPlusRoll(settings, out double yawShare, out double rollShare))
+            {
+                return ReadYawPlusRoll(settings, yawShare, rollShare);
             }
 
             string name = SpaceName(space);
@@ -721,6 +1076,15 @@ namespace DS4MapperTest.Jsm.Projection
                 case "Pitch": name = "X"; break;
                 case "Roll": name = "Z"; break;
                 case "None": name = "NONE"; break;
+                case "YawPlusRoll":
+                    // The horizontal source of GYRO_SPACE = YAW_PLUS_ROLL, which the space reads and writes.
+                    if (horizontal && TryYawPlusRoll(settings, out double yawShare, out double rollShare))
+                    {
+                        string problem = YawPlusRollProblem(settings, yawShare, rollShare);
+                        return problem == null ? JsmSettingRead.Default : JsmSettingRead.UiOnly(problem, true);
+                    }
+
+                    return JsmSettingRead.UiOnly("the " + source + " source has no JoyShockMapper name", true);
                 default: return JsmSettingRead.UiOnly("the " + source + " source has no JoyShockMapper name", true);
             }
 
@@ -755,6 +1119,14 @@ namespace DS4MapperTest.Jsm.Projection
             if (!TryBool(settings, spaceKey, false, out bool spaceInverted))
             {
                 return Unreadable(spaceKey);
+            }
+
+            if (horizontal && TryYawPlusRoll(settings, out double yawShare, out double rollShare))
+            {
+                // The inversion of a YawPlusRoll source is the sign of its shares.
+                string problem = YawPlusRollProblem(settings, yawShare, rollShare);
+                if (problem != null) return JsmSettingRead.UiOnly(problem, true);
+                inverted = yawShare < 0.0;
             }
 
             if (inverted != spaceInverted)
@@ -914,6 +1286,17 @@ namespace DS4MapperTest.Jsm.Projection
         private static bool WriteAxisInvert(JObject settings, bool horizontal, bool inverted)
         {
             TryAxis(settings, horizontal, out string currentSource, out _);
+            if (horizontal && currentSource == "YawPlusRoll")
+            {
+                // The inversion of a YawPlusRoll source is the sign of its shares; the roll share keeps its own sign.
+                TryNumber(settings, "HorizontalYawContribution", 100.0, out double yawShare);
+                TryNumber(settings, "HorizontalRollContribution", 100.0, out double rollShare);
+                double rollContribution = RollContributionOf(yawShare, rollShare);
+                bool shared = WriteYawPlusRoll(settings, rollContribution, inverted);
+                shared |= Set(settings, "GyroSpaceInvertX", inverted);
+                return shared;
+            }
+
             bool changed = WriteAxis(settings, horizontal, currentSource, inverted);
             changed |= Set(settings, horizontal ? "GyroSpaceInvertX" : "GyroSpaceInvertY", inverted);
             return changed;
@@ -997,6 +1380,22 @@ namespace DS4MapperTest.Jsm.Projection
             ["GyroSmoothThreshold"] = 0.0,
             ["GyroCutoffSpeed"] = 0.0,
             ["GyroCutoffRecovery"] = 0.0,
+            ["NaturalVHalf"] = 20.0,
+            ["PowerVRef"] = 1.0,
+            ["PowerExponent"] = 1.0,
+            ["SigmoidMid"] = 20.0,
+            ["SigmoidWidth"] = 8.0,
+            ["JumpTau"] = 1.5,
+            ["HorizontalYawContribution"] = 100.0,
+            ["HorizontalRollContribution"] = 100.0,
+            ["GyroSmoothingDecay"] = false,
+            ["GyroOneEuro"] = false,
+            ["GyroOneEuroMinCutoff"] = 6.0,
+            ["GyroOneEuroSpeedCoeff"] = 0.3,
+            ["GyroAngleSnapDegrees"] = 0.0,
+            ["GyroSmoothAngleSnap"] = false,
+            ["DecelBrakeStrength"] = 0.0,
+            ["DecelBrakeThreshold"] = 25.0,
         };
 
         private const string AppDefaultCurve = "None";
@@ -1160,10 +1559,27 @@ namespace DS4MapperTest.Jsm.Projection
             double maxX = JsmNumber.ToModelValue(ClampSensitivity(max.X));
             double maxY = JsmNumber.ToModelValue(ClampSensitivity(max.Y));
 
-            bool changed = WriteSensitivity(settings, minX, minY, maxX, maxY,
-                JsmNumber.ToModelValue(minThreshold.X), JsmNumber.ToModelValue(maxThreshold.X), created);
+            string curve = state.Settings.Get("ACCEL_CURVE")?.Name ?? "LINEAR";
+            bool changed;
+            if (curveModelNames.ContainsKey(curve))
+            {
+                Dictionary<string, double> values = new Dictionary<string, double>(StringComparer.Ordinal);
+                foreach (var number in curveNumbers)
+                {
+                    values[number.Key] = JsmNumber.ToModelValue(state.Settings.Get(number.Text).X);
+                }
 
-            if (changed && HasAnyExplicit(state, "MIN_GYRO_SENS", "MAX_GYRO_SENS", "MIN_GYRO_THRESHOLD", "MAX_GYRO_THRESHOLD"))
+                changed = WriteCurveSensitivity(settings, curve, minX, minY, maxX, maxY, JsmNumber.ToModelValue(minThreshold.X),
+                    JsmNumber.ToModelValue(maxThreshold.X), values, created);
+            }
+            else
+            {
+                changed = WriteSensitivity(settings, minX, minY, maxX, maxY,
+                    JsmNumber.ToModelValue(minThreshold.X), JsmNumber.ToModelValue(maxThreshold.X), created);
+            }
+
+            if (changed && HasAnyExplicit(state, "MIN_GYRO_SENS", "MAX_GYRO_SENS", "MIN_GYRO_THRESHOLD", "MAX_GYRO_THRESHOLD", "ACCEL_CURVE",
+                "ACCEL_NATURAL_VHALF", "ACCEL_POWER_VREF", "ACCEL_POWER_EXPONENT", "ACCEL_SIGMOID_MID", "ACCEL_SIGMOID_WIDTH", "ACCEL_JUMP_TAU"))
             {
                 report.Add(new JsmMergeEntry(JsmMergeEntryKind.Changed, "GYRO_SENS", UniversalInputId.Gyroscope.ToString(),
                     "updated sensitivity, acceleration range and thresholds", 0, FirstLine(state)));
@@ -1222,13 +1638,15 @@ namespace DS4MapperTest.Jsm.Projection
                 changed |= groupChanged;
             }
 
+            // With YAW_PLUS_ROLL JSM-CC ignores the two sources: the horizontal one is yaw plus roll and the vertical one pitch.
+            bool yawPlusRoll = state.Settings.Get("GYRO_SPACE")?.Name == YawPlusRoll;
             Apply(SpaceGroup, () => ApplySpace(state, settings, report));
-            Apply(HorizontalSourceGroup, () => WriteAxisSource(settings, true, AxisSource(state.Settings.Get("MOUSE_X_FROM_GYRO_AXIS")?.Name)));
-            Apply(VerticalSourceGroup, () => WriteAxisSource(settings, false, AxisSource(state.Settings.Get("MOUSE_Y_FROM_GYRO_AXIS")?.Name)));
+            Apply(HorizontalSourceGroup, () => !yawPlusRoll && WriteAxisSource(settings, true, AxisSource(state.Settings.Get("MOUSE_X_FROM_GYRO_AXIS")?.Name)));
+            Apply(VerticalSourceGroup, () => WriteAxisSource(settings, false, yawPlusRoll ? "Pitch" : AxisSource(state.Settings.Get("MOUSE_Y_FROM_GYRO_AXIS")?.Name)));
             Apply(HorizontalAxisGroup, () => WriteAxisInvert(settings, true, AxisInverted(state.Settings.Get("GYRO_AXIS_X"))));
             Apply(VerticalAxisGroup, () => WriteAxisInvert(settings, false, AxisInverted(state.Settings.Get("GYRO_AXIS_Y"))));
 
-            if (changed && HasAnyExplicit(state, "GYRO_SPACE", "MOUSE_X_FROM_GYRO_AXIS", "MOUSE_Y_FROM_GYRO_AXIS", "GYRO_AXIS_X", "GYRO_AXIS_Y"))
+            if (changed && HasAnyExplicit(state, "GYRO_SPACE", "ROLL_CONTRIBUTION", "MOUSE_X_FROM_GYRO_AXIS", "MOUSE_Y_FROM_GYRO_AXIS", "GYRO_AXIS_X", "GYRO_AXIS_Y"))
             {
                 report.Add(new JsmMergeEntry(JsmMergeEntryKind.Changed, "Gyro axes", UniversalInputId.Gyroscope.ToString(),
                     "updated gyro space and axis mapping", 0, FirstLine(state)));
@@ -1240,22 +1658,11 @@ namespace DS4MapperTest.Jsm.Projection
             string name = state.Settings.Get("GYRO_SPACE")?.Name;
             if (name == YawPlusRoll)
             {
-                // The model's gyro space is left as it is rather than read as LOCAL.
-                ReportYawPlusRoll(state, report);
-                return false;
+                double rollContribution = JsmNumber.ToModelValue(state.Settings.Get("ROLL_CONTRIBUTION").X);
+                return WriteYawPlusRoll(settings, rollContribution, AxisInverted(state.Settings.Get("GYRO_AXIS_X")));
             }
 
             return WriteSpace(settings, Space(name));
-        }
-
-        private static void ReportYawPlusRoll(JsmScriptState state, JsmMergeReport report)
-        {
-            if (state.Settings.TryGetExplicit("GYRO_SPACE", JsmButton.NONE, out JsmValue value) && value.Name == YawPlusRoll)
-            {
-                report.Add(new JsmMergeEntry(JsmMergeEntryKind.NotMerged, "GYRO_SPACE", UniversalInputId.Gyroscope.ToString(),
-                    "YAW_PLUS_ROLL (JSM-CC) is a horizontal YawPlusRoll source in the app and needs ROLL_CONTRIBUTION", 14,
-                    LineOf(state, "GYRO_SPACE")));
-            }
         }
 
         // Model to text for MOUSE_X_FROM_GYRO_AXIS and MOUSE_Y_FROM_GYRO_AXIS: exact for
@@ -1360,6 +1767,7 @@ namespace DS4MapperTest.Jsm.Projection
             List<int> lines = Keys.Where(key => state.Settings.TryGetExplicit(key, JsmButton.NONE, out _))
                 .Select(key => LineOf(state, key)).ToList();
             lines.Add(NoGyroButtonLine(state));
+            if (state.Origins.TryGetMacro(OneEuroMacro, out JsmOrigin euro)) lines.Add(euro.Line);
             return lines.Where(line => line > 0).Distinct().OrderBy(line => line);
         }
 
@@ -1370,6 +1778,11 @@ namespace DS4MapperTest.Jsm.Projection
 
         private static bool HasNonDefaultGyroValue(JsmScriptState state, string except = null)
         {
+            if (except != OneEuroMacro && state.Origins.TryGetMacro(OneEuroMacro, out _))
+            {
+                return true;
+            }
+
             foreach (string key in Keys)
             {
                 if (key == except || !state.Settings.TryGetExplicit(key, JsmButton.NONE, out JsmValue value))
@@ -1380,11 +1793,6 @@ namespace DS4MapperTest.Jsm.Projection
                 if (key == JsmSettingKeys.GyroButton)
                 {
                     if (IsMergeableNonDefaultGyroButton(value)) return true;
-                    continue;
-                }
-
-                if (key == "GYRO_SPACE" && value.Name == YawPlusRoll)
-                {
                     continue;
                 }
 
@@ -1419,7 +1827,6 @@ namespace DS4MapperTest.Jsm.Projection
         private static void ReportNonMergingExplicitGyroValues(JsmScriptState state, JsmMergeReport report,
             List<JsmDiagnostic> diagnostics)
         {
-            ReportYawPlusRoll(state, report);
             ReportExplicitInvalidGyroButton(state, report, diagnostics);
             ReportNoGyroButtonWithoutAction(state, report);
         }

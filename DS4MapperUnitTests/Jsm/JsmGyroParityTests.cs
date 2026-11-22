@@ -79,6 +79,7 @@ namespace DS4MapperUnitTests.Jsm
             public double MaxRelative;
             public int TickMismatches;
             public double Seconds;
+            public string Diagnostics = string.Empty;
 
             public bool TotalsWithinTolerance =>
                 Math.Abs(AppX - JsmX) <= Math.Ceiling(Seconds) && Math.Abs(AppY - JsmY) <= Math.Ceiling(Seconds);
@@ -87,7 +88,7 @@ namespace DS4MapperUnitTests.Jsm
             {
                 return string.Format(CultureInfo.InvariantCulture,
                     "{0,-58} app {1,7} {2,7} | jsm {3,7} {4,7} | diff {5,5} {6,5} | max rel/poll {7:E2}, polls off {8}",
-                    Label, AppX, AppY, JsmX, JsmY, AppX - JsmX, AppY - JsmY, MaxRelative, TickMismatches);
+                    Label, AppX, AppY, JsmX, JsmY, AppX - JsmX, AppY - JsmY, MaxRelative, TickMismatches) + Diagnostics;
             }
         }
 
@@ -126,7 +127,7 @@ namespace DS4MapperUnitTests.Jsm
 
         private static Result Run(Stream stream, int rate, double rwc, bool blend, bool useMouseOffset,
             double seconds = Seconds, string extraText = "", GyroSpaceChoice referenceSpace = GyroSpaceChoice.LocalSpace,
-            (double X, double Y, double Z) gravity = default, Action<JsmGyroReference> configure = null)
+            (double X, double Y, double Z) gravity = default, Action<JsmGyroReference> configure = null, double tolerance = RelativeTolerance, bool vectorScale = false)
         {
             UniversalProfile model = JsmMergeTestKit.Merge(JsmBaseline.CreateProfile("parity"),
                 Text(rwc, blend ? Blend : Linear) + extraText).Model;
@@ -147,6 +148,15 @@ namespace DS4MapperUnitTests.Jsm
 
             using (AppRig app = new AppRig(model, rate, gravity))
             {
+                // The rig reports one still poll before the stream (AppRig), which a filter that keeps state sees (the
+                // JSM-CC decay smoothing and One Euro filter start from it), so the reference gets the same poll.
+                GyroMotionAxisAdapter.ToMotionSpace(app.Mapper.GyroSensorConventionDeviceType,
+                    0.0, 0.0, 0.0, gravity.X, gravity.Y, gravity.Z,
+                    out double stillX, out double stillY, out double stillZ,
+                    out double stillAccelX, out double stillAccelY, out double stillAccelZ);
+                jsm.Step((float)stillX, (float)stillY, (float)stillZ,
+                    (float)(GravitySign * stillAccelX), (float)(GravitySign * stillAccelY), (float)(GravitySign * stillAccelZ), 1.0f / rate);
+
                 int polls = (int)Math.Round(seconds * rate);
                 for (int i = 0; i < polls; i++)
                 {
@@ -162,9 +172,14 @@ namespace DS4MapperUnitTests.Jsm
                     (int _, int _, float rawX, float rawY) = jsm.Step((float)inGyroX, (float)inGyroY, (float)inGyroZ,
                         (float)(GravitySign * accelX), (float)(GravitySign * accelY), (float)(GravitySign * accelZ), 1.0f / rate);
 
-                    double relative = Math.Max(Relative(appX, rawX), Relative(appY, rawY));
+                    double relative = vectorScale ? RelativeToVector(appX, appY, rawX, rawY) : Math.Max(Relative(appX, rawX), Relative(appY, rawY));
                     result.MaxRelative = Math.Max(result.MaxRelative, relative);
-                    if (relative > RelativeTolerance) result.TickMismatches++;
+                    if (relative > tolerance)
+                    {
+                        result.TickMismatches++;
+                        if (result.TickMismatches <= 3) result.Diagnostics += string.Format(CultureInfo.InvariantCulture,
+                            "\n  poll {0}: in {1:R} {2:R} {3:R}; app {4:R} {5:R}; jsm {6:R} {7:R}", i, yaw, pitch, roll, appX, appY, rawX, rawY);
+                    }
                 }
 
                 result.AppX = app.TotalX;
@@ -178,6 +193,14 @@ namespace DS4MapperUnitTests.Jsm
 
         // The gravity GamepadMotion reports for a still pad, as a multiple of its accelerometer.
         private const double GravitySign = -1.0;
+
+        // The difference of the two movements against the size of the movement: for a poll whose one axis is a small
+        // remainder of two nearly equal terms, where single precision has little left to compare that axis alone.
+        private static double RelativeToVector(double appX, double appY, double jsmX, double jsmY)
+        {
+            double scale = Math.Max(Math.Sqrt(appX * appX + appY * appY), Math.Sqrt(jsmX * jsmX + jsmY * jsmY));
+            return scale < 1e-9 ? 0.0 : Math.Max(Math.Abs(appX - jsmX), Math.Abs(appY - jsmY)) / scale;
+        }
 
         private static double Relative(double app, double jsm)
         {
@@ -476,6 +499,253 @@ namespace DS4MapperUnitTests.Jsm
             {
                 OsMouseSpeed.Provider = previous;
             }
+        }
+
+        // ---- JSM_custom_curve ---------------------------------------------------------------------
+
+        // The streams above plus two the JSM-CC settings need: yaw with roll, and a speed that falls from 55 deg/s to rest.
+        private static readonly Stream[] JsmccStreams = Streams.Concat(new[]
+        {
+            new Stream
+            {
+                Name = "yaw, pitch and roll",
+                At = (i, rate) =>
+                {
+                    double t = (double)i / rate;
+                    return (70.0 * Math.Sin(2.0 * Math.PI * 1.3 * t), 20.0 * Math.Cos(2.0 * Math.PI * 0.9 * t), 50.0 * Math.Sin(2.0 * Math.PI * 0.7 * t + 1.0));
+                },
+            },
+            new Stream
+            {
+                // 55 deg/s falling to rest over 0.2 s, then still, every 0.5 s: what the deceleration brake looks for
+                Name = "slowing down",
+                At = (i, rate) =>
+                {
+                    double phase = ((double)i / rate) % 0.5;
+                    double yaw = phase < 0.2 ? 55.0 * (1.0 - phase / 0.2) : 0.0;
+                    return (yaw, yaw * 0.3, 0.0);
+                },
+            },
+        }).ToArray();
+
+        private List<Result> RunJsmccTable(string extraText, Action<JsmGyroReference> configure, bool blend = true, double tolerance = RelativeTolerance, bool vectorScale = false)
+        {
+            List<Result> results = new List<Result>();
+            foreach (Stream stream in JsmccStreams)
+            {
+                foreach (int rate in Rates)
+                {
+                    results.Add(Run(stream, rate, 40.0, blend, useMouseOffset: false, 2.0, extraText, GyroSpaceChoice.LocalSpace, default, configure, tolerance, vectorScale));
+                }
+            }
+
+            StringBuilder text = new StringBuilder();
+            foreach (Result result in results) text.AppendLine(result.ToString());
+            TestContext.WriteLine(text.ToString());
+            return results.Where(result => result.TickMismatches > 0).ToList();
+        }
+
+        private static string R(float value) => value.ToString("R", CultureInfo.InvariantCulture);
+
+        // Yaw plus roll adds two terms and the angle snap's ease leaves a remainder: where the terms nearly cancel, the app's double
+        // arithmetic and JSM-CC's single precision differ by a few tenths of a millionth of the terms, which is a larger share of the
+        // small remainder. Those tests compare each poll's movement against its size (RelativeToVector); the rest compare each axis to 1e-6.
+        private const double VectorTolerance = 1e-5;
+
+        [TestMethod]
+        [DataRow(80.0f)]
+        [DataRow(200.0f)]
+        public void AccelCurveNatural_EveryPollMatchesJsmcc(float vHalf)
+        {
+            List<Result> mismatched = RunJsmccTable("\nACCEL_CURVE = NATURAL\nACCEL_NATURAL_VHALF = " + R(vHalf),
+                jsm => { jsm.AccelCurve = JsmGyroReference.Curve.Natural; jsm.NaturalVHalf = vHalf; });
+            Assert.AreEqual(0, mismatched.Count, string.Join(" || ", mismatched));
+        }
+
+        // The numbers left at JSM-CC's own defaults (0.01 and 0.5).
+        [TestMethod]
+        public void AccelCurvePower_EveryPollMatchesJsmcc_Defaults()
+        {
+            List<Result> mismatched = RunJsmccTable("\nACCEL_CURVE = POWER", jsm => { jsm.AccelCurve = JsmGyroReference.Curve.Power; });
+            Assert.AreEqual(0, mismatched.Count, string.Join(" || ", mismatched));
+        }
+
+        [TestMethod]
+        public void AccelCurvePower_EveryPollMatchesJsmcc()
+        {
+            List<Result> mismatched = RunJsmccTable("\nACCEL_CURVE = POWER\nACCEL_POWER_VREF = 30\nACCEL_POWER_EXPONENT = 1.7",
+                jsm => { jsm.AccelCurve = JsmGyroReference.Curve.Power; jsm.PowerVRef = 30.0f; jsm.PowerExponent = 1.7f; });
+            Assert.AreEqual(0, mismatched.Count, string.Join(" || ", mismatched));
+        }
+
+        // Quadratic reaches the top MAX_GYRO_THRESHOLD past MIN_GYRO_THRESHOLD in JSM-CC: the app's thresholds are speeds, so the
+        // merge adds the two; the base here has MIN_GYRO_THRESHOLD 5 and MAX_GYRO_THRESHOLD 50.
+        [TestMethod]
+        public void AccelCurveQuadratic_EveryPollMatchesJsmcc()
+        {
+            List<Result> mismatched = RunJsmccTable("\nACCEL_CURVE = QUADRATIC", jsm => { jsm.AccelCurve = JsmGyroReference.Curve.Quadratic; });
+            Assert.AreEqual(0, mismatched.Count, string.Join(" || ", mismatched));
+        }
+
+        [TestMethod]
+        public void AccelCurveQuadratic_NoMinimumThreshold_EveryPollMatchesJsmcc()
+        {
+            List<Result> mismatched = RunJsmccTable("\nMIN_GYRO_THRESHOLD = 0\nMAX_GYRO_THRESHOLD = 120\nACCEL_CURVE = QUADRATIC",
+                jsm => { jsm.AccelCurve = JsmGyroReference.Curve.Quadratic; jsm.MinThreshold = 0.0f; jsm.MaxThreshold = 120.0f; });
+            Assert.AreEqual(0, mismatched.Count, string.Join(" || ", mismatched));
+        }
+
+        [TestMethod]
+        [DataRow(20.0f, 8.0f)]
+        [DataRow(60.0f, 25.0f)]
+        public void AccelCurveSigmoid_EveryPollMatchesJsmcc(float mid, float width)
+        {
+            List<Result> mismatched = RunJsmccTable("\nACCEL_CURVE = SIGMOID\nACCEL_SIGMOID_MID = " + R(mid) + "\nACCEL_SIGMOID_WIDTH = " + R(width),
+                jsm => { jsm.AccelCurve = JsmGyroReference.Curve.Sigmoid; jsm.SigmoidMid = mid; jsm.SigmoidWidth = width; });
+            Assert.AreEqual(0, mismatched.Count, string.Join(" || ", mismatched));
+        }
+
+        [TestMethod]
+        [DataRow(1.5f)]
+        [DataRow(12.0f)]
+        [DataRow(0.0f)]
+        public void AccelCurveJump_EveryPollMatchesJsmcc(float tau)
+        {
+            List<Result> mismatched = RunJsmccTable("\nACCEL_CURVE = JUMP\nACCEL_JUMP_TAU = " + R(tau),
+                jsm => { jsm.AccelCurve = JsmGyroReference.Curve.Jump; jsm.JumpTau = tau; });
+            Assert.AreEqual(0, mismatched.Count, string.Join(" || ", mismatched));
+        }
+
+        [TestMethod]
+        [DataRow(60.0f, 0.1f)]
+        [DataRow(200.0f, 0.3f)]
+        public void GyroSmoothingDecay_EveryPollMatchesJsmcc(float threshold, float time)
+        {
+            List<Result> mismatched = RunJsmccTable(
+                "\nGYRO_SMOOTHING_DECAY = ON\nGYRO_SMOOTH_THRESHOLD = " + R(threshold) + "\nGYRO_SMOOTH_TIME = " + R(time),
+                jsm => { jsm.GyroSmoothingDecay = true; jsm.GyroSmoothThreshold = threshold; jsm.GyroSmoothTime = time; });
+            Assert.AreEqual(0, mismatched.Count, string.Join(" || ", mismatched));
+        }
+
+        [TestMethod]
+        public void OneEuroFilter_Defaults_EveryPollMatchesJsmcc()
+        {
+            List<Result> mismatched = RunJsmccTable("\nONE_EURO_FILTER", jsm => { jsm.OneEuro = true; });
+            Assert.AreEqual(0, mismatched.Count, string.Join(" || ", mismatched));
+        }
+
+        [TestMethod]
+        public void OneEuroFilter_EveryPollMatchesJsmcc()
+        {
+            List<Result> mismatched = RunJsmccTable("\nONE_EURO_FILTER\nONE_EURO_MIN_CUTOFF = 1.5\nONE_EURO_SPEED_COEFF = 0.05",
+                jsm => { jsm.OneEuro = true; jsm.OneEuroMinCutoff = 1.5f; jsm.OneEuroSpeedCoeff = 0.05f; });
+            Assert.AreEqual(0, mismatched.Count, string.Join(" || ", mismatched));
+        }
+
+        // One Euro then the cutoff, as JSM-CC orders them (the cutoff is after the filter).
+        [TestMethod]
+        public void OneEuroFilterThenCutoff_EveryPollMatchesJsmcc()
+        {
+            List<Result> mismatched = RunJsmccTable("\nONE_EURO_FILTER\nGYRO_CUTOFF_SPEED = 3\nGYRO_CUTOFF_RECOVERY = 9",
+                jsm => { jsm.OneEuro = true; jsm.GyroCutoffSpeed = 3.0f; jsm.GyroCutoffRecovery = 9.0f; });
+            Assert.AreEqual(0, mismatched.Count, string.Join(" || ", mismatched));
+        }
+
+        [TestMethod]
+        [DataRow(10.0f, false)]
+        [DataRow(25.0f, true)]
+        [DataRow(45.0f, false)]
+        public void GyroAngleSnap_EveryPollMatchesJsmcc(float degrees, bool ease)
+        {
+            List<Result> mismatched = RunJsmccTable("\nGYRO_ANGLE_SNAP = " + R(degrees) + "\nGYRO_ANGLE_SNAP_EASE = " + (ease ? "ON" : "OFF"),
+                jsm => { jsm.GyroAngleSnap = degrees; jsm.GyroAngleSnapEase = ease; }, vectorScale: ease);
+            Assert.AreEqual(0, mismatched.Count, string.Join(" || ", mismatched));
+        }
+
+        // Snap comes before the curve, so a curve sees the snapped speed.
+        [TestMethod]
+        public void GyroAngleSnapWithACurve_EveryPollMatchesJsmcc()
+        {
+            List<Result> mismatched = RunJsmccTable("\nGYRO_ANGLE_SNAP = 20\nGYRO_ANGLE_SNAP_EASE = ON\nACCEL_CURVE = SIGMOID",
+                jsm => { jsm.GyroAngleSnap = 20.0f; jsm.GyroAngleSnapEase = true; jsm.AccelCurve = JsmGyroReference.Curve.Sigmoid; }, vectorScale: true);
+            Assert.AreEqual(0, mismatched.Count, string.Join(" || ", mismatched));
+        }
+
+        [TestMethod]
+        // The first rows are too high for the "slowing down" stream (275 deg/s a second, a threshold of 1 is 100) to reach, the
+        // last three brake it (the threshold is the drop in deg/s over 10 ms).
+        [DataRow(0.8f, 25.0f)]
+        [DataRow(0.5f, 60.0f)]
+        [DataRow(0.8f, 1.0f)]
+        [DataRow(1.0f, 0.5f)]
+        [DataRow(0.5f, 2.0f)]
+        public void DecelBrake_EveryPollMatchesJsmcc(float strength, float threshold)
+        {
+            List<Result> mismatched = RunJsmccTable("\nDECEL_BRAKE_STRENGTH = " + R(strength) + "\nDECEL_BRAKE_THRESHOLD = " + R(threshold),
+                jsm => { jsm.DecelBrakeStrength = strength; jsm.DecelBrakeThreshold = threshold; });
+            Assert.AreEqual(0, mismatched.Count, string.Join(" || ", mismatched));
+        }
+
+        // The brake really brakes: the slowing stream moves less with it than without.
+        [TestMethod]
+        public void DecelBrake_ReducesTheSlowingStream()
+        {
+            Stream slowing = JsmccStreams.Single(stream => stream.Name == "slowing down");
+            Result plain = Run(slowing, 250, 40.0, blend: false, useMouseOffset: false, 2.0);
+            Result braked = Run(slowing, 250, 40.0, blend: false, useMouseOffset: false, 2.0, "\nDECEL_BRAKE_STRENGTH = 1\nDECEL_BRAKE_THRESHOLD = 1",
+                GyroSpaceChoice.LocalSpace, default, jsm => { jsm.DecelBrakeStrength = 1.0f; jsm.DecelBrakeThreshold = 1.0f; });
+            TestContext.WriteLine(plain + Environment.NewLine + braked);
+            Assert.IsTrue(Math.Abs(braked.AppX) < Math.Abs(plain.AppX) - 20, "braked " + braked.AppX + " plain " + plain.AppX);
+            Assert.AreEqual(0, braked.TickMismatches, braked.ToString());
+        }
+
+        [TestMethod]
+        [DataRow(0.0f, false)]
+        [DataRow(40.0f, false)]
+        [DataRow(-75.0f, false)]
+        [DataRow(100.0f, true)]
+        public void YawPlusRoll_EveryPollMatchesJsmcc(float rollContribution, bool inverted)
+        {
+            List<Result> mismatched = RunJsmccTable(
+                "\nGYRO_SPACE = YAW_PLUS_ROLL\nROLL_CONTRIBUTION = " + R(rollContribution) + (inverted ? "\nGYRO_AXIS_X = INVERTED" : string.Empty),
+                jsm =>
+                {
+                    jsm.YawPlusRoll = true;
+                    jsm.RollContribution = rollContribution;
+                    if (inverted) jsm.GyroAxisX = -1.0f;
+                }, tolerance: VectorTolerance, vectorScale: true);
+            Assert.AreEqual(0, mismatched.Count, string.Join(" || ", mismatched));
+        }
+
+        // JSM-CC ignores MOUSE_X_FROM_GYRO_AXIS and MOUSE_Y_FROM_GYRO_AXIS with YAW_PLUS_ROLL.
+        [TestMethod]
+        public void YawPlusRoll_IgnoresTheAxisSources()
+        {
+            List<Result> mismatched = RunJsmccTable(
+                "\nGYRO_SPACE = YAW_PLUS_ROLL\nROLL_CONTRIBUTION = 30\nMOUSE_X_FROM_GYRO_AXIS = Z\nMOUSE_Y_FROM_GYRO_AXIS = Y",
+                jsm => { jsm.YawPlusRoll = true; jsm.RollContribution = 30.0f; }, tolerance: VectorTolerance, vectorScale: true);
+            Assert.AreEqual(0, mismatched.Count, string.Join(" || ", mismatched));
+        }
+
+        // Everything at once, in JSM-CC's order.
+        [TestMethod]
+        public void EverythingTogether_EveryPollMatchesJsmcc()
+        {
+            List<Result> mismatched = RunJsmccTable(
+                "\nGYRO_SPACE = YAW_PLUS_ROLL\nROLL_CONTRIBUTION = 25\nGYRO_SMOOTHING_DECAY = ON\nGYRO_SMOOTH_THRESHOLD = 80\nGYRO_SMOOTH_TIME = 0.08\n" +
+                "ONE_EURO_FILTER\nONE_EURO_MIN_CUTOFF = 3\nGYRO_CUTOFF_SPEED = 1\nGYRO_CUTOFF_RECOVERY = 4\nGYRO_ANGLE_SNAP = 8\n" +
+                "DECEL_BRAKE_STRENGTH = 0.6\nACCEL_CURVE = NATURAL\nACCEL_NATURAL_VHALF = 120",
+                jsm =>
+                {
+                    jsm.YawPlusRoll = true; jsm.RollContribution = 25.0f;
+                    jsm.GyroSmoothingDecay = true; jsm.GyroSmoothThreshold = 80.0f; jsm.GyroSmoothTime = 0.08f;
+                    jsm.OneEuro = true; jsm.OneEuroMinCutoff = 3.0f;
+                    jsm.GyroCutoffSpeed = 1.0f; jsm.GyroCutoffRecovery = 4.0f;
+                    jsm.GyroAngleSnap = 8.0f;
+                    jsm.DecelBrakeStrength = 0.6f;
+                    jsm.AccelCurve = JsmGyroReference.Curve.Natural; jsm.NaturalVHalf = 120.0f;
+                }, tolerance: VectorTolerance, vectorScale: true);
+            Assert.AreEqual(0, mismatched.Count, string.Join(" || ", mismatched));
         }
 
         private List<Result> RunFilterTable(string extraText, Action<JsmGyroReference> configure)

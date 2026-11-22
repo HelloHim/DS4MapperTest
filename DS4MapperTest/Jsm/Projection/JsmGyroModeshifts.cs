@@ -115,7 +115,7 @@ namespace DS4MapperTest.Jsm.Projection
                     sens = new Sens(minX, minY, maxX, maxY, minT, maxT);
                     break;
                 default:
-                    why = "the base gyro sensitivity uses the " + curve + " curve, which JoyShockMapper has no name for";
+                    why = "the base gyro sensitivity uses the " + curve + " curve, which a held-button sensitivity override cannot say";
                     return false;
             }
 
