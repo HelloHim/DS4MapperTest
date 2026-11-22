@@ -65,7 +65,9 @@
             "MinTravel": 0.01,
             "EasingDuration": 0.2,
             "MinFactor": 1.0
-          }
+          },
+          "StickAccelerationRate": 2.0,
+          "StickAccelerationCap": 4.0
         },
         "DictDirBindings": {
           "Up": {

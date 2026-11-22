@@ -33,6 +33,8 @@ namespace DS4MapperTest.StickActions
             public const string OUTPUT_CURVE = "OutputCurve";
             public const string DEGREES_PER_SECOND = "DegreesPerSecond";
             public const string STICK_POWER = "StickPower";
+            public const string STICK_ACCELERATION_RATE = "StickAccelerationRate";
+            public const string STICK_ACCELERATION_CAP = "StickAccelerationCap";
             public const string DELTA_SETTINGS = "DeltaSettings";
             public const string VERTICAL_SCALE = "VerticalScale";
             public const string MULTIPLIER_COMPENSATION = "MultiplierCompensation";
@@ -54,6 +56,8 @@ namespace DS4MapperTest.StickActions
             PropertyKeyStrings.OUTPUT_CURVE,
             PropertyKeyStrings.DEGREES_PER_SECOND,
             PropertyKeyStrings.STICK_POWER,
+            PropertyKeyStrings.STICK_ACCELERATION_RATE,
+            PropertyKeyStrings.STICK_ACCELERATION_CAP,
             PropertyKeyStrings.DELTA_SETTINGS,
             PropertyKeyStrings.VERTICAL_SCALE,
             PropertyKeyStrings.MULTIPLIER_COMPENSATION,
@@ -102,6 +106,28 @@ namespace DS4MapperTest.StickActions
             get => stickPower;
             set => stickPower = double.IsFinite(value) ? Math.Clamp(value, 0.0, MaxStickPower) : DefaultStickPower;
         }
+
+        // JoyShockMapper's STICK_ACCELERATION_RATE and STICK_ACCELERATION_CAP (JoyShock.cpp, JoyShock::processStick, AIM):
+        // while the stick is fully tilted its speed multiplier grows by the rate every second, up to the cap, and it goes
+        // back to 1 as soon as the stick is not fully tilted. A rate of 0 (the default) is no acceleration.
+        public const double DefaultStickAccelerationRate = 0.0;
+        public const double DefaultStickAccelerationCap = 1000000.0;
+        private double stickAccelerationRate = DefaultStickAccelerationRate;
+        public double StickAccelerationRate
+        {
+            get => stickAccelerationRate;
+            set => stickAccelerationRate = double.IsFinite(value) ? value : DefaultStickAccelerationRate;
+        }
+
+        private double stickAccelerationCap = DefaultStickAccelerationCap;
+        public double StickAccelerationCap
+        {
+            get => stickAccelerationCap;
+            set => stickAccelerationCap = double.IsFinite(value) ? value : DefaultStickAccelerationCap;
+        }
+
+        // The speed multiplier now (Stick::acceleration).
+        private double stickAcceleration = 1.0;
 
         private double degreesPerSecond = DefaultDegreesPerSecond;
         public double DegreesPerSecond
@@ -194,6 +220,8 @@ namespace DS4MapperTest.StickActions
             motion = new MouseMotionSettings(parentAction.motion);
             degreesPerSecond = parentAction.degreesPerSecond;
             stickPower = parentAction.stickPower;
+            stickAccelerationRate = parentAction.stickAccelerationRate;
+            stickAccelerationCap = parentAction.stickAccelerationCap;
             multiplierCompensation = parentAction.multiplierCompensation;
             accelerationMultiplier = parentAction.accelerationMultiplier;
             verticalAccelerationMultiplier = parentAction.verticalAccelerationMultiplier;
@@ -249,6 +277,14 @@ namespace DS4MapperTest.StickActions
             int maxDirY = (!yNegative ? stickDefinition.yAxis.max : stickDefinition.yAxis.min) - axisYMid;
             deadMod.CalcOutValues(axisXDir, axisYDir, maxDirX,
                     maxDirY, out xNorm, out yNorm);
+
+            // JoyShockMapper: pegged is the stick at or beyond the outer dead zone (the length is 1 after the zones).
+            // The speed multiplier goes back to 1 on every poll that is not pegged, the neutral stick included.
+            bool pegged = Math.Sqrt(xNorm * xNorm + yNorm * yNorm) >= 1.0 - 1e-9;
+            if (!pegged)
+            {
+                stickAcceleration = 1.0;
+            }
 
             if (xNorm != 0.0 || yNorm != 0.0)
             {
@@ -405,10 +441,18 @@ namespace DS4MapperTest.StickActions
                     }
                 }
 
+                outXNorm *= stickAcceleration;
+                outYNorm *= stickAcceleration;
                 ApplyDiagonalRange(ref outXNorm, ref outYNorm);
 
                 double timeDelta = mapper.CurrentLatency;
                 timeDelta = timeDelta - (mapper.remainderCutoff(timeDelta * 10000.0, 1.0) / 10000.0);
+                if (pegged)
+                {
+                    // Used by the next poll, as JoyShockMapper adds it after the movement.
+                    stickAcceleration = Math.Min(stickAcceleration + stickAccelerationRate * timeDelta, stickAccelerationCap);
+                }
+
                 double countsPer360 = mapper.ActionProfile.CalibCounts;
                 double horizontalCountsPerSecond = countsPer360 > 0.0
                     ? (degreesPerSecond / 360.0) * countsPer360
@@ -511,6 +555,7 @@ namespace DS4MapperTest.StickActions
 
         public override void Release(Mapper mapper, bool resetState = true, bool ignoreReleaseActions = false)
         {
+            stickAcceleration = 1.0;
             xMotion = yMotion = 0.0;
             active = false;
             activeEvent = false;
@@ -571,6 +616,7 @@ namespace DS4MapperTest.StickActions
 
         public override void SoftRelease(Mapper mapper, MapAction _, bool resetState = true)
         {
+            stickAcceleration = 1.0;
             xMotion = yMotion = 0.0;
             active = false;
             activeEvent = false;
@@ -646,6 +692,12 @@ namespace DS4MapperTest.StickActions
                             break;
                         case PropertyKeyStrings.STICK_POWER:
                             stickPower = tempMouseAction.stickPower;
+                            break;
+                        case PropertyKeyStrings.STICK_ACCELERATION_RATE:
+                            stickAccelerationRate = tempMouseAction.stickAccelerationRate;
+                            break;
+                        case PropertyKeyStrings.STICK_ACCELERATION_CAP:
+                            stickAccelerationCap = tempMouseAction.stickAccelerationCap;
                             break;
                         case PropertyKeyStrings.DELTA_SETTINGS:
                             motion.DeltaSettings = new MouseMotionSettings.DeltaAccelSettings(tempMouseAction.motion.DeltaSettings);
@@ -726,6 +778,12 @@ namespace DS4MapperTest.StickActions
                     break;
                 case PropertyKeyStrings.STICK_POWER:
                     stickPower = tempMouseAction.stickPower;
+                    break;
+                case PropertyKeyStrings.STICK_ACCELERATION_RATE:
+                    stickAccelerationRate = tempMouseAction.stickAccelerationRate;
+                    break;
+                case PropertyKeyStrings.STICK_ACCELERATION_CAP:
+                    stickAccelerationCap = tempMouseAction.stickAccelerationCap;
                     break;
                 case PropertyKeyStrings.DELTA_SETTINGS:
                     motion.DeltaSettings = new MouseMotionSettings.DeltaAccelSettings(tempMouseAction.motion.DeltaSettings);

@@ -18,10 +18,10 @@ namespace DS4MapperUnitTests.Jsm
     internal static class JsmStickKit
     {
         // The JSM baseline with the calibration of the text, plus one right stick action.
-        public static UniversalProfile ProfileWithRightStick(double rwc, double inGameSens, JObject payload)
+        public static UniversalProfile ProfileWithRightStick(double rwc, double inGameSens, JObject payload, string extraText = "")
         {
             string text = "REAL_WORLD_CALIBRATION = " + rwc.ToString("R", CultureInfo.InvariantCulture) +
-                "\nIN_GAME_SENS = " + inGameSens.ToString("R", CultureInfo.InvariantCulture);
+                "\nIN_GAME_SENS = " + inGameSens.ToString("R", CultureInfo.InvariantCulture) + (extraText.Length == 0 ? "" : "\n" + extraText);
             UniversalProfile model = JsmMergeTestKit.Merge(JsmBaseline.CreateProfile("stick"), text).Model;
             return WithAction(model, UniversalInputId.RightStick, payload);
         }
@@ -58,7 +58,8 @@ namespace DS4MapperUnitTests.Jsm
             switch (config.Mode)
             {
                 case JsmStickReference.Mode.Aim:
-                    return AimPayload(Decimal(config.SensX), Decimal(config.SensY), Decimal(config.Inner), Decimal(config.Outer));
+                    return AimPayload(Decimal(config.SensX), Decimal(config.SensY), Decimal(config.Inner), Decimal(config.Outer),
+                        Decimal(config.AccelRate), Decimal(config.AccelCap));
                 case JsmStickReference.Mode.Flick:
                 case JsmStickReference.Mode.FlickOnly:
                 case JsmStickReference.Mode.RotateOnly:
@@ -74,9 +75,9 @@ namespace DS4MapperUnitTests.Jsm
             return double.Parse(value.ToString("R", CultureInfo.InvariantCulture), CultureInfo.InvariantCulture);
         }
 
-        public static JObject AimPayload(double sensX, double sensY, double inner, double outer)
+        public static JObject AimPayload(double sensX, double sensY, double inner, double outer, double accelRate = 0.0, double accelCap = 1000000.0)
         {
-            return new JObject
+            JObject payload = new JObject
             {
                 ["ActionMode"] = "StickMouseAction",
                 ["Settings"] = new JObject
@@ -90,6 +91,9 @@ namespace DS4MapperUnitTests.Jsm
                     ["DeltaSettings"] = new JObject { ["Enabled"] = false },
                 },
             };
+            if (accelRate != 0.0) payload["Settings"]["StickAccelerationRate"] = accelRate;
+            if (accelCap != 1000000.0) payload["Settings"]["StickAccelerationCap"] = accelCap;
+            return payload;
         }
 
         public static JObject FlickPayload(JsmStickParityTests.Config config)
@@ -150,6 +154,8 @@ namespace DS4MapperUnitTests.Jsm
                         Assert.IsFalse(mouse.MouseDeltaSettings.Enabled);
                         Assert.IsFalse(mouse.MultiplierCompensation);
                         Assert.AreEqual(90, mouse.DiagonalRange);
+                        Assert.AreEqual(config.AccelRate, mouse.StickAccelerationRate, tolerance);
+                        Assert.AreEqual(config.AccelCap, mouse.StickAccelerationCap, tolerance);
                         break;
                     }
 

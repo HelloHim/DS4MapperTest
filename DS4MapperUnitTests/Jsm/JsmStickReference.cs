@@ -41,6 +41,14 @@ namespace DS4MapperUnitTests.Jsm
         public float StickSensX = 360.0f;
         public float StickSensY = 360.0f;
         public float StickPower = 1.0f;
+        // STICK_ACCELERATION_RATE and STICK_ACCELERATION_CAP (JSM-CC and JoyShockMapper 3.6).
+        public float StickAccelerationRate = 0.0f;
+        public float StickAccelerationCap = 1000000.0f;
+        // LEFT_STICK_AXIS or RIGHT_STICK_AXIS (1 STANDARD, -1 INVERTED), applied to the raw stick (main.cpp 1259-1276).
+        public int AxisX = 1;
+        public int AxisY = 1;
+        // CONTROLLER_ORIENTATION: 0 FORWARD, 1 LEFT, 2 RIGHT, 3 BACKWARD (JoyShock::processStick, JoyShock.cpp 1106-1131).
+        public int Orientation;
         public float RealWorldCalibration = 40.0f;
         public float InGameSens = 1.0f;
         public float FlickTime = 0.1f;
@@ -57,6 +65,8 @@ namespace DS4MapperUnitTests.Jsm
         private float lastX;
         private float lastY;
         private bool isFlicking;
+        // Stick::acceleration.
+        private float acceleration = 1.0f;
         private long startedFlickMicros;
         private float deltaFlick;
         private float flickPercentDone;
@@ -83,9 +93,11 @@ namespace DS4MapperUnitTests.Jsm
             nowMicros += (long)Math.Round(deltaTime * 1000000.0);
             float camSpeedX = 0.0f;
             float camSpeedY = 0.0f;
-            ProcessStick(stickX, stickY, deltaTime, ref camSpeedX, ref camSpeedY);
-            lastX = stickX;
-            lastY = stickY;
+            float calX = stickX * AxisX;
+            float calY = stickY * AxisY;
+            ProcessStick(calX, calY, deltaTime, ref camSpeedX, ref camSpeedY);
+            lastX = calX;
+            lastY = calY;
 
             float x = 0.0f * deltaTime + camSpeedX;
             float y = 0.0f * deltaTime + -camSpeedY;
@@ -124,10 +136,39 @@ namespace DS4MapperUnitTests.Jsm
 
         private void ProcessStick(float stickX, float stickY, float deltaTime, ref float camSpeedX, ref float camSpeedY)
         {
+            float rotatedLastX = lastX;
+            float rotatedLastY = lastY;
+            float temp;
+            switch (Orientation)
+            {
+                case 1:
+                    temp = stickX;
+                    stickX = -stickY;
+                    stickY = temp;
+                    temp = rotatedLastX;
+                    rotatedLastX = -rotatedLastY;
+                    rotatedLastY = temp;
+                    break;
+                case 2:
+                    temp = stickX;
+                    stickX = stickY;
+                    stickY = -temp;
+                    temp = rotatedLastX;
+                    rotatedLastX = rotatedLastY;
+                    rotatedLastY = -temp;
+                    break;
+                case 3:
+                    stickX = -stickX;
+                    stickY = -stickY;
+                    rotatedLastX = -rotatedLastX;
+                    rotatedLastY = -rotatedLastY;
+                    break;
+            }
+
             float outerDeadzone = 1.0f - OuterDeadzone;
             float innerDeadzone = InnerDeadzone;
-            float processedLastX = lastX;
-            float processedLastY = lastY;
+            float processedLastX = rotatedLastX;
+            float processedLastY = rotatedLastY;
             ProcessDeadZones(ref processedLastX, ref processedLastY, innerDeadzone, outerDeadzone);
             bool pegged = ProcessDeadZones(ref stickX, ref stickY, innerDeadzone, outerDeadzone);
             float stickLength = MathF.Sqrt(stickX * stickX + stickY * stickY);
@@ -138,9 +179,11 @@ namespace DS4MapperUnitTests.Jsm
             }
             else if (StickMode == Mode.Aim)
             {
-                // STICK_ACCELERATION_RATE is 0, so stick.acceleration stays 1.
-                const float acceleration = 1.0f;
-                _ = pegged;
+                if (!pegged)
+                {
+                    acceleration = 1.0f;
+                }
+
                 if (stickLength != 0.0f)
                 {
                     float warpedStickLengthX = MathF.Pow(stickLength, StickPower);
@@ -149,6 +192,14 @@ namespace DS4MapperUnitTests.Jsm
                     warpedStickLengthY *= StickSensY * RealWorldCalibration / 1.0f / InGameSens;
                     camSpeedX += stickX / stickLength * warpedStickLengthX * acceleration * deltaTime;
                     camSpeedY += stickY / stickLength * warpedStickLengthY * acceleration * deltaTime;
+                    if (pegged)
+                    {
+                        acceleration += StickAccelerationRate * deltaTime;
+                        if (acceleration > StickAccelerationCap)
+                        {
+                            acceleration = StickAccelerationCap;
+                        }
+                    }
                 }
             }
         }

@@ -19,6 +19,7 @@ namespace DS4MapperTest.Jsm.Projection
         internal static readonly string[] ImplementedCommands =
         {
             "REAL_WORLD_CALIBRATION", "IN_GAME_SENS", "VIRTUAL_CONTROLLER", "LIGHT_BAR", "RUMBLE", "COUNTER_OS_MOUSE_SPEED", "IGNORE_OS_MOUSE_SPEED",
+            "LEFT_STICK_AXIS", "RIGHT_STICK_AXIS", "STICK_AXIS_X", "STICK_AXIS_Y", "CONTROLLER_ORIENTATION",
         };
 
         // The projections, in the order the generator writes them. Calibration is one projection
@@ -31,7 +32,18 @@ namespace DS4MapperTest.Jsm.Projection
         // COUNTER_OS_MOUSE_SPEED (with IGNORE_OS_MOUSE_SPEED, its off): ProfileSettings.CounterOsMouseSpeed.
         internal const string OsMouseSpeedProjection = "COUNTER_OS_MOUSE_SPEED";
 
-        internal static readonly string[] Projections = { VirtualControllerProjection, RumbleProjection, LightBarProjection, CalibrationProjection, OsMouseSpeedProjection };
+        // LEFT_STICK_AXIS and RIGHT_STICK_AXIS (with the legacy STICK_AXIS_X and STICK_AXIS_Y, which set both) are one projection:
+        // the four inversions ProfileSettings.LeftStickInvertX, LeftStickInvertY, RightStickInvertX and RightStickInvertY.
+        // CONTROLLER_ORIENTATION is ProfileSettings.ControllerOrientation. Both turn each stick poll before any stick mode sees it
+        // (StickActions.StickInputTransform).
+        internal const string StickAxisProjection = "LEFT_STICK_AXIS";
+        internal const string OrientationProjection = "CONTROLLER_ORIENTATION";
+
+        internal static readonly string[] Projections =
+        {
+            VirtualControllerProjection, RumbleProjection, LightBarProjection, CalibrationProjection, OsMouseSpeedProjection,
+            StickAxisProjection, OrientationProjection,
+        };
 
         private static readonly string[] calibrationKeys = { "CalibRwc", "CalibInGameSens", "CalibCounts", "CalibMode", "CalibPreset" };
 
@@ -44,6 +56,8 @@ namespace DS4MapperTest.Jsm.Projection
             MergeRumble(model, state, report, outputWasOn);
             MergeLightBar(model, state, report);
             MergeOsMouseSpeed(model, state, report);
+            MergeStickAxes(model, state, report);
+            MergeOrientation(model, state, report);
             ReportChordedCalibration(state, diagnostics);
         }
 
@@ -59,6 +73,8 @@ namespace DS4MapperTest.Jsm.Projection
                 (LightBarProjection, Guarded(() => ReadLightBar(settings))),
                 (CalibrationProjection, Guarded(() => ReadCalibration(settings))),
                 (OsMouseSpeedProjection, Guarded(() => ReadOsMouseSpeed(settings))),
+                (StickAxisProjection, Guarded(() => ReadStickAxes(settings))),
+                (OrientationProjection, Guarded(() => ReadOrientation(settings))),
             };
         }
 
@@ -83,6 +99,19 @@ namespace DS4MapperTest.Jsm.Projection
                     return (settings["OutputGamepadSettings"] as JObject)?["ForceFeedbackEnabled"]?.DeepClone() ?? JValue.CreateNull();
                 case OsMouseSpeedProjection:
                     return settings["CounterOsMouseSpeed"]?.DeepClone() ?? JValue.CreateNull();
+                case StickAxisProjection:
+                {
+                    JObject axes = new JObject();
+                    foreach (string key in stickAxisKeys)
+                    {
+                        axes[key] = settings[key]?.DeepClone() ?? JValue.CreateNull();
+                    }
+
+                    return axes;
+                }
+
+                case OrientationProjection:
+                    return settings["ControllerOrientation"]?.DeepClone() ?? JValue.CreateNull();
                 default:
                     JObject region = new JObject();
                     foreach (string key in calibrationKeys)
@@ -494,6 +523,121 @@ namespace DS4MapperTest.Jsm.Projection
 
             ResetIfLineGone(model, OsMouseSpeedProjection, report, settings => WriteOsMouseSpeed(settings, false),
                 "IGNORE_OS_MOUSE_SPEED");
+        }
+
+        // ---- LEFT_STICK_AXIS, RIGHT_STICK_AXIS, STICK_AXIS_X and STICK_AXIS_Y ----------------------
+        //
+        // main.cpp 1259-1276: the raw stick is multiplied by the axis sign (STANDARD 1, INVERTED -1) before any stick mode
+        // reads it, so an inverted stick is inverted for AIM, the flick stick, the directions and the rings alike. The legacy
+        // STICK_AXIS_X and STICK_AXIS_Y write the same pairs for all sticks (the interpreter does that), so the text has the
+        // two pair lines only. The app has no motion stick or touch stick, so their pairs are not read.
+        private static readonly string[] stickAxisKeys = { "LeftStickInvertX", "LeftStickInvertY", "RightStickInvertX", "RightStickInvertY" };
+
+        private static string AxisWord(bool inverted) => inverted ? "INVERTED" : "STANDARD";
+
+        private static JsmSettingRead ReadStickAxes(JObject settings)
+        {
+            bool[] inverted = new bool[stickAxisKeys.Length];
+            for (int i = 0; i < stickAxisKeys.Length; i++)
+            {
+                if (!TryBool(settings, stickAxisKeys[i], false, out inverted[i])) return Unreadable(stickAxisKeys[i]);
+            }
+
+            List<JsmSettingLine> lines = new List<JsmSettingLine>();
+            if (inverted[0] || inverted[1]) lines.Add(new JsmSettingLine("LEFT_STICK_AXIS", AxisWord(inverted[0]) + " " + AxisWord(inverted[1])));
+            if (inverted[2] || inverted[3]) lines.Add(new JsmSettingLine("RIGHT_STICK_AXIS", AxisWord(inverted[2]) + " " + AxisWord(inverted[3])));
+            return JsmSettingRead.Exact(lines);
+        }
+
+        // The app does not save the default (not inverted).
+        private static bool WriteStickAxes(JObject settings, bool[] inverted)
+        {
+            bool changed = false;
+            for (int i = 0; i < stickAxisKeys.Length; i++)
+            {
+                if (inverted[i])
+                {
+                    changed |= SetBool(settings, stickAxisKeys[i], true, false);
+                }
+                else if (settings[stickAxisKeys[i]] != null)
+                {
+                    settings.Remove(stickAxisKeys[i]);
+                    changed = true;
+                }
+            }
+
+            return changed;
+        }
+
+        private static void MergeStickAxes(UniversalProfile model, JsmScriptState state, JsmMergeReport report)
+        {
+            string[] keys = { "LEFT_STICK_AXIS", "RIGHT_STICK_AXIS", "STICK_AXIS_X", "STICK_AXIS_Y" };
+            if (!keys.Any(key => state.Settings.TryGetExplicit(key, JsmButton.NONE, out _)))
+            {
+                ResetIfLineGone(model, StickAxisProjection, report, settings => WriteStickAxes(settings, new bool[4]),
+                    "LEFT_STICK_AXIS = STANDARD STANDARD, RIGHT_STICK_AXIS = STANDARD STANDARD");
+                return;
+            }
+
+            JsmValue left = state.Settings.Get("LEFT_STICK_AXIS"), right = state.Settings.Get("RIGHT_STICK_AXIS");
+            bool[] inverted =
+            {
+                left != null && left.Axis.First < 0, left != null && left.Axis.Second < 0,
+                right != null && right.Axis.First < 0, right != null && right.Axis.Second < 0,
+            };
+            if (WriteStickAxes(Settings(model), inverted))
+            {
+                string first = keys.First(key => state.Settings.TryGetExplicit(key, JsmButton.NONE, out _));
+                report.Add(new JsmMergeEntry(JsmMergeEntryKind.Changed, first, null,
+                    "left " + AxisWord(inverted[0]) + " " + AxisWord(inverted[1]) + ", right " + AxisWord(inverted[2]) + " " + AxisWord(inverted[3]),
+                    0, LineOf(state, first)));
+            }
+        }
+
+        // ---- CONTROLLER_ORIENTATION ---------------------------------------------------------------
+        //
+        // JoyShock.cpp 1106-1131: LEFT turns the stick a quarter turn one way, RIGHT the other, BACKWARD half a turn.
+        // JOYCON_SIDEWAYS is the FORWARD of the app (see StickActions.ControllerOrientationChoice), kept in the profile.
+        private static readonly string[][] orientationNames =
+        {
+            new[] { "FORWARD", "Forward" }, new[] { "LEFT", "Left" }, new[] { "RIGHT", "Right" },
+            new[] { "BACKWARD", "Backward" }, new[] { "JOYCON_SIDEWAYS", "JoyconSideways" },
+        };
+
+        private static JsmSettingRead ReadOrientation(JObject settings)
+        {
+            if (!TryText(settings, "ControllerOrientation", "Forward", out string stored)) return Unreadable("ControllerOrientation");
+            string[] known = orientationNames.FirstOrDefault(pair => string.Equals(pair[1], stored, StringComparison.OrdinalIgnoreCase));
+            if (known == null) return Unreadable("ControllerOrientation");
+            return known[0] == "FORWARD" ? JsmSettingRead.Default : JsmSettingRead.Exact(new JsmSettingLine("CONTROLLER_ORIENTATION", known[0]));
+        }
+
+        private static bool WriteOrientation(JObject settings, string textName)
+        {
+            string[] known = orientationNames.FirstOrDefault(pair => pair[0] == textName) ?? orientationNames[0];
+            if (known[0] == "FORWARD")
+            {
+                if (settings["ControllerOrientation"] == null) return false;
+                settings.Remove("ControllerOrientation");
+                return true;
+            }
+
+            return SetText(settings, "ControllerOrientation", known[1], "Forward");
+        }
+
+        private static void MergeOrientation(UniversalProfile model, JsmScriptState state, JsmMergeReport report)
+        {
+            if (!state.Settings.TryGetExplicit("CONTROLLER_ORIENTATION", JsmButton.NONE, out _))
+            {
+                ResetIfLineGone(model, OrientationProjection, report, settings => WriteOrientation(settings, "FORWARD"), "CONTROLLER_ORIENTATION = FORWARD");
+                return;
+            }
+
+            string name = state.Settings.Get("CONTROLLER_ORIENTATION")?.Name ?? "FORWARD";
+            if (WriteOrientation(Settings(model), name))
+            {
+                report.Add(new JsmMergeEntry(JsmMergeEntryKind.Changed, "CONTROLLER_ORIENTATION", null, name, 0, LineOf(state, "CONTROLLER_ORIENTATION")));
+            }
         }
 
         // ---- LIGHT_BAR ----------------------------------------------------------------------------

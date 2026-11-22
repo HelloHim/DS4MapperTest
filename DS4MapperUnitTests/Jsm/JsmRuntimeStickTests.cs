@@ -364,8 +364,8 @@ namespace DS4MapperUnitTests.Jsm
             if (name.EndsWith("_3Dmouse.txt", StringComparison.Ordinal))
             {
                 Assert.AreEqual("StickFlickStickAction", (string)JsmMergeTestKit.PayloadOf(result.Model, UniversalInputId.RightStick)["ActionMode"]);
-                // STICK_POWER is applied (to AIM and HYBRID_AIM sticks; this config has none); the acceleration is still for later.
-                Assert.IsTrue(!pending.Any(line => line.Contains("STICK_POWER")) && pending.Any(line => line.Contains("STICK_ACCELERATION_RATE")));
+                // STICK_POWER is applied (to AIM and HYBRID_AIM sticks; this config has none); the acceleration applies to AIM sticks only.
+                Assert.IsTrue(!pending.Any(line => line.Contains("STICK_POWER") || line.Contains("STICK_ACCELERATION_RATE")));
             }
             else
             {

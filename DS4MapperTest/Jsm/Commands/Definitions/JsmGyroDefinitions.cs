@@ -130,7 +130,7 @@ namespace DS4MapperTest.Jsm.Commands
                 example: "GYRO_OUTPUT = MOUSE",
                 defaultText: "MOUSE",
                 enumValues: new[] { "MOUSE", "LEFT_STICK", "RIGHT_STICK", "PS_MOTION" });
-            t.Pending("CONTROLLER_ORIENTATION", 12, valueKind: JsmValueKind.Enum,
+            t.Implemented("CONTROLLER_ORIENTATION", valueKind: JsmValueKind.Enum,
                 category: "Gyro",
                 help: "Let the stick modes account for how you're holding the controller: FORWARD, LEFT, RIGHT, BACKWARD",
                 syntax: "FORWARD | LEFT | RIGHT | BACKWARD | JOYCON_SIDEWAYS",

@@ -45,7 +45,7 @@ namespace DS4MapperUnitTests.Jsm
         // Owned is the candidate list: whether each owned property is EXACT is what the parity harness
         // measures (JsmStickParityTests). Its verdict for 12a: the AIM deadzones were not exact off the
         // axes until G19 made them radial, and the flick timing and smoothing differ, see spikes b and d.
-        private static readonly string[] MouseOwned = { "DegreesPerSecond", "VerticalScale", "DeadZone", "MaxZone", "StickPower" };
+        private static readonly string[] MouseOwned = { "DegreesPerSecond", "VerticalScale", "DeadZone", "MaxZone", "StickPower", "StickAccelerationRate", "StickAccelerationCap" };
         // OutputCurve Linear (STICK_POWER 1, G8), DeltaSettings off, DiagonalRange 90, MultiplierCompensation off,
         // and the dead zone shape (DeadZone covers the type, SeparateAxisDeadZones and DeadZoneX/Y in the serializer).
         // Since G19 the dead zone itself is always JSM's radial one (spike b).

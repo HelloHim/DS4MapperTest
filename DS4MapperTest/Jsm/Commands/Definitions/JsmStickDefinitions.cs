@@ -65,26 +65,26 @@ namespace DS4MapperTest.Jsm.Commands
                 example: "STICK_SENS = 360",
                 defaultText: "360",
                 unit: "deg/s");
-            t.Pending("STICK_ACCELERATION_RATE", 15, valueKind: JsmValueKind.Float,
+            t.Implemented("STICK_ACCELERATION_RATE", valueKind: JsmValueKind.Float,
                 category: "Sticks",
                 help: "When in AIM mode and the stick is fully tilted, stick sensitivity increases over time. This is a multiplier starting at 1x and increasing this by this value per second.",
                 syntax: "x",
                 example: "STICK_ACCELERATION_RATE = 0",
                 defaultText: "0",
                 unit: "1/s");
-            t.Pending("STICK_ACCELERATION_CAP", 15, valueKind: JsmValueKind.Float,
+            t.Implemented("STICK_ACCELERATION_CAP", valueKind: JsmValueKind.Float,
                 category: "Sticks",
                 help: "When in AIM mode and the stick is fully tilted, stick sensitivity increases over time. This value is the maximum sensitivity multiplier.",
                 syntax: "x",
                 example: "STICK_ACCELERATION_CAP = 1000000",
                 defaultText: "1000000");
-            t.Pending("LEFT_STICK_AXIS", 12, valueKind: JsmValueKind.AxisSignPair,
+            t.Implemented("LEFT_STICK_AXIS", valueKind: JsmValueKind.AxisSignPair,
                 category: "Sticks",
                 help: "When in AIM mode, set stick X axis inversion. Valid values are the following: STANDARD or 1, and INVERTED or -1",
                 syntax: "AXIS [AXIS]",
                 example: "LEFT_STICK_AXIS = STANDARD",
                 defaultText: "STANDARD");
-            t.Pending("RIGHT_STICK_AXIS", 12, valueKind: JsmValueKind.AxisSignPair,
+            t.Implemented("RIGHT_STICK_AXIS", valueKind: JsmValueKind.AxisSignPair,
                 category: "Sticks",
                 help: "When in AIM mode, set stick X axis inversion. Valid values are the following: STANDARD or 1, and INVERTED or -1",
                 syntax: "AXIS [AXIS]",
@@ -96,7 +96,7 @@ namespace DS4MapperTest.Jsm.Commands
                 syntax: "AXIS [AXIS]",
                 example: "MOTION_STICK_AXIS = STANDARD",
                 defaultText: "STANDARD");
-            t.Pending("STICK_AXIS_X", 12, valueKind: JsmValueKind.Enum,
+            t.Implemented("STICK_AXIS_X", valueKind: JsmValueKind.Enum,
                 category: "Sticks",
                 help: "Legacy command: set stick X axis inversion. Use LEFT_STICK_AXIS and RIGHT_STICK_AXIS instead. Valid values are STANDARD or 1, and INVERTED or -1.",
                 syntax: "STANDARD | INVERTED | 1 | -1",
@@ -104,7 +104,7 @@ namespace DS4MapperTest.Jsm.Commands
                 defaultText: "STANDARD",
                 enumValues: new[] { "STANDARD", "INVERTED", "1", "-1" },
                 legacy: true);
-            t.Pending("STICK_AXIS_Y", 12, valueKind: JsmValueKind.Enum,
+            t.Implemented("STICK_AXIS_Y", valueKind: JsmValueKind.Enum,
                 category: "Sticks",
                 help: "Legacy command: set stick Y axis inversion. Use LEFT_STICK_AXIS and RIGHT_STICK_AXIS instead. Valid values are STANDARD or 1, and INVERTED or -1.",
                 syntax: "STANDARD | INVERTED | 1 | -1",

@@ -371,7 +371,9 @@ namespace DS4MapperTest.Jsm.Projection
                 string projection = name;
                 yield return new JsmProjectionEntry(projection, projection, SettingsLocation(projection),
                     projection == JsmProfileSettingsProjection.CalibrationProjection || projection == JsmProfileSettingsProjection.OsMouseSpeedProjection
-                        ? JsmProjectionSection.Calibration : JsmProjectionSection.Output,
+                        ? JsmProjectionSection.Calibration
+                        : projection == JsmProfileSettingsProjection.StickAxisProjection || projection == JsmProfileSettingsProjection.OrientationProjection
+                            ? JsmProjectionSection.Sticks : JsmProjectionSection.Output,
                     SettingsKeys(projection),
                     (model, context) => JsmProjectionRead.From(JsmProfileSettingsProjection.Read(model).Single(read => read.Projection == projection).Read),
                     model => JsmProfileSettingsProjection.Region(model, projection),
@@ -516,6 +518,11 @@ namespace DS4MapperTest.Jsm.Projection
                 return new[] { new JsmEntryKey("COUNTER_OS_MOUSE_SPEED"), new JsmEntryKey("IGNORE_OS_MOUSE_SPEED") };
             }
 
+            if (projection == JsmProfileSettingsProjection.StickAxisProjection)
+            {
+                return new[] { new JsmEntryKey("LEFT_STICK_AXIS"), new JsmEntryKey("RIGHT_STICK_AXIS"), new JsmEntryKey("STICK_AXIS_X"), new JsmEntryKey("STICK_AXIS_Y") };
+            }
+
             return projection == JsmProfileSettingsProjection.CalibrationProjection
                 ? new[] { new JsmEntryKey("REAL_WORLD_CALIBRATION"), new JsmEntryKey("IN_GAME_SENS") }
                 : new[] { new JsmEntryKey(projection) };
@@ -529,6 +536,8 @@ namespace DS4MapperTest.Jsm.Projection
                 case JsmProfileSettingsProjection.LightBarProjection: return "ProfileSettings.LightbarSettings";
                 case JsmProfileSettingsProjection.RumbleProjection: return "ProfileSettings.OutputGamepadSettings.ForceFeedbackEnabled";
                 case JsmProfileSettingsProjection.OsMouseSpeedProjection: return "ProfileSettings.CounterOsMouseSpeed";
+                case JsmProfileSettingsProjection.StickAxisProjection: return "ProfileSettings.LeftStickInvertX, LeftStickInvertY, RightStickInvertX, RightStickInvertY";
+                case JsmProfileSettingsProjection.OrientationProjection: return "ProfileSettings.ControllerOrientation";
                 default: return "ProfileSettings.CalibRwc, CalibInGameSens, CalibCounts, CalibMode, CalibPreset";
             }
         }

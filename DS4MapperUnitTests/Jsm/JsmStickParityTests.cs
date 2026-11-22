@@ -91,6 +91,11 @@ namespace DS4MapperUnitTests.Jsm
             public float FlickTime = 0.1f, FlickTimeExponent, SnapStrength = 1.0f, DeadzoneAngle, RotateSmoothOverride = -1.0f;
             public int SnapMode;
             public float Inner = 0.15f, Outer = 0.1f;
+            public float AccelRate, AccelCap = 1000000.0f;
+            // RIGHT_STICK_AXIS and CONTROLLER_ORIENTATION (as text for the app, as numbers for the reference).
+            public int AxisX = 1, AxisY = 1, Orientation;
+            public string Text => (AxisX < 0 || AxisY < 0 ? "RIGHT_STICK_AXIS = " + (AxisX < 0 ? "INVERTED" : "STANDARD") + " " + (AxisY < 0 ? "INVERTED" : "STANDARD") + "\n" : "") +
+                (Orientation == 0 ? "" : "CONTROLLER_ORIENTATION = " + new[] { "FORWARD", "LEFT", "RIGHT", "BACKWARD" }[Orientation] + "\n");
             // The flick stick's release threshold set to JoyShockMapper's (G22); off, the flick ends at the flick threshold.
             public bool JsmRelease;
         }
@@ -120,14 +125,19 @@ namespace DS4MapperUnitTests.Jsm
 
         internal static Result Run(Stream stream, Config config, int rate, double rwc, double inGameSens, double seconds = Seconds)
         {
-            UniversalProfile model = JsmStickKit.ProfileWithRightStick(rwc, inGameSens, JsmStickKit.Payload(config));
+            UniversalProfile model = JsmStickKit.ProfileWithRightStick(rwc, inGameSens, JsmStickKit.Payload(config), config.Text);
             JsmStickReference jsm = new JsmStickReference
             {
+                AxisX = config.AxisX,
+                AxisY = config.AxisY,
+                Orientation = config.Orientation,
                 StickMode = config.Mode,
                 InnerDeadzone = config.Inner,
                 OuterDeadzone = config.Outer,
                 StickSensX = config.SensX,
                 StickSensY = config.SensY,
+                StickAccelerationRate = config.AccelRate,
+                StickAccelerationCap = config.AccelCap,
                 // The text's numbers are single precision in JoyShockMapper.
                 RealWorldCalibration = (float)rwc,
                 InGameSens = (float)inGameSens,

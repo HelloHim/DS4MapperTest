@@ -140,6 +140,42 @@ namespace DS4MapperTest
             return tempProfile.CounterOsMouseSpeed;
         }
 
+        public bool LeftStickInvertX
+        {
+            get => tempProfile.LeftStickInvertX;
+            set => tempProfile.LeftStickInvertX = value;
+        }
+        public bool ShouldSerializeLeftStickInvertX() => tempProfile.LeftStickInvertX;
+
+        public bool LeftStickInvertY
+        {
+            get => tempProfile.LeftStickInvertY;
+            set => tempProfile.LeftStickInvertY = value;
+        }
+        public bool ShouldSerializeLeftStickInvertY() => tempProfile.LeftStickInvertY;
+
+        public bool RightStickInvertX
+        {
+            get => tempProfile.RightStickInvertX;
+            set => tempProfile.RightStickInvertX = value;
+        }
+        public bool ShouldSerializeRightStickInvertX() => tempProfile.RightStickInvertX;
+
+        public bool RightStickInvertY
+        {
+            get => tempProfile.RightStickInvertY;
+            set => tempProfile.RightStickInvertY = value;
+        }
+        public bool ShouldSerializeRightStickInvertY() => tempProfile.RightStickInvertY;
+
+        // Saved by name; a name this version does not know loads as Forward.
+        public string ControllerOrientation
+        {
+            get => tempProfile.ControllerOrientation.ToString();
+            set => tempProfile.ControllerOrientation = StickActions.StickInputTransform.ParseOrientation(value);
+        }
+        public bool ShouldSerializeControllerOrientation() => tempProfile.ControllerOrientation != StickActions.ControllerOrientationChoice.Forward;
+
         private bool calibExplicitlySet = false;
 
         public double CalibRwc

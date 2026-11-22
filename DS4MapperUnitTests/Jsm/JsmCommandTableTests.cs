@@ -134,9 +134,12 @@ namespace DS4MapperUnitTests.Jsm
                 "ACCEL_CURVE", "ACCEL_NATURAL_VHALF", "ACCEL_POWER_VREF", "ACCEL_POWER_EXPONENT", "ACCEL_SIGMOID_MID", "ACCEL_SIGMOID_WIDTH",
                 "ACCEL_JUMP_TAU", "ONE_EURO_FILTER", "ONE_EURO_MIN_CUTOFF", "ONE_EURO_SPEED_COEFF", "GYRO_ANGLE_SNAP", "GYRO_ANGLE_SNAP_EASE",
                 "ROLL_CONTRIBUTION", "GYRO_SMOOTHING_DECAY", "DECEL_BRAKE_STRENGTH", "DECEL_BRAKE_THRESHOLD",
+                // Stick extras: the AIM acceleration, the axis inversion and the controller orientation.
+                "STICK_ACCELERATION_RATE", "STICK_ACCELERATION_CAP", "LEFT_STICK_AXIS", "RIGHT_STICK_AXIS", "STICK_AXIS_X", "STICK_AXIS_Y",
+                "CONTROLLER_ORIENTATION",
             };
             CollectionAssert.AreEqual(expected.OrderBy(name => name).ToArray(), implemented);
-            Assert.AreEqual(122, implemented.Length);
+            Assert.AreEqual(129, implemented.Length);
             Assert.AreEqual(JsmSupport.Implemented, Info("MOUSE_X_FROM_GYRO_AXIS").Support, "Part 2 (G6)");
             Assert.AreEqual(JsmSupport.Implemented, Info("MOUSE_Y_FROM_GYRO_AXIS").Support, "Part 2 (G6)");
             Assert.IsTrue(Table.All.Any(command => command.Info.Support == JsmSupport.Pending));
@@ -254,6 +257,13 @@ namespace DS4MapperUnitTests.Jsm
                 ["GYRO_SMOOTHING_DECAY"] = ("GYRO_SENS = 2", "GYRO_SMOOTHING_DECAY = ON"),
                 ["DECEL_BRAKE_STRENGTH"] = ("GYRO_SENS = 2", "DECEL_BRAKE_STRENGTH = 0.5"),
                 ["DECEL_BRAKE_THRESHOLD"] = ("DECEL_BRAKE_STRENGTH = 0.5", "DECEL_BRAKE_THRESHOLD = 10"),
+                ["STICK_ACCELERATION_RATE"] = ("RIGHT_STICK_MODE = AIM", "STICK_ACCELERATION_RATE = 2"),
+                ["STICK_ACCELERATION_CAP"] = ("RIGHT_STICK_MODE = AIM", "STICK_ACCELERATION_CAP = 3"),
+                ["LEFT_STICK_AXIS"] = ("", "LEFT_STICK_AXIS = INVERTED"),
+                ["RIGHT_STICK_AXIS"] = ("", "RIGHT_STICK_AXIS = STANDARD INVERTED"),
+                ["STICK_AXIS_X"] = ("", "STICK_AXIS_X = INVERTED"),
+                ["STICK_AXIS_Y"] = ("", "STICK_AXIS_Y = INVERTED"),
+                ["CONTROLLER_ORIENTATION"] = ("", "CONTROLLER_ORIENTATION = LEFT"),
             };
             foreach (string button in JsmMergeCompiler.ImplementedCommands.Where(name => Info(name).Kind == JsmCommandKind.Button))
             {
@@ -388,7 +398,7 @@ namespace DS4MapperUnitTests.Jsm
             Assert.AreEqual(JsmSupport.Implemented, Info("RESET_MAPPINGS").Support);
             Assert.AreEqual(0, Info("E").PendingStep);
             Assert.AreEqual(12, Info("LRING").PendingStep);
-            Assert.AreEqual(12, Info("LEFT_STICK_AXIS").PendingStep);
+            Assert.AreEqual(0, Info("LEFT_STICK_AXIS").PendingStep);
             Assert.AreEqual(14, Info("MUP").PendingStep);
             Assert.AreEqual(JsmSupport.Implemented, Info("COUNTER_OS_MOUSE_SPEED").Support);
             Assert.AreEqual(JsmSupport.Implemented, Info("RUMBLE").Support, "the vibration option, relayed through SDL");

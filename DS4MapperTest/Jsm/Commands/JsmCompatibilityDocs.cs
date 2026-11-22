@@ -98,8 +98,17 @@ namespace DS4MapperTest.Jsm.Commands
             "YAW_PLUS_ROLL is the app's horizontal Yaw plus Roll source (all of the yaw, ROLL_CONTRIBUTION percent of the roll) with pitch on the vertical axis; GYRO_AXIS_X INVERTED turns both shares round. MOUSE_X_FROM_GYRO_AXIS and MOUSE_Y_FROM_GYRO_AXIS are ignored with it, as in JSM-CC. A Yaw plus Roll source with another yaw share stays UI only.",
             "COUNTER_OS_MOUSE_SPEED divides the gyro, AIM stick, flick stick and hybrid aim mouse motion by Windows' pointer speed " +
                 "(read when the profile starts); the touchpad and the other mouse outputs are not divided, as in JoyShockMapper.",
-            "Sticks: the stick commands still Pending are the second half of the stick work: " +
-                "the stick acceleration, the stick axis inversion, ring mode INNER, and stick settings used as mode shifts.",
+            "STICK_ACCELERATION_RATE and STICK_ACCELERATION_CAP are the Joystick Mouse's (AIM) acceleration: while the stick is fully tilted " +
+                "(past the outer dead zone) its speed multiplier grows by the rate every second up to the cap, and it goes back to 1 on the first " +
+                "poll that is not fully tilted, as in JoyShockMapper. They are one setting for both sticks. The multiplier is summed in double " +
+                "precision where JoyShockMapper uses single, so after 2000 polls the two differ by up to 2e-5 of the multiplier.",
+            "LEFT_STICK_AXIS, RIGHT_STICK_AXIS (and the legacy STICK_AXIS_X and STICK_AXIS_Y, which set both sticks) turn the raw stick round " +
+                "for every stick mode, the directions and rings included, and CONTROLLER_ORIENTATION turns it a quarter turn either way or half a " +
+                "turn, before any stick mode reads it, as in JoyShockMapper. They are profile settings, not part of one stick action. " +
+                "JOYCON_SIDEWAYS is FORWARD (JoyShockMapper makes it LEFT or RIGHT for one half of a Joy-Con pair, which the app does not read " +
+                "separately). The motion stick and touch stick pairs (MOTION_STICK_AXIS, TOUCH_STICK_AXIS) are not read, the app has neither.",
+            "Sticks: the stick commands still Pending are the stick rings (LEFT_RING_MODE, RIGHT_RING_MODE, LRING, RRING) and stick settings used " +
+                "as mode shifts.",
             "SCROLL_WHEEL is the app's Circular stick mode with Output set to Pulses: the stick's angle after the inner dead zone is added up, " +
                 "and every SCROLL_SENS degrees one pulse presses the counter-clockwise (LLEFT, RLEFT) or clockwise (LRIGHT, RRIGHT) binding for " +
                 "40 ms, at most one pulse per release, as JoyShockMapper's ScrollAxis does; the second SCROLL_SENS value is not used by sticks, as " +

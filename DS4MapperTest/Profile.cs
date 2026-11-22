@@ -77,6 +77,14 @@ namespace DS4MapperTest
         // Off is IGNORE_OS_MOUSE_SPEED, JoyShockMapper's default.
         public bool CounterOsMouseSpeed { get; set; }
 
+        // JoyShockMapper's LEFT_STICK_AXIS and RIGHT_STICK_AXIS (INVERTED turns the stick axis round, for every stick mode)
+        // and CONTROLLER_ORIENTATION: applied to each stick poll before the stick actions see it (StickInputTransform).
+        public bool LeftStickInvertX { get; set; }
+        public bool LeftStickInvertY { get; set; }
+        public bool RightStickInvertX { get; set; }
+        public bool RightStickInvertY { get; set; }
+        public StickActions.ControllerOrientationChoice ControllerOrientation { get; set; }
+
         // Default calibration matches the VALORANT preset at an In-Game
         // Sensitivity of 1.0, so a brand-new profile shows that preset selected
         // with no further setup needed (see GameCalibPreset.Valorant).

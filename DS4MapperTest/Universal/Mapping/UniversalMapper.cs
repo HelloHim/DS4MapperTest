@@ -474,6 +474,16 @@ namespace DS4MapperTest.Universal.Mapping
                 ? value.Vector2
                 : default;
             (int X, int Y) axes = (UniversalLegacyBindingMap.ScaleStickAxis(vector.X), UniversalLegacyBindingMap.ScaleStickAxis(vector.Y));
+            Profile profile = ActionProfile;
+            bool left = input == UniversalInputId.LeftStick;
+            bool invertX = profile != null && (left ? profile.LeftStickInvertX : profile.RightStickInvertX);
+            bool invertY = profile != null && (left ? profile.LeftStickInvertY : profile.RightStickInvertY);
+            StickActions.ControllerOrientationChoice orientation = profile?.ControllerOrientation ?? StickActions.ControllerOrientationChoice.Forward;
+            bool transformed = invertX || invertY || orientation != StickActions.ControllerOrientationChoice.Forward;
+            if (transformed)
+            {
+                axes = StickActions.StickInputTransform.Apply(axes.X, axes.Y, invertX, invertY, orientation);
+            }
 
             // The last poll of this physical stick, whatever the stick is bound to (JoyShockMapper updates
             // Stick::lastX and lastY every poll, in every mode, main.cpp 868-881). Not reset by a profile change.
@@ -482,6 +492,7 @@ namespace DS4MapperTest.Universal.Mapping
                 previous = (UniversalLegacyBindingMap.ScaleStickAxis(0.0), UniversalLegacyBindingMap.ScaleStickAxis(0.0));
             }
 
+            // The last poll of the stick turned the same way (JoyShock.cpp 1113 to 1129), the one the next poll is compared to.
             previousStickAxes[input] = axes;
             if (!currentLayer.stickActionDict.TryGetValue(bindingId, out StickMapAction action)) return;
             PreviousStickAxes = previous;

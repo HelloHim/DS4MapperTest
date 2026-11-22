@@ -8644,6 +8644,29 @@ namespace DS4MapperTest
             }
             public bool ShouldSerializeStickPower() => stickMouseAction.StickPower != StickMouse.DefaultStickPower;
 
+            // JoyShockMapper's STICK_ACCELERATION_RATE and STICK_ACCELERATION_CAP; written only when they are not the defaults.
+            public double StickAccelerationRate
+            {
+                get => stickMouseAction.StickAccelerationRate;
+                set
+                {
+                    stickMouseAction.StickAccelerationRate = value;
+                    stickMouseAction.ChangedProperties.Add(StickMouse.PropertyKeyStrings.STICK_ACCELERATION_RATE);
+                }
+            }
+            public bool ShouldSerializeStickAccelerationRate() => stickMouseAction.StickAccelerationRate != StickMouse.DefaultStickAccelerationRate;
+
+            public double StickAccelerationCap
+            {
+                get => stickMouseAction.StickAccelerationCap;
+                set
+                {
+                    stickMouseAction.StickAccelerationCap = value;
+                    stickMouseAction.ChangedProperties.Add(StickMouse.PropertyKeyStrings.STICK_ACCELERATION_CAP);
+                }
+            }
+            public bool ShouldSerializeStickAccelerationCap() => stickMouseAction.StickAccelerationCap != StickMouse.DefaultStickAccelerationCap;
+
             public double DegreesPerSecond
             {
                 get => stickMouseAction.DegreesPerSecond;

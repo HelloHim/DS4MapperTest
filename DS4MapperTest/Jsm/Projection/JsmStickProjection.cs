@@ -51,7 +51,7 @@ namespace DS4MapperTest.Jsm.Projection
             "FLICK_TIME", "FLICK_TIME_EXPONENT", "FLICK_SNAP_MODE", "FLICK_SNAP_STRENGTH", "FLICK_DEADZONE_ANGLE", "ROTATE_SMOOTH_OVERRIDE",
             "FLICK_STICK_OUTPUT",
             "SCREEN_RESOLUTION_X", "SCREEN_RESOLUTION_Y", "MOUSE_RING_RADIUS",
-            "STICK_POWER", "MOUSELIKE_FACTOR", "RETURN_DEADZONE_IS_ACTIVE", "EDGE_PUSH_IS_ACTIVE", "RETURN_DEADZONE_ANGLE", "RETURN_DEADZONE_ANGLE_CUTOFF",
+            "STICK_POWER", "STICK_ACCELERATION_RATE", "STICK_ACCELERATION_CAP", "MOUSELIKE_FACTOR", "RETURN_DEADZONE_IS_ACTIVE", "EDGE_PUSH_IS_ACTIVE", "RETURN_DEADZONE_ANGLE", "RETURN_DEADZONE_ANGLE_CUTOFF",
             "SCROLL_SENS",
         };
 
@@ -94,6 +94,8 @@ namespace DS4MapperTest.Jsm.Projection
         internal const string ResolutionY = "SCREEN_RESOLUTION_Y";
         internal const string RingRadius = "MOUSE_RING_RADIUS";
         internal const string Power = "STICK_POWER";
+        internal const string AccelRate = "STICK_ACCELERATION_RATE";
+        internal const string AccelCap = "STICK_ACCELERATION_CAP";
         internal const string Mouselike = "MOUSELIKE_FACTOR";
         internal const string ReturnActive = "RETURN_DEADZONE_IS_ACTIVE";
         internal const string EdgePush = "EDGE_PUSH_IS_ACTIVE";
@@ -104,7 +106,7 @@ namespace DS4MapperTest.Jsm.Projection
         // The order is the generator's: SCREEN_RESOLUTION_Y before MOUSE_RING_RADIUS, which JoyShockMapper
         // only takes when it is at most SCREEN_RESOLUTION_Y.
         internal static readonly string[] GlobalSettings = { Sens, FlickTime, Exponent, SnapMode, SnapStrength, DeadzoneAngle, RotateSmooth, FlickOutput,
-            ResolutionX, ResolutionY, RingRadius, Power, Mouselike, ReturnActive, EdgePush, ReturnAngle, ReturnCutoff, ScrollSens };
+            ResolutionX, ResolutionY, RingRadius, Power, AccelRate, AccelCap, Mouselike, ReturnActive, EdgePush, ReturnAngle, ReturnCutoff, ScrollSens };
         internal static readonly string[] ZoneSettings = { Inner, Outer };
 
         // What FLICK uses (FLICK_ONLY the same but ROTATE_SMOOTH_OVERRIDE).
@@ -140,7 +142,7 @@ namespace DS4MapperTest.Jsm.Projection
             switch (mode)
             {
                 case NoMouse: return setting == Inner;
-                case Aim: return setting == Sens || setting == Inner || setting == Outer || setting == Power;
+                case Aim: return setting == Sens || setting == Inner || setting == Outer || setting == Power || setting == AccelRate || setting == AccelCap;
                 // JoyShock.cpp 1325-1469 (STICK_SENS, STICK_POWER, both zones and the HYBRID_AIM settings).
                 case HybridAim: return setting == Sens || setting == Inner || setting == Outer || setting == Power || setting == Mouselike ||
                     setting == ReturnActive || setting == EdgePush || setting == ReturnAngle || setting == ReturnCutoff;
@@ -456,6 +458,12 @@ namespace DS4MapperTest.Jsm.Projection
                 "has a speed (" + Show(degrees) + " degrees a second, vertical scale " + Show(scale) + ") that no JoyShockMapper STICK_SENS gives exactly");
             double power = Number(settings, "StickPower", 1.0);
             Value(read, Power, Exact(power, out string powerText), powerText, "has a stick power JoyShockMapper cannot store exactly");
+            double accelRate = Number(settings, "StickAccelerationRate", StickActions.StickMouse.DefaultStickAccelerationRate);
+            Value(read, AccelRate, Exact(accelRate, out string accelRateText) && accelRate >= 0.0, accelRateText,
+                "has a stick acceleration rate JoyShockMapper cannot store exactly");
+            double accelCap = Number(settings, "StickAccelerationCap", StickActions.StickMouse.DefaultStickAccelerationCap);
+            Value(read, AccelCap, Exact(accelCap, out string accelCapText) && accelCap >= 1.0, accelCapText,
+                "has a stick acceleration cap JoyShockMapper cannot store exactly");
 
             if (Text(settings, "Name", null) is string name && name.Length > 0 || Text(payload, "Name", null) is string actionName && actionName.Length > 0)
             {
@@ -837,6 +845,8 @@ namespace DS4MapperTest.Jsm.Projection
             {
                 case Sens: return "Joystick Mouse and Hybrid Aim DegreesPerSecond, VerticalScale";
                 case Power: return "Joystick Mouse and Hybrid Aim StickPower";
+                case AccelRate: return "Joystick Mouse StickAccelerationRate";
+                case AccelCap: return "Joystick Mouse StickAccelerationCap";
                 case Mouselike: return "Hybrid Aim MouselikeFactor, MouselikeVerticalScale";
                 case ReturnActive: return "Hybrid Aim ReturnDeadzoneEnabled";
                 case EdgePush: return "Hybrid Aim EdgePushEnabled";
@@ -881,7 +891,11 @@ namespace DS4MapperTest.Jsm.Projection
             }
 
             string value = user.Values[setting];
-            return value == DefaultText(setting)
+            // 1000000 is written 1e6 (the shortest spelling), so the default is compared as a number too.
+            string defaultText = DefaultText(setting);
+            bool isDefault = value == defaultText || double.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out double number) &&
+                double.TryParse(defaultText, NumberStyles.Float, CultureInfo.InvariantCulture, out double defaultNumber) && number == defaultNumber;
+            return isDefault
                 ? new JsmProjectionRead(JsmReadKind.Default, null, null)
                 : new JsmProjectionRead(JsmReadKind.Exact, new[] { new JsmSettingLine(setting, value) }, null);
         }
@@ -979,6 +993,8 @@ namespace DS4MapperTest.Jsm.Projection
                     break;
                 case MouseType:
                     if (setting == Power) return new[] { ("StickPower", 1.0) };
+                    if (setting == AccelRate) return new[] { ("StickAccelerationRate", StickActions.StickMouse.DefaultStickAccelerationRate) };
+                    if (setting == AccelCap) return new[] { ("StickAccelerationCap", StickActions.StickMouse.DefaultStickAccelerationCap) };
                     if (setting == Sens) return new[] { ("DegreesPerSecond", 360.0), ("VerticalScale", 1.0) };
                     if (setting == Inner) return new[] { ("DeadZone", 0.1) };
                     if (setting == Outer) return new[] { ("MaxZone", 1.0) };
@@ -1395,6 +1411,10 @@ namespace DS4MapperTest.Jsm.Projection
                         return Simple(settings, "FrontAngleDeadzone", 7.0, setting, value => Limit(setting, value, 0.0, MaxFrontAngle));
                     case Power:
                         return Simple(settings, "StickPower", 1.0, setting, value => Limit(setting, value, 0.0, StickActions.StickHybridAim.MaxStickPower));
+                    case AccelRate:
+                        return Simple(settings, "StickAccelerationRate", StickActions.StickMouse.DefaultStickAccelerationRate, setting, value => Math.Max(0.0, value));
+                    case AccelCap:
+                        return Simple(settings, "StickAccelerationCap", StickActions.StickMouse.DefaultStickAccelerationCap, setting, value => Math.Max(1.0, value));
                     case Mouselike:
                         return WriteMouselike(settings);
                     case ReturnActive:
@@ -1871,6 +1891,8 @@ namespace DS4MapperTest.Jsm.Projection
                     CheckOwned("VerticalScale", 1.0, 1.0, "vertical scale");
                     CheckOwned("DeadZone", 0.1, 0.15, "dead zone");
                     CheckOwned("MaxZone", 1.0, OuterEdge(0.1), "max zone");
+                    CheckOwned("StickAccelerationRate", 0.0, 0.0, "stick acceleration rate");
+                    CheckOwned("StickAccelerationCap", 1000000.0, 1000000.0, "stick acceleration cap");
                     if (HasFunctions(payload?["DictDirBindings"])) lost.Add("direction bindings");
                     break;
                 case PadType:

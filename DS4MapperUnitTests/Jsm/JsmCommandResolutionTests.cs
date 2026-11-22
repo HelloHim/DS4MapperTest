@@ -311,7 +311,7 @@ namespace DS4MapperUnitTests.Jsm
 
             Assert.AreEqual(JsmSeverity.Info, diagnostic.Severity);
             Assert.AreEqual("STICK_AXIS_X", Line("STICK_AXIS_X = INVERTED").Command.Name);
-            Assert.AreEqual(JsmLineStatus.Pending, Line("STICK_AXIS_X = INVERTED").Status);
+            Assert.AreEqual(JsmLineStatus.Ok, Line("STICK_AXIS_X = INVERTED").Status);
             CollectionAssert.Contains(Codes("STICK_AXIS_Y = STANDARD"), JsmDiagnosticCodes.LegacyName);
             CollectionAssert.DoesNotContain(Codes("LEFT_STICK_AXIS = STANDARD"), JsmDiagnosticCodes.LegacyName);
         }
@@ -374,7 +374,7 @@ namespace DS4MapperUnitTests.Jsm
             Assert.AreSame(Table, replaced.Table);
             Assert.AreEqual(JsmLineStatus.Error, replaced.Lines[3].Status);
             Assert.AreEqual(JsmLineStatus.Ok, original.InsertLine(1, "TURBO_PERIOD = 90").Lines[1].Status);
-            Assert.AreEqual(JsmLineStatus.Pending, original.InsertLine(1, "STICK_ACCELERATION_RATE = 2").Lines[1].Status);
+            Assert.AreEqual(JsmLineStatus.Pending, original.InsertLine(1, "LEFT_RING_MODE = INNER").Lines[1].Status);
             Assert.AreEqual(JsmLineStatus.Ok, original.RemoveLine(0).Lines[0].Status);
             Assert.AreSame(Table, original.RemoveLine(0).Table);
             Assert.AreEqual(JsmLineStatus.Error, original.Lines[3].Status, "the original is unchanged");
