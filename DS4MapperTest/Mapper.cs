@@ -1851,11 +1851,43 @@ namespace DS4MapperTest
             state.Y = y;
         }
 
+        // JoyShockMapper's os_mouse_speed: 1, or with COUNTER_OS_MOUSE_SPEED the OS pointer speed multiplier, read once when
+        // the profile starts. The gyro, AIM and flick stick motion (the lockable routes) and the hybrid aim are divided by it.
+        private Profile osSpeedProfile;
+        private bool osSpeedCountered;
+        private double osSpeedDivisor = 1.0;
+
+        public double OsMouseSpeedDivisor
+        {
+            get
+            {
+                Profile profile = actionProfile;
+                if (profile == null || !profile.CounterOsMouseSpeed)
+                {
+                    osSpeedCountered = false;
+                    return 1.0;
+                }
+
+                if (!osSpeedCountered || !ReferenceEquals(profile, osSpeedProfile))
+                {
+                    osSpeedProfile = profile;
+                    osSpeedCountered = true;
+                    double speed = DS4MapperTest.MapperUtil.OsMouseSpeed.Provider();
+                    osSpeedDivisor = speed > 0.0 ? speed : 1.0;
+                }
+
+                return osSpeedDivisor;
+            }
+        }
+
         // Motion JoyShockMapper puts through its gyro mouse path (gyro, AIM and flick sticks), which a Mouse Ring
         // that places the cursor this poll stops (main.cpp 1118, lockMouse).
         public void AddLockableRouteRelativeMouseMotion(MouseOutputRoute route, double x, double y)
         {
             RelativeRouteMouseState state = GetRouteMouseState(route);
+            double osSpeed = OsMouseSpeedDivisor;
+            x /= osSpeed;
+            y /= osSpeed;
             state.LockableX += x;
             state.LockableY += y;
         }
@@ -1863,6 +1895,9 @@ namespace DS4MapperTest
         public void SetLockableRouteRelativeMouseMotion(MouseOutputRoute route, double x, double y)
         {
             RelativeRouteMouseState state = GetRouteMouseState(route);
+            double osSpeed = OsMouseSpeedDivisor;
+            x /= osSpeed;
+            y /= osSpeed;
             state.LockableX = x;
             state.LockableY = y;
         }

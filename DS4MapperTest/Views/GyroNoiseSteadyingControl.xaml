@@ -161,6 +161,81 @@
 
                 <Border Style="{StaticResource JsmccCardBorder}">
                     <StackPanel>
+                        <TextBlock Text="JoyShockMapper Smoothing and Cutoff" Style="{StaticResource JsmccCardTitle}" Margin="0,0,0,6"
+                                   ToolTip="The gyro smoothing window and gyro cutoff that JoyShockMapper has (GYRO_SMOOTH_TIME, GYRO_SMOOTH_THRESHOLD, GYRO_CUTOFF_SPEED, GYRO_CUTOFF_RECOVERY). They are applied to the gyro speed before the sensitivity."/>
+
+                        <Border Style="{StaticResource NoiseRowBorder}">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="190"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Grid.Column="0" Text="Smoothing Threshold" Style="{StaticResource NoiseRowLabel}"
+                                           ToolTip="GYRO_SMOOTH_THRESHOLD. Below this speed the gyro is smoothed over the smoothing time, fading out to no smoothing at the threshold. 0 turns smoothing off."/>
+                                <StackPanel Grid.Column="1" Orientation="Horizontal">
+                                    <hc:NumericUpDown Minimum="0.0" Maximum="1000.0" DecimalPlaces="2" Increment="1"
+                                                      Width="110" Style="{StaticResource JsmccNumericUpDownStyle}"
+                                                      Value="{Binding GyroSmoothThreshold, FallbackValue='0.0'}"/>
+                                    <TextBlock Text="dps" Style="{StaticResource NoiseUnitLabel}"/>
+                                </StackPanel>
+                            </Grid>
+                        </Border>
+
+                        <Border Style="{StaticResource NoiseRowBorder}">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="190"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Grid.Column="0" Text="Smoothing Time" Style="{StaticResource NoiseRowLabel}"
+                                           ToolTip="GYRO_SMOOTH_TIME. The length of the smoothing window in seconds."/>
+                                <StackPanel Grid.Column="1" Orientation="Horizontal">
+                                    <hc:NumericUpDown Minimum="0.0001" Maximum="10.0" DecimalPlaces="4" Increment="0.005"
+                                                      Width="110" Style="{StaticResource JsmccNumericUpDownStyle}"
+                                                      Value="{Binding GyroSmoothTime, FallbackValue='0.125'}"/>
+                                    <TextBlock Text="s" Style="{StaticResource NoiseUnitLabel}"/>
+                                </StackPanel>
+                            </Grid>
+                        </Border>
+
+                        <Border Style="{StaticResource NoiseRowBorder}">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="190"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Grid.Column="0" Text="Cutoff Speed" Style="{StaticResource NoiseRowLabel}"
+                                           ToolTip="GYRO_CUTOFF_SPEED. Gyro input is ignored below this speed. A last resort stability option."/>
+                                <StackPanel Grid.Column="1" Orientation="Horizontal">
+                                    <hc:NumericUpDown Minimum="0.0" Maximum="1000.0" DecimalPlaces="2" Increment="0.1"
+                                                      Width="110" Style="{StaticResource JsmccNumericUpDownStyle}"
+                                                      Value="{Binding GyroCutoffSpeed, FallbackValue='0.0'}"/>
+                                    <TextBlock Text="dps" Style="{StaticResource NoiseUnitLabel}"/>
+                                </StackPanel>
+                            </Grid>
+                        </Border>
+
+                        <Border Style="{StaticResource NoiseRowBorder}">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="190"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Grid.Column="0" Text="Cutoff Recovery" Style="{StaticResource NoiseRowLabel}"
+                                           ToolTip="GYRO_CUTOFF_RECOVERY. Between the cutoff speed and this speed the gyro is scaled up from nothing to full, which tightens aim without a hard dead zone."/>
+                                <StackPanel Grid.Column="1" Orientation="Horizontal">
+                                    <hc:NumericUpDown Minimum="0.0" Maximum="1000.0" DecimalPlaces="2" Increment="0.1"
+                                                      Width="110" Style="{StaticResource JsmccNumericUpDownStyle}"
+                                                      Value="{Binding GyroCutoffRecovery, FallbackValue='0.0'}"/>
+                                    <TextBlock Text="dps" Style="{StaticResource NoiseUnitLabel}"/>
+                                </StackPanel>
+                            </Grid>
+                        </Border>
+                    </StackPanel>
+                </Border>
+
+                <Border Style="{StaticResource JsmccCardBorder}">
+                    <StackPanel>
                         <TextBlock Text="Angle Snap" Style="{StaticResource JsmccCardTitle}" Margin="0,0,0,6"/>
 
                         <Border Style="{StaticResource NoiseRowBorder}">

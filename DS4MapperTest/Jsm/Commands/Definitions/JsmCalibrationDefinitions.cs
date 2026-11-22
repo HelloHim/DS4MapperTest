@@ -22,11 +22,11 @@ namespace DS4MapperTest.Jsm.Commands
                 syntax: "x",
                 example: "IN_GAME_SENS = 1",
                 defaultText: "1");
-            t.Pending("COUNTER_OS_MOUSE_SPEED", 15, kind: JsmCommandKind.Macro,
+            t.Implemented("COUNTER_OS_MOUSE_SPEED", kind: JsmCommandKind.Macro,
                 category: "Calibration",
                 help: "JoyShockMapper will load the user's OS mouse sensitivity value to consider it in its calculations.",
                 example: "COUNTER_OS_MOUSE_SPEED");
-            t.Pending("IGNORE_OS_MOUSE_SPEED", 15, kind: JsmCommandKind.Macro,
+            t.Implemented("IGNORE_OS_MOUSE_SPEED", kind: JsmCommandKind.Macro,
                 category: "Calibration",
                 help: "Disable JoyShockMapper's consideration of the the user's OS mouse sensitivity value.",
                 example: "IGNORE_OS_MOUSE_SPEED");

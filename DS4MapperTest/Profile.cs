@@ -73,6 +73,10 @@ namespace DS4MapperTest
             set => lightbarSettings = value;
         }
 
+        // JoyShockMapper's COUNTER_OS_MOUSE_SPEED: divide the gyro and stick mouse motion by the OS pointer speed multiplier.
+        // Off is IGNORE_OS_MOUSE_SPEED, JoyShockMapper's default.
+        public bool CounterOsMouseSpeed { get; set; }
+
         // Default calibration matches the VALORANT preset at an In-Game
         // Sensitivity of 1.0, so a brand-new profile shows that preset selected
         // with no further setup needed (see GameCalibPreset.Valorant).

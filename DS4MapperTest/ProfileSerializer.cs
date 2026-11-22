@@ -130,6 +130,16 @@ namespace DS4MapperTest
             set => tempProfile.OutputGamepadSettings = value;
         }
 
+        public bool CounterOsMouseSpeed
+        {
+            get => tempProfile.CounterOsMouseSpeed;
+            set => tempProfile.CounterOsMouseSpeed = value;
+        }
+        public bool ShouldSerializeCounterOsMouseSpeed()
+        {
+            return tempProfile.CounterOsMouseSpeed;
+        }
+
         private bool calibExplicitlySet = false;
 
         public double CalibRwc

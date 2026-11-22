@@ -475,7 +475,7 @@ namespace DS4MapperTest.StickActions
         {
             if (xMotion != 0 || yMotion != 0)
             {
-                mapper.AddRouteRelativeMouseMotion(MouseOutputRoute.JoystickMouse, xMotion, yMotion);
+                mapper.AddRouteRelativeMouseMotion(MouseOutputRoute.JoystickMouse, xMotion / mapper.OsMouseSpeedDivisor, yMotion / mapper.OsMouseSpeedDivisor);
                 mapper.SetRouteRelativeMouseSync(MouseOutputRoute.JoystickMouse, true);
             }
 

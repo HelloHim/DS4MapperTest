@@ -232,6 +232,10 @@ namespace DS4MapperTest.GyroActions
         public const double MAX_ACCEL_SENS_DEFAULT = SENSITIVITY_DEFAULT;
         public const double MIN_GYRO_THRESHOLD_DEFAULT = 0.0;
         public const double MAX_GYRO_THRESHOLD_DEFAULT = 0.0;
+        public const double GYRO_SMOOTH_TIME_DEFAULT = 0.125;
+        public const double GYRO_SMOOTH_THRESHOLD_DEFAULT = 0.0;
+        public const double GYRO_CUTOFF_SPEED_DEFAULT = 0.0;
+        public const double GYRO_CUTOFF_RECOVERY_DEFAULT = 0.0;
         public const double POWER_VREF_DEFAULT = 1.0;
         public const double POWER_EXPONENT_DEFAULT = 1.0;
         public const double NATURAL_VHALF_DEFAULT = 20.0;
@@ -243,6 +247,11 @@ namespace DS4MapperTest.GyroActions
 
         public double deadzone;
         public double verticalDeadZone;
+        // JoyShockMapper's GYRO_SMOOTH_TIME, GYRO_SMOOTH_THRESHOLD, GYRO_CUTOFF_SPEED and GYRO_CUTOFF_RECOVERY (JsmGyroFilter).
+        public double gyroSmoothTime;
+        public double gyroSmoothThreshold;
+        public double gyroCutoffSpeed;
+        public double gyroCutoffRecovery;
         public double gyroAngleSnapDegrees;
         public bool gyroSmoothAngleSnap;
         public JoypadActionCodes[] gyroTriggerButtons;
@@ -298,6 +307,10 @@ namespace DS4MapperTest.GyroActions
             public const string NAME = "Name";
             public const string DEAD_ZONE = "DeadZone";
             public const string VERTICAL_DEAD_ZONE = "VerticalDeadZone";
+            public const string GYRO_SMOOTH_TIME = "GyroSmoothTime";
+            public const string GYRO_SMOOTH_THRESHOLD = "GyroSmoothThreshold";
+            public const string GYRO_CUTOFF_SPEED = "GyroCutoffSpeed";
+            public const string GYRO_CUTOFF_RECOVERY = "GyroCutoffRecovery";
             public const string ANGLE_SNAP_DEGREES = "AngleSnapDegrees";
             public const string SMOOTH_ANGLE_SNAP = "SmoothAngleSnap";
             public const string SENSITIVITY = "Sensitivity";
@@ -360,6 +373,10 @@ namespace DS4MapperTest.GyroActions
             PropertyKeyStrings.NAME,
             PropertyKeyStrings.DEAD_ZONE,
             PropertyKeyStrings.VERTICAL_DEAD_ZONE,
+            PropertyKeyStrings.GYRO_SMOOTH_TIME,
+            PropertyKeyStrings.GYRO_SMOOTH_THRESHOLD,
+            PropertyKeyStrings.GYRO_CUTOFF_SPEED,
+            PropertyKeyStrings.GYRO_CUTOFF_RECOVERY,
             PropertyKeyStrings.ANGLE_SNAP_DEGREES,
             PropertyKeyStrings.SMOOTH_ANGLE_SNAP,
             PropertyKeyStrings.SENSITIVITY,
@@ -432,6 +449,7 @@ namespace DS4MapperTest.GyroActions
         private bool invertActive;
         private readonly GyroActivationHold invertActivationHold = new GyroActivationHold();
         private bool useParentSmoothingFilter;
+        private readonly JsmGyroSmoother jsmGyroSmoother = new JsmGyroSmoother();
 
         public GyroMouse()
         {
@@ -441,6 +459,10 @@ namespace DS4MapperTest.GyroActions
                 sensitivity = GyroMouseParams.SENSITIVITY_DEFAULT,
                 deadzone = GyroMouseParams.DEAD_ZONE_DEFAULT,
                 verticalDeadZone = 0.0,
+                gyroSmoothTime = GyroMouseParams.GYRO_SMOOTH_TIME_DEFAULT,
+                gyroSmoothThreshold = GyroMouseParams.GYRO_SMOOTH_THRESHOLD_DEFAULT,
+                gyroCutoffSpeed = GyroMouseParams.GYRO_CUTOFF_SPEED_DEFAULT,
+                gyroCutoffRecovery = GyroMouseParams.GYRO_CUTOFF_RECOVERY_DEFAULT,
                 gyroAngleSnapDegrees = 0.0,
                 gyroSmoothAngleSnap = false,
                 realWorldCalibration = GyroMouseParams.REAL_WORLD_CALIBRATION_DEFAULT,
@@ -550,6 +572,7 @@ namespace DS4MapperTest.GyroActions
                 // A gated gyro still drives its virtual stick, with no speed: JoyShockMapper zeroes the gyro and
                 // still writes the stick (centred, or the physical stick alone).
                 if (stickOutput != StickActionCodes.Empty) mapper.JsmVirtualSticks.AddGyro(stickOutput, 0.0, 0.0);
+                jsmGyroSmoother.Reset();
                 mapper.ResetRouteMouseRemainder(MouseOutputRoute.Gyro);
                 mouseParams.smoothingFilterSettings.filterX.Filter(0.0, mapper.CurrentRate);
                 mouseParams.smoothingFilterSettings.filterY.Filter(0.0, mapper.CurrentRate);
@@ -650,6 +673,8 @@ namespace DS4MapperTest.GyroActions
                 if (mouseParams.orientation.spaceInvertX) deltaAngVelX = -deltaAngVelX;
                 if (mouseParams.orientation.spaceInvertY) deltaAngVelY = -deltaAngVelY;
             }
+
+            ApplyJsmGyroFilters(ref deltaAngVelX, ref deltaAngVelY, timeElapsed);
 
             // Angle/deadzone basis, derived from the deg/s vector directly rather than
             // from rounded raw counts. Rounding to int used to throw the angle off for
@@ -908,6 +933,37 @@ namespace DS4MapperTest.GyroActions
             activeEvent = true;
         }
 
+        // JoyShockMapper's gyro smoothing, then its gyro cutoff, on the gyro speed after the gyro space and before any
+        // sensitivity (main.cpp joyShockPollCallback). With nothing set they are left out and the window is cleared.
+        private void ApplyJsmGyroFilters(ref double deltaAngVelX, ref double deltaAngVelY, double timeElapsed)
+        {
+            float smoothThreshold = (float)mouseParams.gyroSmoothThreshold;
+            float cutoffSpeed = (float)mouseParams.gyroCutoffSpeed;
+            float cutoffRecovery = (float)mouseParams.gyroCutoffRecovery;
+            if (smoothThreshold <= 0.0f && cutoffSpeed <= 0.0f && cutoffRecovery <= 0.0f)
+            {
+                jsmGyroSmoother.Reset();
+                return;
+            }
+
+            float x = (float)deltaAngVelX;
+            float y = (float)deltaAngVelY;
+            if (smoothThreshold > 0.0f)
+            {
+                // The poll time is JoyShockMapper's TICK_TIME; here it is the time since the last gyro report.
+                jsmGyroSmoother.Apply(x, y, (float)mouseParams.gyroSmoothTime, smoothThreshold,
+                    (float)(timeElapsed * 1000.0), out x, out y);
+            }
+            else
+            {
+                jsmGyroSmoother.Reset();
+            }
+
+            JsmGyroCutoff.Apply(ref x, ref y, cutoffSpeed, cutoffRecovery);
+            deltaAngVelX = x;
+            deltaAngVelY = y;
+        }
+
         public override void Event(Mapper mapper)
         {
             double tempX = xMotion, tempY = yMotion;
@@ -1042,6 +1098,18 @@ namespace DS4MapperTest.GyroActions
                             break;
                         case PropertyKeyStrings.VERTICAL_DEAD_ZONE:
                             mouseParams.verticalDeadZone = tempMouseAction.mouseParams.verticalDeadZone;
+                            break;
+                        case PropertyKeyStrings.GYRO_SMOOTH_TIME:
+                            mouseParams.gyroSmoothTime = tempMouseAction.mouseParams.gyroSmoothTime;
+                            break;
+                        case PropertyKeyStrings.GYRO_SMOOTH_THRESHOLD:
+                            mouseParams.gyroSmoothThreshold = tempMouseAction.mouseParams.gyroSmoothThreshold;
+                            break;
+                        case PropertyKeyStrings.GYRO_CUTOFF_SPEED:
+                            mouseParams.gyroCutoffSpeed = tempMouseAction.mouseParams.gyroCutoffSpeed;
+                            break;
+                        case PropertyKeyStrings.GYRO_CUTOFF_RECOVERY:
+                            mouseParams.gyroCutoffRecovery = tempMouseAction.mouseParams.gyroCutoffRecovery;
                             break;
                         case PropertyKeyStrings.ANGLE_SNAP_DEGREES:
                             mouseParams.gyroAngleSnapDegrees = tempMouseAction.mouseParams.gyroAngleSnapDegrees;
@@ -1243,6 +1311,18 @@ namespace DS4MapperTest.GyroActions
                     break;
                 case PropertyKeyStrings.VERTICAL_DEAD_ZONE:
                     mouseParams.verticalDeadZone = tempMouseAction.mouseParams.verticalDeadZone;
+                    break;
+                case PropertyKeyStrings.GYRO_SMOOTH_TIME:
+                    mouseParams.gyroSmoothTime = tempMouseAction.mouseParams.gyroSmoothTime;
+                    break;
+                case PropertyKeyStrings.GYRO_SMOOTH_THRESHOLD:
+                    mouseParams.gyroSmoothThreshold = tempMouseAction.mouseParams.gyroSmoothThreshold;
+                    break;
+                case PropertyKeyStrings.GYRO_CUTOFF_SPEED:
+                    mouseParams.gyroCutoffSpeed = tempMouseAction.mouseParams.gyroCutoffSpeed;
+                    break;
+                case PropertyKeyStrings.GYRO_CUTOFF_RECOVERY:
+                    mouseParams.gyroCutoffRecovery = tempMouseAction.mouseParams.gyroCutoffRecovery;
                     break;
                 case PropertyKeyStrings.ANGLE_SNAP_DEGREES:
                     mouseParams.gyroAngleSnapDegrees = tempMouseAction.mouseParams.gyroAngleSnapDegrees;

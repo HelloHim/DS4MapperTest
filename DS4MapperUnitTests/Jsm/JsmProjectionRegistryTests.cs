@@ -11,7 +11,7 @@ namespace DS4MapperUnitTests.Jsm
     [TestClass]
     public class JsmProjectionRegistryTests
     {
-        // A projection no step has: GYRO_CUTOFF_SPEED (a command the app does not run yet) read from a
+        // A projection no step has: TRACKBALL_DECAY (a command the app does not run yet) read from a
         // ProfileSettings key that nothing else uses. The merge leaves the key alone, so the text
         // round trips.
         internal const string FakeKey = "TestFakeCutoffSpeed";
@@ -19,13 +19,13 @@ namespace DS4MapperUnitTests.Jsm
         internal static JsmProjectionEntry FakeProjection()
         {
             return new JsmProjectionEntry("FAKE_CUTOFF", "Fake cutoff", "ProfileSettings." + FakeKey, JsmProjectionSection.Gyro,
-                new[] { new JsmEntryKey("GYRO_CUTOFF_SPEED") },
+                new[] { new JsmEntryKey("TRACKBALL_DECAY") },
                 (model, context) =>
                 {
                     JToken value = model.ProfileSettings?[FakeKey];
                     if (value == null) return new JsmProjectionRead(JsmReadKind.Default, null, null);
                     return new JsmProjectionRead(JsmReadKind.Exact,
-                        new[] { new JsmSettingLine("GYRO_CUTOFF_SPEED", JsmFormat.Number(value.Value<double>())) }, null);
+                        new[] { new JsmSettingLine("TRACKBALL_DECAY", JsmFormat.Number(value.Value<double>())) }, null);
                 },
                 model => model.ProfileSettings?[FakeKey]?.DeepClone() ?? JValue.CreateNull());
         }
@@ -118,8 +118,8 @@ namespace DS4MapperUnitTests.Jsm
 
             Assert.IsTrue(plainReport.Succeeded, plainReport.Render());
             Assert.IsTrue(report.Succeeded, report.Render());
-            Assert.IsFalse(plain.Contains("GYRO_CUTOFF_SPEED"), plain);
-            StringAssert.Contains(text, "\r\nGYRO_CUTOFF_SPEED = 2.5\r\n");
+            Assert.IsFalse(plain.Contains("TRACKBALL_DECAY"), plain);
+            StringAssert.Contains(text, "\r\nTRACKBALL_DECAY = 2.5\r\n");
             Assert.AreEqual(0, report.Demoted.Count, report.Render());
             Assert.AreEqual(plainReport.LinesWritten + 1, report.LinesWritten);
 
@@ -139,7 +139,7 @@ namespace DS4MapperUnitTests.Jsm
             // A changed value is written into its line.
             JsmPatchSet changed = JsmLinePatcher.Patch(document, before, WithFakeValue(profile, 4), registry, null);
             Assert.IsFalse(changed.Failed, changed.Render());
-            Assert.AreEqual(text.Replace("GYRO_CUTOFF_SPEED = 2.5", "GYRO_CUTOFF_SPEED = 4"), changed.Document.Text, changed.Render());
+            Assert.AreEqual(text.Replace("TRACKBALL_DECAY = 2.5", "TRACKBALL_DECAY = 4"), changed.Document.Text, changed.Render());
             CollectionAssert.AreEqual(new[] { "FAKE_CUTOFF" }, changed.PatchedProjections.ToList());
 
             // A value with no line yet gets one.
@@ -147,7 +147,7 @@ namespace DS4MapperUnitTests.Jsm
             JsmPatchSet inserted = JsmLinePatcher.Patch(DS4MapperTest.Jsm.Document.JsmDocument.Parse(withoutLine, JsmCommandTable.Default),
                 profile, WithFakeValue(profile, 7), registry, null);
             Assert.IsFalse(inserted.Failed, inserted.Render());
-            StringAssert.Contains(inserted.Document.Text, "GYRO_CUTOFF_SPEED = 7");
+            StringAssert.Contains(inserted.Document.Text, "TRACKBALL_DECAY = 7");
             JsmLinePatcherTests.AssertOnlyPatchedLinesChanged(inserted);
 
             // The built in list does not know it, so the line is left alone.

@@ -28,6 +28,7 @@ namespace DS4MapperTest.Jsm.Projection
             "GYRO_SENS", "MIN_GYRO_SENS", "MAX_GYRO_SENS", "MIN_GYRO_THRESHOLD", "MAX_GYRO_THRESHOLD",
             "GYRO_SPACE", "GYRO_AXIS_X", "GYRO_AXIS_Y", "GYRO_ON", "GYRO_OFF", "NO_GYRO_BUTTON",
             "MOUSE_X_FROM_GYRO_AXIS", "MOUSE_Y_FROM_GYRO_AXIS", "GYRO_OUTPUT",
+            "GYRO_SMOOTH_TIME", "GYRO_SMOOTH_THRESHOLD", "GYRO_CUTOFF_SPEED", "GYRO_CUTOFF_RECOVERY",
         };
 
         private const string NoGyroButton = "NO_GYRO_BUTTON";
@@ -41,6 +42,7 @@ namespace DS4MapperTest.Jsm.Projection
             "MIN_GYRO_SENS", "MAX_GYRO_SENS", "MIN_GYRO_THRESHOLD", "MAX_GYRO_THRESHOLD",
             "GYRO_SPACE", "MOUSE_X_FROM_GYRO_AXIS", "MOUSE_Y_FROM_GYRO_AXIS",
             "GYRO_AXIS_X", "GYRO_AXIS_Y", JsmSettingKeys.GyroButton, "GYRO_OUTPUT",
+            "GYRO_SMOOTH_TIME", "GYRO_SMOOTH_THRESHOLD", "GYRO_CUTOFF_SPEED", "GYRO_CUTOFF_RECOVERY",
         };
 
         public static void Merge(UniversalProfile model, JsmScriptState state, JsmMergeReport report,
@@ -178,6 +180,16 @@ namespace DS4MapperTest.Jsm.Projection
                             : output == "PS_MOTION" ? "the virtual controller's motion sensors (passthrough)" : "the mouse"), 0, LineOf(state, "GYRO_OUTPUT")));
                 }
             }
+
+            if (Writes(SmoothGroup))
+            {
+                ResetIfLineGone(SmoothGroup, ApplyFilter(state, settings, report, SmoothGroup, "updated gyro smoothing"));
+            }
+
+            if (Writes(CutoffGroup))
+            {
+                ResetIfLineGone(CutoffGroup, ApplyFilter(state, settings, report, CutoffGroup, "updated gyro cutoff"));
+            }
         }
 
         private static string DefaultText(JsmScriptState state, string group)
@@ -200,6 +212,11 @@ namespace DS4MapperTest.Jsm.Projection
         internal const string HorizontalAxisGroup = "GYRO_AXIS_X";
         internal const string VerticalAxisGroup = "GYRO_AXIS_Y";
         internal const string ButtonGroup = "GYRO_ON";
+
+        // GYRO_SMOOTH_TIME with GYRO_SMOOTH_THRESHOLD, and GYRO_CUTOFF_SPEED with GYRO_CUTOFF_RECOVERY: the gyro mouse's
+        // JoyShockMapper smoothing window and cutoff (GyroActions/JsmGyroFilter.cs).
+        internal const string SmoothGroup = "GYRO_SMOOTH_THRESHOLD";
+        internal const string CutoffGroup = "GYRO_CUTOFF_SPEED";
 
         // GYRO_OUTPUT: the gyro mouse's OutputMode (MOUSE, LEFT_STICK, RIGHT_STICK, PS_MOTION). A GyroPassthruAction
         // with no gyro buttons also reads as PS_MOTION.
@@ -227,7 +244,7 @@ namespace DS4MapperTest.Jsm.Projection
 
         internal static readonly string[] Groups =
         {
-            SensitivityGroup, SpaceGroup, HorizontalSourceGroup, VerticalSourceGroup, HorizontalAxisGroup, VerticalAxisGroup, ButtonGroup, OutputGroup,
+            SensitivityGroup, SpaceGroup, HorizontalSourceGroup, VerticalSourceGroup, HorizontalAxisGroup, VerticalAxisGroup, ButtonGroup, OutputGroup, SmoothGroup, CutoffGroup,
         };
 
         // The script variables of each group.
@@ -241,6 +258,8 @@ namespace DS4MapperTest.Jsm.Projection
             [VerticalAxisGroup] = new[] { "GYRO_AXIS_Y" },
             [ButtonGroup] = new[] { JsmSettingKeys.GyroButton },
             [OutputGroup] = new[] { "GYRO_OUTPUT" },
+            [SmoothGroup] = new[] { "GYRO_SMOOTH_TIME", "GYRO_SMOOTH_THRESHOLD" },
+            [CutoffGroup] = new[] { "GYRO_CUTOFF_SPEED", "GYRO_CUTOFF_RECOVERY" },
         };
 
         // The commands whose lines a group writes, in the order it writes them.
@@ -269,6 +288,8 @@ namespace DS4MapperTest.Jsm.Projection
             [VerticalAxisGroup] = new[] { "VerticalControl", "VerticalInvert", "GyroSpaceInvertY" },
             [ButtonGroup] = new[] { "TriggerButtons", "TriggerActivates", "EvalCond" },
             [OutputGroup] = new[] { "OutputMode" },
+            [SmoothGroup] = new[] { "GyroSmoothTime", "GyroSmoothThreshold" },
+            [CutoffGroup] = new[] { "GyroCutoffSpeed", "GyroCutoffRecovery" },
         };
 
         private static bool HasLine(JsmScriptState state, string group)
@@ -372,7 +393,88 @@ namespace DS4MapperTest.Jsm.Projection
             reads[VerticalAxisGroup] = Guarded(() => ReadAxisInvert(settings, horizontal: false));
             reads[ButtonGroup] = Guarded(() => ReadGyroButton(settings));
             reads[OutputGroup] = Guarded(() => ReadOutput(settings, profileSettings));
+            reads[SmoothGroup] = Guarded(() => ReadFilter(settings, SmoothGroup));
+            reads[CutoffGroup] = Guarded(() => ReadFilter(settings, CutoffGroup));
             return reads;
+        }
+
+        // ---- GYRO_SMOOTH_TIME, GYRO_SMOOTH_THRESHOLD, GYRO_CUTOFF_SPEED, GYRO_CUTOFF_RECOVERY -----------------
+
+        // The smoothing group is the window time and the threshold; the cutoff group is the speed and the recovery.
+        // Each pair is a number in the model, so a group is exact when both numbers are JoyShockMapper (single
+        // precision) numbers inside what JoyShockMapper accepts.
+        private static (string FirstText, string FirstKey, double FirstDefault, string SecondText, string SecondKey, double SecondDefault) FilterKeys(string group)
+        {
+            return group == SmoothGroup
+                ? ("GYRO_SMOOTH_TIME", "GyroSmoothTime", DefaultSmoothTime, "GYRO_SMOOTH_THRESHOLD", "GyroSmoothThreshold", 0.0)
+                : ("GYRO_CUTOFF_SPEED", "GyroCutoffSpeed", 0.0, "GYRO_CUTOFF_RECOVERY", "GyroCutoffRecovery", 0.0);
+        }
+
+        private static JsmSettingRead ReadFilter(JObject settings, string group)
+        {
+            var keys = FilterKeys(group);
+            if (!TryNumber(settings, keys.FirstKey, keys.FirstDefault, out double first)) return Unreadable(keys.FirstKey);
+            if (!TryNumber(settings, keys.SecondKey, keys.SecondDefault, out double second)) return Unreadable(keys.SecondKey);
+
+            string why = ThresholdProblem(keys.FirstKey, first) ?? ThresholdProblem(keys.SecondKey, second);
+            if (why == null && group == SmoothGroup && first < MinimumSmoothTime)
+            {
+                why = keys.FirstKey + " is below JoyShockMapper's minimum of " + MinimumSmoothTime.ToString(CultureInfo.InvariantCulture);
+            }
+
+            if (why != null)
+            {
+                return JsmSettingRead.UiOnly(why, true);
+            }
+
+            List<JsmSettingLine> lines = new List<JsmSettingLine>();
+            if (first != keys.FirstDefault) lines.Add(new JsmSettingLine(keys.FirstText, Sync.JsmFormat.Number(first)));
+            if (second != keys.SecondDefault) lines.Add(new JsmSettingLine(keys.SecondText, Sync.JsmFormat.Number(second)));
+            if (lines.Count == 0)
+            {
+                return JsmSettingRead.Default;
+            }
+
+            why = Trial(settings, copy => WriteFilter(copy, group, first, second));
+            return why != null ? JsmSettingRead.UiOnly(why, true) : JsmSettingRead.Exact(lines);
+        }
+
+        // The smallest GYRO_SMOOTH_TIME JoyShockMapper keeps (its setting filter is fmaxf(0.0001, value)).
+        private const double MinimumSmoothTime = 0.0001;
+
+        // A value the model does not store is the app's own default, which is JoyShockMapper's, so the default is
+        // never written out on its own.
+        private static bool WriteFilter(JObject settings, string group, double first, double second)
+        {
+            var keys = FilterKeys(group);
+            bool changed = SetOrKeepDefault(settings, keys.FirstKey, first, keys.FirstDefault);
+            changed |= SetOrKeepDefault(settings, keys.SecondKey, second, keys.SecondDefault);
+            return changed;
+        }
+
+        private static bool SetOrKeepDefault(JObject settings, string key, double value, double fallback)
+        {
+            if ((settings[key] == null || settings[key].Type == JTokenType.Null) && value == fallback)
+            {
+                return false;
+            }
+
+            return Set(settings, key, value);
+        }
+
+        private static bool ApplyFilter(JsmScriptState state, JObject settings, JsmMergeReport report, string group, string what)
+        {
+            var keys = FilterKeys(group);
+            double first = JsmNumber.ToModelValue(state.Settings.Get(keys.FirstText).X);
+            double second = JsmNumber.ToModelValue(state.Settings.Get(keys.SecondText).X);
+            bool changed = WriteFilter(settings, group, first, second);
+            if (changed && HasAnyExplicit(state, keys.FirstText, keys.SecondText))
+            {
+                string key = state.Settings.TryGetExplicit(keys.FirstText, JsmButton.NONE, out _) ? keys.FirstText : keys.SecondText;
+                report.Add(new JsmMergeEntry(JsmMergeEntryKind.Changed, key, UniversalInputId.Gyroscope.ToString(), what, 0, LineOf(state, key)));
+            }
+
+            return changed;
         }
 
         // ---- GYRO_OUTPUT ---------------------------------------------------------------------------
@@ -891,11 +993,18 @@ namespace DS4MapperTest.Jsm.Projection
             ["TriggerActivates"] = true,
             ["EvalCond"] = "Or",
             ["OutputMode"] = "Mouse",
+            ["GyroSmoothTime"] = DefaultSmoothTime,
+            ["GyroSmoothThreshold"] = 0.0,
+            ["GyroCutoffSpeed"] = 0.0,
+            ["GyroCutoffRecovery"] = 0.0,
         };
 
         private const string AppDefaultCurve = "None";
         private const double AppDefaultSensitivity = 4.0;
         private const double AppDefaultVerticalSensitivity = 0.6;
+
+        // JoyShockMapper's GYRO_SMOOTH_TIME default.
+        private const double DefaultSmoothTime = 0.125;
 
         // ---- reading stored values -----------------------------------------------------------------
 

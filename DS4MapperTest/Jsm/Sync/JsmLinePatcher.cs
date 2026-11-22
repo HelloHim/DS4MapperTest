@@ -57,7 +57,7 @@ namespace DS4MapperTest.Jsm.Sync
                     LastReset = i;
                 }
 
-                if (line.Form == JsmLineForm.Assignment && line.CommandKey.Length > 0)
+                if ((line.Form == JsmLineForm.Assignment || ((line.Form == JsmLineForm.Query || line.Form == JsmLineForm.MacroCall) && line.Command != null && line.Command.Kind == JsmCommandKind.Macro)) && line.CommandKey.Length > 0)
                 {
                     if (!assignments.TryGetValue(line.CommandKey, out List<int> list))
                     {
@@ -166,6 +166,9 @@ namespace DS4MapperTest.Jsm.Sync
                         slots.Add(JsmLineMap.ButtonSlot(button, key.Chord.Kind, chord));
                     }
 
+                    break;
+                case JsmCommandKind.Macro:
+                    slots.Add(JsmLineMap.MacroSlot(command.Info.Name));
                     break;
             }
 
@@ -549,6 +552,17 @@ namespace DS4MapperTest.Jsm.Sync
                                 continue;
                             }
 
+                            if (IsMacro(target.Key))
+                            {
+                                // No value to change: a line that still says it is kept, one that must go off says the opposite macro.
+                                if (target.Neutral)
+                                {
+                                    replaces[target.Index] = (change, target, line.Raw.Replace("COUNTER_OS_MOUSE_SPEED", "IGNORE_OS_MOUSE_SPEED"));
+                                }
+
+                                continue;
+                            }
+
                             if (SameValue(target.Key, line, target.Value)) continue;
                             string raw = Rebuild(line, target.Value);
                             if (raw == null)
@@ -688,6 +702,11 @@ namespace DS4MapperTest.Jsm.Sync
                     ? line.Raw.Substring(line.Comment.Start)
                     : line.Raw.Substring(line.Value.End);
                 return line.Raw.Substring(0, line.Value.Start) + value + tail;
+            }
+
+            private static bool IsMacro(JsmEntryKey key)
+            {
+                return JsmCommandTable.Default.TryGet(key.Command, out JsmCommand command) && command.Info.Kind == JsmCommandKind.Macro;
             }
 
             // True when the line already says the value: the same text, or a value its command reads as

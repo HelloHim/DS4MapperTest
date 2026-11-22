@@ -18,7 +18,7 @@ namespace DS4MapperTest.Jsm.Projection
         // The Implemented commands this projection applies (each Implemented command has one consumer).
         internal static readonly string[] ImplementedCommands =
         {
-            "REAL_WORLD_CALIBRATION", "IN_GAME_SENS", "VIRTUAL_CONTROLLER", "LIGHT_BAR", "RUMBLE",
+            "REAL_WORLD_CALIBRATION", "IN_GAME_SENS", "VIRTUAL_CONTROLLER", "LIGHT_BAR", "RUMBLE", "COUNTER_OS_MOUSE_SPEED", "IGNORE_OS_MOUSE_SPEED",
         };
 
         // The projections, in the order the generator writes them. Calibration is one projection
@@ -28,7 +28,10 @@ namespace DS4MapperTest.Jsm.Projection
         internal const string CalibrationProjection = "REAL_WORLD_CALIBRATION";
         internal const string RumbleProjection = "RUMBLE";
 
-        internal static readonly string[] Projections = { VirtualControllerProjection, RumbleProjection, LightBarProjection, CalibrationProjection };
+        // COUNTER_OS_MOUSE_SPEED (with IGNORE_OS_MOUSE_SPEED, its off): ProfileSettings.CounterOsMouseSpeed.
+        internal const string OsMouseSpeedProjection = "COUNTER_OS_MOUSE_SPEED";
+
+        internal static readonly string[] Projections = { VirtualControllerProjection, RumbleProjection, LightBarProjection, CalibrationProjection, OsMouseSpeedProjection };
 
         private static readonly string[] calibrationKeys = { "CalibRwc", "CalibInGameSens", "CalibCounts", "CalibMode", "CalibPreset" };
 
@@ -40,6 +43,7 @@ namespace DS4MapperTest.Jsm.Projection
             MergeVirtualController(model, state, report, diagnostics, options ?? JsmMergeOptions.Apply);
             MergeRumble(model, state, report, outputWasOn);
             MergeLightBar(model, state, report);
+            MergeOsMouseSpeed(model, state, report);
             ReportChordedCalibration(state, diagnostics);
         }
 
@@ -54,6 +58,7 @@ namespace DS4MapperTest.Jsm.Projection
                 (RumbleProjection, Guarded(() => ReadRumble(settings))),
                 (LightBarProjection, Guarded(() => ReadLightBar(settings))),
                 (CalibrationProjection, Guarded(() => ReadCalibration(settings))),
+                (OsMouseSpeedProjection, Guarded(() => ReadOsMouseSpeed(settings))),
             };
         }
 
@@ -76,6 +81,8 @@ namespace DS4MapperTest.Jsm.Projection
                     return settings["LightbarSettings"]?.DeepClone() ?? JValue.CreateNull();
                 case RumbleProjection:
                     return (settings["OutputGamepadSettings"] as JObject)?["ForceFeedbackEnabled"]?.DeepClone() ?? JValue.CreateNull();
+                case OsMouseSpeedProjection:
+                    return settings["CounterOsMouseSpeed"]?.DeepClone() ?? JValue.CreateNull();
                 default:
                     JObject region = new JObject();
                     foreach (string key in calibrationKeys)
@@ -448,6 +455,45 @@ namespace DS4MapperTest.Jsm.Projection
             }
 
             ResetIfLineGone(model, RumbleProjection, report, s => WriteRumble(s, true), "RUMBLE = ON");
+        }
+
+        // ---- COUNTER_OS_MOUSE_SPEED and IGNORE_OS_MOUSE_SPEED --------------------------------------
+        //
+        // JoyShockMapper's os_mouse_speed macros (main.cpp do_COUNTER_OS_MOUSE_SPEED): with COUNTER the mouse calibration
+        // is divided by the OS pointer speed; IGNORE, RESET_MAPPINGS and the start give it back to 1. The profile keeps
+        // it as ProfileSettings.CounterOsMouseSpeed, which the mapper reads when the profile starts.
+        private static JsmSettingRead ReadOsMouseSpeed(JObject settings)
+        {
+            if (!TryBool(settings, "CounterOsMouseSpeed", false, out bool on)) return Unreadable("CounterOsMouseSpeed");
+            return on ? JsmSettingRead.Exact(new JsmSettingLine("COUNTER_OS_MOUSE_SPEED", string.Empty)) : JsmSettingRead.Default;
+        }
+
+        private static bool WriteOsMouseSpeed(JObject settings, bool on)
+        {
+            // The app does not save the default (off).
+            if (on) return SetBool(settings, "CounterOsMouseSpeed", true, false);
+            if (settings["CounterOsMouseSpeed"] == null) return false;
+            settings.Remove("CounterOsMouseSpeed");
+            return true;
+        }
+
+        // The state of the macro after the text: a COUNTER line that nothing later undid is on.
+        private static void MergeOsMouseSpeed(UniversalProfile model, JsmScriptState state, JsmMergeReport report)
+        {
+            bool on = state.Origins.TryGetMacro("COUNTER_OS_MOUSE_SPEED", out JsmOrigin origin);
+            if (on)
+            {
+                if (WriteOsMouseSpeed(Settings(model), true))
+                {
+                    report.Add(new JsmMergeEntry(JsmMergeEntryKind.Changed, "COUNTER_OS_MOUSE_SPEED", null,
+                        "the mouse calibration is divided by the OS pointer speed", 0, origin.Line));
+                }
+
+                return;
+            }
+
+            ResetIfLineGone(model, OsMouseSpeedProjection, report, settings => WriteOsMouseSpeed(settings, false),
+                "IGNORE_OS_MOUSE_SPEED");
         }
 
         // ---- LIGHT_BAR ----------------------------------------------------------------------------

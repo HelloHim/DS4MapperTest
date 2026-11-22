@@ -90,6 +90,11 @@ namespace DS4MapperTest.Jsm.Commands
         //.
         private static readonly string[] KnownDifferences =
         {
+            "Gyro smoothing (GYRO_SMOOTH_TIME, GYRO_SMOOTH_THRESHOLD): the window is counted in the app's own polls, so the number of samples is " +
+                "the smoothing time over the time since the last gyro report; JoyShockMapper divides by TICK_TIME (3 ms unless set). " +
+                "The window is cleared while the gyro is off (a gyro button not held), where JoyShockMapper keeps filling it.",
+            "COUNTER_OS_MOUSE_SPEED divides the gyro, AIM stick, flick stick and hybrid aim mouse motion by Windows' pointer speed " +
+                "(read when the profile starts); the touchpad and the other mouse outputs are not divided, as in JoyShockMapper.",
             "Sticks: the stick commands still Pending are the second half of the stick work: " +
                 "the stick acceleration, the stick axis inversion, ring mode INNER, and stick settings used as mode shifts.",
             "SCROLL_WHEEL is the app's Circular stick mode with Output set to Pulses: the stick's angle after the inner dead zone is added up, " +

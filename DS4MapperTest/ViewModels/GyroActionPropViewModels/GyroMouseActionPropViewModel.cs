@@ -52,6 +52,54 @@ namespace DS4MapperTest.ViewModels.GyroActionPropViewModels
         }
         public event EventHandler VerticalDeadZoneChanged;
 
+        public double GyroSmoothTime
+        {
+            get => action.mouseParams.gyroSmoothTime;
+            set
+            {
+                action.mouseParams.gyroSmoothTime = Math.Clamp(value, 0.0001, 10.0);
+                GyroSmoothTimeChanged?.Invoke(this, EventArgs.Empty);
+                ActionPropertyChanged?.Invoke(this, EventArgs.Empty);
+            }
+        }
+        public event EventHandler GyroSmoothTimeChanged;
+
+        public double GyroSmoothThreshold
+        {
+            get => action.mouseParams.gyroSmoothThreshold;
+            set
+            {
+                action.mouseParams.gyroSmoothThreshold = Math.Clamp(value, 0.0, 1000.0);
+                GyroSmoothThresholdChanged?.Invoke(this, EventArgs.Empty);
+                ActionPropertyChanged?.Invoke(this, EventArgs.Empty);
+            }
+        }
+        public event EventHandler GyroSmoothThresholdChanged;
+
+        public double GyroCutoffSpeed
+        {
+            get => action.mouseParams.gyroCutoffSpeed;
+            set
+            {
+                action.mouseParams.gyroCutoffSpeed = Math.Clamp(value, 0.0, 1000.0);
+                GyroCutoffSpeedChanged?.Invoke(this, EventArgs.Empty);
+                ActionPropertyChanged?.Invoke(this, EventArgs.Empty);
+            }
+        }
+        public event EventHandler GyroCutoffSpeedChanged;
+
+        public double GyroCutoffRecovery
+        {
+            get => action.mouseParams.gyroCutoffRecovery;
+            set
+            {
+                action.mouseParams.gyroCutoffRecovery = Math.Clamp(value, 0.0, 1000.0);
+                GyroCutoffRecoveryChanged?.Invoke(this, EventArgs.Empty);
+                ActionPropertyChanged?.Invoke(this, EventArgs.Empty);
+            }
+        }
+        public event EventHandler GyroCutoffRecoveryChanged;
+
         public double GyroAngleSnapDegrees
         {
             get => action.mouseParams.gyroAngleSnapDegrees;
@@ -1469,6 +1517,35 @@ namespace DS4MapperTest.ViewModels.GyroActionPropViewModels
             resetAccelerationDefaultsComm;
         public event EventHandler HighlightVerticalDeadZoneChanged;
 
+        public bool HighlightGyroSmoothTime
+        {
+            get => action.ParentAction == null ||
+                baseAction.ChangedProperties.Contains(GyroMouse.PropertyKeyStrings.GYRO_SMOOTH_TIME);
+        }
+        public event EventHandler HighlightGyroSmoothTimeChanged;
+
+        public bool HighlightGyroSmoothThreshold
+        {
+            get => action.ParentAction == null ||
+                baseAction.ChangedProperties.Contains(GyroMouse.PropertyKeyStrings.GYRO_SMOOTH_THRESHOLD);
+        }
+        public event EventHandler HighlightGyroSmoothThresholdChanged;
+
+        public bool HighlightGyroCutoffSpeed
+        {
+            get => action.ParentAction == null ||
+                baseAction.ChangedProperties.Contains(GyroMouse.PropertyKeyStrings.GYRO_CUTOFF_SPEED);
+        }
+        public event EventHandler HighlightGyroCutoffSpeedChanged;
+
+        public bool HighlightGyroCutoffRecovery
+        {
+            get => action.ParentAction == null ||
+                baseAction.ChangedProperties.Contains(GyroMouse.PropertyKeyStrings.GYRO_CUTOFF_RECOVERY);
+        }
+        public event EventHandler HighlightGyroCutoffRecoveryChanged;
+
+
         public bool HighlightGyroAngleSnapDegrees
         {
             get => action.ParentAction == null ||
@@ -1738,6 +1815,10 @@ namespace DS4MapperTest.ViewModels.GyroActionPropViewModels
             NameChanged += GyroMouseActionPropViewModel_NameChanged;
             DeadZoneChanged += GyroMouseActionPropViewModel_DeadZoneChanged;
             VerticalDeadZoneChanged += GyroMouseActionPropViewModel_VerticalDeadZoneChanged;
+            GyroSmoothTimeChanged += GyroMouseActionPropViewModel_GyroSmoothTimeChanged;
+            GyroSmoothThresholdChanged += GyroMouseActionPropViewModel_GyroSmoothThresholdChanged;
+            GyroCutoffSpeedChanged += GyroMouseActionPropViewModel_GyroCutoffSpeedChanged;
+            GyroCutoffRecoveryChanged += GyroMouseActionPropViewModel_GyroCutoffRecoveryChanged;
             GyroAngleSnapDegreesChanged += GyroMouseActionPropViewModel_GyroAngleSnapDegreesChanged;
             GyroSmoothAngleSnapChanged += GyroMouseActionPropViewModel_GyroSmoothAngleSnapChanged;
             GyroTriggerCondChoiceChanged += GyroMouseActionPropViewModel_GyroTriggerCondChoiceChanged;
@@ -2291,6 +2372,66 @@ namespace DS4MapperTest.ViewModels.GyroActionPropViewModels
             });
 
             HighlightDeadZoneChanged?.Invoke(this, EventArgs.Empty);
+        }
+
+        private void GyroMouseActionPropViewModel_GyroSmoothTimeChanged(object sender, EventArgs e)
+        {
+            if (!action.ChangedProperties.Contains(GyroMouse.PropertyKeyStrings.GYRO_SMOOTH_TIME))
+            {
+                action.ChangedProperties.Add(GyroMouse.PropertyKeyStrings.GYRO_SMOOTH_TIME);
+            }
+
+            ExecuteInMapperThread(() =>
+            {
+                action.RaiseNotifyPropertyChange(mapper, GyroMouse.PropertyKeyStrings.GYRO_SMOOTH_TIME);
+            });
+
+            HighlightGyroSmoothTimeChanged?.Invoke(this, EventArgs.Empty);
+        }
+
+        private void GyroMouseActionPropViewModel_GyroSmoothThresholdChanged(object sender, EventArgs e)
+        {
+            if (!action.ChangedProperties.Contains(GyroMouse.PropertyKeyStrings.GYRO_SMOOTH_THRESHOLD))
+            {
+                action.ChangedProperties.Add(GyroMouse.PropertyKeyStrings.GYRO_SMOOTH_THRESHOLD);
+            }
+
+            ExecuteInMapperThread(() =>
+            {
+                action.RaiseNotifyPropertyChange(mapper, GyroMouse.PropertyKeyStrings.GYRO_SMOOTH_THRESHOLD);
+            });
+
+            HighlightGyroSmoothThresholdChanged?.Invoke(this, EventArgs.Empty);
+        }
+
+        private void GyroMouseActionPropViewModel_GyroCutoffSpeedChanged(object sender, EventArgs e)
+        {
+            if (!action.ChangedProperties.Contains(GyroMouse.PropertyKeyStrings.GYRO_CUTOFF_SPEED))
+            {
+                action.ChangedProperties.Add(GyroMouse.PropertyKeyStrings.GYRO_CUTOFF_SPEED);
+            }
+
+            ExecuteInMapperThread(() =>
+            {
+                action.RaiseNotifyPropertyChange(mapper, GyroMouse.PropertyKeyStrings.GYRO_CUTOFF_SPEED);
+            });
+
+            HighlightGyroCutoffSpeedChanged?.Invoke(this, EventArgs.Empty);
+        }
+
+        private void GyroMouseActionPropViewModel_GyroCutoffRecoveryChanged(object sender, EventArgs e)
+        {
+            if (!action.ChangedProperties.Contains(GyroMouse.PropertyKeyStrings.GYRO_CUTOFF_RECOVERY))
+            {
+                action.ChangedProperties.Add(GyroMouse.PropertyKeyStrings.GYRO_CUTOFF_RECOVERY);
+            }
+
+            ExecuteInMapperThread(() =>
+            {
+                action.RaiseNotifyPropertyChange(mapper, GyroMouse.PropertyKeyStrings.GYRO_CUTOFF_RECOVERY);
+            });
+
+            HighlightGyroCutoffRecoveryChanged?.Invoke(this, EventArgs.Empty);
         }
 
         private void GyroMouseActionPropViewModel_VerticalDeadZoneChanged(object sender, EventArgs e)

@@ -10422,6 +10422,66 @@ namespace DS4MapperTest
                 return gyroMouseAction.ChangedProperties.Contains(GyroMouse.PropertyKeyStrings.VERTICAL_DEAD_ZONE);
             }
 
+            public double GyroSmoothTime
+            {
+                get => gyroMouseAction.mouseParams.gyroSmoothTime;
+                set
+                {
+                    gyroMouseAction.mouseParams.gyroSmoothTime = Math.Clamp(value, 0.0001, 10.0);
+                    GyroSmoothTimeChanged?.Invoke(this, EventArgs.Empty);
+                }
+            }
+            public event EventHandler GyroSmoothTimeChanged;
+            public bool ShouldSerializeGyroSmoothTime()
+            {
+                return gyroMouseAction.ChangedProperties.Contains(GyroMouse.PropertyKeyStrings.GYRO_SMOOTH_TIME);
+            }
+
+            public double GyroSmoothThreshold
+            {
+                get => gyroMouseAction.mouseParams.gyroSmoothThreshold;
+                set
+                {
+                    gyroMouseAction.mouseParams.gyroSmoothThreshold = Math.Clamp(value, 0.0, 1000.0);
+                    GyroSmoothThresholdChanged?.Invoke(this, EventArgs.Empty);
+                }
+            }
+            public event EventHandler GyroSmoothThresholdChanged;
+            public bool ShouldSerializeGyroSmoothThreshold()
+            {
+                return gyroMouseAction.ChangedProperties.Contains(GyroMouse.PropertyKeyStrings.GYRO_SMOOTH_THRESHOLD);
+            }
+
+            public double GyroCutoffSpeed
+            {
+                get => gyroMouseAction.mouseParams.gyroCutoffSpeed;
+                set
+                {
+                    gyroMouseAction.mouseParams.gyroCutoffSpeed = Math.Clamp(value, 0.0, 1000.0);
+                    GyroCutoffSpeedChanged?.Invoke(this, EventArgs.Empty);
+                }
+            }
+            public event EventHandler GyroCutoffSpeedChanged;
+            public bool ShouldSerializeGyroCutoffSpeed()
+            {
+                return gyroMouseAction.ChangedProperties.Contains(GyroMouse.PropertyKeyStrings.GYRO_CUTOFF_SPEED);
+            }
+
+            public double GyroCutoffRecovery
+            {
+                get => gyroMouseAction.mouseParams.gyroCutoffRecovery;
+                set
+                {
+                    gyroMouseAction.mouseParams.gyroCutoffRecovery = Math.Clamp(value, 0.0, 1000.0);
+                    GyroCutoffRecoveryChanged?.Invoke(this, EventArgs.Empty);
+                }
+            }
+            public event EventHandler GyroCutoffRecoveryChanged;
+            public bool ShouldSerializeGyroCutoffRecovery()
+            {
+                return gyroMouseAction.ChangedProperties.Contains(GyroMouse.PropertyKeyStrings.GYRO_CUTOFF_RECOVERY);
+            }
+
             public double GyroAngleSnapDegrees
             {
                 get => gyroMouseAction.mouseParams.gyroAngleSnapDegrees;
@@ -11422,6 +11482,10 @@ namespace DS4MapperTest
             NameChanged += GyroMouseSerializer_NameChanged;
             settings.DeadZoneChanged += Settings_DeadZoneChanged;
             settings.VerticalDeadZoneChanged += Settings_VerticalDeadZoneChanged;
+            settings.GyroSmoothTimeChanged += Settings_GyroSmoothTimeChanged;
+            settings.GyroSmoothThresholdChanged += Settings_GyroSmoothThresholdChanged;
+            settings.GyroCutoffSpeedChanged += Settings_GyroCutoffSpeedChanged;
+            settings.GyroCutoffRecoveryChanged += Settings_GyroCutoffRecoveryChanged;
             settings.GyroAngleSnapDegreesChanged += Settings_GyroAngleSnapDegreesChanged;
             settings.GyroSmoothAngleSnapChanged += Settings_GyroSmoothAngleSnapChanged;
             settings.RealWorldCalibrationChanged += Settings_RealWorldCalibrationChanged;
@@ -11792,6 +11856,26 @@ namespace DS4MapperTest
         private void Settings_VerticalDeadZoneChanged(object sender, EventArgs e)
         {
             gyroMouseAction.ChangedProperties.Add(GyroMouse.PropertyKeyStrings.VERTICAL_DEAD_ZONE);
+        }
+
+        private void Settings_GyroSmoothTimeChanged(object sender, EventArgs e)
+        {
+            gyroMouseAction.ChangedProperties.Add(GyroMouse.PropertyKeyStrings.GYRO_SMOOTH_TIME);
+        }
+
+        private void Settings_GyroSmoothThresholdChanged(object sender, EventArgs e)
+        {
+            gyroMouseAction.ChangedProperties.Add(GyroMouse.PropertyKeyStrings.GYRO_SMOOTH_THRESHOLD);
+        }
+
+        private void Settings_GyroCutoffSpeedChanged(object sender, EventArgs e)
+        {
+            gyroMouseAction.ChangedProperties.Add(GyroMouse.PropertyKeyStrings.GYRO_CUTOFF_SPEED);
+        }
+
+        private void Settings_GyroCutoffRecoveryChanged(object sender, EventArgs e)
+        {
+            gyroMouseAction.ChangedProperties.Add(GyroMouse.PropertyKeyStrings.GYRO_CUTOFF_RECOVERY);
         }
 
         private void GyroMouseSerializer_NameChanged(object sender, EventArgs e)

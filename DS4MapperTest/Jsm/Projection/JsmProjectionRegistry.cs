@@ -233,6 +233,12 @@ namespace DS4MapperTest.Jsm.Projection
                 return "NONE";
             }
 
+            // A macro (COUNTER_OS_MOUSE_SPEED) has no value; its off is the line gone, or IGNORE_OS_MOUSE_SPEED.
+            if (command.Info.Kind == JsmCommandKind.Macro)
+            {
+                return string.Empty;
+            }
+
             return command.Info.DefaultText.Length == 0 ? null : command.Info.DefaultText;
         }
 
@@ -364,10 +370,12 @@ namespace DS4MapperTest.Jsm.Projection
             {
                 string projection = name;
                 yield return new JsmProjectionEntry(projection, projection, SettingsLocation(projection),
-                    projection == JsmProfileSettingsProjection.CalibrationProjection ? JsmProjectionSection.Calibration : JsmProjectionSection.Output,
+                    projection == JsmProfileSettingsProjection.CalibrationProjection || projection == JsmProfileSettingsProjection.OsMouseSpeedProjection
+                        ? JsmProjectionSection.Calibration : JsmProjectionSection.Output,
                     SettingsKeys(projection),
                     (model, context) => JsmProjectionRead.From(JsmProfileSettingsProjection.Read(model).Single(read => read.Projection == projection).Read),
-                    model => JsmProfileSettingsProjection.Region(model, projection));
+                    model => JsmProfileSettingsProjection.Region(model, projection),
+                    removesLines: projection == JsmProfileSettingsProjection.OsMouseSpeedProjection);
             }
 
             foreach (string name in JsmGyroProjection.Groups)
@@ -502,6 +510,11 @@ namespace DS4MapperTest.Jsm.Projection
 
         private static IEnumerable<JsmEntryKey> SettingsKeys(string projection)
         {
+            if (projection == JsmProfileSettingsProjection.OsMouseSpeedProjection)
+            {
+                return new[] { new JsmEntryKey("COUNTER_OS_MOUSE_SPEED"), new JsmEntryKey("IGNORE_OS_MOUSE_SPEED") };
+            }
+
             return projection == JsmProfileSettingsProjection.CalibrationProjection
                 ? new[] { new JsmEntryKey("REAL_WORLD_CALIBRATION"), new JsmEntryKey("IN_GAME_SENS") }
                 : new[] { new JsmEntryKey(projection) };
@@ -514,6 +527,7 @@ namespace DS4MapperTest.Jsm.Projection
                 case JsmProfileSettingsProjection.VirtualControllerProjection: return "ProfileSettings.OutputGamepadSettings";
                 case JsmProfileSettingsProjection.LightBarProjection: return "ProfileSettings.LightbarSettings";
                 case JsmProfileSettingsProjection.RumbleProjection: return "ProfileSettings.OutputGamepadSettings.ForceFeedbackEnabled";
+                case JsmProfileSettingsProjection.OsMouseSpeedProjection: return "ProfileSettings.CounterOsMouseSpeed";
                 default: return "ProfileSettings.CalibRwc, CalibInGameSens, CalibCounts, CalibMode, CalibPreset";
             }
         }

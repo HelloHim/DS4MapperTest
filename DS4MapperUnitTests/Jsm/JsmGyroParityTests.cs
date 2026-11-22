@@ -3,6 +3,7 @@ using System.Reflection;
 using System.Text;
 using DS4MapperTest;
 using DS4MapperTest.GyroActions;
+using DS4MapperTest.MapperUtil;
 using DS4MapperTest.Jsm.Translation;
 using DS4MapperTest.Universal;
 using DS4MapperTest.Universal.Mapping;
@@ -125,7 +126,7 @@ namespace DS4MapperUnitTests.Jsm
 
         private static Result Run(Stream stream, int rate, double rwc, bool blend, bool useMouseOffset,
             double seconds = Seconds, string extraText = "", GyroSpaceChoice referenceSpace = GyroSpaceChoice.LocalSpace,
-            (double X, double Y, double Z) gravity = default)
+            (double X, double Y, double Z) gravity = default, Action<JsmGyroReference> configure = null)
         {
             UniversalProfile model = JsmMergeTestKit.Merge(JsmBaseline.CreateProfile("parity"),
                 Text(rwc, blend ? Blend : Linear) + extraText).Model;
@@ -136,6 +137,7 @@ namespace DS4MapperUnitTests.Jsm
 
             JsmGyroReference jsm = Reference(rwc, rate, blend);
             jsm.Space = referenceSpace;
+            configure?.Invoke(jsm);
             Result result = new Result
             {
                 Label = string.Format(CultureInfo.InvariantCulture, "{0}, {1} Hz, RWC {2}, {3}, offset {4}",
@@ -399,6 +401,99 @@ namespace DS4MapperUnitTests.Jsm
             Assert.AreEqual(turns ? 3600 : 0, Math.Abs(result.JsmX), result.ToString());
             Assert.AreEqual(remainderGapX, result.AppX - result.JsmX, "the remainder gap: " + result);
             Assert.AreEqual(result.JsmY, result.AppY, result.ToString());
+        }
+
+        // GYRO_SMOOTH_TIME and GYRO_SMOOTH_THRESHOLD: JoyShockMapper's smoothing window, in the same single precision, for
+        // every stream and poll rate. The window is counted in polls (the poll time stands in for TICK_TIME).
+        [TestMethod]
+        [DataRow(30.0f, 0.125f)]
+        [DataRow(100.0f, 0.05f)]
+        [DataRow(1000.0f, 0.3f)]
+        public void Smoothing_EveryPollMatchesJsm(float threshold, float time)
+        {
+            List<Result> mismatched = RunFilterTable(
+                "\nGYRO_SMOOTH_THRESHOLD = " + threshold.ToString("R", CultureInfo.InvariantCulture) +
+                "\nGYRO_SMOOTH_TIME = " + time.ToString("R", CultureInfo.InvariantCulture),
+                jsm => { jsm.GyroSmoothThreshold = threshold; jsm.GyroSmoothTime = time; });
+            Assert.AreEqual(0, mismatched.Count, string.Join(" || ", mismatched));
+        }
+
+        // GYRO_CUTOFF_SPEED with a recovery speed (the ramp) and without (the hard threshold).
+        [TestMethod]
+        [DataRow(5.0f, 20.0f)]
+        [DataRow(3.0f, 0.0f)]
+        [DataRow(10.0f, 10.0f)]
+        public void Cutoff_EveryPollMatchesJsm(float speed, float recovery)
+        {
+            List<Result> mismatched = RunFilterTable(
+                "\nGYRO_CUTOFF_SPEED = " + speed.ToString("R", CultureInfo.InvariantCulture) +
+                "\nGYRO_CUTOFF_RECOVERY = " + recovery.ToString("R", CultureInfo.InvariantCulture),
+                jsm => { jsm.GyroCutoffSpeed = speed; jsm.GyroCutoffRecovery = recovery; });
+            Assert.AreEqual(0, mismatched.Count, string.Join(" || ", mismatched));
+        }
+
+        // Smoothing first, then the cutoff on the smoothed speed, as JoyShockMapper orders them.
+        [TestMethod]
+        public void SmoothingThenCutoff_EveryPollMatchesJsm()
+        {
+            List<Result> mismatched = RunFilterTable(
+                "\nGYRO_SMOOTH_THRESHOLD = 60\nGYRO_SMOOTH_TIME = 0.1\nGYRO_CUTOFF_SPEED = 4\nGYRO_CUTOFF_RECOVERY = 12",
+                jsm =>
+                {
+                    jsm.GyroSmoothThreshold = 60.0f;
+                    jsm.GyroSmoothTime = 0.1f;
+                    jsm.GyroCutoffSpeed = 4.0f;
+                    jsm.GyroCutoffRecovery = 12.0f;
+                });
+            Assert.AreEqual(0, mismatched.Count, string.Join(" || ", mismatched));
+        }
+
+        // COUNTER_OS_MOUSE_SPEED: JoyShockMapper divides the mouse calibration by the OS pointer speed, so with Windows'
+        // speed 14 (a multiplier of 2) the mouse counts are halved. The totals are compared (the per poll check reads the
+        // action before the mapper divides) and the same run without the macro gives twice as many.
+        [TestMethod]
+        [DataRow(14, 2.0f)]
+        [DataRow(6, 0.5f)]
+        [DataRow(20, 3.5f)]
+        public void CounterOsMouseSpeed_TheMouseCountsAreDividedLikeJsm(int windowsSetting, float multiplier)
+        {
+            Stream steady = Streams.Single(stream => stream.Name == "steady 90 deg/s");
+            Func<double> previous = OsMouseSpeed.Provider;
+            try
+            {
+                OsMouseSpeed.Provider = () => OsMouseSpeed.FromWindowsSetting(windowsSetting);
+                Result plain = Run(steady, 250, 40.0, blend: false, useMouseOffset: false, 2.0);
+                Result countered = Run(steady, 250, 40.0, blend: false, useMouseOffset: false, 2.0, "\nCOUNTER_OS_MOUSE_SPEED",
+                    GyroSpaceChoice.LocalSpace, default, jsm => jsm.OsMouseSpeed = multiplier);
+                TestContext.WriteLine(plain + Environment.NewLine + countered);
+
+                // The mouse route keeps a remainder at 0.01 count precision (see OffsetOff_TotalCounts): a few counts a run.
+                Assert.IsTrue(Math.Abs(countered.AppX - countered.JsmX) <= 4 && Math.Abs(countered.AppY - countered.JsmY) <= 4, countered.ToString());
+                Assert.AreEqual(plain.AppX / multiplier, countered.AppX, 8.0, "the app's counts are divided by " + multiplier);
+                Assert.AreEqual(plain.AppY / multiplier, countered.AppY, 8.0, "the app's counts are divided by " + multiplier);
+            }
+            finally
+            {
+                OsMouseSpeed.Provider = previous;
+            }
+        }
+
+        private List<Result> RunFilterTable(string extraText, Action<JsmGyroReference> configure)
+        {
+            List<Result> results = new List<Result>();
+            foreach (Stream stream in Streams)
+            {
+                foreach (int rate in Rates)
+                {
+                    results.Add(Run(stream, rate, 40.0, blend: false, useMouseOffset: false, 1.0, extraText,
+                        GyroSpaceChoice.LocalSpace, default, configure));
+                }
+            }
+
+            StringBuilder text = new StringBuilder();
+            foreach (Result result in results) text.AppendLine(result.ToString());
+            TestContext.WriteLine(text.ToString());
+            return results.Where(result => result.TickMismatches > 0).ToList();
         }
     }
 }

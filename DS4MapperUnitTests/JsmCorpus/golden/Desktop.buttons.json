@@ -536,7 +536,9 @@
           "HorizontalInvert": false,
           "VerticalInvert": false,
           "GyroSpaceInvertX": false,
-          "GyroSpaceInvertY": false
+          "GyroSpaceInvertY": false,
+          "GyroSmoothThreshold": 5.0,
+          "GyroCutoffRecovery": 5.0
         }
       }
     }
@@ -565,10 +567,13 @@
   "report": [
     "Changed + [Menu]: now LALT\\ !TAB\\",
     "Changed - [View]: now CONTROL\\ LWINDOWS\\ O\\",
+    "Changed COUNTER_OS_MOUSE_SPEED: the mouse calibration is divided by the OS pointer speed",
     "Changed Calibration: updated profile-wide real-world calibration and in-game sensitivity",
     "Changed DOWN [DPadDown]: now DOWN",
     "Changed E [FaceButtonEast]: now ESC'",
+    "Changed GYRO_CUTOFF_RECOVERY [Gyroscope]: updated gyro cutoff",
     "Changed GYRO_SENS [Gyroscope]: updated sensitivity, acceleration range and thresholds",
+    "Changed GYRO_SMOOTH_THRESHOLD [Gyroscope]: updated gyro smoothing",
     "Changed HOME [System]: now LWINDOWS, double press LWINDOWS\\ D\\",
     "Changed L [LeftShoulder]: now BMOUSE",
     "Changed L3 [LeftStickClick]: now MMOUSE",

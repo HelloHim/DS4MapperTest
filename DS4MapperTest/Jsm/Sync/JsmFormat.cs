@@ -66,7 +66,8 @@ namespace DS4MapperTest.Jsm.Sync
         // "NAME = value", the spacing JSM's own examples use.
         public static string Line(string command, string value)
         {
-            return command + " = " + value;
+            // A macro (COUNTER_OS_MOUSE_SPEED) has no value.
+            return value.Length == 0 ? command : command + " = " + value;
         }
 
         private static bool ReadsBackAs(string text, float target)
