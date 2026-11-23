@@ -332,10 +332,11 @@ namespace DS4MapperUnitTests.Jsm
             Assert.AreEqual("MiscButton1", savedSettings["TriggerButtons"].ToString());
             Assert.AreEqual("RightStick", (string)savedSettings["OutputMode"]);
 
-            // The text cannot name a misc button: the gyro button line is the app's, the output line is still written.
-            string generated = Text(saved);
+            // JSM-CC names the misc buttons: the gyro button line is written with the output line.
+            (string generated, JsmGenerationReport report) = JsmExporter.Generate(saved);
+            Assert.IsTrue(report.Succeeded, report.ToString());
             StringAssert.Contains(generated, "GYRO_OUTPUT = RIGHT_STICK");
-            Assert.IsFalse(generated.Contains("GYRO_ON"));
+            StringAssert.Contains(generated, "GYRO_ON = MISC1");
         }
 
         // ---- DEFAULT and RESET_MAPPINGS ----------------------------------------------------------------------

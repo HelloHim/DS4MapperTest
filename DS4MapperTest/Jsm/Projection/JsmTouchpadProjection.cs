@@ -11,17 +11,19 @@ using System.Linq;
 
 namespace DS4MapperTest.Jsm.Projection
 {
-    // TOUCHPAD_MODE, for the touchpad's passthrough only: PS_TOUCHPAD is the app's
-    // Touchpad Passthrough action (TouchPassthruAction) on the primary touchpad (set 0, layer 0), which sends the
-    // touch contacts to the virtual controller's touchpad (MapperUtil.VirtualTouchPassthrough). GRID_AND_STICK,
-    // JoyShockMapper's default, with nothing bound to its grid does nothing, as the app's Touchpad No Action
-    // does. MOUSE and the grid are not supported in the text yet: their lines leave the touchpad alone.
+    // TOUCHPAD_MODE. PS_TOUCHPAD is the app's Touchpad Passthrough action (TouchPassthruAction) on the primary touchpad
+    // (set 0, layer 0), which sends the touch contacts to the virtual controller's touchpad (MapperUtil.VirtualTouchPassthrough).
+    // GRID_AND_STICK, JoyShockMapper's default, and MOUSE are a touchpad with no action of the app's own (Touchpad No Action or
+    // nothing bound), which the mapper runs as JoyShockMapper does (TouchpadActions.JsmTouchpad); MOUSE is also
+    // ProfileSettings.TouchpadMode = "Mouse".
     internal static class JsmTouchpadProjection
     {
         internal const string Command = "TOUCHPAD_MODE";
         internal const string PassthruType = "TouchPassthruAction";
         internal const string NoActionType = "TouchNoAction";
         internal const string PsTouchpad = "PS_TOUCHPAD";
+        internal const string Mouse = "MOUSE";
+        internal const string ModeKey = "TouchpadMode";
 
         internal static readonly string[] ImplementedCommands = { Command };
 
@@ -46,7 +48,11 @@ namespace DS4MapperTest.Jsm.Projection
         {
             JObject action = Action(model);
             string type = action == null ? null : ModeOf(action);
-            if (type == null || type == NoActionType) return JsmSettingRead.Default;
+            if (type == null || type == NoActionType)
+            {
+                return MouseOn(model) ? JsmSettingRead.Exact(new JsmSettingLine(Command, Mouse)) : JsmSettingRead.Default;
+            }
+
             if (type == PassthruType)
             {
                 return HasName(action)
@@ -59,7 +65,7 @@ namespace DS4MapperTest.Jsm.Projection
 
         private static JToken Region(UniversalProfile model)
         {
-            return new JObject { ["Type"] = TypeOf(model) ?? NoActionType };
+            return new JObject { ["Type"] = TypeOf(model) ?? NoActionType, [ModeKey] = model.ProfileSettings?[ModeKey]?.DeepClone() };
         }
 
         public static void Merge(UniversalProfile model, JsmScriptState state, JsmMergeReport report, List<JsmDiagnostic> diagnostics)
@@ -72,10 +78,10 @@ namespace DS4MapperTest.Jsm.Projection
             if (!hasLine)
             {
                 // The line is gone: an exact passthrough goes back to JoyShockMapper's default.
-                if (before.Kind == JsmReadKind.Exact && SetType(model, NoActionType))
+                if (before.Kind == JsmReadKind.Exact && (SetType(model, NoActionType) | SetMouse(model, false)))
                 {
                     report.Add(new JsmMergeEntry(JsmMergeEntryKind.Reset, Command, Input.ToString(),
-                        "its line is gone: back to JoyShockMapper's default (TOUCHPAD_MODE = GRID_AND_STICK); the touchpad passthrough is off"));
+                        "its line is gone: back to JoyShockMapper's default (TOUCHPAD_MODE = GRID_AND_STICK); the touchpad passthrough or touchpad mouse is off"));
                 }
 
                 return;
@@ -83,6 +89,7 @@ namespace DS4MapperTest.Jsm.Projection
 
             if (mode == PsTouchpad)
             {
+                SetMouse(model, false);
                 if (type == PassthruType) return;
                 if (type != null && type != NoActionType)
                 {
@@ -97,13 +104,33 @@ namespace DS4MapperTest.Jsm.Projection
                 return;
             }
 
-            if (mode == "GRID_AND_STICK")
+            if (mode == Mouse)
             {
-                // The default: an exact passthrough is turned off; anything the app set up otherwise stays.
-                if (before.Kind == JsmReadKind.Exact && SetType(model, NoActionType))
+                if (type != null && type != NoActionType && type != PassthruType)
+                {
+                    report.Add(new JsmMergeEntry(JsmMergeEntryKind.ReplacedUiOnly, "Touchpad", Input.ToString(),
+                        "The touchpad is set up as " + type + " with settings JoyShockMapper cannot describe. Changing it to JoyShockMapper's " +
+                        "touchpad mouse (TOUCHPAD_MODE = MOUSE) replaces those settings.", 0, origin.Line));
+                }
+
+                bool changed = SetType(model, NoActionType) | SetMouse(model, true);
+                if (changed)
                 {
                     report.Add(new JsmMergeEntry(JsmMergeEntryKind.Changed, Command, Input.ToString(),
-                        "GRID_AND_STICK: the touchpad passthrough is off (the grid itself is not supported in the app yet)", 0, origin.Line));
+                        "MOUSE: the touchpad moves the mouse (TOUCHPAD_SENS)", 0, origin.Line));
+                }
+
+                return;
+            }
+
+            if (mode == "GRID_AND_STICK")
+            {
+                bool mouseWasOn = SetMouse(model, false);
+                // The default: an exact passthrough is turned off; anything the app set up otherwise stays.
+                if (before.Kind == JsmReadKind.Exact && (SetType(model, NoActionType) | mouseWasOn))
+                {
+                    report.Add(new JsmMergeEntry(JsmMergeEntryKind.Changed, Command, Input.ToString(),
+                        "GRID_AND_STICK: the touchpad runs JoyShockMapper's grid and touch stick", 0, origin.Line));
                 }
                 else if (type != null && type != NoActionType && type != PassthruType)
                 {
@@ -118,6 +145,29 @@ namespace DS4MapperTest.Jsm.Projection
                 mode + ": this touchpad mode is not supported in the app yet, so this line has no effect.", 0, origin.Line));
             diagnostics.Add(JsmDiagnosticCodes.CreateWithMessage(JsmDiagnosticCodes.Pending, origin.Span,
                 Command + ": This touchpad mode is not supported in the app yet, so this line has no effect.").WithLine(origin.Line).WithFile(origin.File));
+        }
+
+        private static bool MouseOn(UniversalProfile model)
+        {
+            JToken token = model.ProfileSettings?[ModeKey];
+            return token != null && token.Type == JTokenType.String && string.Equals(token.Value<string>(), "Mouse", System.StringComparison.OrdinalIgnoreCase);
+        }
+
+        // ProfileSettings.TouchpadMode: "Mouse" for MOUSE; GRID_AND_STICK, the default, is not stored. True when it changed.
+        private static bool SetMouse(UniversalProfile model, bool on)
+        {
+            if (MouseOn(model) == on && (on || model.ProfileSettings?[ModeKey] == null)) return false;
+            if (on)
+            {
+                model.ProfileSettings ??= new JObject();
+                model.ProfileSettings[ModeKey] = "Mouse";
+            }
+            else
+            {
+                model.ProfileSettings.Remove(ModeKey);
+            }
+
+            return true;
         }
 
         // Binds a fresh action of the type (no settings: the passthrough and no-action have none). True when

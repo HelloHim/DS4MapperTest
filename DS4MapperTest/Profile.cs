@@ -85,6 +85,47 @@ namespace DS4MapperTest
         public bool RightStickInvertY { get; set; }
         public StickActions.ControllerOrientationChoice ControllerOrientation { get; set; }
 
+        // JoyShockMapper's LEFT_RING_MODE and RIGHT_RING_MODE: where the stick ring buttons (the LeftStickRing and
+        // RightStickRing inputs, JSM's LRING and RRING) are pressed, in every stick mode (StickActions.StickRing).
+        public StickActions.StickRingMode LeftStickRingMode { get; set; }
+        public StickActions.StickRingMode RightStickRingMode { get; set; }
+
+        // JoyShockMapper's touchpad for a touchpad with no action of the app's own (TouchpadActions.JsmTouchpad):
+        // TOUCHPAD_MODE MOUSE or GRID_AND_STICK, GRID_SIZE, TOUCHPAD_SENS and the touch stick (TOUCH_STICK_MODE,
+        // TOUCH_RING_MODE, TOUCH_STICK_AXIS, TOUCH_STICK_RADIUS, TOUCH_DEADZONE_INNER).
+        public TouchpadActions.JsmTouchpadMode TouchpadMode { get; set; } = TouchpadActions.JsmTouchpadMode.GridAndStick;
+        public double TouchGridSizeX { get; set; } = 2.0;
+        public double TouchGridSizeY { get; set; } = 1.0;
+        public double TouchpadSensX { get; set; } = 1.0;
+        public double TouchpadSensY { get; set; } = 1.0;
+        public TouchpadActions.JsmTouchStickMode TouchStickMode { get; set; } = TouchpadActions.JsmTouchStickMode.NoMouse;
+        public StickActions.StickRingMode TouchRingMode { get; set; } = StickActions.StickRingMode.Outer;
+        public bool TouchStickInvertX { get; set; }
+        public bool TouchStickInvertY { get; set; }
+        public double TouchStickRadius { get; set; } = 300.0;
+        public double TouchDeadZoneInner { get; set; } = 0.3;
+
+        // JoyShockMapper's motion stick and leaning (GyroActions.JsmMotionStick): MOTION_STICK_MODE, MOTION_RING_MODE,
+        // MOTION_STICK_AXIS, MOTION_DEADZONE_INNER and _OUTER (degrees), LEAN_THRESHOLD (degrees).
+        public GyroActions.JsmMotionStickMode MotionStickMode { get; set; } = GyroActions.JsmMotionStickMode.NoMouse;
+        public StickActions.StickRingMode MotionRingMode { get; set; } = StickActions.StickRingMode.Outer;
+        public bool MotionStickInvertX { get; set; }
+        public bool MotionStickInvertY { get; set; }
+        public double MotionDeadZoneInner { get; set; } = 15.0;
+        public double MotionDeadZoneOuter { get; set; } = 135.0;
+        public double LeanThreshold { get; set; } = 15.0;
+
+        // JoyShockMapper's DualSense adaptive triggers (UniversalMapper.UpdateAdaptiveTriggers): ADAPTIVE_TRIGGER (off for a
+        // profile of the app's own, on for JoyShockMapper text), LEFT_ and RIGHT_TRIGGER_EFFECT (ON, the default, is
+        // JoyShockMapper's resistance that follows the trigger mode) and the offsets and ranges in trigger units.
+        public bool AdaptiveTrigger { get; set; }
+        public TriggerActions.AdaptiveTriggerSetting LeftTriggerEffect { get; set; }
+        public TriggerActions.AdaptiveTriggerSetting RightTriggerEffect { get; set; }
+        public double LeftTriggerOffset { get; set; } = 25.0;
+        public double LeftTriggerRange { get; set; } = 150.0;
+        public double RightTriggerOffset { get; set; } = 25.0;
+        public double RightTriggerRange { get; set; } = 150.0;
+
         // Default calibration matches the VALORANT preset at an In-Game
         // Sensitivity of 1.0, so a brand-new profile shows that preset selected
         // with no further setup needed (see GameCalibPreset.Valorant).

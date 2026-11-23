@@ -36,5 +36,8 @@ namespace DS4MapperTest.SdlDiagnostics
         // rumble reports none.
         bool GamepadHasRumble(SdlGamepadHandle handle) => false;
         bool RumbleGamepad(SdlGamepadHandle handle, ushort lowFrequency, ushort highFrequency, uint durationMs) => false;
+
+        // A raw effect packet (SDL_SendGamepadEffect): for a DualSense, DS5EffectsState_t. False where SDL cannot send it.
+        bool SendGamepadEffect(SdlGamepadHandle handle, byte[] data) => false;
     }
 }

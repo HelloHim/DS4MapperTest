@@ -33,6 +33,10 @@ namespace DS4MapperTest.Universal.Mapping
 
     public static class UniversalLegacyBindingMap
     {
+        // The virtual buttons and the input each is worked out from. The mapper sets them each poll
+        // (UniversalMapper.UpdateVirtualButtons); a controller supports one when it has its source.
+        public static readonly IReadOnlyDictionary<UniversalInputId, UniversalInputId> VirtualButtons = BuildVirtualButtons();
+
         private static readonly IReadOnlyDictionary<UniversalInputId, UniversalRuntimeBinding> byInput =
             new ReadOnlyDictionary<UniversalInputId, UniversalRuntimeBinding>(BuildBindings()
                 .ToDictionary(item => item.UniversalInput));
@@ -181,6 +185,11 @@ namespace DS4MapperTest.Universal.Mapping
             yield return Button(UniversalInputId.MiscButton14, "MiscButton14", "Misc Button 14");
             yield return Button(UniversalInputId.MiscButton15, "MiscButton15", "Misc Button 15");
             yield return Button(UniversalInputId.MiscButton16, "MiscButton16", "Misc Button 16");
+            foreach (UniversalInputId virtualInput in VirtualButtons.Keys)
+            {
+                yield return Button(virtualInput, virtualInput.ToString(), UniversalInputCatalog.GetMetadata(virtualInput).DisplayName);
+            }
+
             yield return Control(UniversalInputId.DPadUp, "DPad", InputBindingMeta.InputControlType.DPad, "D-Pad");
             yield return Control(UniversalInputId.DPadDown, "DPad", InputBindingMeta.InputControlType.DPad, "D-Pad");
             yield return Control(UniversalInputId.DPadLeft, "DPad", InputBindingMeta.InputControlType.DPad, "D-Pad");
@@ -265,10 +274,44 @@ namespace DS4MapperTest.Universal.Mapping
             return result;
         }
 
+        private static IReadOnlyDictionary<UniversalInputId, UniversalInputId> BuildVirtualButtons()
+        {
+            Dictionary<UniversalInputId, UniversalInputId> result = new Dictionary<UniversalInputId, UniversalInputId>
+            {
+                [UniversalInputId.LeftStickRing] = UniversalInputId.LeftStick,
+                [UniversalInputId.RightStickRing] = UniversalInputId.RightStick,
+                [UniversalInputId.MotionStickUp] = UniversalInputId.Gyroscope,
+                [UniversalInputId.MotionStickDown] = UniversalInputId.Gyroscope,
+                [UniversalInputId.MotionStickLeft] = UniversalInputId.Gyroscope,
+                [UniversalInputId.MotionStickRight] = UniversalInputId.Gyroscope,
+                [UniversalInputId.MotionStickRing] = UniversalInputId.Gyroscope,
+                [UniversalInputId.LeanLeft] = UniversalInputId.Gyroscope,
+                [UniversalInputId.LeanRight] = UniversalInputId.Gyroscope,
+                [UniversalInputId.TouchStickUp] = UniversalInputId.PrimaryTouchSurface,
+                [UniversalInputId.TouchStickDown] = UniversalInputId.PrimaryTouchSurface,
+                [UniversalInputId.TouchStickLeft] = UniversalInputId.PrimaryTouchSurface,
+                [UniversalInputId.TouchStickRight] = UniversalInputId.PrimaryTouchSurface,
+                [UniversalInputId.TouchStickRing] = UniversalInputId.PrimaryTouchSurface,
+            };
+            for (int grid = (int)UniversalInputId.TouchGrid1; grid <= (int)UniversalInputId.TouchGrid25; grid++)
+            {
+                result[(UniversalInputId)grid] = UniversalInputId.PrimaryTouchSurface;
+            }
+
+            return new ReadOnlyDictionary<UniversalInputId, UniversalInputId>(result);
+        }
+
+        public static bool IsVirtualButton(UniversalInputId input) => VirtualButtons.ContainsKey(input);
+
         // Full pull is a runtime input on every analogue trigger. Capabilities still
         // describe the hardware, so a real click always takes precedence over position.
         public static bool SupportsRuntimeInput(ControllerCapabilities capabilities, UniversalInputId input)
         {
+            if (VirtualButtons.TryGetValue(input, out UniversalInputId source))
+            {
+                return capabilities?.Supports(source) == true;
+            }
+
             return capabilities?.Supports(input) == true ||
                 TryGetFullPullAxis(input, out UniversalInputId axis) && capabilities?.Supports(axis) == true;
         }

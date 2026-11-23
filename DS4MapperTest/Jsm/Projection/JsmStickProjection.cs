@@ -1082,14 +1082,15 @@ namespace DS4MapperTest.Jsm.Projection
                 (bindings.Base != null || bindings.Chords.Count > 0 || bindings.Simultaneous.Count > 0 || bindings.Diagonals.Count > 0));
         }
 
-        // The modes the app can run, by the name JoyShockMapper stores: OUTER_RING is NO_MOUSE with the
-        // ring outside, JoyShockMapper's default ring. Null for the others.
+        // The modes the app can run, by the name JoyShockMapper stores: OUTER_RING and INNER_RING are NO_MOUSE that also
+        // set the ring mode (the interpreter writes LEFT_RING_MODE and RIGHT_RING_MODE, JsmDeviceSettingsProjection). Null for the others.
         internal static string Supported(string mode)
         {
             switch (mode)
             {
                 case NoMouse:
-                case "OUTER_RING": return NoMouse;
+                case "OUTER_RING":
+                case "INNER_RING": return NoMouse;
                 case Aim:
                 case Flick:
                 case FlickOnly:
@@ -1154,9 +1155,7 @@ namespace DS4MapperTest.Jsm.Projection
                 string mode = Supported(textMode);
                 if (mode == null)
                 {
-                    string why = textMode == "INNER_RING"
-                        ? "Ring mode INNER is not supported in the app yet, so this line has no effect."
-                        : "This stick mode is not supported in the app yet, so this line has no effect.";
+                    string why = "This stick mode is not supported in the app yet, so this line has no effect.";
                     Report(new JsmMergeEntry(JsmMergeEntryKind.NotMerged, modeKey, input, textMode + ": " + why, 0, modeLine));
                     Pending(modeKey, modeKey + ": " + why);
                     NoteZoneLines(stick, inert: true, modeKey + " is " + textMode);

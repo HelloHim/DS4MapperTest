@@ -179,6 +179,7 @@ namespace DS4MapperTest.Universal.Mapping
             SetRumble(0.0, 0.0);
             LoadProfileFromJson(compiled.LegacyJson, string.Empty);
             CompiledProfile = compiled;
+            primaryTouchBound = profile.Bindings.Any(binding => binding.Input == UniversalInputId.PrimaryTouchSurface);
             loggedFirstVirtualState = false;
             if (eventInputHandler != null)
             {
@@ -186,6 +187,10 @@ namespace DS4MapperTest.Universal.Mapping
             }
 
             previousSnapshot = UniversalControllerStateSnapshot.Disconnected();
+            virtualPressed.Clear();
+            previousVirtualPressed.Clear();
+            leftTriggerEffect.Reset();
+            rightTriggerEffect.Reset();
         }
 
         public void ProcessSnapshot(UniversalControllerStateSnapshot snapshot)
@@ -225,7 +230,9 @@ namespace DS4MapperTest.Universal.Mapping
             ProcessTouchSurfaces(currentLayer);
             FlushTouchPassthrough();
             ProcessGyro(currentLayer);
+            ProcessVirtualButtons(currentLayer);
             FlushJsmVirtualSticks();
+            SendAdaptiveTriggers();
 
             gamepadSync = intermediateState.Dirty;
             ProcessSyncEvents();
@@ -502,6 +509,176 @@ namespace DS4MapperTest.Universal.Mapping
 
         private readonly Dictionary<UniversalInputId, (int X, int Y)> previousStickAxes = new Dictionary<UniversalInputId, (int, int)>();
 
+        // The virtual buttons pressed this poll and the last (UniversalLegacyBindingMap.VirtualButtons).
+        private HashSet<UniversalInputId> virtualPressed = new HashSet<UniversalInputId>();
+        private HashSet<UniversalInputId> previousVirtualPressed = new HashSet<UniversalInputId>();
+
+        internal bool IsVirtualButtonPressed(UniversalInputId input) => virtualPressed.Contains(input);
+
+        // Works out the virtual buttons from this poll's sticks, touch and motion, then runs the button action bound
+        // to each, the way ProcessButtons runs a real button's.
+        private void ProcessVirtualButtons(ActionLayer currentLayer)
+        {
+            (previousVirtualPressed, virtualPressed) = (virtualPressed, previousVirtualPressed);
+            virtualPressed.Clear();
+            UpdateStickRing(currentLayer, "LeftStick", UniversalInputId.LeftStick, UniversalInputId.LeftStickRing);
+            UpdateStickRing(currentLayer, "RightStick", UniversalInputId.RightStick, UniversalInputId.RightStickRing);
+            UpdateJsmTouchpad(currentLayer);
+            UpdateJsmMotionStick();
+
+            foreach (UniversalInputId input in UniversalLegacyBindingMap.VirtualButtons.Keys)
+            {
+                if (!UniversalLegacyBindingMap.TryGetBinding(input, out UniversalRuntimeBinding binding) ||
+                    !currentLayer.buttonActionDict.TryGetValue(binding.LegacyBindingId, out ButtonMapAction action))
+                {
+                    continue;
+                }
+
+                bool pressed = virtualPressed.Contains(input);
+                if (pressed || pressed != previousVirtualPressed.Contains(input))
+                {
+                    action.Prepare(this, pressed);
+                }
+
+                if (action.active) action.Event(this);
+            }
+        }
+
+        // JoyShockMapper's LRING and RRING (StickActions.StickRing), from the stick as ProcessStick turned it.
+        private void UpdateStickRing(ActionLayer currentLayer, string bindingId, UniversalInputId stick, UniversalInputId ring)
+        {
+            if (!currentLayer.buttonActionDict.ContainsKey(ring.ToString())) return;
+            if (!previousStickAxes.TryGetValue(stick, out (int X, int Y) axes)) return;
+            Profile profile = ActionProfile;
+            bool left = stick == UniversalInputId.LeftStick;
+            StickActions.StickRingMode mode = profile == null ? StickActions.StickRingMode.Outer
+                : left ? profile.LeftStickRingMode : profile.RightStickRingMode;
+            double inner = StickActions.StickRing.DefaultDeadZoneInner;
+            double outer = StickActions.StickRing.DefaultDeadZoneOuter;
+            if (currentLayer.stickActionDict.TryGetValue(bindingId, out StickMapAction action))
+            {
+                StickActions.StickRing.DeadZonesOf(action, ref inner, ref outer);
+            }
+
+            if (StickActions.StickRing.IsPressed(axes.X / StickAxisUnits, axes.Y / StickAxisUnits, mode, (float)inner, (float)outer))
+            {
+                virtualPressed.Add(ring);
+            }
+        }
+
+
+        private readonly TouchpadActions.JsmTouchpad jsmTouchpad = new TouchpadActions.JsmTouchpad();
+
+        // Whether the profile binds an action of its own to the primary touchpad.
+        private bool primaryTouchBound;
+
+        // JoyShockMapper's touchpad (TOUCHPAD_MODE GRID_AND_STICK or MOUSE) for a primary touchpad with no action of the
+        // app's own: the grid buttons T1 to T25, the touch stick's directions and ring, and the touchpad mouse. The first
+        // two contacts are JoyShockMapper's two touch points.
+        private void UpdateJsmTouchpad(ActionLayer currentLayer)
+        {
+            Profile profile = ActionProfile;
+            // An unbound touchpad gets the app's default passthrough (Mapper's default actions), which is not the profile's own.
+            if (profile == null ||
+                primaryTouchBound && currentLayer.touchpadActionDict.TryGetValue("PrimaryTouchSurface", out TouchpadMapAction pad) && !(pad is TouchpadNoAction))
+            {
+                jsmTouchpad.Reset();
+                return;
+            }
+
+            (float X, float Y)? point0 = null, point1 = null;
+            if (TryGetAvailable(UniversalInputId.PrimaryTouchSurface, out UniversalInputValue value))
+            {
+                // Positions from the top left (the source counts y from the bottom).
+                IReadOnlyList<UniversalTouchContact> contacts = value.Contacts;
+                if (contacts.Count > 0 && contacts[0].Active) point0 = ((float)contacts[0].X, (float)(1.0 - contacts[0].Y));
+                if (contacts.Count > 1 && contacts[1].Active) point1 = ((float)contacts[1].X, (float)(1.0 - contacts[1].Y));
+            }
+
+            TouchpadActions.JsmTouchpadSettings settings = new TouchpadActions.JsmTouchpadSettings
+            {
+                Mode = profile.TouchpadMode,
+                GridX = (float)profile.TouchGridSizeX,
+                GridY = (float)profile.TouchGridSizeY,
+                SensX = (float)profile.TouchpadSensX,
+                SensY = (float)profile.TouchpadSensY,
+                StickMode = profile.TouchStickMode,
+                RingMode = profile.TouchRingMode,
+                InvertX = profile.TouchStickInvertX,
+                InvertY = profile.TouchStickInvertY,
+                Radius = (float)profile.TouchStickRadius,
+                InnerDeadzone = (float)profile.TouchDeadZoneInner,
+                Orientation = profile.ControllerOrientation,
+            };
+            TouchpadActions.JsmTouchpadOutput output = jsmTouchpad.Process(settings, point0, point1);
+            for (int i = 0; i < TouchpadActions.JsmTouchpad.MaxGridButtons; i++)
+            {
+                if ((output.Grid & (1 << i)) != 0) virtualPressed.Add((UniversalInputId)((int)UniversalInputId.TouchGrid1 + i));
+            }
+
+            if (output.Up) virtualPressed.Add(UniversalInputId.TouchStickUp);
+            if (output.Down) virtualPressed.Add(UniversalInputId.TouchStickDown);
+            if (output.Left) virtualPressed.Add(UniversalInputId.TouchStickLeft);
+            if (output.Right) virtualPressed.Add(UniversalInputId.TouchStickRight);
+            if (output.Ring) virtualPressed.Add(UniversalInputId.TouchStickRing);
+            if (output.MouseX != 0.0f || output.MouseY != 0.0f)
+            {
+                SetRouteRelativeMouseSync(MouseOutputRoute.Trackpad, true);
+                AddRouteRelativeMouseMotion(MouseOutputRoute.Trackpad, output.MouseX, output.MouseY);
+            }
+        }
+
+
+        // The gravity direction this poll (GamepadMotion's, Mapper.UpdateMotionGravity), or null before it is known.
+        private (float X, float Y, float Z)? motionGravityThisPoll;
+
+        private static readonly string[] MotionButtonIds =
+        {
+            nameof(UniversalInputId.MotionStickUp), nameof(UniversalInputId.MotionStickDown), nameof(UniversalInputId.MotionStickLeft),
+            nameof(UniversalInputId.MotionStickRight), nameof(UniversalInputId.MotionStickRing), nameof(UniversalInputId.LeanLeft),
+            nameof(UniversalInputId.LeanRight),
+        };
+
+        // The gravity is worked out without a gyro action too when a motion stick or lean button is bound.
+        private static bool UsesMotionButtons(ActionLayer currentLayer)
+        {
+            foreach (string id in MotionButtonIds)
+            {
+                if (currentLayer.buttonActionDict.TryGetValue(id, out ButtonMapAction action) && !(action is ButtonNoAction)) return true;
+            }
+
+            return false;
+        }
+
+        // JoyShockMapper's motion stick directions and ring, and leaning (GyroActions.JsmMotionStick).
+        private void UpdateJsmMotionStick()
+        {
+            Profile profile = ActionProfile;
+            if (profile == null || !(motionGravityThisPoll is (float X, float Y, float Z) gravity)) return;
+            GyroActions.JsmMotionStickSettings settings = new GyroActions.JsmMotionStickSettings
+            {
+                Mode = profile.MotionStickMode,
+                RingMode = profile.MotionRingMode,
+                InvertX = profile.MotionStickInvertX,
+                InvertY = profile.MotionStickInvertY,
+                InnerDeadzone = (float)profile.MotionDeadZoneInner,
+                OuterDeadzone = (float)profile.MotionDeadZoneOuter,
+                LeanThreshold = (float)profile.LeanThreshold,
+                Orientation = profile.ControllerOrientation,
+            };
+            GyroActions.JsmMotionStickOutput output = GyroActions.JsmMotionStick.Process(settings, gravity.X, gravity.Y, gravity.Z);
+            if (output.Up) virtualPressed.Add(UniversalInputId.MotionStickUp);
+            if (output.Down) virtualPressed.Add(UniversalInputId.MotionStickDown);
+            if (output.Left) virtualPressed.Add(UniversalInputId.MotionStickLeft);
+            if (output.Right) virtualPressed.Add(UniversalInputId.MotionStickRight);
+            if (output.Ring) virtualPressed.Add(UniversalInputId.MotionStickRing);
+            if (output.LeanLeft) virtualPressed.Add(UniversalInputId.LeanLeft);
+            if (output.LeanRight) virtualPressed.Add(UniversalInputId.LeanRight);
+        }
+
+        // The app's whole stick units for a stick pushed to the edge (UniversalLegacyBindingMap.ScaleStickAxis).
+        private const float StickAxisUnits = 30000.0f;
+
         private void ProcessTriggers(ActionLayer currentLayer)
         {
             if (currentLayer.triggerActionDict.TryGetValue("LeftTrigger", out TriggerMapAction left) && left.active)
@@ -535,7 +712,65 @@ namespace DS4MapperTest.Universal.Mapping
                     : (short)0,
                 fullClick = UniversalLegacyBindingMap.IsRuntimeButtonPressed(currentSnapshot, Controller.Capabilities, fullPullInput),
             };
+            MapperUtil.DualStageEvaluatorState.DstState stageBefore = action is TriggerDualStageAction dualStage ? dualStage.StageState.Stage : default;
             action.Prepare(this, ref frame);
+            UpdateTriggerEffect(axisInput == UniversalInputId.LeftTrigger, action, stageBefore, frame.axisValue);
+        }
+
+
+        // ---- JoyShockMapper's DualSense adaptive triggers ------------------------------------------------------
+
+        private readonly MapperUtil.JsmTriggerEffectTracker leftTriggerEffect = new MapperUtil.JsmTriggerEffectTracker();
+        private readonly MapperUtil.JsmTriggerEffectTracker rightTriggerEffect = new MapperUtil.JsmTriggerEffectTracker();
+        private bool sentTriggerEffect;
+
+        // The resistance that follows the trigger mode (JoyShockMapper's ON effect), from what the trigger action did this
+        // poll: a dual stage trigger's stage, NO_FULL's soft press (a trigger button, or any other action with JoyShockMapper's
+        // threshold 0), X_LT and X_RT's passthrough (a trigger translate).
+        private void UpdateTriggerEffect(bool left, TriggerMapAction action, MapperUtil.DualStageEvaluatorState.DstState stageBefore, short axisValue)
+        {
+            Profile profile = ActionProfile;
+            if (profile == null || !profile.AdaptiveTrigger) return;
+            MapperUtil.JsmTriggerEffectTracker tracker = left ? leftTriggerEffect : rightTriggerEffect;
+            byte offset = (byte)Math.Clamp((int)(left ? profile.LeftTriggerOffset : profile.RightTriggerOffset), 0, 255);
+            byte range = (byte)Math.Clamp((int)(left ? profile.LeftTriggerRange : profile.RightTriggerRange), 0, 255);
+            float position = axisValue / 255.0f;
+            switch (action)
+            {
+                case TriggerDualStageAction dualStage:
+                    tracker.UpdateDualStage(dualStage.StageState, stageBefore, dualStage.TriggerStateMode, position,
+                        dualStage.HairTrigger ? -1.0f : (float)dualStage.DeadMod.DeadZone, offset, range);
+                    break;
+                case TriggerTranslate:
+                    tracker.UpdateVirtualTrigger(offset, range);
+                    break;
+                case TriggerButtonAction button:
+                    tracker.UpdateNoFull(button.SoftPullPressed, button.HairTrigger ? -1.0f : (float)button.DeadZone.DeadZone, offset, range);
+                    break;
+                default:
+                    tracker.UpdateNoFull(position > 0.0f, 0.0f, offset, range);
+                    break;
+            }
+        }
+
+        // ADAPTIVE_TRIGGER: each trigger's effect (LEFT_TRIGGER_EFFECT, RIGHT_TRIGGER_EFFECT), or the resistance above for ON,
+        // as JoyShockMapper sends them every poll (main.cpp 1542-1553); OFF clears both. Nothing is sent for a profile that
+        // never turned them on.
+        private void SendAdaptiveTriggers()
+        {
+            if (!(Controller is UniversalController controller)) return;
+            Profile profile = ActionProfile;
+            bool on = profile != null && profile.AdaptiveTrigger;
+            if (!on && !sentTriggerEffect) return;
+            TriggerActions.AdaptiveTriggerSetting left = default, right = default;
+            if (on)
+            {
+                left = profile.LeftTriggerEffect.Mode == TriggerActions.AdaptiveTriggerMode.On ? leftTriggerEffect.Effect : profile.LeftTriggerEffect;
+                right = profile.RightTriggerEffect.Mode == TriggerActions.AdaptiveTriggerMode.On ? rightTriggerEffect.Effect : profile.RightTriggerEffect;
+            }
+
+            controller.SetTriggerEffect(TriggerActions.DualSenseTriggerEffect.Load(left), TriggerActions.DualSenseTriggerEffect.Load(right));
+            sentTriggerEffect = on;
         }
 
         private void ProcessButtons(ActionLayer currentLayer)
@@ -543,6 +778,7 @@ namespace DS4MapperTest.Universal.Mapping
             foreach (UniversalRuntimeBinding binding in UniversalLegacyBindingMap.Bindings)
             {
                 if (binding.ControlType != InputBindingMeta.InputControlType.Button ||
+                    UniversalLegacyBindingMap.IsVirtualButton(binding.UniversalInput) ||
                     string.Equals(binding.LegacyBindingId, "DPad", StringComparison.Ordinal))
                 {
                     continue;
@@ -629,7 +865,9 @@ namespace DS4MapperTest.Universal.Mapping
 
         private void ProcessGyro(ActionLayer currentLayer)
         {
-            if (!currentLayer.gyroActionDict.TryGetValue("Gyroscope", out GyroMapAction action)) return;
+            bool hasGyroAction = currentLayer.gyroActionDict.TryGetValue("Gyroscope", out GyroMapAction action);
+            motionGravityThisPoll = null;
+            if (!hasGyroAction && !UsesMotionButtons(currentLayer)) return;
 
             UniversalVector3 gyro = TryGetAvailable(UniversalInputId.Gyroscope, out UniversalInputValue gyroValue)
                 ? gyroValue.Vector3
@@ -684,6 +922,8 @@ namespace DS4MapperTest.Universal.Mapping
 
             // Gravity for the gyro spaces every poll; the sensors themselves only through a passthrough.
             UpdateMotionGravity(ref frame);
+            if (frame.GravValid) motionGravityThisPoll = ((float)frame.GravX, (float)frame.GravY, (float)frame.GravZ);
+            if (!hasGyroAction) return;
             action.Prepare(this, ref frame);
             if (action.OutputsNativeGyro && action.PassesMotion) WriteMotionState(ref frame);
             else ClearStateGyro();

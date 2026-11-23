@@ -79,7 +79,7 @@ namespace DS4MapperUnitTests.Jsm
         [TestMethod]
         public void PendingAndOtherStatusesAreKept_AndACleanScriptHasNoErrors()
         {
-            JsmInterpretResult result = Run("TOUCHPAD_SENS = 1\nTICK_TIME = 3\n# a comment\nGYRO_SENS = 1");
+            JsmInterpretResult result = Run("TRACKBALL_DECAY = 1\nTICK_TIME = 3\n# a comment\nGYRO_SENS = 1");
 
             Assert.AreEqual(JsmLineStatus.Pending, result.StatusOf(1));
             Assert.AreEqual(JsmLineStatus.Ignored, result.StatusOf(2));

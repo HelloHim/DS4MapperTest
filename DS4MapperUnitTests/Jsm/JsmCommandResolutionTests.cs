@@ -30,16 +30,16 @@ namespace DS4MapperUnitTests.Jsm
         [TestMethod]
         public void Status_Pending_NamesTheStep()
         {
-            JsmLine line = Line("TOUCHPAD_SENS = 1");
+            JsmLine line = Line("TRACKBALL_DECAY = 1");
 
             Assert.AreEqual(JsmLineStatus.Pending, line.Status);
             Assert.AreEqual("Not supported yet.", line.StatusReason);
-            Assert.AreEqual("TOUCHPAD_SENS", line.Command.Name);
+            Assert.AreEqual("TRACKBALL_DECAY", line.Command.Name);
             Assert.AreSame(line.Command, line.CommandHandler.Info);
-            JsmDiagnostic diagnostic = Single("TOUCHPAD_SENS = 1", JsmDiagnosticCodes.Pending);
+            JsmDiagnostic diagnostic = Single("TRACKBALL_DECAY = 1", JsmDiagnosticCodes.Pending);
             Assert.AreEqual(JsmSeverity.Info, diagnostic.Severity);
-            StringAssert.Contains(diagnostic.Message, "15");
-            Assert.AreEqual(Line("TOUCHPAD_SENS = 1").Name, diagnostic.Span);
+            StringAssert.Contains(diagnostic.Message, "14");
+            Assert.AreEqual(Line("TRACKBALL_DECAY = 1").Name, diagnostic.Span);
         }
 
         // A later step projects these (the gyro axis sources since Part 2, with NONE).
@@ -64,11 +64,11 @@ namespace DS4MapperUnitTests.Jsm
         [TestMethod]
         public void Status_Preserved_HasAWarningWithTheReason()
         {
-            JsmLine line = Line("MOTION_STICK_MODE = AIM");
+            JsmLine line = Line("LMINI = X");
 
             Assert.AreEqual(JsmLineStatus.Preserved, line.Status);
-            StringAssert.Contains(line.StatusReason, "motion stick");
-            JsmDiagnostic diagnostic = Single("MOTION_STICK_MODE = AIM", JsmDiagnosticCodes.Preserved);
+            StringAssert.Contains(line.StatusReason, "mini shoulder");
+            JsmDiagnostic diagnostic = Single("LMINI = X", JsmDiagnosticCodes.Preserved);
             Assert.AreEqual(JsmSeverity.Warning, diagnostic.Severity);
             Assert.AreEqual(line.StatusReason, diagnostic.Detail);
         }
@@ -108,9 +108,9 @@ namespace DS4MapperUnitTests.Jsm
             Assert.AreEqual("-", Line("- = X").Command.Name);
             Assert.AreEqual("+", Line("+ = LALT\\ !TAB\\").Command.Name);
             Assert.AreEqual("SL", Line("SL = X").Command.Name);
-            Assert.AreEqual(JsmLineStatus.Preserved, Line("TUP = X").Status);
-            Assert.AreEqual(JsmLineStatus.Pending, Line("T7 = X").Status);
-            Assert.AreEqual(JsmLineStatus.Pending, Line("LRING = X").Status);
+            Assert.AreEqual(JsmLineStatus.Ok, Line("TUP = X").Status);
+            Assert.AreEqual(JsmLineStatus.Ok, Line("T7 = X").Status);
+            Assert.AreEqual(JsmLineStatus.Ok, Line("LRING = X").Status);
             Assert.AreEqual(JsmLineStatus.Ok, Line("SL = X").Status);
         }
 
@@ -132,7 +132,7 @@ namespace DS4MapperUnitTests.Jsm
 
             CollectionAssert.DoesNotContain(JsmTestHelpers.Codes(line.Diagnostics), JsmDiagnosticCodes.NameNotUpperCase);
             Assert.AreEqual(JsmLineStatus.Ok, Line("e = X").Status, "a lower case name still resolves");
-            Assert.AreEqual(JsmLineStatus.Pending, Line("t7 = X").Status, "and keeps the support of the command");
+            Assert.AreEqual(JsmLineStatus.Preserved, Line("lmini = X").Status, "and keeps the support of the command");
             CollectionAssert.Contains(Codes("e = X"), JsmDiagnosticCodes.NameNotUpperCase);
             CollectionAssert.Contains(JsmTestHelpers.Codes(line.Diagnostics), JsmDiagnosticCodes.TrailingTextIgnored);
             Assert.AreEqual(JsmLineStatus.Ok, line.Status);
@@ -175,7 +175,7 @@ namespace DS4MapperUnitTests.Jsm
         [TestMethod]
         public void Status_EveryLineOfADocumentHasAStatus()
         {
-            JsmDocument document = JsmDocument.Parse("# c\r\nGYRO_SENS = 1\r\n\r\nE = X\r\nFOO = 1\r\nTICK_TIME = 3\r\nMOTION_STICK_MODE = AIM\r\nT7 = X\r\n", Table);
+            JsmDocument document = JsmDocument.Parse("# c\r\nGYRO_SENS = 1\r\n\r\nE = X\r\nFOO = 1\r\nTICK_TIME = 3\r\nLMINI = X\r\nTRACKBALL_DECAY = 2\r\n", Table);
 
             CollectionAssert.AreEqual(
                 new[] { JsmLineStatus.Ok, JsmLineStatus.Ok, JsmLineStatus.Ok, JsmLineStatus.Ok, JsmLineStatus.Error, JsmLineStatus.Ignored, JsmLineStatus.Preserved, JsmLineStatus.Pending },
@@ -374,7 +374,7 @@ namespace DS4MapperUnitTests.Jsm
             Assert.AreSame(Table, replaced.Table);
             Assert.AreEqual(JsmLineStatus.Error, replaced.Lines[3].Status);
             Assert.AreEqual(JsmLineStatus.Ok, original.InsertLine(1, "TURBO_PERIOD = 90").Lines[1].Status);
-            Assert.AreEqual(JsmLineStatus.Pending, original.InsertLine(1, "LEFT_RING_MODE = INNER").Lines[1].Status);
+            Assert.AreEqual(JsmLineStatus.Pending, original.InsertLine(1, "TRACKBALL_DECAY = 2").Lines[1].Status);
             Assert.AreEqual(JsmLineStatus.Ok, original.RemoveLine(0).Lines[0].Status);
             Assert.AreSame(Table, original.RemoveLine(0).Table);
             Assert.AreEqual(JsmLineStatus.Error, original.Lines[3].Status, "the original is unchanged");

@@ -380,6 +380,16 @@ namespace DS4MapperTest.Jsm.Projection
                     removesLines: projection == JsmProfileSettingsProjection.OsMouseSpeedProjection);
             }
 
+            foreach (JsmDeviceSetting entry in JsmDeviceSettingsProjection.All)
+            {
+                JsmDeviceSetting setting = entry;
+                yield return new JsmProjectionEntry(setting.Command, setting.Command,
+                    "ProfileSettings." + string.Join(", ", setting.StoredKeys), setting.Section,
+                    new[] { new JsmEntryKey(setting.Command) },
+                    (model, context) => JsmProjectionRead.From(JsmDeviceSettingsProjection.Read(model, setting)),
+                    model => JsmDeviceSettingsProjection.Region(model, setting));
+            }
+
             foreach (string name in JsmGyroProjection.Groups)
             {
                 string group = name;

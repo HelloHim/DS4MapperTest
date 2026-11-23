@@ -236,6 +236,46 @@ namespace DS4MapperTest.Universal
             }
         }
 
+
+        // ---- DualSense adaptive trigger effects towards the physical controller -----------------------------
+        //
+        // The mapper sets the two 11 byte trigger effects (TriggerActions.DualSenseTriggerEffect) each poll; the backend
+        // sends them on its own thread when they change (TryTakeTriggerEffect). A controller that has no adaptive triggers
+        // ignores them.
+        private readonly object triggerEffectLock = new object();
+        private byte[] leftTriggerEffect;
+        private byte[] rightTriggerEffect;
+        private bool triggerEffectDirty;
+
+        public void SetTriggerEffect(byte[] left, byte[] right)
+        {
+            lock (triggerEffectLock)
+            {
+                if (SameBytes(leftTriggerEffect, left) && SameBytes(rightTriggerEffect, right)) return;
+                leftTriggerEffect = (byte[])left?.Clone();
+                rightTriggerEffect = (byte[])right?.Clone();
+                triggerEffectDirty = true;
+            }
+        }
+
+        public bool TryTakeTriggerEffect(out byte[] left, out byte[] right)
+        {
+            lock (triggerEffectLock)
+            {
+                left = leftTriggerEffect;
+                right = rightTriggerEffect;
+                if (!triggerEffectDirty) return false;
+                triggerEffectDirty = false;
+                return true;
+            }
+        }
+
+        private static bool SameBytes(byte[] a, byte[] b)
+        {
+            if (a == null || b == null) return a == b;
+            return a.AsSpan().SequenceEqual(b);
+        }
+
         public void PublishReportRate(double? reportRateHz)
         {
             ReportRateHz = reportRateHz > 0.0 ? reportRateHz : null;

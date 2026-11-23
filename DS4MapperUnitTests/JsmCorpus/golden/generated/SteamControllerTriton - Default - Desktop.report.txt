@@ -1,4 +1,4 @@
-Lines written: 16
+Lines written: 17
 Not written: UI only (6)
   REAL_WORLD_CALIBRATION [ProfileSettings.CalibRwc, CalibInGameSens, CalibCounts, CalibMode, CalibPreset]: the profile stores no calibration; the app takes it from its gyro, camera turn or flick stick actions
   Right stick mode [set 0, layer 0: RightStick stick action (the action type, SubMode)]: The right stick has the output curve EnhancedPrecision, which JoyShockMapper does not have (its STICK_POWER is the Stick Power setting) {affects feel in JSM}

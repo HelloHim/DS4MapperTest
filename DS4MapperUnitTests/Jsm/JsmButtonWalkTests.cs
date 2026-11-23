@@ -16,6 +16,7 @@ namespace DS4MapperUnitTests.Jsm
         {
             "A", "B", "C", "D", "E", "F", "G", "H", "I", "J", "K", "L", "M", "N", "O", "P", "Q", "R", "S",
             "T", "U", "V", "W", "X", "Y", "Z", "F1", "F2", "F3", "F4", "F5", "F6", "F7", "F8",
+            "F9", "F10", "F11", "F12", "F13", "F14", "F15", "F16",
         };
 
         // The rig cannot drive these: UniversalLegacyBindingMap has no legacy binding for the
@@ -23,18 +24,24 @@ namespace DS4MapperUnitTests.Jsm
         // reaches them. The merge keeps the binding and says so (JSM0411).
         private static readonly JsmButton[] NotDrivable = { JsmButton.LSL, JsmButton.LSR, JsmButton.RSL, JsmButton.RSR };
 
+        // The buttons a press drives. The virtual buttons (stick rings, motion stick, lean, touch stick, touch grid) are
+        // worked out from a stick, the gravity or the touchpad and have their own tests (JsmStickRingTests, JsmTouchpadTests,
+        // JsmMotionStickTests).
+        private static readonly List<JsmButtonTarget> Walked = JsmButtonMap.Targets
+            .Where(target => !DS4MapperTest.Universal.Mapping.UniversalLegacyBindingMap.IsVirtualButton(target.Inputs[0])).ToList();
+
         private static string Script()
         {
             StringBuilder text = new StringBuilder("LEFT_STICK_MODE = NO_MOUSE\nRIGHT_STICK_MODE = NO_MOUSE\nZL_MODE = NO_SKIP\nZR_MODE = NO_SKIP\n");
-            for (int i = 0; i < JsmButtonMap.Targets.Count; i++)
+            for (int i = 0; i < Walked.Count; i++)
             {
-                text.Append(JsmButtonMap.Targets[i].Name).Append(" = ").Append(Keys[i]).Append('\n');
+                text.Append(Walked[i].Name).Append(" = ").Append(Keys[i]).Append('\n');
             }
 
             return text.ToString();
         }
 
-        private static string KeyOf(JsmButtonTarget target) => Keys[JsmButtonMap.Targets.ToList().IndexOf(target)];
+        private static string KeyOf(JsmButtonTarget target) => Keys[Walked.IndexOf(target)];
 
         // Drives one button from t = 10 to t = 100 and returns the timeline.
         private static string Drive(UniversalProfile model, JsmButtonTarget target, UniversalInputId input)
@@ -76,7 +83,7 @@ namespace DS4MapperUnitTests.Jsm
         {
             JsmMergeResult merge = JsmMergeTestKit.Merge(JsmMergeTestKit.Baseline(), Script());
             List<string> walked = new List<string>();
-            foreach (JsmButtonTarget target in JsmButtonMap.Targets)
+            foreach (JsmButtonTarget target in Walked)
             {
                 if (NotDrivable.Contains(target.Button))
                 {
@@ -103,7 +110,7 @@ namespace DS4MapperUnitTests.Jsm
                 }
             }
 
-            Assert.AreEqual(31, walked.Count, string.Join(" ", walked));
+            Assert.AreEqual(39, walked.Count, string.Join(" ", walked));
         }
 
         [TestMethod]

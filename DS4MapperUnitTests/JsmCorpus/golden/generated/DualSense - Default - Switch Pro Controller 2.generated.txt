@@ -2,3 +2,5 @@
 # Only what JoyShockMapper can say exactly is written; everything else stays in the app.
 # The generation report lists what was left out and why.
 RESET_MAPPINGS
+
+ADAPTIVE_TRIGGER = OFF

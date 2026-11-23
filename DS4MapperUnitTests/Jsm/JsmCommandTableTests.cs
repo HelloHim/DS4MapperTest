@@ -105,7 +105,7 @@ namespace DS4MapperUnitTests.Jsm
             {
                 // Buttons with a model slot (JsmButtonMap) and the SL and SR shorthands.
                 "+", "-", "CAPTURE", "DOWN", "E", "HOME", "L", "L3", "LDOWN", "LEFT", "LLEFT", "LRIGHT", "LSL", "LSR", "LUP",
-                "MIC", "N", "R", "R3", "RDOWN", "RIGHT", "RLEFT", "RRIGHT", "RSL", "RSR", "RUP", "S", "SL", "SR", "TOUCH",
+                "LRING", "RRING", "MIC", "N", "R", "R3", "RDOWN", "RIGHT", "RLEFT", "RRIGHT", "RSL", "RSR", "RUP", "S", "SL", "SR", "TOUCH",
                 "UP", "W", "ZL", "ZLF", "ZR", "ZRF",
                 // Timing, macros, gyro, calibration and output.
                 "DBL_PRESS_WINDOW", "HOLD_PRESS_TIME", "SIM_PRESS_WINDOW", "TURBO_PERIOD", "NO_GYRO_BUTTON", "RESET_MAPPINGS",
@@ -137,9 +137,18 @@ namespace DS4MapperUnitTests.Jsm
                 // Stick extras: the AIM acceleration, the axis inversion and the controller orientation.
                 "STICK_ACCELERATION_RATE", "STICK_ACCELERATION_CAP", "LEFT_STICK_AXIS", "RIGHT_STICK_AXIS", "STICK_AXIS_X", "STICK_AXIS_Y",
                 "CONTROLLER_ORIENTATION",
+                // The stick rings.
+                "LEFT_RING_MODE", "RIGHT_RING_MODE",
+                // The touchpad grid and touch stick, the motion stick and leaning, JSM-CC's extra buttons.
+                "GRID_SIZE", "TOUCHPAD_SENS", "TOUCH_STICK_MODE", "TOUCH_RING_MODE", "TOUCH_STICK_AXIS", "TOUCH_STICK_RADIUS", "TOUCH_DEADZONE_INNER",
+                "MOTION_STICK_MODE", "MOTION_RING_MODE", "MOTION_STICK_AXIS", "MOTION_DEADZONE_INNER", "MOTION_DEADZONE_OUTER", "LEAN_THRESHOLD",
+                "MUP", "MDOWN", "MLEFT", "MRIGHT", "MRING", "LEAN_LEFT", "LEAN_RIGHT", "TUP", "TDOWN", "TLEFT", "TRIGHT", "TRING",
+                "LTOUCH", "RTOUCH", "MISC1", "MISC2", "MISC3", "MISC4", "MISC5", "MISC6",
+                "ADAPTIVE_TRIGGER", "LEFT_TRIGGER_EFFECT", "RIGHT_TRIGGER_EFFECT", "LEFT_TRIGGER_OFFSET", "LEFT_TRIGGER_RANGE", "RIGHT_TRIGGER_OFFSET", "RIGHT_TRIGGER_RANGE",
+                "T1", "T2", "T3", "T4", "T5", "T6", "T7", "T8", "T9", "T10", "T11", "T12", "T13", "T14", "T15", "T16", "T17", "T18", "T19", "T20", "T21", "T22", "T23", "T24", "T25",
             };
             CollectionAssert.AreEqual(expected.OrderBy(name => name).ToArray(), implemented);
-            Assert.AreEqual(129, implemented.Length);
+            Assert.AreEqual(198, implemented.Length);
             Assert.AreEqual(JsmSupport.Implemented, Info("MOUSE_X_FROM_GYRO_AXIS").Support, "Part 2 (G6)");
             Assert.AreEqual(JsmSupport.Implemented, Info("MOUSE_Y_FROM_GYRO_AXIS").Support, "Part 2 (G6)");
             Assert.IsTrue(Table.All.Any(command => command.Info.Support == JsmSupport.Pending));
@@ -155,7 +164,7 @@ namespace DS4MapperUnitTests.Jsm
             {
                 JsmMergeCompiler.ImplementedCommands, JsmGyroProjection.ImplementedCommands, JsmProfileSettingsProjection.ImplementedCommands,
                 JsmStickProjection.ImplementedCommands, JsmTriggerProjection.ImplementedCommands,
-                JsmVirtualStickProjection.ImplementedCommands, JsmTouchpadProjection.ImplementedCommands,
+                JsmVirtualStickProjection.ImplementedCommands, JsmTouchpadProjection.ImplementedCommands, JsmDeviceSettingsProjection.ImplementedCommands,
             };
             string[] declared = consumers.SelectMany(names => names).OrderBy(name => name, StringComparer.Ordinal).ToArray();
             string[] implemented = Table.All.Where(command => command.Info.Support == JsmSupport.Implemented)
@@ -264,6 +273,28 @@ namespace DS4MapperUnitTests.Jsm
                 ["STICK_AXIS_X"] = ("", "STICK_AXIS_X = INVERTED"),
                 ["STICK_AXIS_Y"] = ("", "STICK_AXIS_Y = INVERTED"),
                 ["CONTROLLER_ORIENTATION"] = ("", "CONTROLLER_ORIENTATION = LEFT"),
+                ["LEFT_RING_MODE"] = ("", "LEFT_RING_MODE = INNER"),
+                ["RIGHT_RING_MODE"] = ("", "RIGHT_RING_MODE = INNER"),
+                ["GRID_SIZE"] = ("", "GRID_SIZE = 3 3"),
+                ["TOUCHPAD_SENS"] = ("", "TOUCHPAD_SENS = 2"),
+                ["TOUCH_STICK_MODE"] = ("", "TOUCH_STICK_MODE = INNER_RING"),
+                ["TOUCH_RING_MODE"] = ("", "TOUCH_RING_MODE = INNER"),
+                ["TOUCH_STICK_AXIS"] = ("", "TOUCH_STICK_AXIS = INVERTED"),
+                ["TOUCH_STICK_RADIUS"] = ("", "TOUCH_STICK_RADIUS = 200"),
+                ["TOUCH_DEADZONE_INNER"] = ("", "TOUCH_DEADZONE_INNER = 0.2"),
+                ["MOTION_STICK_MODE"] = ("", "MOTION_STICK_MODE = INNER_RING"),
+                ["MOTION_RING_MODE"] = ("", "MOTION_RING_MODE = INNER"),
+                ["MOTION_STICK_AXIS"] = ("", "MOTION_STICK_AXIS = INVERTED"),
+                ["MOTION_DEADZONE_INNER"] = ("", "MOTION_DEADZONE_INNER = 20"),
+                ["MOTION_DEADZONE_OUTER"] = ("", "MOTION_DEADZONE_OUTER = 120"),
+                ["LEAN_THRESHOLD"] = ("", "LEAN_THRESHOLD = 20"),
+                ["ADAPTIVE_TRIGGER"] = ("", "ADAPTIVE_TRIGGER = OFF"),
+                ["LEFT_TRIGGER_EFFECT"] = ("", "LEFT_TRIGGER_EFFECT = RESISTANCE 2 5"),
+                ["RIGHT_TRIGGER_EFFECT"] = ("", "RIGHT_TRIGGER_EFFECT = AUTOMATIC 3 8 10"),
+                ["LEFT_TRIGGER_OFFSET"] = ("", "LEFT_TRIGGER_OFFSET = 30"),
+                ["LEFT_TRIGGER_RANGE"] = ("", "LEFT_TRIGGER_RANGE = 120"),
+                ["RIGHT_TRIGGER_OFFSET"] = ("", "RIGHT_TRIGGER_OFFSET = 30"),
+                ["RIGHT_TRIGGER_RANGE"] = ("", "RIGHT_TRIGGER_RANGE = 120"),
             };
             foreach (string button in JsmMergeCompiler.ImplementedCommands.Where(name => Info(name).Kind == JsmCommandKind.Button))
             {
@@ -397,9 +428,9 @@ namespace DS4MapperUnitTests.Jsm
             Assert.AreEqual(JsmSupport.Implemented, Info("HOLD_PRESS_TIME").Support);
             Assert.AreEqual(JsmSupport.Implemented, Info("RESET_MAPPINGS").Support);
             Assert.AreEqual(0, Info("E").PendingStep);
-            Assert.AreEqual(12, Info("LRING").PendingStep);
+            Assert.AreEqual(0, Info("LRING").PendingStep);
             Assert.AreEqual(0, Info("LEFT_STICK_AXIS").PendingStep);
-            Assert.AreEqual(14, Info("MUP").PendingStep);
+            Assert.AreEqual(0, Info("MUP").PendingStep);
             Assert.AreEqual(JsmSupport.Implemented, Info("COUNTER_OS_MOUSE_SPEED").Support);
             Assert.AreEqual(JsmSupport.Implemented, Info("RUMBLE").Support, "the vibration option, relayed through SDL");
             Assert.AreEqual(JsmSupport.Implemented, Info("GYRO_SENS").Support);
@@ -407,11 +438,11 @@ namespace DS4MapperUnitTests.Jsm
             Assert.AreEqual(JsmSupport.Implemented, Info("VIRTUAL_CONTROLLER").Support);
             Assert.AreEqual(JsmSupport.Implemented, Info("LIGHT_BAR").Support);
             Assert.AreEqual(JsmSupport.Implemented, Info("LEFT_STICK_MODE").Support);
-            Assert.AreEqual(12, Info("LEFT_RING_MODE").PendingStep);
+            Assert.AreEqual(0, Info("LEFT_RING_MODE").PendingStep);
             Assert.AreEqual(0, Info("ZL_MODE").PendingStep);
             Assert.AreEqual(JsmSupport.Implemented, Info("ZL_MODE").Support);
             Assert.AreEqual(14, Info("TRACKBALL_DECAY").PendingStep);
-            Assert.AreEqual(15, Info("T3").PendingStep);
+            Assert.AreEqual(0, Info("T3").PendingStep);
             Assert.AreEqual(JsmSupport.Implemented, Info("TOUCHPAD_MODE").Support, "PS_TOUCHPAD");
 
             Assert.AreEqual(JsmSupport.Ignored, Info("AUTOLOAD").Support);
@@ -419,9 +450,11 @@ namespace DS4MapperUnitTests.Jsm
             Assert.AreEqual(JsmSupport.Ignored, Info("WHITELIST_ADD").Support);
             Assert.AreEqual(JsmSupport.Ignored, Info("TELEMETRY_PORT").Support);
             Assert.AreEqual(JsmSupport.Ignored, Info("IGNORE_GYRO_DEVICES").Support);
-            Assert.AreEqual(JsmSupport.Preserved, Info("MOTION_STICK_MODE").Support);
-            Assert.AreEqual(JsmSupport.Preserved, Info("TUP").Support);
-            Assert.AreEqual(JsmSupport.Preserved, Info("ADAPTIVE_TRIGGER").Support);
+            Assert.AreEqual(JsmSupport.Implemented, Info("MOTION_STICK_MODE").Support);
+            Assert.AreEqual(JsmSupport.Implemented, Info("TUP").Support);
+            Assert.AreEqual(JsmSupport.Preserved, Info("LMINI").Support);
+            Assert.AreEqual(JsmSupport.Implemented, Info("ADAPTIVE_TRIGGER").Support);
+            Assert.AreEqual(JsmSupport.Preserved, Info("CALIBRATE_TRIGGERS").Support);
 
             StringAssert.Contains(Info("TICK_TIME").SupportReason, "Polling Rate panel");
             StringAssert.Contains(Info("WHITELIST_SHOW").SupportReason, "HidHide");

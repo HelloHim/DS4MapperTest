@@ -27,7 +27,7 @@ namespace DS4MapperUnitTests.Jsm
             }
 
             Assert.AreEqual(JsmButtonMap.Targets.Count, JsmButtonMap.Targets.Select(t => t.Button).Distinct().Count());
-            Assert.AreEqual(34, JsmButtonMap.Targets.Count);
+            Assert.AreEqual(81, JsmButtonMap.Targets.Count);
         }
 
         // The slot kinds, one row per button.
@@ -89,17 +89,14 @@ namespace DS4MapperUnitTests.Jsm
             CollectionAssert.AreEqual(new[] { JsmButton.LSR, JsmButton.RSR }, JsmButtonMap.ForName("SR").Select(t => t.Button).ToArray());
             Assert.AreEqual(JsmButton.ZLF, JsmButtonMap.ForName("ZLF").Single().Button);
             Assert.AreEqual(0, JsmButtonMap.ForName("NOT_A_BUTTON").Count);
-            Assert.AreEqual(0, JsmButtonMap.ForName("T1").Count);
+            Assert.AreEqual(JsmButton.T1, JsmButtonMap.ForName("T1").Single().Button);
         }
 
         [TestMethod]
         public void UnmappedButtons_SayWhy()
         {
-            Assert.IsFalse(string.IsNullOrEmpty(JsmButtonMap.Unmapped(JsmButton.LRING)));
-            Assert.IsFalse(string.IsNullOrEmpty(JsmButtonMap.Unmapped(JsmButton.MUP)));
-            Assert.IsFalse(string.IsNullOrEmpty(JsmButtonMap.Unmapped(JsmButton.LEAN_LEFT)));
-            Assert.IsFalse(string.IsNullOrEmpty(JsmButtonMap.Unmapped(JsmButton.T1)));
-            StringAssert.Contains(JsmButtonMap.Unmapped(JsmButton.TUP), "not supported");
+            Assert.IsFalse(string.IsNullOrEmpty(JsmButtonMap.Unmapped(JsmButton.LMINI)));
+            Assert.IsFalse(string.IsNullOrEmpty(JsmButtonMap.Unmapped(JsmButton.RMINI)));
             foreach (JsmButton button in Enum.GetValues<JsmButton>().Where(b => b != JsmButton.NONE))
             {
                 Assert.AreEqual(JsmButtonMap.TryGet(button, out _), JsmButtonMap.Unmapped(button) == null, button.ToString());

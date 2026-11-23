@@ -176,6 +176,211 @@ namespace DS4MapperTest
         }
         public bool ShouldSerializeControllerOrientation() => tempProfile.ControllerOrientation != StickActions.ControllerOrientationChoice.Forward;
 
+        public string LeftStickRingMode
+        {
+            get => tempProfile.LeftStickRingMode.ToString();
+            set => tempProfile.LeftStickRingMode = StickActions.StickRing.Parse(value);
+        }
+        public bool ShouldSerializeLeftStickRingMode() => tempProfile.LeftStickRingMode != StickActions.StickRingMode.Outer;
+
+
+
+        public string RightStickRingMode
+        {
+            get => tempProfile.RightStickRingMode.ToString();
+            set => tempProfile.RightStickRingMode = StickActions.StickRing.Parse(value);
+        }
+        public bool ShouldSerializeRightStickRingMode() => tempProfile.RightStickRingMode != StickActions.StickRingMode.Outer;
+
+
+
+        public string TouchpadMode
+        {
+            get => tempProfile.TouchpadMode.ToString();
+            set => tempProfile.TouchpadMode = ParseTouchpadMode(value);
+        }
+        public bool ShouldSerializeTouchpadMode() => tempProfile.TouchpadMode != TouchpadActions.JsmTouchpadMode.GridAndStick;
+
+        public double TouchGridSizeX
+        {
+            get => tempProfile.TouchGridSizeX;
+            set => tempProfile.TouchGridSizeX = double.IsFinite(value) ? value : 2.0;
+        }
+        public bool ShouldSerializeTouchGridSizeX() => tempProfile.TouchGridSizeX != 2.0;
+
+        public double TouchGridSizeY
+        {
+            get => tempProfile.TouchGridSizeY;
+            set => tempProfile.TouchGridSizeY = double.IsFinite(value) ? value : 1.0;
+        }
+        public bool ShouldSerializeTouchGridSizeY() => tempProfile.TouchGridSizeY != 1.0;
+
+        public double TouchpadSensX
+        {
+            get => tempProfile.TouchpadSensX;
+            set => tempProfile.TouchpadSensX = double.IsFinite(value) ? value : 1.0;
+        }
+        public bool ShouldSerializeTouchpadSensX() => tempProfile.TouchpadSensX != 1.0;
+
+        public double TouchpadSensY
+        {
+            get => tempProfile.TouchpadSensY;
+            set => tempProfile.TouchpadSensY = double.IsFinite(value) ? value : 1.0;
+        }
+        public bool ShouldSerializeTouchpadSensY() => tempProfile.TouchpadSensY != 1.0;
+
+        public string TouchStickMode
+        {
+            get => tempProfile.TouchStickMode.ToString();
+            set => tempProfile.TouchStickMode = ParseTouchStickMode(value);
+        }
+        public bool ShouldSerializeTouchStickMode() => tempProfile.TouchStickMode != TouchpadActions.JsmTouchStickMode.NoMouse;
+
+        public string TouchRingMode
+        {
+            get => tempProfile.TouchRingMode.ToString();
+            set => tempProfile.TouchRingMode = StickActions.StickRing.Parse(value);
+        }
+        public bool ShouldSerializeTouchRingMode() => tempProfile.TouchRingMode != StickActions.StickRingMode.Outer;
+
+        public bool TouchStickInvertX
+        {
+            get => tempProfile.TouchStickInvertX;
+            set => tempProfile.TouchStickInvertX = value;
+        }
+        public bool ShouldSerializeTouchStickInvertX() => tempProfile.TouchStickInvertX;
+
+        public bool TouchStickInvertY
+        {
+            get => tempProfile.TouchStickInvertY;
+            set => tempProfile.TouchStickInvertY = value;
+        }
+        public bool ShouldSerializeTouchStickInvertY() => tempProfile.TouchStickInvertY;
+
+        public double TouchStickRadius
+        {
+            get => tempProfile.TouchStickRadius;
+            set => tempProfile.TouchStickRadius = double.IsFinite(value) ? value : 300.0;
+        }
+        public bool ShouldSerializeTouchStickRadius() => tempProfile.TouchStickRadius != 300.0;
+
+        public double TouchDeadZoneInner
+        {
+            get => tempProfile.TouchDeadZoneInner;
+            set => tempProfile.TouchDeadZoneInner = double.IsFinite(value) ? value : 0.3;
+        }
+        public bool ShouldSerializeTouchDeadZoneInner() => tempProfile.TouchDeadZoneInner != 0.3;
+
+        public string MotionStickMode
+        {
+            get => tempProfile.MotionStickMode.ToString();
+            set => tempProfile.MotionStickMode = ParseMotionStickMode(value);
+        }
+        public bool ShouldSerializeMotionStickMode() => tempProfile.MotionStickMode != GyroActions.JsmMotionStickMode.NoMouse;
+
+        public string MotionRingMode
+        {
+            get => tempProfile.MotionRingMode.ToString();
+            set => tempProfile.MotionRingMode = StickActions.StickRing.Parse(value);
+        }
+        public bool ShouldSerializeMotionRingMode() => tempProfile.MotionRingMode != StickActions.StickRingMode.Outer;
+
+        public bool MotionStickInvertX
+        {
+            get => tempProfile.MotionStickInvertX;
+            set => tempProfile.MotionStickInvertX = value;
+        }
+        public bool ShouldSerializeMotionStickInvertX() => tempProfile.MotionStickInvertX;
+
+        public bool MotionStickInvertY
+        {
+            get => tempProfile.MotionStickInvertY;
+            set => tempProfile.MotionStickInvertY = value;
+        }
+        public bool ShouldSerializeMotionStickInvertY() => tempProfile.MotionStickInvertY;
+
+        public double MotionDeadZoneInner
+        {
+            get => tempProfile.MotionDeadZoneInner;
+            set => tempProfile.MotionDeadZoneInner = double.IsFinite(value) ? value : 15.0;
+        }
+        public bool ShouldSerializeMotionDeadZoneInner() => tempProfile.MotionDeadZoneInner != 15.0;
+
+        public double MotionDeadZoneOuter
+        {
+            get => tempProfile.MotionDeadZoneOuter;
+            set => tempProfile.MotionDeadZoneOuter = double.IsFinite(value) ? value : 135.0;
+        }
+        public bool ShouldSerializeMotionDeadZoneOuter() => tempProfile.MotionDeadZoneOuter != 135.0;
+
+        public double LeanThreshold
+        {
+            get => tempProfile.LeanThreshold;
+            set => tempProfile.LeanThreshold = double.IsFinite(value) ? value : 15.0;
+        }
+        public bool ShouldSerializeLeanThreshold() => tempProfile.LeanThreshold != 15.0;
+
+        // "On" or "Off"; a profile of the app's own leaves it out (off).
+        public string AdaptiveTrigger
+        {
+            get => tempProfile.AdaptiveTrigger ? "On" : "Off";
+            set => tempProfile.AdaptiveTrigger = string.Equals(value, "On", StringComparison.OrdinalIgnoreCase);
+        }
+        public bool ShouldSerializeAdaptiveTrigger() => tempProfile.AdaptiveTrigger;
+
+        // JoyShockMapper's text for the effect; one this version cannot read loads as ON.
+        public string LeftTriggerEffect
+        {
+            get => tempProfile.LeftTriggerEffect.Format();
+            set => tempProfile.LeftTriggerEffect = TriggerActions.AdaptiveTriggerSetting.TryParse(value, out TriggerActions.AdaptiveTriggerSetting effect) ? effect : default;
+        }
+        public bool ShouldSerializeLeftTriggerEffect() => tempProfile.LeftTriggerEffect.Mode != TriggerActions.AdaptiveTriggerMode.On;
+
+        public string RightTriggerEffect
+        {
+            get => tempProfile.RightTriggerEffect.Format();
+            set => tempProfile.RightTriggerEffect = TriggerActions.AdaptiveTriggerSetting.TryParse(value, out TriggerActions.AdaptiveTriggerSetting effect) ? effect : default;
+        }
+        public bool ShouldSerializeRightTriggerEffect() => tempProfile.RightTriggerEffect.Mode != TriggerActions.AdaptiveTriggerMode.On;
+
+        public double LeftTriggerOffset
+        {
+            get => tempProfile.LeftTriggerOffset;
+            set => tempProfile.LeftTriggerOffset = double.IsFinite(value) ? Math.Clamp(value, 0.0, 255.0) : 25.0;
+        }
+        public bool ShouldSerializeLeftTriggerOffset() => tempProfile.LeftTriggerOffset != 25.0;
+
+        public double LeftTriggerRange
+        {
+            get => tempProfile.LeftTriggerRange;
+            set => tempProfile.LeftTriggerRange = double.IsFinite(value) ? Math.Clamp(value, 0.0, 255.0) : 150.0;
+        }
+        public bool ShouldSerializeLeftTriggerRange() => tempProfile.LeftTriggerRange != 150.0;
+
+        public double RightTriggerOffset
+        {
+            get => tempProfile.RightTriggerOffset;
+            set => tempProfile.RightTriggerOffset = double.IsFinite(value) ? Math.Clamp(value, 0.0, 255.0) : 25.0;
+        }
+        public bool ShouldSerializeRightTriggerOffset() => tempProfile.RightTriggerOffset != 25.0;
+
+        public double RightTriggerRange
+        {
+            get => tempProfile.RightTriggerRange;
+            set => tempProfile.RightTriggerRange = double.IsFinite(value) ? Math.Clamp(value, 0.0, 255.0) : 150.0;
+        }
+        public bool ShouldSerializeRightTriggerRange() => tempProfile.RightTriggerRange != 150.0;
+
+        // A name this version does not know loads as the default.
+        private static T ParseJsmEnum<T>(string text, T fallback) where T : struct, Enum
+        {
+            return Enum.TryParse(text, true, out T parsed) && Enum.IsDefined(typeof(T), parsed) ? parsed : fallback;
+        }
+
+        private static TouchpadActions.JsmTouchpadMode ParseTouchpadMode(string text) => ParseJsmEnum(text, TouchpadActions.JsmTouchpadMode.GridAndStick);
+        private static TouchpadActions.JsmTouchStickMode ParseTouchStickMode(string text) => ParseJsmEnum(text, TouchpadActions.JsmTouchStickMode.NoMouse);
+        private static GyroActions.JsmMotionStickMode ParseMotionStickMode(string text) => ParseJsmEnum(text, GyroActions.JsmMotionStickMode.NoMouse);
+
         private bool calibExplicitlySet = false;
 
         public double CalibRwc

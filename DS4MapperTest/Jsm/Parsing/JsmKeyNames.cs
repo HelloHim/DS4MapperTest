@@ -75,8 +75,8 @@ namespace DS4MapperTest.Jsm.Parsing
             "PS_PAD_CLICK", "PS_L2", "PS_R2",
         };
 
-        // ButtonID enum names in declaration order, up to TRING. These are what
-        // magic_enum sees, so MINUS and PLUS appear by name.
+        // ButtonID enum names in declaration order, up to TRING, with JSM_custom_curve's LTOUCH to MISC6 after TOUCH.
+        // These are what magic_enum sees, so MINUS and PLUS appear by name.
         private static readonly string[] buttonEnumNames =
         {
             "UP", "DOWN", "LEFT", "RIGHT", "L", "ZL", "MINUS", "E", "S", "N", "W", "R", "ZR", "PLUS",
@@ -84,7 +84,8 @@ namespace DS4MapperTest.Jsm.Parsing
             "LUP", "LDOWN", "LLEFT", "LRIGHT", "LRING",
             "RUP", "RDOWN", "RLEFT", "RRIGHT", "RRING",
             "MUP", "MDOWN", "MLEFT", "MRIGHT", "MRING",
-            "TOUCH", "ZLF", "CAPTURE", "ZRF",
+            "TOUCH", "LTOUCH", "RTOUCH", "LMINI", "RMINI", "MISC1", "MISC2", "MISC3", "MISC4", "MISC5", "MISC6",
+            "ZLF", "CAPTURE", "ZRF",
             "TUP", "TDOWN", "TLEFT", "TRIGHT", "TRING",
         };
 

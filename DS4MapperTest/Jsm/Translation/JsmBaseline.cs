@@ -22,6 +22,8 @@ namespace DS4MapperTest.Jsm.Translation
                     ["CalibCounts"] = 14400.0,
                     ["CalibMode"] = "RwcMode",
                     ["CalibPreset"] = "Custom",
+                    // JoyShockMapper's ADAPTIVE_TRIGGER default (a profile of the app's own has them off).
+                    ["AdaptiveTrigger"] = "On",
                 },
             };
 

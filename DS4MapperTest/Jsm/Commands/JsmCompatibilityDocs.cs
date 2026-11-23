@@ -52,7 +52,7 @@ namespace DS4MapperTest.Jsm.Commands
             text.Append("- Triggers: any negative threshold enables hair trigger. The app does not turn hair trigger off on DualSense when adaptive triggers are on, because adaptive trigger commands are not supported.\n");
             text.Append("- Triggers: text thresholds from 0 up to (but not including) 0.02 apply as 0.02, with Info JSM0404; the typed text stays unchanged. Lower non-negative UI values stay UI-only.\n");
             text.Append("- Triggers: threshold and skip delay are global in the text. Apply writes every text-readable trigger that uses the setting. Unequal UI values keep their left-first consensus for reporting, but generation omits the shared line so applying the generated text cannot change either trigger.\n");
-            text.Append("- Trigger setting mode shifts are not applied yet. Adaptive trigger commands and TOUCHPAD_DUAL_STAGE_MODE are preserved without a text mapping.\n");
+            text.Append("- Trigger setting mode shifts are not applied yet. TOUCHPAD_DUAL_STAGE_MODE and CALIBRATE_TRIGGERS are preserved without a text mapping.\n");
             text.Append("\n");
             foreach (string note in KnownDifferences)
             {
@@ -106,9 +106,32 @@ namespace DS4MapperTest.Jsm.Commands
                 "for every stick mode, the directions and rings included, and CONTROLLER_ORIENTATION turns it a quarter turn either way or half a " +
                 "turn, before any stick mode reads it, as in JoyShockMapper. They are profile settings, not part of one stick action. " +
                 "JOYCON_SIDEWAYS is FORWARD (JoyShockMapper makes it LEFT or RIGHT for one half of a Joy-Con pair, which the app does not read " +
-                "separately). The motion stick and touch stick pairs (MOTION_STICK_AXIS, TOUCH_STICK_AXIS) are not read, the app has neither.",
-            "Sticks: the stick commands still Pending are the stick rings (LEFT_RING_MODE, RIGHT_RING_MODE, LRING, RRING) and stick settings used " +
-                "as mode shifts.",
+                "separately). MOTION_STICK_AXIS and TOUCH_STICK_AXIS turn the motion stick and the touch stick.",
+            "Stick rings: LRING and RRING are virtual buttons (the Left Stick Ring and Right Stick Ring inputs) the mapper presses in every " +
+                "stick mode, from the stick after STICK_AXIS and CONTROLLER_ORIENTATION and after JoyShockMapper's dead zones; past 0.7 for " +
+                "OUTER, inside it for INNER (LEFT_RING_MODE, RIGHT_RING_MODE; INNER_RING and OUTER_RING are NO_MOUSE that set the ring mode). " +
+                "The dead zones are the stick action's own; a stick with nothing bound, and a Directional Pad's outer zone, use JoyShockMapper's " +
+                "defaults (0.15 and 0.1) whatever the text says. A ring cannot be a simultaneous press partner or a gyro button.",
+            "Touchpad: GRID_AND_STICK and MOUSE run for a touchpad with no action of the app's own (nothing bound, or Touchpad No Action), " +
+                "with the first two touch contacts as JoyShockMapper's two touch points and SDLWrapper's 1920 x 920 touchpad. The grid buttons " +
+                "(T1 to T25, GRID_SIZE) and the touch stick directions and ring (TUP, TDOWN, TLEFT, TRIGHT, TRING) are virtual buttons; the two " +
+                "touch sticks share one set of them (JoyShockMapper gives each touch point its own). TOUCH_STICK_MODE runs NO_MOUSE, INNER_RING " +
+                "and OUTER_RING; its mouse and virtual stick modes are not supported yet. MOUSE moves the mouse by the touchpad units times " +
+                "TOUCHPAD_SENS. The touch buttons are not taken out of a chord when every finger lifts, as JoyShockMapper does.",
+            "Motion stick and lean: MUP, MDOWN, MLEFT, MRIGHT, MRING, LEAN_LEFT and LEAN_RIGHT are virtual buttons from the gravity " +
+                "direction (GamepadMotion's, worked out every poll while one of them is bound). MOTION_STICK_MODE runs NO_MOUSE, INNER_RING and " +
+                "OUTER_RING; its mouse, virtual stick and STEER modes are not supported yet, and there is no SET_MOTION_STICK_NEUTRAL (the " +
+                "neutral is the controller lying flat).",
+            "JSM-CC buttons: LTOUCH and RTOUCH are the stick touch sensors, MISC1 to MISC6 SDL's Misc 1 to Misc 6. JSM-CC renames SDL's misc " +
+                "buttons per controller (the Hori's QAM is its MISC1, SDL's Misc 2); the app keeps SDL's numbers. LMINI and RMINI (the mini " +
+                "shoulder buttons, SDL's Misc 2 and Misc 3 on the one controller with them) are kept in the text only.",
+            "Sticks: stick settings used as mode shifts are not applied yet.",
+            "Adaptive triggers: ADAPTIVE_TRIGGER, LEFT_ and RIGHT_TRIGGER_EFFECT and the offsets and ranges send DualSense trigger effects " +
+                "through SDL as JoyShockMapper's SDLWrapper does (only the two trigger effects in the packet, so rumble and lights are left " +
+                "alone), when they change rather than every poll. ON follows the trigger mode from the app's dual stage stages, NO_FULL's " +
+                "soft press and X_LT and X_RT, its force growing by TICK_TIME's default of 3 ms each poll. A profile of the app's own has " +
+                "adaptive triggers off and its text says ADAPTIVE_TRIGGER = OFF; JoyShockMapper text without that line turns them on. " +
+                "CALIBRATE_TRIGGERS (a console walkthrough) is kept in the text only.",
             "SCROLL_WHEEL is the app's Circular stick mode with Output set to Pulses: the stick's angle after the inner dead zone is added up, " +
                 "and every SCROLL_SENS degrees one pulse presses the counter-clockwise (LLEFT, RLEFT) or clockwise (LRIGHT, RRIGHT) binding for " +
                 "40 ms, at most one pulse per release, as JoyShockMapper's ScrollAxis does; the second SCROLL_SENS value is not used by sticks, as " +
@@ -163,11 +186,11 @@ namespace DS4MapperTest.Jsm.Commands
             "Touchpad passthrough: TOUCHPAD_MODE = PS_TOUCHPAD sends the touchpad's first two contacts to the virtual controller's touchpad. " +
                 "Each finger keeps its slot while it stays down (JoyShockMapper sends contact 0 and 1 as they are), a lifted finger is sent once " +
                 "as lifted, and a profile, layer or mode change without the passthrough lifts every contact. The touchpad click stays a binding " +
-                "(PS_PAD_CLICK). GRID_AND_STICK and MOUSE are not supported in the text yet.",
+                "(PS_PAD_CLICK). GRID_AND_STICK and MOUSE are JoyShockMapper's touchpad (see Touchpad).",
             "RUMBLE: the app's vibration option. The game's rumble on the virtual controller (Xbox 360, DualShock 4, DualSense Edge, Switch " +
                 "Pro Controller 2) is relayed to the physical controller through SDL; a controller SDL reports without rumble motors, and the " +
-                "Steam Controller's own backend (trackpad haptics, no motors), cannot rumble, and the Other page says why. The MOTION_ and TOUCH_ " +
-                "stick modes, the ANGLE_TO, WIND and STEER modes and LEFT_/RIGHT_STICK_AXIS are not supported yet.",
+                "Steam Controller's own backend (trackpad haptics, no motors), cannot rumble, and the Other page says why. The ANGLE_TO, WIND and STEER " +
+                "stick modes are not supported yet.",
             "Sticks: the app's stick dead zone applies to the stick's distance from the centre, as JoyShockMapper's does. The app's " +
                 "\"Split Axes\" option, which JoyShockMapper does not have, gives the horizontal and vertical directions their own " +
                 "sizes and makes the dead zone an oval. The text never changes Split Axes or the two sizes; while they are in use " +

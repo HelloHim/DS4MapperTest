@@ -1,4 +1,4 @@
-Lines written: 1
+Lines written: 2
 Not written: UI only (24)
   VIRTUAL_CONTROLLER [ProfileSettings.OutputGamepadSettings]: the virtual controller is a DualSense Edge; JoyShockMapper can only make XBOX or DS4, so no VIRTUAL_CONTROLLER line is written for it {affects feel in JSM}
   REAL_WORLD_CALIBRATION [ProfileSettings.CalibRwc, CalibInGameSens, CalibCounts, CalibMode, CalibPreset]: the profile stores no calibration; the app takes it from its gyro, camera turn or flick stick actions

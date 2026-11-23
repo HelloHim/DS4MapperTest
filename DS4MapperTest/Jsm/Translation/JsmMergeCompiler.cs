@@ -173,6 +173,7 @@ namespace DS4MapperTest.Jsm.Translation
             JsmGyroProjection.MergeModeshifts(model, state, modeshifts, report, diagnostics);
             JsmVirtualStickProjection.Merge(model, state, report);
             JsmProfileSettingsProjection.Merge(model, state, report, diagnostics, options);
+            JsmDeviceSettingsProjection.Merge(model, state, report);
             JsmOutputCapabilities.Report(model, state, diagnostics);
 
             UniversalProfileValidationResult validation = UniversalProfileValidator.Validate(model);

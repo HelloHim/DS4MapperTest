@@ -266,17 +266,24 @@ namespace DS4MapperUnitTests.Jsm
         [TestMethod]
         public void Merge_ModesNotSupportedYet_LeaveTheStickAlone_WithAPlainNote()
         {
-            UniversalProfile start = With(Aim(s => s["DegreesPerSecond"] = 500.0));
+            // The virtual stick modes need a virtual controller (JoyShockMapper's filterMotionStickMode).
+            UniversalProfile start = JsmMergeTestKit.Merge(With(Aim(s => s["DegreesPerSecond"] = 500.0)), "VIRTUAL_CONTROLLER = XBOX").Model;
             foreach ((string mode, string shown) in new[]
             {
-                ("INNER_RING", "Ring mode INNER is not supported in the app yet, so this line has no effect."),
+                ("RIGHT_WIND_X", "This stick mode is not supported in the app yet, so this line has no effect."),
+                ("LEFT_ANGLE_TO_X", "This stick mode is not supported in the app yet, so this line has no effect."),
             })
             {
-                JsmMergeResult result = JsmMergeTestKit.Merge(start, "RIGHT_STICK_MODE = " + mode + "\nRIGHT_STICK_DEADZONE_INNER = 0.3");
+                JsmMergeResult result = JsmMergeTestKit.Merge(start, "VIRTUAL_CONTROLLER = XBOX\nRIGHT_STICK_MODE = " + mode + "\nRIGHT_STICK_DEADZONE_INNER = 0.3");
                 Assert.AreEqual(JsmMergeTestKit.Json(start).ToString(), JsmMergeTestKit.Json(result.Model).ToString(), mode);
                 Assert.IsTrue(result.Diagnostics.Select(d => JsmEditorText.Message(new JsmDiagnosticRow(d))).Contains(shown), mode);
                 Assert.IsTrue(result.Report.Of(JsmMergeEntryKind.NotMerged).Any(e => e.Subject == "RIGHT_STICK_DEADZONE_INNER"), mode);
             }
+
+            // INNER_RING and OUTER_RING are JoyShockMapper's NO_MOUSE that also set the ring mode.
+            JsmMergeResult inner = JsmMergeTestKit.Merge(start, "RIGHT_STICK_MODE = INNER_RING\nRUP = W");
+            Assert.AreEqual("StickPadAction", Type(inner.Model, UniversalInputId.RightStick));
+            Assert.AreEqual("Inner", inner.Model.ProfileSettings.Value<string>("RightStickRingMode"));
 
             // OUTER_RING is JoyShockMapper's NO_MOUSE with the ring outside (its default ring).
             JsmMergeResult outer = JsmMergeTestKit.Merge(start, "RIGHT_STICK_MODE = OUTER_RING\nRUP = W");

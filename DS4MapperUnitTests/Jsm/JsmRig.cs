@@ -47,6 +47,7 @@ namespace DS4MapperUnitTests.Jsm
         private JsmVirtualClock clock;
         private readonly SilentOutput output = new SilentOutput();
         private (double Yaw, double Pitch, double Roll) gyro;
+        private (double X, double Y, double Z)? accel;
         private readonly Dictionary<UniversalInputId, UniversalTouchContact[]> touches = new Dictionary<UniversalInputId, UniversalTouchContact[]>();
         private HashSet<string> held = new HashSet<string>(StringComparer.Ordinal);
         private long sequence;
@@ -149,6 +150,16 @@ namespace DS4MapperUnitTests.Jsm
             return this;
         }
 
+
+        // Acceleration in metres per second squared as SDL reports it (a controller lying flat reads +9.8 on y), sent with
+        // every report from now on, in the snapshot's frame as the SDL adapter converts it (SdlSensorConvention: x and y
+        // negated). Until it is set the rig sends no accelerometer.
+        public JsmRig SetAccel(double x, double y, double z)
+        {
+            accel = (-x, -y, z);
+            return this;
+        }
+
         // The contacts a touch surface reports from now on (none: the finger lifted). x from the left, y from the bottom.
         public JsmRig SetTouch(UniversalInputId surface, params (int Id, double X, double Y)[] contacts)
         {
@@ -227,6 +238,9 @@ namespace DS4MapperUnitTests.Jsm
                         break;
                     case UniversalInputValueKind.Gyroscope:
                         values[metadata.Id] = UniversalInputValue.Gyroscope(gyro.Pitch, gyro.Yaw, gyro.Roll);
+                        break;
+                    case UniversalInputValueKind.Accelerometer:
+                        if (accel is (double X, double Y, double Z) a) values[metadata.Id] = UniversalInputValue.Accelerometer(a.X, a.Y, a.Z);
                         break;
                     case UniversalInputValueKind.TouchSurface:
                         values[metadata.Id] = UniversalInputValue.TouchSurface(touches.TryGetValue(metadata.Id, out UniversalTouchContact[] contacts)

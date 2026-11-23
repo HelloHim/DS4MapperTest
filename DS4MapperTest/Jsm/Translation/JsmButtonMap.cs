@@ -108,6 +108,40 @@ namespace DS4MapperTest.Jsm.Translation
             Add(JsmButton.RDOWN, JsmSlotKind.StickDirection, new[] { UniversalInputId.RightStick }, "Down", null);
             Add(JsmButton.RLEFT, JsmSlotKind.StickDirection, new[] { UniversalInputId.RightStick }, "Left", null);
             Add(JsmButton.RRIGHT, JsmSlotKind.StickDirection, new[] { UniversalInputId.RightStick }, "Right", null);
+
+            // The stick rings: virtual buttons the mapper presses from the stick (LEFT_RING_MODE, RIGHT_RING_MODE), in every stick mode.
+            Button(JsmButton.LRING, UniversalInputId.LeftStickRing, null);
+            Button(JsmButton.RRING, UniversalInputId.RightStickRing, null);
+
+            // The motion stick and leaning (MOTION_STICK_MODE, LEAN_THRESHOLD): virtual buttons the mapper presses from the gravity.
+            Button(JsmButton.MUP, UniversalInputId.MotionStickUp, null);
+            Button(JsmButton.MDOWN, UniversalInputId.MotionStickDown, null);
+            Button(JsmButton.MLEFT, UniversalInputId.MotionStickLeft, null);
+            Button(JsmButton.MRIGHT, UniversalInputId.MotionStickRight, null);
+            Button(JsmButton.MRING, UniversalInputId.MotionStickRing, null);
+            Button(JsmButton.LEAN_LEFT, UniversalInputId.LeanLeft, null);
+            Button(JsmButton.LEAN_RIGHT, UniversalInputId.LeanRight, null);
+
+            // The touch stick and the touch grid (TouchpadActions.JsmTouchpad), for a touchpad with no action of the app's own.
+            Button(JsmButton.TUP, UniversalInputId.TouchStickUp, null);
+            Button(JsmButton.TDOWN, UniversalInputId.TouchStickDown, null);
+            Button(JsmButton.TLEFT, UniversalInputId.TouchStickLeft, null);
+            Button(JsmButton.TRIGHT, UniversalInputId.TouchStickRight, null);
+            Button(JsmButton.TRING, UniversalInputId.TouchStickRing, null);
+            for (int i = 0; i < 25; i++)
+            {
+                Button(JsmButton.T1 + i, (UniversalInputId)((int)UniversalInputId.TouchGrid1 + i), null);
+            }
+
+            // JSM-CC's extra buttons: the stick touch sensors and SDL's misc buttons by number.
+            Button(JsmButton.LTOUCH, UniversalInputId.LeftStickTouch, JoypadActionCodes.LSTouch);
+            Button(JsmButton.RTOUCH, UniversalInputId.RightStickTouch, JoypadActionCodes.RSTouch);
+            Button(JsmButton.MISC1, UniversalInputId.MiscButton1, JoypadActionCodes.MiscButton1);
+            Button(JsmButton.MISC2, UniversalInputId.MiscButton2, JoypadActionCodes.MiscButton2);
+            Button(JsmButton.MISC3, UniversalInputId.MiscButton3, JoypadActionCodes.MiscButton3);
+            Button(JsmButton.MISC4, UniversalInputId.MiscButton4, JoypadActionCodes.MiscButton4);
+            Button(JsmButton.MISC5, UniversalInputId.MiscButton5, JoypadActionCodes.MiscButton5);
+            Button(JsmButton.MISC6, UniversalInputId.MiscButton6, JoypadActionCodes.MiscButton6);
         }
 
         public static IReadOnlyList<JsmButtonTarget> Targets => targets;
@@ -134,11 +168,8 @@ namespace DS4MapperTest.Jsm.Translation
         public static string Unmapped(JsmButton button)
         {
             if (byButton.ContainsKey(button)) return null;
-            if (button == JsmButton.LRING || button == JsmButton.RRING) return "the stick ring binding arrives with the stick projection";
-            if (button >= JsmButton.MUP && button <= JsmButton.MRING || button == JsmButton.LEAN_LEFT || button == JsmButton.LEAN_RIGHT)
-                return "motion stick and lean buttons need a gyro direction action";
-            if (button >= JsmButton.TUP && button <= JsmButton.TRING) return "touch stick directions are not supported in v1";
-            if (button >= JsmButton.T1 && button <= JsmButton.T25) return "touch grid buttons arrive with the touchpad projection";
+            if (button == JsmButton.LMINI || button == JsmButton.RMINI)
+                return "the mini shoulder buttons are SDL's Misc 2 and Misc 3 on the one controller that has them, which MISC2 and MISC3 already name";
             return "this button has no input in the app";
         }
 

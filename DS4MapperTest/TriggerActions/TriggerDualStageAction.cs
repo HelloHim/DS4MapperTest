@@ -73,6 +73,7 @@ namespace DS4MapperTest.TriggerActions
         private AxisDeadZone deadMod;
 
         private DualStageEvaluatorState stageState = new DualStageEvaluatorState();
+        internal DualStageEvaluatorState StageState => stageState;
         public bool softPullActActive;
         public bool fullPullActActive;
         public ActiveZoneButtons currentActiveButtons = ActiveZoneButtons.None;
