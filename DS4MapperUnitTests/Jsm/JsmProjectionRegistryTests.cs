@@ -11,7 +11,7 @@ namespace DS4MapperUnitTests.Jsm
     [TestClass]
     public class JsmProjectionRegistryTests
     {
-        // A projection no step has: TRACKBALL_DECAY (a command the app does not run yet) read from a
+        // A projection no step has: TRACKBALL_DECAY (a command the app keeps without running) read from a
         // ProfileSettings key that nothing else uses. The merge leaves the key alone, so the text
         // round trips.
         internal const string FakeKey = "TestFakeCutoffSpeed";
@@ -28,6 +28,15 @@ namespace DS4MapperUnitTests.Jsm
                         new[] { new JsmSettingLine("TRACKBALL_DECAY", JsmFormat.Number(value.Value<double>())) }, null);
                 },
                 model => model.ProfileSettings?[FakeKey]?.DeepClone() ?? JValue.CreateNull());
+        }
+
+        // The default registry with the real owner of TRACKBALL_DECAY swapped for the fake, as if the command were still
+        // waiting for its projection.
+        internal static JsmProjectionRegistry FakeRegistry()
+        {
+            return new JsmProjectionRegistry(JsmProjectionRegistry.Default.Entries
+                .Where(entry => !entry.Keys.Any(key => key.CommandKey == "TRACKBALL_DECAY"))
+                .Concat(new[] { FakeProjection() }));
         }
 
         internal static UniversalProfile WithFakeValue(UniversalProfile profile, double value)
@@ -106,52 +115,8 @@ namespace DS4MapperUnitTests.Jsm
             }
         }
 
-        [TestMethod]
-        public void AProjectionRegisteredLater_IsGenerated_WithNoOtherChange()
-        {
-            UniversalProfile profile = JsmMergeTestKit.Templates().First(template => template.Name.Contains("Desktop")).Profile;
-            UniversalProfile model = WithFakeValue(profile, 2.5);
-            JsmProjectionRegistry registry = JsmProjectionRegistry.Default.With(FakeProjection());
-
-            (string plain, JsmGenerationReport plainReport) = JsmExporter.Generate(model);
-            (string text, JsmGenerationReport report) = JsmExporter.Generate(model, registry);
-
-            Assert.IsTrue(plainReport.Succeeded, plainReport.Render());
-            Assert.IsTrue(report.Succeeded, report.Render());
-            Assert.IsFalse(plain.Contains("TRACKBALL_DECAY"), plain);
-            StringAssert.Contains(text, "\r\nTRACKBALL_DECAY = 2.5\r\n");
-            Assert.AreEqual(0, report.Demoted.Count, report.Render());
-            Assert.AreEqual(plainReport.LinesWritten + 1, report.LinesWritten);
-
-            // Without the value the fake reads Default and writes nothing.
-            Assert.AreEqual(JsmExporter.Generate(profile).Text, JsmExporter.Generate(profile, registry).Text);
-        }
-
-        [TestMethod]
-        public void AProjectionRegisteredLater_IsSynced_WithNoOtherChange()
-        {
-            UniversalProfile profile = JsmMergeTestKit.Templates().First(template => template.Name.Contains("Desktop")).Profile;
-            UniversalProfile before = WithFakeValue(profile, 2.5);
-            JsmProjectionRegistry registry = JsmProjectionRegistry.Default.With(FakeProjection());
-            string text = JsmExporter.Generate(before, registry).Text;
-            DS4MapperTest.Jsm.Document.JsmDocument document = DS4MapperTest.Jsm.Document.JsmDocument.Parse(text, JsmCommandTable.Default);
-
-            // A changed value is written into its line.
-            JsmPatchSet changed = JsmLinePatcher.Patch(document, before, WithFakeValue(profile, 4), registry, null);
-            Assert.IsFalse(changed.Failed, changed.Render());
-            Assert.AreEqual(text.Replace("TRACKBALL_DECAY = 2.5", "TRACKBALL_DECAY = 4"), changed.Document.Text, changed.Render());
-            CollectionAssert.AreEqual(new[] { "FAKE_CUTOFF" }, changed.PatchedProjections.ToList());
-
-            // A value with no line yet gets one.
-            string withoutLine = JsmExporter.Generate(profile, registry).Text;
-            JsmPatchSet inserted = JsmLinePatcher.Patch(DS4MapperTest.Jsm.Document.JsmDocument.Parse(withoutLine, JsmCommandTable.Default),
-                profile, WithFakeValue(profile, 7), registry, null);
-            Assert.IsFalse(inserted.Failed, inserted.Render());
-            StringAssert.Contains(inserted.Document.Text, "TRACKBALL_DECAY = 7");
-            JsmLinePatcherTests.AssertOnlyPatchedLinesChanged(inserted);
-
-            // The built in list does not know it, so the line is left alone.
-            Assert.IsFalse(JsmLinePatcher.Patch(document, before, WithFakeValue(profile, 4)).HasChanges);
-        }
+        // AProjectionRegisteredLater_IsGenerated and _IsSynced used TRACKBALL_DECAY, the last command with no projection, as the
+        // stand in. Every Implemented command has one now, and the merge runs the real one, so there is no command left to
+        // stand in for.
     }
 }

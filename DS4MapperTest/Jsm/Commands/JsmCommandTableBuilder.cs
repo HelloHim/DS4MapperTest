@@ -14,6 +14,12 @@ namespace DS4MapperTest.Jsm.Commands
         // Builds the table of every JSM and JSM-CC command from the files in Definitions.
         public static JsmCommandTable BuildDefault()
         {
+            return BuildDefaultWith(null);
+        }
+
+        // The default table plus whatever a test registers (a command still waiting for its step, say).
+        internal static JsmCommandTable BuildDefaultWith(Action<JsmCommandTableBuilder> extra)
+        {
             JsmCommandTableBuilder builder = new JsmCommandTableBuilder();
             JsmGyroDefinitions.Register(builder);
             JsmCalibrationDefinitions.Register(builder);
@@ -26,6 +32,7 @@ namespace DS4MapperTest.Jsm.Commands
             JsmMacroDefinitions.Register(builder);
             JsmIgnoredDefinitions.Register(builder);
             JsmJsmccDefinitions.Register(builder);
+            extra?.Invoke(builder);
             return builder.Build();
         }
 

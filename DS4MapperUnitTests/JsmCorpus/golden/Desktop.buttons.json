@@ -207,6 +207,18 @@
               "MaxHoldTimeMs": 150,
               "DelayDuration": 40
             }
+          },
+          {
+            "Type": "HoldPress",
+            "OutputActions": [
+              {
+                "Type": "GyroControl",
+                "Code": "Off"
+              }
+            ],
+            "Settings": {
+              "HoldTime": 150
+            }
           }
         ]
       }
@@ -572,7 +584,7 @@
     "Changed COUNTER_OS_MOUSE_SPEED: the mouse calibration is divided by the OS pointer speed",
     "Changed Calibration: updated profile-wide real-world calibration and in-game sensitivity",
     "Changed DOWN [DPadDown]: now DOWN",
-    "Changed E [FaceButtonEast]: now ESC'",
+    "Changed E [FaceButtonEast]: now ESC' GYRO_OFF_",
     "Changed GYRO_CUTOFF_RECOVERY [Gyroscope]: updated gyro cutoff",
     "Changed GYRO_SENS [Gyroscope]: updated sensitivity, acceleration range and thresholds",
     "Changed GYRO_SMOOTH_THRESHOLD [Gyroscope]: updated gyro smoothing",
@@ -605,10 +617,7 @@
     "Created UP [DPadUp]: a DPadAction for the D-pad (app defaults)",
     "Created W [FaceButtonWest]: a ButtonAction bound to FaceButtonWest",
     "Created ZL_MODE [LeftTrigger]: Left trigger changed from unbound to NO_FULL",
-    "Created ZR_MODE [RightTrigger]: Right trigger changed from unbound to NO_FULL",
-    "NotMerged E: 'GYRO_OFF' has no app output"
+    "Created ZR_MODE [RightTrigger]: Right trigger changed from unbound to NO_FULL"
   ],
-  "diagnostics": [
-    "JSM0502 line 31: E: 'GYRO_OFF' has no app output; this part is not applied."
-  ]
+  "diagnostics": []
 }

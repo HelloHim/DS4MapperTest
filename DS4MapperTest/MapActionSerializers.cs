@@ -10595,6 +10595,21 @@ namespace DS4MapperTest
                 return gyroMouseAction.ChangedProperties.Contains(GyroMouse.PropertyKeyStrings.DECEL_BRAKE_THRESHOLD);
             }
 
+            public double GyroTrackballDecay
+            {
+                get => gyroMouseAction.mouseParams.gyroTrackballDecay;
+                set
+                {
+                    gyroMouseAction.mouseParams.gyroTrackballDecay = Math.Clamp(value, 0.0, 10000.0);
+                    GyroTrackballDecayChanged?.Invoke(this, EventArgs.Empty);
+                }
+            }
+            public event EventHandler GyroTrackballDecayChanged;
+            public bool ShouldSerializeGyroTrackballDecay()
+            {
+                return gyroMouseAction.ChangedProperties.Contains(GyroMouse.PropertyKeyStrings.GYRO_TRACKBALL_DECAY);
+            }
+
             public double GyroAngleSnapDegrees
             {
                 get => gyroMouseAction.mouseParams.gyroAngleSnapDegrees;
@@ -11650,6 +11665,7 @@ namespace DS4MapperTest
             settings.GyroOneEuroSpeedCoeffChanged += Settings_GyroOneEuroSpeedCoeffChanged;
             settings.DecelBrakeStrengthChanged += Settings_DecelBrakeStrengthChanged;
             settings.DecelBrakeThresholdChanged += Settings_DecelBrakeThresholdChanged;
+            settings.GyroTrackballDecayChanged += Settings_GyroTrackballDecayChanged;
             settings.SigmoidMidChanged += Settings_SigmoidMidChanged;
             settings.SigmoidWidthChanged += Settings_SigmoidWidthChanged;
             settings.JumpTauChanged += Settings_JumpTauChanged;
@@ -12068,6 +12084,11 @@ namespace DS4MapperTest
         private void Settings_DecelBrakeThresholdChanged(object sender, EventArgs e)
         {
             gyroMouseAction.ChangedProperties.Add(GyroMouse.PropertyKeyStrings.DECEL_BRAKE_THRESHOLD);
+        }
+
+        private void Settings_GyroTrackballDecayChanged(object sender, EventArgs e)
+        {
+            gyroMouseAction.ChangedProperties.Add(GyroMouse.PropertyKeyStrings.GYRO_TRACKBALL_DECAY);
         }
 
         private void Settings_SigmoidMidChanged(object sender, EventArgs e)
@@ -14176,6 +14197,20 @@ namespace DS4MapperTest
                     tempInstance.OutputType = checkType;
                     resultInstance = new OutputActionDataSerializer(tempInstance);
                     break;
+                case ActionType.GyroControl:
+                    tempInstance.OutputType = checkType;
+                    {
+                        string gyroControlText = j["Code"]?.ToString() ?? string.Empty;
+                        if (Enum.TryParse(gyroControlText, true, out GyroControlCode gyroControlCode) &&
+                            gyroControlCode != GyroControlCode.None && Enum.IsDefined(typeof(GyroControlCode), gyroControlCode))
+                        {
+                            tempInstance.OutputCode = (int)gyroControlCode;
+                            tempInstance.OutputCodeStr = gyroControlCode.ToString();
+                        }
+                    }
+
+                    resultInstance = new OutputActionDataSerializer(tempInstance);
+                    break;
                 case ActionType.Empty:
                     tempInstance.OutputType = ActionType.Empty;
                     resultInstance = new OutputActionDataSerializer(tempInstance);
@@ -14294,6 +14329,9 @@ namespace DS4MapperTest
                     }
                     break;
                 case ActionType.RecalibrateGyro:
+                    break;
+                case ActionType.GyroControl:
+                    tempJ.Add("Code", ((GyroControlCode)current.OutputData.OutputCode).ToString());
                     break;
                 default:
                     break;

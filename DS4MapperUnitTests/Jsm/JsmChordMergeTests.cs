@@ -175,7 +175,7 @@ namespace DS4MapperUnitTests.Jsm
             CollectionAssert.AreEqual(new[] { "This chord uses a toggle or turbo, which the app cannot run yet." },
                 MessagesOn(Merge(Baseline(), "L,E = ^X\\"), 1));
             CollectionAssert.AreEqual(new[] { "This chord uses an action the app cannot run in a chord yet, so it is not applied." },
-                MessagesOn(Merge(Baseline(), "L,E = GYRO_OFF"), 1));
+                MessagesOn(Merge(Baseline(), "L,E = SMALL_RUMBLE"), 1));
 
             foreach (string chord in new[] { "UP", "LUP", "MIC", "TOUCH" })
             {

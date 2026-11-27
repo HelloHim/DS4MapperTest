@@ -27,6 +27,21 @@ namespace DS4MapperTest.MapperUtil
             CycleStep,
             CameraTurn,
             RecalibrateGyro,
+            GyroControl,
+        }
+
+        // The gyro trackball buttons of JoyShockMapper (GYRO_TRACKBALL, GYRO_TRACK_X, GYRO_TRACK_Y), kept in OutputCode.
+        public enum GyroControlCode
+        {
+            None = 0,
+            Trackball = 1,
+            TrackX = 2,
+            TrackY = 3,
+            InvertX = 4,
+            InvertY = 5,
+            Invert = 6,
+            On = 7,
+            Off = 8,
         }
 
         public enum SetChangeCondition : uint
@@ -584,6 +599,20 @@ namespace DS4MapperTest.MapperUtil
                     break;
                 case ActionType.RecalibrateGyro:
                     result = "Recalibrate Gyro";
+                    break;
+                case ActionType.GyroControl:
+                    switch ((GyroControlCode)outputCode)
+                    {
+                        case GyroControlCode.TrackX: result = "Gyro Track X"; break;
+                        case GyroControlCode.TrackY: result = "Gyro Track Y"; break;
+                        case GyroControlCode.InvertX: result = "Gyro Invert X"; break;
+                        case GyroControlCode.InvertY: result = "Gyro Invert Y"; break;
+                        case GyroControlCode.Invert: result = "Gyro Invert"; break;
+                        case GyroControlCode.On: result = "Gyro On"; break;
+                        case GyroControlCode.Off: result = "Gyro Off"; break;
+                        default: result = "Gyro Trackball"; break;
+                    }
+
                     break;
                 case ActionType.Empty:
                     result = "Empty";

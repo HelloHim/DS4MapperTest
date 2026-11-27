@@ -123,11 +123,11 @@ namespace DS4MapperUnitTests.Jsm
         [TestMethod]
         public void ItemsWithoutAnAppFunc_AreProblems_AndOnlyThoseLinesAreNotMergeable()
         {
-            JsmTranslation gyro = Base("GYRO_OFF");
+            JsmTranslation gyro = Base("SMALL_RUMBLE");
             Assert.AreEqual(1, gyro.Problems.Count);
             Assert.IsFalse(gyro.Mergeable);
 
-            JsmTranslation mixed = Base("A GYRO_OFF");
+            JsmTranslation mixed = Base("A SMALL_RUMBLE");
             Assert.AreEqual(1, mixed.Problems.Count);
             Assert.AreEqual("Tap[A] time 150 delay 40", mixed.Value.ToString());
             Assert.IsTrue(mixed.Mergeable);

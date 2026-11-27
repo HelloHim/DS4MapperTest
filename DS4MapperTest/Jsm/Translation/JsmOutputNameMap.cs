@@ -14,6 +14,7 @@ namespace DS4MapperTest.Jsm.Translation
         MouseButton,
         MouseWheel,
         Gamepad,
+        GyroControl,
     }
 
     // One JSM key name and the app output it is.
@@ -51,6 +52,8 @@ namespace DS4MapperTest.Jsm.Translation
                     return new JObject { ["Type"] = "MouseButton", ["Code"] = CodeText };
                 case JsmOutputKind.MouseWheel:
                     return new JObject { ["Type"] = "MouseWheel", ["Code"] = CodeText };
+                case JsmOutputKind.GyroControl:
+                    return new JObject { ["Type"] = "GyroControl", ["Code"] = CodeText };
                 default:
                     return new JObject { ["Type"] = "GamepadControl", ["PadOutput"] = CodeText };
             }
@@ -231,6 +234,15 @@ namespace DS4MapperTest.Jsm.Translation
             Pad("X_LT", "PS_L2", JoypadActionCodes.X360_LT);
             Pad("X_RT", "PS_R2", JoypadActionCodes.X360_RT);
             Pad("PS_PAD_CLICK", null, JoypadActionCodes.DS4_TOUCH_CLICK);
+
+            GyroControl("GYRO_TRACKBALL", OutputActionData.GyroControlCode.Trackball);
+            GyroControl("GYRO_TRACK_X", OutputActionData.GyroControlCode.TrackX);
+            GyroControl("GYRO_TRACK_Y", OutputActionData.GyroControlCode.TrackY);
+            GyroControl("GYRO_INV_X", OutputActionData.GyroControlCode.InvertX);
+            GyroControl("GYRO_INV_Y", OutputActionData.GyroControlCode.InvertY);
+            GyroControl("GYRO_INVERT", OutputActionData.GyroControlCode.Invert);
+            GyroControl("GYRO_ON", OutputActionData.GyroControlCode.On);
+            GyroControl("GYRO_OFF", OutputActionData.GyroControlCode.Off);
         }
 
         public static IReadOnlyList<JsmOutputName> Entries => entries;
@@ -249,7 +261,7 @@ namespace DS4MapperTest.Jsm.Translation
         }
 
         // The fragment a JSM key name is written as. False for names with no
-        // app output (NONE, CALIBRATE, GYRO_*, rumble, commands, F25 to F29).
+        // app output (NONE, CALIBRATE, the other GYRO_* actions, rumble, commands, F25 to F29).
         public static bool TryCreateFragment(string jsmName, out JObject fragment)
         {
             if (TryGet(jsmName, out JsmOutputName name))
@@ -290,6 +302,8 @@ namespace DS4MapperTest.Jsm.Translation
                     return Make(typeName, JsmOutputKind.MouseWheel, ResolveWheel(fragment["Code"]), fragment, "Code");
                 case OutputActionData.ActionType.GamepadControl:
                     return Make(typeName, JsmOutputKind.Gamepad, ResolvePad(fragment["PadOutput"]), fragment, "PadOutput");
+                case OutputActionData.ActionType.GyroControl:
+                    return Make(typeName, JsmOutputKind.GyroControl, ResolveGyroControl(fragment["Code"]), fragment, "Code");
                 case OutputActionData.ActionType.Empty:
                     return new JsmOutputIdentity(typeName, null, 0, "Empty", null, Array.Empty<string>(), true);
                 default:
@@ -339,6 +353,13 @@ namespace DS4MapperTest.Jsm.Translation
             }
 
             return Enum.TryParse(text, out OutputActionDataSerializer.MouseWheelAliases alias) ? (uint)alias : 0;
+        }
+
+        // GyroControl case: a gyro control name (Trackball, TrackX, TrackY).
+        public static uint ResolveGyroControl(JToken code)
+        {
+            return Enum.TryParse(code?.ToString() ?? string.Empty, true, out OutputActionData.GyroControlCode control) &&
+                Enum.IsDefined(typeof(OutputActionData.GyroControlCode), control) ? (uint)control : 0;
         }
 
         // GamepadControl case: a JoypadActionCodes name.
@@ -391,6 +412,11 @@ namespace DS4MapperTest.Jsm.Translation
             {
                 Add(new JsmOutputName(playStationName, JsmOutputKind.Gamepad, (uint)code, codeText, false));
             }
+        }
+
+        private static void GyroControl(string name, OutputActionData.GyroControlCode code)
+        {
+            Add(new JsmOutputName(name, JsmOutputKind.GyroControl, (uint)code, code.ToString(), true));
         }
 
         private static void Add(JsmOutputName name)

@@ -6,7 +6,7 @@ namespace DS4MapperUnitTests.Jsm
     [TestClass]
     public class JsmCommandResolutionTests
     {
-        private static JsmCommandTable Table => JsmCommandTable.Default;
+        private static JsmCommandTable Table => JsmTestTables.WithPending;
 
         private static JsmLine Line(string raw)
         {
@@ -30,16 +30,16 @@ namespace DS4MapperUnitTests.Jsm
         [TestMethod]
         public void Status_Pending_NamesTheStep()
         {
-            JsmLine line = Line("TRACKBALL_DECAY = 1");
+            JsmLine line = Line("TEST_PENDING = 1");
 
             Assert.AreEqual(JsmLineStatus.Pending, line.Status);
             Assert.AreEqual("Not supported yet.", line.StatusReason);
-            Assert.AreEqual("TRACKBALL_DECAY", line.Command.Name);
+            Assert.AreEqual("TEST_PENDING", line.Command.Name);
             Assert.AreSame(line.Command, line.CommandHandler.Info);
-            JsmDiagnostic diagnostic = Single("TRACKBALL_DECAY = 1", JsmDiagnosticCodes.Pending);
+            JsmDiagnostic diagnostic = Single("TEST_PENDING = 1", JsmDiagnosticCodes.Pending);
             Assert.AreEqual(JsmSeverity.Info, diagnostic.Severity);
             StringAssert.Contains(diagnostic.Message, "14");
-            Assert.AreEqual(Line("TRACKBALL_DECAY = 1").Name, diagnostic.Span);
+            Assert.AreEqual(Line("TEST_PENDING = 1").Name, diagnostic.Span);
         }
 
         // A later step projects these (the gyro axis sources since Part 2, with NONE).
@@ -175,7 +175,7 @@ namespace DS4MapperUnitTests.Jsm
         [TestMethod]
         public void Status_EveryLineOfADocumentHasAStatus()
         {
-            JsmDocument document = JsmDocument.Parse("# c\r\nGYRO_SENS = 1\r\n\r\nE = X\r\nFOO = 1\r\nTICK_TIME = 3\r\nLMINI = X\r\nTRACKBALL_DECAY = 2\r\n", Table);
+            JsmDocument document = JsmDocument.Parse("# c\r\nGYRO_SENS = 1\r\n\r\nE = X\r\nFOO = 1\r\nTICK_TIME = 3\r\nLMINI = X\r\nTEST_PENDING = 2\r\n", Table);
 
             CollectionAssert.AreEqual(
                 new[] { JsmLineStatus.Ok, JsmLineStatus.Ok, JsmLineStatus.Ok, JsmLineStatus.Ok, JsmLineStatus.Error, JsmLineStatus.Ignored, JsmLineStatus.Preserved, JsmLineStatus.Pending },
@@ -374,7 +374,7 @@ namespace DS4MapperUnitTests.Jsm
             Assert.AreSame(Table, replaced.Table);
             Assert.AreEqual(JsmLineStatus.Error, replaced.Lines[3].Status);
             Assert.AreEqual(JsmLineStatus.Ok, original.InsertLine(1, "TURBO_PERIOD = 90").Lines[1].Status);
-            Assert.AreEqual(JsmLineStatus.Pending, original.InsertLine(1, "TRACKBALL_DECAY = 2").Lines[1].Status);
+            Assert.AreEqual(JsmLineStatus.Pending, original.InsertLine(1, "TEST_PENDING = 2").Lines[1].Status);
             Assert.AreEqual(JsmLineStatus.Ok, original.RemoveLine(0).Lines[0].Status);
             Assert.AreSame(Table, original.RemoveLine(0).Table);
             Assert.AreEqual(JsmLineStatus.Error, original.Lines[3].Status, "the original is unchanged");

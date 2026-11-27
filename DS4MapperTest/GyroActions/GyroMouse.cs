@@ -250,6 +250,7 @@ namespace DS4MapperTest.GyroActions
         public const double GYRO_ONE_EURO_SPEED_COEFF_DEFAULT = 0.3;
         public const double DECEL_BRAKE_STRENGTH_DEFAULT = 0.0;
         public const double DECEL_BRAKE_THRESHOLD_DEFAULT = 25.0;
+        public const double GYRO_TRACKBALL_DECAY_DEFAULT = 1.0;
         public const bool MULTIPLIER_COMPENSATION_DEFAULT = false;
         public const double ACCELERATION_MULTIPLIER_DEFAULT = 1.0;
         public const double VERTICAL_ACCELERATION_MULTIPLIER_DEFAULT = 1.0;
@@ -272,6 +273,8 @@ namespace DS4MapperTest.GyroActions
         public double gyroOneEuroSpeedCoeff;
         public double decelBrakeStrength;
         public double decelBrakeThreshold;
+        // JoyShockMapper's TRACKBALL_DECAY: how fast the gyro trackball slows down (halving rate a second).
+        public double gyroTrackballDecay;
         public double gyroAngleSnapDegrees;
         public bool gyroSmoothAngleSnap;
         public JoypadActionCodes[] gyroTriggerButtons;
@@ -342,6 +345,7 @@ namespace DS4MapperTest.GyroActions
             public const string GYRO_ONE_EURO_SPEED_COEFF = "GyroOneEuroSpeedCoeff";
             public const string DECEL_BRAKE_STRENGTH = "DecelBrakeStrength";
             public const string DECEL_BRAKE_THRESHOLD = "DecelBrakeThreshold";
+            public const string GYRO_TRACKBALL_DECAY = "GyroTrackballDecay";
             public const string ANGLE_SNAP_DEGREES = "AngleSnapDegrees";
             public const string SMOOTH_ANGLE_SNAP = "SmoothAngleSnap";
             public const string SENSITIVITY = "Sensitivity";
@@ -417,6 +421,7 @@ namespace DS4MapperTest.GyroActions
             PropertyKeyStrings.GYRO_ONE_EURO_SPEED_COEFF,
             PropertyKeyStrings.DECEL_BRAKE_STRENGTH,
             PropertyKeyStrings.DECEL_BRAKE_THRESHOLD,
+            PropertyKeyStrings.GYRO_TRACKBALL_DECAY,
             PropertyKeyStrings.ANGLE_SNAP_DEGREES,
             PropertyKeyStrings.SMOOTH_ANGLE_SNAP,
             PropertyKeyStrings.SENSITIVITY,
@@ -496,6 +501,7 @@ namespace DS4MapperTest.GyroActions
         private readonly JsmccDecaySmoother jsmccDecay = new JsmccDecaySmoother();
         private readonly JsmccOneEuro jsmccOneEuro = new JsmccOneEuro();
         private readonly JsmccDecelBrake jsmccBrake = new JsmccDecelBrake();
+        private readonly JsmGyroTrackball jsmTrackball = new JsmGyroTrackball();
         // JSMCC's decelBrakeOmegaRaw: the gyro speed after smoothing and before the cutoff.
         private float decelOmegaRaw;
 
@@ -517,6 +523,7 @@ namespace DS4MapperTest.GyroActions
                 gyroOneEuroSpeedCoeff = GyroMouseParams.GYRO_ONE_EURO_SPEED_COEFF_DEFAULT,
                 decelBrakeStrength = GyroMouseParams.DECEL_BRAKE_STRENGTH_DEFAULT,
                 decelBrakeThreshold = GyroMouseParams.DECEL_BRAKE_THRESHOLD_DEFAULT,
+                gyroTrackballDecay = GyroMouseParams.GYRO_TRACKBALL_DECAY_DEFAULT,
                 gyroAngleSnapDegrees = 0.0,
                 gyroSmoothAngleSnap = false,
                 realWorldCalibration = GyroMouseParams.REAL_WORLD_CALIBRATION_DEFAULT,
@@ -624,6 +631,10 @@ namespace DS4MapperTest.GyroActions
             triggerActivated = activationHold.Update(triggerActivated,
                 mouseParams.activationHoldMs, gyroFrame.timeElapsed);
 
+            // GYRO_ON and GYRO_OFF bindings, held, override the gyro button (the later press wins).
+            bool? forcedGyro = mapper.GyroForcedState;
+            if (forcedGyro.HasValue) triggerActivated = forcedGyro.Value;
+
             if (!triggerActivated)
             {
                 // A gated gyro still drives its virtual stick, with no speed: JoyShockMapper zeroes the gyro and
@@ -633,6 +644,7 @@ namespace DS4MapperTest.GyroActions
                 jsmccDecay.Reset();
                 jsmccOneEuro.Reset();
                 jsmccBrake.Reset();
+                jsmTrackball.Reset();
                 mapper.ResetRouteMouseRemainder(MouseOutputRoute.Gyro);
                 mouseParams.smoothingFilterSettings.filterX.Filter(0.0, mapper.CurrentRate);
                 mouseParams.smoothingFilterSettings.filterY.Filter(0.0, mapper.CurrentRate);
@@ -735,6 +747,7 @@ namespace DS4MapperTest.GyroActions
             }
 
             ApplyJsmGyroFilters(ref deltaAngVelX, ref deltaAngVelY, timeElapsed);
+            ApplyJsmTrackball(mapper, ref deltaAngVelX, ref deltaAngVelY, timeElapsed);
 
             // Angle/deadzone basis, derived from the deg/s vector directly rather than
             // from rounded raw counts. Rounding to int used to throw the angle off for
@@ -1066,6 +1079,25 @@ namespace DS4MapperTest.GyroActions
             deltaAngVelY = y;
         }
 
+        // JoyShockMapper's gyro trackball (GYRO_TRACKBALL, GYRO_TRACK_X, GYRO_TRACK_Y): it follows the smoothing and the
+        // cutoff and comes before the angle snap and the curve. The samples keep filling while no binding holds it.
+        private void ApplyJsmTrackball(Mapper mapper, ref double deltaAngVelX, ref double deltaAngVelY, double timeElapsed)
+        {
+            float x = (float)deltaAngVelX;
+            float y = (float)deltaAngVelY;
+            bool holdX = mapper.GyroTrackballXHeld;
+            bool holdY = mapper.GyroTrackballYHeld;
+            jsmTrackball.Apply(ref x, ref y, (float)timeElapsed, (float)mouseParams.gyroTrackballDecay, holdX, holdY);
+
+            // Only a held axis takes the single precision value, so the gyro is untouched while nothing holds a trackball.
+            if (holdX) deltaAngVelX = x;
+            if (holdY) deltaAngVelY = y;
+
+            // GYRO_INV_X, GYRO_INV_Y and GYRO_INVERT flip the gyro, after the trackball as in JoyShockMapper.
+            if (mapper.GyroInvertXHeld) deltaAngVelX = -deltaAngVelX;
+            if (mapper.GyroInvertYHeld) deltaAngVelY = -deltaAngVelY;
+        }
+
         public override void Event(Mapper mapper)
         {
             double tempX = xMotion, tempY = yMotion;
@@ -1230,6 +1262,9 @@ namespace DS4MapperTest.GyroActions
                             break;
                         case PropertyKeyStrings.DECEL_BRAKE_THRESHOLD:
                             mouseParams.decelBrakeThreshold = tempMouseAction.mouseParams.decelBrakeThreshold;
+                            break;
+                        case PropertyKeyStrings.GYRO_TRACKBALL_DECAY:
+                            mouseParams.gyroTrackballDecay = tempMouseAction.mouseParams.gyroTrackballDecay;
                             break;
                         case PropertyKeyStrings.ANGLE_SNAP_DEGREES:
                             mouseParams.gyroAngleSnapDegrees = tempMouseAction.mouseParams.gyroAngleSnapDegrees;
@@ -1470,6 +1505,9 @@ namespace DS4MapperTest.GyroActions
                     break;
                 case PropertyKeyStrings.DECEL_BRAKE_THRESHOLD:
                     mouseParams.decelBrakeThreshold = tempMouseAction.mouseParams.decelBrakeThreshold;
+                    break;
+                case PropertyKeyStrings.GYRO_TRACKBALL_DECAY:
+                    mouseParams.gyroTrackballDecay = tempMouseAction.mouseParams.gyroTrackballDecay;
                     break;
                 case PropertyKeyStrings.ANGLE_SNAP_DEGREES:
                     mouseParams.gyroAngleSnapDegrees = tempMouseAction.mouseParams.gyroAngleSnapDegrees;

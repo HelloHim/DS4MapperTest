@@ -110,7 +110,7 @@ namespace DS4MapperUnitTests.Jsm
                 // Timing, macros, gyro, calibration and output.
                 "DBL_PRESS_WINDOW", "HOLD_PRESS_TIME", "SIM_PRESS_WINDOW", "TURBO_PERIOD", "NO_GYRO_BUTTON", "RESET_MAPPINGS",
                 "GYRO_AXIS_X", "GYRO_AXIS_Y", "GYRO_OFF", "GYRO_ON", "GYRO_SENS", "GYRO_SPACE",
-                "GYRO_SMOOTH_TIME", "GYRO_SMOOTH_THRESHOLD", "GYRO_CUTOFF_SPEED", "GYRO_CUTOFF_RECOVERY", "COUNTER_OS_MOUSE_SPEED", "IGNORE_OS_MOUSE_SPEED",
+                "GYRO_SMOOTH_TIME", "GYRO_SMOOTH_THRESHOLD", "GYRO_CUTOFF_SPEED", "GYRO_CUTOFF_RECOVERY", "COUNTER_OS_MOUSE_SPEED", "IGNORE_OS_MOUSE_SPEED", "TRACKBALL_DECAY",
                 "IN_GAME_SENS", "LIGHT_BAR", "MAX_GYRO_SENS", "MAX_GYRO_THRESHOLD",
                 "MIN_GYRO_SENS", "MIN_GYRO_THRESHOLD", "MOUSE_X_FROM_GYRO_AXIS", "MOUSE_Y_FROM_GYRO_AXIS",
                 "REAL_WORLD_CALIBRATION", "VIRTUAL_CONTROLLER",
@@ -148,10 +148,9 @@ namespace DS4MapperUnitTests.Jsm
                 "T1", "T2", "T3", "T4", "T5", "T6", "T7", "T8", "T9", "T10", "T11", "T12", "T13", "T14", "T15", "T16", "T17", "T18", "T19", "T20", "T21", "T22", "T23", "T24", "T25",
             };
             CollectionAssert.AreEqual(expected.OrderBy(name => name).ToArray(), implemented);
-            Assert.AreEqual(198, implemented.Length);
+            Assert.AreEqual(199, implemented.Length);
             Assert.AreEqual(JsmSupport.Implemented, Info("MOUSE_X_FROM_GYRO_AXIS").Support, "Part 2 (G6)");
             Assert.AreEqual(JsmSupport.Implemented, Info("MOUSE_Y_FROM_GYRO_AXIS").Support, "Part 2 (G6)");
-            Assert.IsTrue(Table.All.Any(command => command.Info.Support == JsmSupport.Pending));
             Assert.IsTrue(Table.All.Any(command => command.Info.Support == JsmSupport.Preserved));
             Assert.IsTrue(Table.All.Any(command => command.Info.Support == JsmSupport.Ignored));
         }
@@ -196,6 +195,7 @@ namespace DS4MapperUnitTests.Jsm
                 ["GYRO_SMOOTH_THRESHOLD"] = ("GYRO_SENS = 2", "GYRO_SMOOTH_THRESHOLD = 30"),
                 ["GYRO_CUTOFF_SPEED"] = ("GYRO_SENS = 2", "GYRO_CUTOFF_SPEED = 5"),
                 ["GYRO_CUTOFF_RECOVERY"] = ("GYRO_SENS = 2", "GYRO_CUTOFF_RECOVERY = 10"),
+                ["TRACKBALL_DECAY"] = ("GYRO_SENS = 2", "TRACKBALL_DECAY = 3"),
                 ["COUNTER_OS_MOUSE_SPEED"] = ("", "COUNTER_OS_MOUSE_SPEED"),
                 ["IGNORE_OS_MOUSE_SPEED"] = ("COUNTER_OS_MOUSE_SPEED", "IGNORE_OS_MOUSE_SPEED"),
                 ["MOUSE_X_FROM_GYRO_AXIS"] = ("GYRO_SENS = 2", "MOUSE_X_FROM_GYRO_AXIS = NONE"),
@@ -441,7 +441,7 @@ namespace DS4MapperUnitTests.Jsm
             Assert.AreEqual(0, Info("LEFT_RING_MODE").PendingStep);
             Assert.AreEqual(0, Info("ZL_MODE").PendingStep);
             Assert.AreEqual(JsmSupport.Implemented, Info("ZL_MODE").Support);
-            Assert.AreEqual(14, Info("TRACKBALL_DECAY").PendingStep);
+            Assert.AreEqual(JsmSupport.Implemented, Info("TRACKBALL_DECAY").Support);
             Assert.AreEqual(0, Info("T3").PendingStep);
             Assert.AreEqual(JsmSupport.Implemented, Info("TOUCHPAD_MODE").Support, "PS_TOUCHPAD");
 

@@ -57,6 +57,20 @@ namespace DS4MapperUnitTests.Jsm
         public float GyroSmoothTime = 0.125f;
         public float TickTimeMs = 3.0f;
 
+        // The gyro trackball (main.cpp joyShockPollCallback): TRACKBALL_DECAY, the axes the held button controls and
+        // whether it is held this poll. JoyShock::NUM_LAST_GYRO_SAMPLES is 100.
+        public float TrackballDecay = 1.0f;
+        public bool TrackballX;
+        public bool TrackballY;
+        public bool TrackballHeld;
+        private const int NumLastGyroSamples = 100;
+        private readonly float[] lastGyroX = new float[NumLastGyroSamples];
+        private readonly float[] lastGyroY = new float[NumLastGyroSamples];
+        private float lastGyroAbsX;
+        private float lastGyroAbsY;
+        private int lastGyroIndexX;
+        private int lastGyroIndexY;
+
         // JSM-CC.
         public enum Curve
         {
@@ -187,6 +201,66 @@ namespace DS4MapperUnitTests.Jsm
             else if (GyroCutoffSpeed > 0.0f && gyroLength < GyroCutoffSpeed)
             {
                 gyroX = gyroY = 0.0f;
+            }
+
+            {
+                bool trackballXPressed = TrackballHeld && TrackballX;
+                bool trackballYPressed = TrackballHeld && TrackballY;
+                float decay = MathF.Pow(2.0f, -deltaTime * TrackballDecay);
+                int maxTrackballSamples = Math.Max(1, Math.Min(NumLastGyroSamples, (int)(1.0f / deltaTime * 0.125f)));
+                if (!trackballXPressed && !trackballYPressed)
+                {
+                    lastGyroAbsX = MathF.Abs(gyroX);
+                    lastGyroAbsY = MathF.Abs(gyroY);
+                }
+
+                if (!trackballXPressed)
+                {
+                    int gyroSampleIndex = lastGyroIndexX = (lastGyroIndexX + 1) % maxTrackballSamples;
+                    lastGyroX[gyroSampleIndex] = gyroX;
+                }
+                else
+                {
+                    float averaged = 0.0f;
+                    for (int index = 0; index < maxTrackballSamples; index++)
+                    {
+                        averaged += lastGyroX[index];
+                        lastGyroX[index] *= decay;
+                    }
+
+                    averaged /= maxTrackballSamples;
+                    float averagedAbs = MathF.Abs(averaged);
+                    if (averagedAbs > lastGyroAbsX)
+                    {
+                        averaged *= lastGyroAbsX / averagedAbs;
+                    }
+
+                    gyroX = averaged;
+                }
+
+                if (!trackballYPressed)
+                {
+                    int gyroSampleIndex = lastGyroIndexY = (lastGyroIndexY + 1) % maxTrackballSamples;
+                    lastGyroY[gyroSampleIndex] = gyroY;
+                }
+                else
+                {
+                    float averaged = 0.0f;
+                    for (int index = 0; index < maxTrackballSamples; index++)
+                    {
+                        averaged += lastGyroY[index];
+                        lastGyroY[index] *= decay;
+                    }
+
+                    averaged /= maxTrackballSamples;
+                    float averagedAbs = MathF.Abs(averaged);
+                    if (averagedAbs > lastGyroAbsY)
+                    {
+                        averaged *= lastGyroAbsY / averagedAbs;
+                    }
+
+                    gyroY = averaged;
+                }
             }
 
             float gyroXVelocity = gyroX * GyroAxisX;

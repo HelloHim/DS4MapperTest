@@ -127,7 +127,8 @@ namespace DS4MapperUnitTests.Jsm
 
         private static Result Run(Stream stream, int rate, double rwc, bool blend, bool useMouseOffset,
             double seconds = Seconds, string extraText = "", GyroSpaceChoice referenceSpace = GyroSpaceChoice.LocalSpace,
-            (double X, double Y, double Z) gravity = default, Action<JsmGyroReference> configure = null, double tolerance = RelativeTolerance, bool vectorScale = false)
+            (double X, double Y, double Z) gravity = default, Action<JsmGyroReference> configure = null, double tolerance = RelativeTolerance, bool vectorScale = false,
+            Func<int, bool> hold = null)
         {
             UniversalProfile model = JsmMergeTestKit.Merge(JsmBaseline.CreateProfile("parity"),
                 Text(rwc, blend ? Blend : Linear) + extraText).Model;
@@ -161,6 +162,9 @@ namespace DS4MapperUnitTests.Jsm
                 for (int i = 0; i < polls; i++)
                 {
                     (double yaw, double pitch, double roll) = stream.At(i, rate);
+                    bool held = hold != null && hold(i);
+                    app.HoldSouth = held;
+                    jsm.TrackballHeld = held;
                     (double appX, double appY) = app.Step(yaw, pitch, roll);
 
                     // The same motion in JoyShockMapper's (GamepadMotion) axes, through the app's
@@ -221,6 +225,7 @@ namespace DS4MapperUnitTests.Jsm
             private readonly (double X, double Y, double Z) gravity;
             private long sequence;
 
+            public bool HoldSouth { get; set; }
             public UniversalMapper Mapper { get; }
             public int TotalX => recorder.X;
             public int TotalY => recorder.Y;
@@ -262,7 +267,7 @@ namespace DS4MapperUnitTests.Jsm
                     switch (metadata.ValueKind)
                     {
                         case UniversalInputValueKind.DigitalButton:
-                            values[metadata.Id] = UniversalInputValue.DigitalButton(false);
+                            values[metadata.Id] = UniversalInputValue.DigitalButton(metadata.Id == UniversalInputId.FaceButtonSouth && HoldSouth);
                             break;
                         case UniversalInputValueKind.AnalogAxis1D:
                             values[metadata.Id] = UniversalInputValue.AnalogAxis(0.0);
@@ -499,6 +504,68 @@ namespace DS4MapperUnitTests.Jsm
             {
                 OsMouseSpeed.Provider = previous;
             }
+        }
+
+        // ---- the gyro trackball ---------------------------------------------------------------------
+
+        // GYRO_TRACKBALL, GYRO_TRACK_X and GYRO_TRACK_Y with TRACKBALL_DECAY: a button held for a stretch of each half
+        // second, on every stream and poll rate, against the C++ (JSM-CC main.cpp), every poll.
+        [TestMethod]
+        [DataRow("GYRO_TRACKBALL", 1.0f, true, true)]
+        [DataRow("GYRO_TRACKBALL", 0.0f, true, true)]
+        [DataRow("GYRO_TRACKBALL", 4.0f, true, true)]
+        [DataRow("GYRO_TRACK_X", 1.0f, true, false)]
+        [DataRow("GYRO_TRACK_Y", 2.0f, false, true)]
+        public void Trackball_EveryPollMatchesJsm(string output, float decay, bool x, bool y)
+        {
+            List<Result> results = new List<Result>();
+            foreach (Stream stream in Streams)
+            {
+                foreach (int rate in Rates)
+                {
+                    int half = Math.Max(2, rate / 2);
+                    results.Add(Run(stream, rate, 40.0, blend: false, useMouseOffset: false, 1.0,
+                        "\nS = " + output + "\nTRACKBALL_DECAY = " + decay.ToString("R", CultureInfo.InvariantCulture),
+                        GyroSpaceChoice.LocalSpace, default,
+                        jsm => { jsm.TrackballDecay = decay; jsm.TrackballX = x; jsm.TrackballY = y; },
+                        hold: i => (i % half) >= half / 2));
+                }
+            }
+
+            StringBuilder text = new StringBuilder();
+            foreach (Result result in results) text.AppendLine(result.ToString());
+            TestContext.WriteLine(text.ToString());
+            List<Result> mismatched = results.Where(result => result.TickMismatches > 0).ToList();
+            Assert.AreEqual(0, mismatched.Count, string.Join(" || ", mismatched));
+        }
+
+        // Smoothing and the cutoff come before the trackball, as in JoyShockMapper.
+        [TestMethod]
+        public void TrackballAfterSmoothingAndCutoff_EveryPollMatchesJsm()
+        {
+            List<Result> results = new List<Result>();
+            foreach (Stream stream in Streams)
+            {
+                foreach (int rate in Rates)
+                {
+                    int half = Math.Max(2, rate / 2);
+                    results.Add(Run(stream, rate, 40.0, blend: false, useMouseOffset: false, 1.0,
+                        "\nGYRO_SMOOTH_THRESHOLD = 60\nGYRO_SMOOTH_TIME = 0.1\nGYRO_CUTOFF_SPEED = 2\nS = GYRO_TRACKBALL",
+                        GyroSpaceChoice.LocalSpace, default,
+                        jsm =>
+                        {
+                            jsm.GyroSmoothThreshold = 60.0f;
+                            jsm.GyroSmoothTime = 0.1f;
+                            jsm.GyroCutoffSpeed = 2.0f;
+                            jsm.TrackballX = true;
+                            jsm.TrackballY = true;
+                        },
+                        hold: i => (i % half) >= half / 2));
+                }
+            }
+
+            List<Result> mismatched = results.Where(result => result.TickMismatches > 0).ToList();
+            Assert.AreEqual(0, mismatched.Count, string.Join(" || ", mismatched));
         }
 
         // ---- JSM_custom_curve ---------------------------------------------------------------------

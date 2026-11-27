@@ -102,15 +102,15 @@ namespace DS4MapperUnitTests.Jsm
                 JsmRig.FromText(@"R3 = !1\ LMOUSE+ !Q/").Run(600, (UniversalInputId.RightStickClick, 10, 500)).Describe());
         }
 
-        // SL + SR = GYRO_OFF GYRO_INVERT: GYRO_* outputs have no app output yet (G3/G4). The line
+        // SL + SR = CALIBRATE SMALL_RUMBLE: those outputs have no app output (the GYRO_* ones have since got one). The line
         // is not silently dropped: each side pair is reported and carries a JSM0502 diagnostic.
         [TestMethod]
         public void SideButtonsWithGyroOutputs_AreReportedNotMerged()
         {
-            JsmMergeResult merge = JsmRig.FromText("SL + SR = GYRO_OFF GYRO_INVERT").Merge;
+            JsmMergeResult merge = JsmRig.FromText("SL + SR = CALIBRATE SMALL_RUMBLE").Merge;
             string report = merge.Report.Render();
-            StringAssert.Contains(report, "NotMerged LSL+LSR: 'GYRO_OFF'");
-            StringAssert.Contains(report, "NotMerged RSL+RSR: 'GYRO_INVERT'");
+            StringAssert.Contains(report, "NotMerged LSL+LSR: 'CALIBRATE'");
+            StringAssert.Contains(report, "NotMerged RSL+RSR: 'SMALL_RUMBLE'");
             Assert.IsTrue(merge.Diagnostics.Where(d => d.Code == JsmDiagnosticCodes.Preserved).All(d => d.Line == 1));
             Assert.AreEqual(4, merge.Diagnostics.Count(d => d.Code == JsmDiagnosticCodes.Preserved));
             Assert.IsTrue(merge.Report.NoChanges);

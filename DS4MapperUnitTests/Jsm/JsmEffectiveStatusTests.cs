@@ -14,7 +14,7 @@ namespace DS4MapperUnitTests.Jsm
 
         private static JsmInterpretResult Run(string text, JsmInMemoryIncludeResolver resolver = null)
         {
-            return JsmInterpreter.Run(JsmDocument.Parse(text, JsmCommandTable.Default), resolver, null);
+            return JsmInterpreter.Run(JsmDocument.Parse(text, JsmTestTables.WithPending), resolver, null);
         }
 
         [TestMethod]
@@ -79,7 +79,7 @@ namespace DS4MapperUnitTests.Jsm
         [TestMethod]
         public void PendingAndOtherStatusesAreKept_AndACleanScriptHasNoErrors()
         {
-            JsmInterpretResult result = Run("TRACKBALL_DECAY = 1\nTICK_TIME = 3\n# a comment\nGYRO_SENS = 1");
+            JsmInterpretResult result = Run("TEST_PENDING = 1\nTICK_TIME = 3\n# a comment\nGYRO_SENS = 1");
 
             Assert.AreEqual(JsmLineStatus.Pending, result.StatusOf(1));
             Assert.AreEqual(JsmLineStatus.Ignored, result.StatusOf(2));

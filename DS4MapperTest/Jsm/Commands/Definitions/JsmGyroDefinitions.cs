@@ -117,7 +117,7 @@ namespace DS4MapperTest.Jsm.Commands
                 example: "GYRO_SMOOTH_TIME = 0.125",
                 defaultText: "0.125",
                 unit: "s");
-            t.Pending("TRACKBALL_DECAY", 14, valueKind: JsmValueKind.Float,
+            t.Implemented("TRACKBALL_DECAY", valueKind: JsmValueKind.Float,
                 category: "Gyro",
                 help: "Choose the rate at which trackball gyro slows down. 0 means no decay, 1 means it'll halve each second, 2 to halve each 1/2 seconds, etc.",
                 syntax: "x",

@@ -25,7 +25,7 @@ namespace DS4MapperUnitTests.Jsm
             StringAssert.Contains(text, "## JSM-CC (");
             StringAssert.Contains(text, "| `GYRO_SENS` | Setting | Implemented |  | 0 |  |");
             StringAssert.Contains(text, "| `HOLD_PRESS_TIME` | Setting | Implemented |  | 150 | ms |");
-            StringAssert.Contains(text, "| `TRACKBALL_DECAY` | Setting | Pending | Planned |");
+            StringAssert.Contains(text, "| `TRACKBALL_DECAY` | Setting | Implemented |");
             StringAssert.Contains(text, "| **Total** | " + JsmCommandTable.Default.Count + " |");
         }
     }

@@ -292,7 +292,7 @@ namespace DS4MapperUnitTests.Jsm
         [TestMethod]
         public void PartsWithoutAnAppFunc_AreReported_AndTheRestMerged()
         {
-            JsmMergeResult result = Merge(Baseline(), "E = ESC GYRO_OFF\nS = CALIBRATE");
+            JsmMergeResult result = Merge(Baseline(), "E = ESC SMALL_RUMBLE\nS = CALIBRATE");
             StringAssert.Contains(Funcs(result.Model, UniversalInputId.FaceButtonEast), "Escape");
             Assert.IsNull(PayloadOf(result.Model, UniversalInputId.FaceButtonSouth), "a line with nothing mergeable leaves the slot alone");
             Assert.AreEqual(2, result.Diagnostics.Count(d => d.Code == JsmDiagnosticCodes.Preserved));

@@ -2644,6 +2644,22 @@ namespace DS4MapperTest
                     }
 
                     break;
+                case OutputActionData.ActionType.GyroControl:
+                    {
+                        if (pressed != actionData.activatedEvent)
+                        {
+                            int index = (int)actionData.OutputCode;
+                            if (index > 0 && index < gyroControlHolds.Length)
+                            {
+                                gyroControlHolds[index] = Math.Max(0, gyroControlHolds[index] + (pressed ? 1 : -1));
+                                if (pressed) gyroControlPressOrder[index] = ++gyroControlSequence;
+                            }
+
+                            actionData.activatedEvent = pressed;
+                        }
+                    }
+
+                    break;
                 case OutputActionData.ActionType.RecalibrateGyro:
                     {
                         if (pressed)
@@ -3242,6 +3258,31 @@ namespace DS4MapperTest
         // The raw axes of the physical stick being processed, as the last poll reported them (set by the mapper
         // before a stick action's Prepare). JoyShockMapper keeps them per physical stick (Stick::lastX, lastY).
         internal (int X, int Y) PreviousStickAxes { get; set; }
+
+        // How many held bindings ask for the gyro trackball on each axis (GYRO_TRACKBALL, GYRO_TRACK_X, GYRO_TRACK_Y).
+        // The gyro mouse reads them, so the bindings only count and never order against the gyro action.
+        private readonly int[] gyroControlHolds = new int[9];
+        private readonly long[] gyroControlPressOrder = new long[9];
+        private long gyroControlSequence;
+        private bool GyroControlHeld(OutputActionData.GyroControlCode code) => gyroControlHolds[(int)code] > 0;
+        public bool GyroTrackballXHeld => GyroControlHeld(OutputActionData.GyroControlCode.Trackball) || GyroControlHeld(OutputActionData.GyroControlCode.TrackX);
+        public bool GyroTrackballYHeld => GyroControlHeld(OutputActionData.GyroControlCode.Trackball) || GyroControlHeld(OutputActionData.GyroControlCode.TrackY);
+        // GYRO_INV_X, GYRO_INV_Y and GYRO_INVERT: a held binding flips the gyro on its axes.
+        public bool GyroInvertXHeld => GyroControlHeld(OutputActionData.GyroControlCode.Invert) || GyroControlHeld(OutputActionData.GyroControlCode.InvertX);
+        public bool GyroInvertYHeld => GyroControlHeld(OutputActionData.GyroControlCode.Invert) || GyroControlHeld(OutputActionData.GyroControlCode.InvertY);
+        // GYRO_ON and GYRO_OFF as bindings: the one pressed last wins, as in JoyShockMapper's gyro action queue.
+        public bool? GyroForcedState
+        {
+            get
+            {
+                bool on = GyroControlHeld(OutputActionData.GyroControlCode.On);
+                bool off = GyroControlHeld(OutputActionData.GyroControlCode.Off);
+                if (on && off) return gyroControlPressOrder[(int)OutputActionData.GyroControlCode.On] > gyroControlPressOrder[(int)OutputActionData.GyroControlCode.Off];
+                if (on) return true;
+                if (off) return false;
+                return null;
+            }
+        }
 
         private readonly JsmVirtualStickMixer jsmVirtualSticks = new JsmVirtualStickMixer();
         public JsmVirtualStickMixer JsmVirtualSticks => jsmVirtualSticks;
@@ -4133,6 +4174,7 @@ namespace DS4MapperTest
 
             actionProfile.CurrentActionSet.ReleaseActions(this, true);
             ReleaseAllPendingReleaseFuns();
+            Array.Clear(gyroControlHolds, 0, gyroControlHolds.Length);
 
             editActionSet = null;
             editLayer = null;

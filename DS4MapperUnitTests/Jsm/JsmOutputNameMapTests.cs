@@ -30,6 +30,9 @@ namespace DS4MapperUnitTests.Jsm
                     case JsmOutputKind.MouseWheel:
                         Assert.IsTrue(Enum.IsDefined(typeof(OutputActionDataSerializer.MouseWheelAliases), entry.Code), entry.Name);
                         break;
+                    case JsmOutputKind.GyroControl:
+                        Assert.IsTrue(Enum.IsDefined(typeof(OutputActionData.GyroControlCode), (int)entry.Code), entry.Name);
+                        break;
                     default:
                         Assert.IsTrue(Enum.IsDefined(typeof(JoypadActionCodes), entry.Code), entry.Name);
                         break;
@@ -48,6 +51,10 @@ namespace DS4MapperUnitTests.Jsm
                         break;
                     case JsmOutputKind.MouseWheel:
                         Assert.AreEqual(OutputActionData.ActionType.MouseWheel, loaded.OutputType, entry.Name);
+                        Assert.AreEqual((int)entry.Code, loaded.OutputCode, entry.Name);
+                        break;
+                    case JsmOutputKind.GyroControl:
+                        Assert.AreEqual(OutputActionData.ActionType.GyroControl, loaded.OutputType, entry.Name);
                         Assert.AreEqual((int)entry.Code, loaded.OutputCode, entry.Name);
                         break;
                     default:
@@ -80,7 +87,8 @@ namespace DS4MapperUnitTests.Jsm
             foreach (string name in JsmOutputNameMap.Names)
             {
                 JsmKeyKind kind = JsmKeyNames.Classify(name);
-                Assert.IsTrue(kind == JsmKeyKind.Key || kind == JsmKeyKind.Gamepad, name + " is " + kind);
+                bool gyroControl = kind == JsmKeyKind.GyroAction && name.StartsWith("GYRO_", StringComparison.Ordinal);
+                Assert.IsTrue(kind == JsmKeyKind.Key || kind == JsmKeyKind.Gamepad || gyroControl, name + " is " + kind);
             }
 
             List<string> missing = JsmKeyNames.AllKeyNames
@@ -98,7 +106,7 @@ namespace DS4MapperUnitTests.Jsm
                 Assert.IsFalse(JsmOutputNameMap.TryCreateFragment(name, out _));
             }
 
-            foreach (string name in new[] { "NONE", "CALIBRATE", "GYRO_OFF", "GYRO_INVERT", "R0F0F", "SMALL_RUMBLE" })
+            foreach (string name in new[] { "NONE", "CALIBRATE", "R0F0F", "SMALL_RUMBLE" })
             {
                 Assert.IsFalse(JsmOutputNameMap.TryCreateFragment(name, out _), name);
             }

@@ -371,7 +371,7 @@ namespace DS4MapperUnitTests.Jsm
             CollectionAssert.IsSubsetOf(new[] { JoypadActionCodes.BtnLSideL, JoypadActionCodes.BtnLSideR, JoypadActionCodes.BtnRSideL, JoypadActionCodes.BtnRSideR },
                 candidates.ToArray());
             Assert.IsTrue(JsmSideButtons.SameSide(JsmButton.LSL, JsmButton.LSR) && JsmSideButtons.SameSide(JsmButton.RSL, JsmButton.RSR));
-            Assert.IsFalse(JsmOutputNameMap.TryCreateFragment("GYRO_OFF", out _) || JsmOutputNameMap.TryCreateFragment("GYRO_INVERT", out _));
+            Assert.IsFalse(JsmOutputNameMap.TryCreateFragment("SMALL_RUMBLE", out _) || JsmOutputNameMap.TryCreateFragment("CALIBRATE", out _));
 
             JsmButtonSplit split = JsmButtonSlot.Split(simA);
             Assert.AreEqual(JsmReadKind.UiOnly, split.Read.Kind);

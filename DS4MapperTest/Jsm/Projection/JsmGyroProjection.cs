@@ -33,6 +33,7 @@ namespace DS4MapperTest.Jsm.Projection
             "ACCEL_SIGMOID_WIDTH", "ACCEL_JUMP_TAU", "ONE_EURO_FILTER", "ONE_EURO_MIN_CUTOFF", "ONE_EURO_SPEED_COEFF",
             "GYRO_ANGLE_SNAP", "GYRO_ANGLE_SNAP_EASE", "ROLL_CONTRIBUTION", "GYRO_SMOOTHING_DECAY",
             "DECEL_BRAKE_STRENGTH", "DECEL_BRAKE_THRESHOLD",
+            "TRACKBALL_DECAY",
         };
 
         private const string NoGyroButton = "NO_GYRO_BUTTON";
@@ -51,6 +52,7 @@ namespace DS4MapperTest.Jsm.Projection
             "ACCEL_SIGMOID_WIDTH", "ACCEL_JUMP_TAU", "ONE_EURO_MIN_CUTOFF", "ONE_EURO_SPEED_COEFF",
             "GYRO_ANGLE_SNAP", "GYRO_ANGLE_SNAP_EASE", "ROLL_CONTRIBUTION", "GYRO_SMOOTHING_DECAY",
             "DECEL_BRAKE_STRENGTH", "DECEL_BRAKE_THRESHOLD",
+            "TRACKBALL_DECAY",
         };
 
         // ONE_EURO_FILTER is a macro, so it is not one of the keys above.
@@ -226,6 +228,11 @@ namespace DS4MapperTest.Jsm.Projection
             {
                 ResetIfLineGone(BrakeGroup, ApplyFilter(state, settings, report, BrakeGroup, "updated the gyro deceleration brake"));
             }
+
+            if (Writes(TrackballGroup))
+            {
+                ResetIfLineGone(TrackballGroup, ApplyTrackball(state, settings, report));
+            }
         }
 
         private static string DefaultText(JsmScriptState state, string group)
@@ -260,6 +267,9 @@ namespace DS4MapperTest.Jsm.Projection
         // curve settings (ACCEL_*) are part of the sensitivity group, and ROLL_CONTRIBUTION of the space group.
         internal const string DecayGroup = "GYRO_SMOOTHING_DECAY";
         internal const string EuroGroup = "ONE_EURO_FILTER";
+
+        // TRACKBALL_DECAY: how fast a held gyro trackball slows down (GYRO_TRACKBALL, GYRO_TRACK_X and GYRO_TRACK_Y buttons).
+        internal const string TrackballGroup = "TRACKBALL_DECAY";
         internal const string EuroValuesGroup = "ONE_EURO_MIN_CUTOFF";
         internal const string SnapGroup = "GYRO_ANGLE_SNAP";
         internal const string BrakeGroup = "DECEL_BRAKE_STRENGTH";
@@ -291,7 +301,7 @@ namespace DS4MapperTest.Jsm.Projection
         internal static readonly string[] Groups =
         {
             SensitivityGroup, SpaceGroup, HorizontalSourceGroup, VerticalSourceGroup, HorizontalAxisGroup, VerticalAxisGroup, ButtonGroup, OutputGroup, SmoothGroup, CutoffGroup,
-            DecayGroup, EuroGroup, EuroValuesGroup, SnapGroup, BrakeGroup,
+            DecayGroup, EuroGroup, EuroValuesGroup, SnapGroup, BrakeGroup, TrackballGroup,
         };
 
         // The script variables of each group.
@@ -316,6 +326,7 @@ namespace DS4MapperTest.Jsm.Projection
             [EuroValuesGroup] = new[] { "ONE_EURO_MIN_CUTOFF", "ONE_EURO_SPEED_COEFF" },
             [SnapGroup] = new[] { "GYRO_ANGLE_SNAP", "GYRO_ANGLE_SNAP_EASE" },
             [BrakeGroup] = new[] { "DECEL_BRAKE_STRENGTH", "DECEL_BRAKE_THRESHOLD" },
+            [TrackballGroup] = new[] { "TRACKBALL_DECAY" },
         };
 
         // The commands whose lines a group writes, in the order it writes them.
@@ -351,6 +362,7 @@ namespace DS4MapperTest.Jsm.Projection
             [EuroValuesGroup] = new[] { "GyroOneEuroMinCutoff", "GyroOneEuroSpeedCoeff" },
             [SnapGroup] = new[] { "GyroAngleSnapDegrees", "GyroSmoothAngleSnap" },
             [BrakeGroup] = new[] { "DecelBrakeStrength", "DecelBrakeThreshold" },
+            [TrackballGroup] = new[] { "GyroTrackballDecay" },
         };
 
         private static bool HasLine(JsmScriptState state, string group)
@@ -462,6 +474,7 @@ namespace DS4MapperTest.Jsm.Projection
             reads[EuroValuesGroup] = Guarded(() => ReadFilter(settings, EuroValuesGroup));
             reads[SnapGroup] = Guarded(() => ReadSnap(settings));
             reads[BrakeGroup] = Guarded(() => ReadFilter(settings, BrakeGroup));
+            reads[TrackballGroup] = Guarded(() => ReadTrackball(settings));
             return reads;
         }
 
@@ -548,6 +561,36 @@ namespace DS4MapperTest.Jsm.Projection
             {
                 string key = state.Settings.TryGetExplicit(keys.FirstText, JsmButton.NONE, out _) ? keys.FirstText : keys.SecondText;
                 report.Add(new JsmMergeEntry(JsmMergeEntryKind.Changed, key, UniversalInputId.Gyroscope.ToString(), what, 0, LineOf(state, key)));
+            }
+
+            return changed;
+        }
+
+
+        // ---- TRACKBALL_DECAY -------------------------------------------------------------------------------
+
+        private const double DefaultTrackballDecay = 1.0;
+
+        private static JsmSettingRead ReadTrackball(JObject settings)
+        {
+            if (!TryNumber(settings, "GyroTrackballDecay", DefaultTrackballDecay, out double decay)) return Unreadable("GyroTrackballDecay");
+            string why = ThresholdProblem("GyroTrackballDecay", decay);
+            if (why != null) return JsmSettingRead.UiOnly(why, true);
+            if (decay == DefaultTrackballDecay) return JsmSettingRead.Default;
+
+            JsmSettingLine line = new JsmSettingLine("TRACKBALL_DECAY", Sync.JsmFormat.Number(decay));
+            why = Trial(settings, copy => SetOrKeepDefault(copy, "GyroTrackballDecay", decay, DefaultTrackballDecay));
+            return why != null ? JsmSettingRead.UiOnly(why, true) : JsmSettingRead.Exact(line);
+        }
+
+        private static bool ApplyTrackball(JsmScriptState state, JObject settings, JsmMergeReport report)
+        {
+            double decay = JsmNumber.ToModelValue(state.Settings.Get("TRACKBALL_DECAY").X);
+            bool changed = SetOrKeepDefault(settings, "GyroTrackballDecay", decay, DefaultTrackballDecay);
+            if (changed && HasAnyExplicit(state, "TRACKBALL_DECAY"))
+            {
+                report.Add(new JsmMergeEntry(JsmMergeEntryKind.Changed, "TRACKBALL_DECAY", UniversalInputId.Gyroscope.ToString(),
+                    "updated the gyro trackball decay", 0, LineOf(state, "TRACKBALL_DECAY")));
             }
 
             return changed;
@@ -1396,6 +1439,7 @@ namespace DS4MapperTest.Jsm.Projection
             ["GyroSmoothAngleSnap"] = false,
             ["DecelBrakeStrength"] = 0.0,
             ["DecelBrakeThreshold"] = 25.0,
+            ["GyroTrackballDecay"] = 1.0,
         };
 
         private const string AppDefaultCurve = "None";
