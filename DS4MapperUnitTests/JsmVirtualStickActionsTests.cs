@@ -49,6 +49,8 @@ namespace DS4MapperUnitTests
             Assert.IsTrue(row.Choices.Contains("Aim") && row.Choices.Contains("HybridAim"));
             row.ChoiceValue = "MouseRing";
             Assert.IsInstanceOfType(BaseLayer(profile).stickActionDict["MotionStick"], typeof(StickMouseRing));
+            row.ChoiceValue = "ScrollWheel";
+            Assert.IsInstanceOfType(BaseLayer(profile).stickActionDict["MotionStick"], typeof(StickCircular));
         }
     }
 }

@@ -216,6 +216,10 @@ namespace DS4MapperTest.StickActions
             activeEvent = active;
         }
 
+        // SCROLL_WHEEL on a virtual stick (the motion stick, the touch stick): the pulse held now, -1 counter-clockwise (left), 1 clockwise (right),
+        // 0 none. The mapper presses the stick's left and right virtual buttons (MLEFT, MRIGHT, TLEFT, TRIGHT) for it.
+        public int JsmPulseDirection => pulseButton == null ? 0 : ReferenceEquals(pulseButton, counterClockwiseBtn) ? -1 : 1;
+
         private void ProcessScroll(double distance)
         {
             pulseLeftovers += distance;

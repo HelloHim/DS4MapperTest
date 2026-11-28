@@ -1791,7 +1791,7 @@ namespace DS4MapperTest.Jsm.Projection
         // The mouse modes the motion stick and the touch stick run.
         internal static readonly HashSet<string> VirtualMouseModes = new HashSet<string>(StringComparer.Ordinal)
         {
-            Aim, Flick, FlickOnly, RotateOnly, MouseRing, MouseArea, HybridAim,
+            Aim, Flick, FlickOnly, RotateOnly, MouseRing, MouseArea, HybridAim, ScrollWheel,
         };
 
         // The action of a virtual stick: the mode's baseline with the zones off (the stick has had JoyShockMapper's zones already).

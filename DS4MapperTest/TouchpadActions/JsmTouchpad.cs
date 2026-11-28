@@ -36,6 +36,7 @@ namespace DS4MapperTest.TouchpadActions
         MouseRing,
         MouseArea,
         HybridAim,
+        ScrollWheel,
     }
 
     // The settings JsmTouchpad reads each poll (Profile).

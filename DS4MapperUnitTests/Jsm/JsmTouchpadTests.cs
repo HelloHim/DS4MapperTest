@@ -151,11 +151,11 @@ namespace DS4MapperUnitTests.Jsm
         }
 
         [TestMethod]
-        public void Merge_AModeTheAppDoesNotRun_IsReported()
+        public void Merge_ScrollWheel_IsKeptAndSetsUpTheTouchStickAction()
         {
             JsmMergeResult result = JsmMergeTestKit.Merge(JsmMergeTestKit.Baseline(), "TOUCH_STICK_MODE = SCROLL_WHEEL");
-            Assert.IsNull(result.Model.ProfileSettings?["TouchStickMode"]);
-            Assert.IsTrue(result.Report.Of(JsmMergeEntryKind.NotMerged).Any(entry => entry.Subject == "TOUCH_STICK_MODE"));
+            Assert.AreEqual("ScrollWheel", result.Model.ProfileSettings["TouchStickMode"]?.ToString());
+            Assert.IsNotNull(JsmMergeTestKit.PayloadOf(result.Model, UniversalInputId.TouchStick));
         }
 
         // The processor on its own: the grid index is JoyShockMapper's for a sweep of positions and grid sizes.

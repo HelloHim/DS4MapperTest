@@ -76,6 +76,49 @@ namespace DS4MapperUnitTests.Jsm
             Assert.IsTrue(rig.MouseX - flatX > 10, "tilted right moves the mouse right: " + (rig.MouseX - flatX));
         }
 
+        // Turns the controller round at a fixed tilt: the stick angle goes from 'from' by 'step' degrees a poll, and what was pressed on the way comes back.
+        private static HashSet<string> Circle(JsmRig rig, double from, double step, int polls, string[] outputs)
+        {
+            HashSet<string> pressed = new HashSet<string>();
+            double tilt = 60.0 * Math.PI / 180.0;
+            for (int i = 0; i < polls; i++)
+            {
+                double angle = (from + step * i) * Math.PI / 180.0;
+                rig.SetAccel(G * Math.Sin(tilt) * Math.Cos(angle), G * Math.Cos(tilt), -G * Math.Sin(tilt) * Math.Sin(angle)).Tick(10);
+                foreach (string output in outputs) if (rig.IsDown(output)) pressed.Add(output);
+            }
+
+            return pressed;
+        }
+
+        [TestMethod]
+        public void MotionStick_ScrollWheel_TurningTheControllerRoundPulsesMLeftAndMRight()
+        {
+            string text = "MOTION_STICK_MODE = SCROLL_WHEEL\nSCROLL_SENS = 30\nMOTION_DEADZONE_INNER = 5\nMOTION_DEADZONE_OUTER = 100\nMLEFT = A\nMRIGHT = B";
+            JsmRig counter = JsmRig.FromText(text);
+            counter.SetAccel(0, G, 0).Tick(500);
+            HashSet<string> left = Circle(counter, 0, 5, 150, new[] { "A", "B" });
+            Assert.IsTrue(left.Contains("A") && !left.Contains("B"), "counter-clockwise pulses MLEFT: " + string.Join(",", left));
+
+            JsmRig clockwise = JsmRig.FromText(text);
+            clockwise.SetAccel(0, G, 0).Tick(500);
+            HashSet<string> right = Circle(clockwise, 0, -5, 150, new[] { "A", "B" });
+            Assert.IsTrue(right.Contains("B") && !right.Contains("A"), "clockwise pulses MRIGHT: " + string.Join(",", right));
+        }
+
+        [TestMethod]
+        public void MotionStick_ScrollWheel_Merge_SetsUpACircularWithScrollSens()
+        {
+            JsmMergeResult result = JsmMergeTestKit.Merge(JsmMergeTestKit.Baseline(), "MOTION_STICK_MODE = SCROLL_WHEEL\nSCROLL_SENS = 45\nMLEFT = A");
+            JObject payload = JsmMergeTestKit.PayloadOf(result.Model, UniversalInputId.MotionStick);
+            Assert.AreEqual("StickCircularAction", payload["ActionMode"]?.ToString());
+            Assert.AreEqual(45.0, payload["Settings"]["DegreesPerPulse"].Value<double>());
+            string text = JsmExporter.Generate(result.Model).Text;
+            StringAssert.Contains(text, "MOTION_STICK_MODE = SCROLL_WHEEL");
+            StringAssert.Contains(text, "SCROLL_SENS = 45");
+            StringAssert.Contains(text, "MLEFT = A");
+        }
+
         [TestMethod]
         public void MotionStick_NoMouse_RunsNoAction()
         {

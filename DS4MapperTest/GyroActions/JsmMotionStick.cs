@@ -31,6 +31,7 @@ namespace DS4MapperTest.GyroActions
         MouseRing,
         MouseArea,
         HybridAim,
+        ScrollWheel,
     }
 
     public struct JsmMotionStickSettings

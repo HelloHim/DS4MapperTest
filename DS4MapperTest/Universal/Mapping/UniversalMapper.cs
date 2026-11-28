@@ -618,8 +618,8 @@ namespace DS4MapperTest.Universal.Mapping
             touchDrive0.Update(touchKind, touchTarget, output.Stick0, profile, (float)currentLatency, JsmVirtualSticks, WriteJsmVirtualStick);
             touchDrive1.Update(touchKind, touchTarget, output.Stick1, profile, (float)currentLatency, JsmVirtualSticks, WriteJsmVirtualStick);
             currentLayer.stickActionDict.TryGetValue("TouchStick", out StickMapAction touchAction);
-            DriveVirtualMouseStick(touchAction, IsMouseMode(profile.TouchStickMode), output.Stick0);
-            DriveVirtualMouseStick(SecondTouchStickAction(touchAction), IsMouseMode(profile.TouchStickMode), output.Stick1);
+            DriveVirtualMouseStick(touchAction, IsMouseMode(profile.TouchStickMode), output.Stick0, UniversalInputId.TouchStickLeft, UniversalInputId.TouchStickRight);
+            DriveVirtualMouseStick(SecondTouchStickAction(touchAction), IsMouseMode(profile.TouchStickMode), output.Stick1, UniversalInputId.TouchStickLeft, UniversalInputId.TouchStickRight);
             for (int i = 0; i < TouchpadActions.JsmTouchpad.MaxGridButtons; i++)
             {
                 if ((output.Grid & (1 << i)) != 0) virtualPressed.Add((UniversalInputId)((int)UniversalInputId.TouchGrid1 + i));
@@ -725,7 +725,7 @@ namespace DS4MapperTest.Universal.Mapping
         internal static bool IsMouseMode(GyroActions.JsmMotionStickMode mode) => mode >= GyroActions.JsmMotionStickMode.Aim;
         internal static bool IsMouseMode(TouchpadActions.JsmTouchStickMode mode) => mode >= TouchpadActions.JsmTouchStickMode.Aim;
 
-        private void DriveVirtualMouseStick(StickMapAction action, bool mouseMode, in StickActions.JsmVirtualStickInput input)
+        private void DriveVirtualMouseStick(StickMapAction action, bool mouseMode, in StickActions.JsmVirtualStickInput input, UniversalInputId pulseLeft, UniversalInputId pulseRight)
         {
             if (action == null) return;
             if (!mouseMode)
@@ -736,7 +736,16 @@ namespace DS4MapperTest.Universal.Mapping
 
             PreviousStickAxes = (UniversalLegacyBindingMap.ScaleStickAxis(input.PreviousX), UniversalLegacyBindingMap.ScaleStickAxis(input.PreviousY));
             action.Prepare(this, UniversalLegacyBindingMap.ScaleStickAxis(input.StickX), UniversalLegacyBindingMap.ScaleStickAxis(input.StickY));
-            if (action.active)
+            if (action is StickCircular scroll)
+            {
+                // SCROLL_WHEEL: a pulse is held over several polls, so the action stays running; the pulse presses the stick's left or right
+                // virtual button (MLEFT and MRIGHT, TLEFT and TRIGHT), which carry the bindings the text gives them.
+                virtualMouseActive.Add(action);
+                if (action.active) action.Event(this);
+                if (scroll.JsmPulseDirection < 0) virtualPressed.Add(pulseLeft);
+                else if (scroll.JsmPulseDirection > 0) virtualPressed.Add(pulseRight);
+            }
+            else if (action.active)
             {
                 virtualMouseActive.Add(action);
                 action.Event(this);
@@ -790,7 +799,7 @@ namespace DS4MapperTest.Universal.Mapping
             DriveVirtualMouseStick(motionAction, IsMouseMode(settings.Mode), new StickActions.JsmVirtualStickInput
             {
                 StickX = output.StickX, StickY = output.StickY, StickLength = output.StickLength, PreviousX = output.PreviousX, PreviousY = output.PreviousY,
-            });
+            }, UniversalInputId.MotionStickLeft, UniversalInputId.MotionStickRight);
             if (output.Up) virtualPressed.Add(UniversalInputId.MotionStickUp);
             if (output.Down) virtualPressed.Add(UniversalInputId.MotionStickDown);
             if (output.Left) virtualPressed.Add(UniversalInputId.MotionStickLeft);
