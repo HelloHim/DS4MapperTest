@@ -397,6 +397,31 @@
                                 <ColumnDefinition Width="170"/>
                                 <ColumnDefinition Width="Auto"/>
                             </Grid.ColumnDefinitions>
+                            <TextBlock Grid.Column="0" Text="Virtual Stick Shape" Style="{StaticResource JsmccLabelText}"/>
+                            <ComboBox Grid.Column="1" ItemsSource="{Binding JsmShapeChoices}" SelectedItem="{Binding JsmShape}"
+                                      Style="{StaticResource JsmccComboBoxStyle}" MinWidth="160"/>
+                        </Grid>
+                        <Grid Margin="0,6,0,0">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="170"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Grid.Column="0" Text="Stick Power" Style="{StaticResource JsmccLabelText}"/>
+                            <hc:NumericUpDown Grid.Column="1" Minimum="0" Maximum="10" DecimalPlaces="2" Increment="0.1" Width="110"
+                                              Value="{Binding StickPower, Mode=TwoWay}"/>
+                        </Grid>
+                        <TextBlock Text="With JoyShockMapper Output on: Stick is LEFT_STICK or RIGHT_STICK; AngleToX and AngleToY turn the stick's angle into one axis (the angle settings are on the Other page); WindX winds up an axis as the stick is turned round (the wind settings are on the Other page)."
+                                   Style="{StaticResource JsmccMutedText}" TextWrapping="Wrap" Margin="0,4,0,0"/>
+                    </StackPanel>
+                </Border>
+
+                <Border Style="{StaticResource ModeRowBorder}">
+                    <StackPanel>
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="170"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
                             <TextBlock Grid.Column="0" Text="JoyShockMapper Output" Style="{StaticResource JsmccLabelText}"/>
                             <CheckBox Grid.Column="1" IsChecked="{Binding JsmOutput}" Style="{StaticResource JsmccToggleStyle}" VerticalAlignment="Center"/>
                         </Grid>

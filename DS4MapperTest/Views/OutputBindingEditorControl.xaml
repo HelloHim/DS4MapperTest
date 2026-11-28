@@ -294,6 +294,23 @@
                 </WrapPanel>
             </TabItem>
 
+            <TabItem x:Name="gyroControlBindTab"
+                     Header="Gyro Control">
+                <StackPanel Margin="0,10,0,0">
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock Text="Action" Style="{StaticResource EditorFieldLabel}"/>
+                        <ComboBox ItemsSource="{Binding GyroControlItems}"
+                                  SelectedIndex="{Binding SelectedGyroControlIndex, Mode=TwoWay}"
+                                  DisplayMemberPath="DisplayName"
+                                  MinWidth="180"
+                                  Style="{StaticResource JsmccComboBoxStyle}"/>
+                    </StackPanel>
+                    <TextBlock Text="While held: the trackball keeps the cursor rolling with the last gyro speed (Trackball Decay on the gyro page sets how fast it slows), invert flips the gyro on its axes, and on or off overrides the gyro button (the one pressed last wins). JoyShockMapper's GYRO_TRACKBALL, GYRO_INVERT, GYRO_ON and GYRO_OFF."
+                               Style="{StaticResource JsmccMutedText}"
+                               TextWrapping="Wrap" Margin="0,8,0,0"/>
+                </StackPanel>
+            </TabItem>
+
             <TabItem x:Name="recalibrateGyroBindTab"
                      Header="Recalibrate Gyro">
                 <StackPanel Margin="0,10,0,0">

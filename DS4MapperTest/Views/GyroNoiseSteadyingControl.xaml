@@ -338,6 +338,28 @@
 
                 <Border Style="{StaticResource JsmccCardBorder}">
                     <StackPanel>
+                        <TextBlock Text="Trackball" Style="{StaticResource JsmccCardTitle}" Margin="0,0,0,6"
+                                   ToolTip="JoyShockMapper custom curve's gyro trackball (TRACKBALL_DECAY with the GYRO_TRACKBALL, GYRO_TRACK_X and GYRO_TRACK_Y bindings): while a trackball binding is held the cursor keeps rolling with the last gyro speed and slows down."/>
+                        <Border Style="{StaticResource NoiseRowBorder}">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="190"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Grid.Column="0" Text="Decay" Style="{StaticResource NoiseRowLabel}"
+                                           ToolTip="TRACKBALL_DECAY. How quickly a held trackball slows down: the speed halves this many times a second. 0 never slows down."/>
+                                <StackPanel Grid.Column="1" Orientation="Horizontal">
+                                    <hc:NumericUpDown Minimum="0.0" Maximum="1000.0" DecimalPlaces="2" Increment="0.1"
+                                                      Width="110" Style="{StaticResource JsmccNumericUpDownStyle}"
+                                                      Value="{Binding GyroTrackballDecay, FallbackValue='1.0'}"/>
+                                </StackPanel>
+                            </Grid>
+                        </Border>
+                    </StackPanel>
+                </Border>
+
+                <Border Style="{StaticResource JsmccCardBorder}">
+                    <StackPanel>
                         <TextBlock Text="Angle Snap" Style="{StaticResource JsmccCardTitle}" Margin="0,0,0,6"/>
 
                         <Border Style="{StaticResource NoiseRowBorder}">

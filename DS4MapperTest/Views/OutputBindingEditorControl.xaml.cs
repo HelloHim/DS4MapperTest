@@ -109,6 +109,17 @@ namespace DS4MapperTest.Views
 
                 DataContext = buttonActionEditVM;
             }
+            else if (gyroControlBindTab?.IsSelected == true)
+            {
+                DataContext = null;
+
+                if (buttonActionEditVM.SelectedGyroControlIndex < 0)
+                {
+                    buttonActionEditVM.AssignGyroControl(MapperUtil.OutputActionData.GyroControlCode.Trackball);
+                }
+
+                DataContext = buttonActionEditVM;
+            }
             else if (recalibrateGyroBindTab?.IsSelected == true)
             {
                 DataContext = null;

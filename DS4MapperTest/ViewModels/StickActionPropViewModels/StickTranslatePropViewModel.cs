@@ -293,6 +293,49 @@ namespace DS4MapperTest.ViewModels.StickActionPropViewModels
         }
         public event EventHandler JsmOutputChanged;
 
+        // JSM-CC's stick modes on the virtual stick output: the stick itself, or the angle to one axis, or winding.
+        public IReadOnlyList<string> JsmShapeChoices { get; } = new[] { "Stick", "AngleToX", "AngleToY", "WindX" };
+
+        public string JsmShape
+        {
+            get => action.JsmShape.ToString();
+            set
+            {
+                if (!Enum.TryParse(value, out JsmStickShape shape) || action.JsmShape == shape) return;
+                action.JsmShape = shape;
+                if (!action.ChangedProperties.Contains(StickTranslate.PropertyKeyStrings.JSM_SHAPE))
+                {
+                    action.ChangedProperties.Add(StickTranslate.PropertyKeyStrings.JSM_SHAPE);
+                }
+
+                action.RaiseNotifyPropertyChange(mapper, StickTranslate.PropertyKeyStrings.JSM_SHAPE);
+                JsmShapeChanged?.Invoke(this, EventArgs.Empty);
+                ActionPropertyChanged?.Invoke(this, EventArgs.Empty);
+            }
+        }
+        public event EventHandler JsmShapeChanged;
+
+        // STICK_POWER of the angle-to modes.
+        public double StickPower
+        {
+            get => action.StickPower;
+            set
+            {
+                double clamped = Math.Clamp(double.IsFinite(value) ? value : 1.0, 0.0, 10.0);
+                if (action.StickPower == clamped) return;
+                action.StickPower = clamped;
+                if (!action.ChangedProperties.Contains(StickTranslate.PropertyKeyStrings.STICK_POWER))
+                {
+                    action.ChangedProperties.Add(StickTranslate.PropertyKeyStrings.STICK_POWER);
+                }
+
+                action.RaiseNotifyPropertyChange(mapper, StickTranslate.PropertyKeyStrings.STICK_POWER);
+                StickPowerChanged?.Invoke(this, EventArgs.Empty);
+                ActionPropertyChanged?.Invoke(this, EventArgs.Empty);
+            }
+        }
+        public event EventHandler StickPowerChanged;
+
         public string SquareStickRoundness
         {
             get => action.SquareStickRoundness.ToString("N2");

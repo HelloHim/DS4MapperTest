@@ -1880,6 +1880,61 @@ namespace DS4MapperTest.ViewModels
             CameraTurnActiveChanged?.Invoke(this, EventArgs.Empty);
         }
 
+        // JoyShockMapper's gyro bindings (GYRO_TRACKBALL, GYRO_TRACK_X, GYRO_TRACK_Y, GYRO_INV_X, GYRO_INV_Y, GYRO_INVERT, GYRO_ON, GYRO_OFF).
+        public sealed class GyroControlItem
+        {
+            public string DisplayName { get; set; }
+            public OutputActionData.GyroControlCode Code { get; set; }
+        }
+
+        private static readonly List<GyroControlItem> gyroControlItems = new List<GyroControlItem>
+        {
+            new GyroControlItem { DisplayName = "Trackball (both axes)", Code = OutputActionData.GyroControlCode.Trackball },
+            new GyroControlItem { DisplayName = "Trackball X", Code = OutputActionData.GyroControlCode.TrackX },
+            new GyroControlItem { DisplayName = "Trackball Y", Code = OutputActionData.GyroControlCode.TrackY },
+            new GyroControlItem { DisplayName = "Invert gyro", Code = OutputActionData.GyroControlCode.Invert },
+            new GyroControlItem { DisplayName = "Invert gyro X", Code = OutputActionData.GyroControlCode.InvertX },
+            new GyroControlItem { DisplayName = "Invert gyro Y", Code = OutputActionData.GyroControlCode.InvertY },
+            new GyroControlItem { DisplayName = "Gyro on", Code = OutputActionData.GyroControlCode.On },
+            new GyroControlItem { DisplayName = "Gyro off", Code = OutputActionData.GyroControlCode.Off },
+        };
+        public IReadOnlyList<GyroControlItem> GyroControlItems => gyroControlItems;
+
+        public int SelectedGyroControlIndex
+        {
+            get
+            {
+                if (selectedSlotItemIndex < 0) return -1;
+                OutputActionData data = slotItems[selectedSlotItemIndex].Data;
+                if (data.OutputType != OutputActionData.ActionType.GyroControl) return -1;
+                return gyroControlItems.FindIndex(item => (int)item.Code == data.OutputCode);
+            }
+            set
+            {
+                if (value < 0 || value >= gyroControlItems.Count || value == SelectedGyroControlIndex) return;
+                AssignGyroControl(gyroControlItems[value].Code);
+            }
+        }
+
+        public void AssignGyroControl(OutputActionData.GyroControlCode code)
+        {
+            if (selectedSlotItemIndex <= -1) return;
+
+            OutputSlotItem item = slotItems[selectedSlotItemIndex];
+            mapper.ProcessMappingChangeAction(() =>
+            {
+                currentAction.Release(mapper, ignoreReleaseActions: true);
+                OutputActionData tempData = item.Data;
+                tempData.Reset();
+                tempData.OutputType = OutputActionData.ActionType.GyroControl;
+                tempData.OutputCode = (int)code;
+            });
+
+            ResetComboBoxIndex(ActionComboBoxTypes.None);
+            PostSlotChangeChecks();
+            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(SelectedGyroControlIndex)));
+        }
+
         public void AssignRecalibrateGyro()
         {
             if (selectedSlotItemIndex <= -1) return;

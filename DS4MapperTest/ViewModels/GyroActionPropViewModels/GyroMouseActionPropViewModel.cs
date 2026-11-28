@@ -186,6 +186,21 @@ namespace DS4MapperTest.ViewModels.GyroActionPropViewModels
         }
         public event EventHandler DecelBrakeThresholdChanged;
 
+        public double GyroTrackballDecay
+        {
+            get => action.mouseParams.gyroTrackballDecay;
+            set
+            {
+                if (!_modelReady) return;
+                double clamped = Math.Clamp(double.IsFinite(value) ? value : GyroMouseParams.GYRO_TRACKBALL_DECAY_DEFAULT, 0.0, 1000.0);
+                if (action.mouseParams.gyroTrackballDecay == clamped) return;
+                action.mouseParams.gyroTrackballDecay = clamped;
+                GyroTrackballDecayChanged?.Invoke(this, EventArgs.Empty);
+                ActionPropertyChanged?.Invoke(this, EventArgs.Empty);
+            }
+        }
+        public event EventHandler GyroTrackballDecayChanged;
+
         public double SigmoidMid
         {
             get => action.mouseParams.sigmoidMid;
@@ -1732,6 +1747,13 @@ namespace DS4MapperTest.ViewModels.GyroActionPropViewModels
         }
         public event EventHandler HighlightDecelBrakeThresholdChanged;
 
+        public bool HighlightGyroTrackballDecay
+        {
+            get => action.ParentAction == null ||
+                baseAction.ChangedProperties.Contains(GyroMouse.PropertyKeyStrings.GYRO_TRACKBALL_DECAY);
+        }
+        public event EventHandler HighlightGyroTrackballDecayChanged;
+
         public bool HighlightSigmoidMid
         {
             get => action.ParentAction == null ||
@@ -2035,6 +2057,7 @@ namespace DS4MapperTest.ViewModels.GyroActionPropViewModels
             GyroOneEuroSpeedCoeffChanged += GyroMouseActionPropViewModel_GyroOneEuroSpeedCoeffChanged;
             DecelBrakeStrengthChanged += GyroMouseActionPropViewModel_DecelBrakeStrengthChanged;
             DecelBrakeThresholdChanged += GyroMouseActionPropViewModel_DecelBrakeThresholdChanged;
+            GyroTrackballDecayChanged += GyroMouseActionPropViewModel_GyroTrackballDecayChanged;
             SigmoidMidChanged += GyroMouseActionPropViewModel_SigmoidMidChanged;
             SigmoidWidthChanged += GyroMouseActionPropViewModel_SigmoidWidthChanged;
             JumpTauChanged += GyroMouseActionPropViewModel_JumpTauChanged;
@@ -2761,6 +2784,21 @@ namespace DS4MapperTest.ViewModels.GyroActionPropViewModels
             });
 
             HighlightDecelBrakeThresholdChanged?.Invoke(this, EventArgs.Empty);
+        }
+
+        private void GyroMouseActionPropViewModel_GyroTrackballDecayChanged(object sender, EventArgs e)
+        {
+            if (!action.ChangedProperties.Contains(GyroMouse.PropertyKeyStrings.GYRO_TRACKBALL_DECAY))
+            {
+                action.ChangedProperties.Add(GyroMouse.PropertyKeyStrings.GYRO_TRACKBALL_DECAY);
+            }
+
+            ExecuteInMapperThread(() =>
+            {
+                action.RaiseNotifyPropertyChange(mapper, GyroMouse.PropertyKeyStrings.GYRO_TRACKBALL_DECAY);
+            });
+
+            HighlightGyroTrackballDecayChanged?.Invoke(this, EventArgs.Empty);
         }
 
         private void GyroMouseActionPropViewModel_SigmoidMidChanged(object sender, EventArgs e)
