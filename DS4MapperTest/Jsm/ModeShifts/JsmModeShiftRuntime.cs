@@ -1,3 +1,4 @@
+using DS4MapperTest.ButtonActions;
 using DS4MapperTest.DPadActions;
 using DS4MapperTest.GyroActions;
 using DS4MapperTest.Jsm.Commands;
@@ -42,6 +43,7 @@ namespace DS4MapperTest.Jsm.ModeShifts
             Gyro,
             Touchpad,
             DPad,
+            Button,
         }
 
         // Settings that are only the profile's own bookkeeping, never a mode shift's.
@@ -58,6 +60,12 @@ namespace DS4MapperTest.Jsm.ModeShifts
         private readonly List<string> pressOrder = new List<string>();
         private readonly Dictionary<string, Variant> variants = new Dictionary<string, Variant>(StringComparer.Ordinal);
         private readonly List<Action> undo = new List<Action>();
+
+        // A button action is swapped only while no press of it is under way, so a press is never cut off: the action each button slot should
+        // hold, and the action it held before it was first swapped.
+        private readonly Dictionary<string, MapAction> buttonDesired = new Dictionary<string, MapAction>(StringComparer.Ordinal);
+        private readonly Dictionary<string, MapAction> buttonOriginals = new Dictionary<string, MapAction>(StringComparer.Ordinal);
+        private ActionLayer liveLayer;
         private Profile current;
         private UniversalProfile baseModel;
         private string appliedKey = string.Empty;
@@ -110,18 +118,24 @@ namespace DS4MapperTest.Jsm.ModeShifts
             List<ProfileModeShift> stack = pressOrder
                 .SelectMany(button => profile.ModeShifts.Where(shift => shift.Button == button)).ToList();
             string key = string.Join("|", stack.Select(shift => shift.Button + ":" + string.Join(";", shift.Lines.Select(line => line.Command + "=" + line.Value))));
-            if (key == appliedKey) return;
-
-            Restore();
-            if (stack.Count == 0) return;
-            if (!variants.TryGetValue(key, out Variant variant))
+            liveLayer = layer;
+            if (key != appliedKey)
             {
-                variant = Build(profile, layer, model, stack);
-                variants[key] = variant;
+                Restore();
+                if (stack.Count > 0)
+                {
+                    if (!variants.TryGetValue(key, out Variant variant))
+                    {
+                        variant = Build(profile, layer, model, stack);
+                        variants[key] = variant;
+                    }
+
+                    if (variant != null) Apply(profile, layer, variant);
+                    appliedKey = key;
+                }
             }
 
-            if (variant != null) Apply(profile, layer, variant);
-            appliedKey = key;
+            SettleButtons();
         }
 
         // Puts every swapped part back (the profile changed, or the mapper stopped).
@@ -129,6 +143,19 @@ namespace DS4MapperTest.Jsm.ModeShifts
         {
             Restore();
             pressOrder.Clear();
+
+            // Nothing is under way any more: the buttons go back at once.
+            if (liveLayer != null)
+            {
+                foreach (KeyValuePair<string, MapAction> pair in buttonOriginals.ToList())
+                {
+                    MapAction held = Slot(liveLayer, ActionKind.Button, pair.Key);
+                    if (held != null && !ReferenceEquals(held, pair.Value)) Place(liveLayer, ActionKind.Button, pair.Key, held, pair.Value);
+                }
+            }
+
+            buttonOriginals.Clear();
+            buttonDesired.Clear();
         }
 
         private void Restore()
@@ -136,6 +163,39 @@ namespace DS4MapperTest.Jsm.ModeShifts
             for (int i = undo.Count - 1; i >= 0; i--) undo[i]();
             undo.Clear();
             appliedKey = string.Empty;
+
+            // Every button that was swapped is to go back; each does when its press is over.
+            foreach (KeyValuePair<string, MapAction> pair in buttonOriginals) buttonDesired[pair.Key] = pair.Value;
+        }
+
+        private static bool IsIdle(MapAction action)
+        {
+            if (action is ButtonAction button) return button.IsIdle;
+            return !(action is ButtonMapAction other) || !other.active;
+        }
+
+        // Swaps each button action that is not mid press for the one it should hold.
+        private void SettleButtons()
+        {
+            if (liveLayer == null) return;
+            foreach (string id in buttonDesired.Keys.ToList())
+            {
+                MapAction wanted = buttonDesired[id];
+                MapAction held = Slot(liveLayer, ActionKind.Button, id);
+                if (held == null || ReferenceEquals(held, wanted))
+                {
+                    if (buttonOriginals.TryGetValue(id, out MapAction original) && ReferenceEquals(original, wanted))
+                    {
+                        buttonOriginals.Remove(id);
+                        buttonDesired.Remove(id);
+                    }
+
+                    continue;
+                }
+
+                if (!IsIdle(held)) continue;
+                Place(liveLayer, ActionKind.Button, id, held, wanted);
+            }
         }
 
         // ---- working out what the held shifts change --------------------------------------------------
@@ -168,6 +228,11 @@ namespace DS4MapperTest.Jsm.ModeShifts
                 Diff(ActionKind.Gyro, layer.gyroActionDict, other.gyroActionDict, layer, variant);
                 Diff(ActionKind.Touchpad, layer.touchpadActionDict, other.touchpadActionDict, layer, variant);
                 Diff(ActionKind.DPad, layer.dpadActionDict, other.dpadActionDict, layer, variant);
+
+                // A button action not yet swapped back is compared by the one it was.
+                Dictionary<string, ButtonMapAction> buttons = new Dictionary<string, ButtonMapAction>(layer.buttonActionDict, StringComparer.Ordinal);
+                foreach (KeyValuePair<string, MapAction> original in buttonOriginals) buttons[original.Key] = (ButtonMapAction)original.Value;
+                Diff(ActionKind.Button, buttons, other.buttonActionDict, layer, variant);
                 return variant;
             }
             catch (Exception exception) when (exception is InvalidOperationException || exception is ArgumentException || exception is JsonException ||
@@ -217,6 +282,14 @@ namespace DS4MapperTest.Jsm.ModeShifts
             {
                 MapAction old = Slot(layer, kind, id);
                 if (old == null) continue;
+                if (kind == ActionKind.Button)
+                {
+                    // Swapped by SettleButtons once the button is not mid press.
+                    if (!buttonOriginals.ContainsKey(id)) buttonOriginals[id] = old;
+                    buttonDesired[id] = action;
+                    continue;
+                }
+
                 Place(layer, kind, id, old, action);
                 string slotId = id;
                 ActionKind slotKind = kind;
@@ -235,7 +308,8 @@ namespace DS4MapperTest.Jsm.ModeShifts
                 case ActionKind.Trigger: layer.triggerActionDict[id] = (TriggerMapAction)to; break;
                 case ActionKind.Gyro: layer.gyroActionDict[id] = (GyroMapAction)to; break;
                 case ActionKind.Touchpad: layer.touchpadActionDict[id] = (TouchpadMapAction)to; break;
-                default: layer.dpadActionDict[id] = (DPadMapAction)to; break;
+                case ActionKind.DPad: layer.dpadActionDict[id] = (DPadMapAction)to; break;
+                default: layer.buttonActionDict[id] = (ButtonMapAction)to; break;
             }
 
             if (layer.normalActionDict.ContainsKey(id)) layer.normalActionDict[id] = to;
@@ -250,7 +324,8 @@ namespace DS4MapperTest.Jsm.ModeShifts
                 case ActionKind.Trigger: return layer.triggerActionDict.TryGetValue(id, out TriggerMapAction trigger) ? trigger : null;
                 case ActionKind.Gyro: return layer.gyroActionDict.TryGetValue(id, out GyroMapAction gyro) ? gyro : null;
                 case ActionKind.Touchpad: return layer.touchpadActionDict.TryGetValue(id, out TouchpadMapAction touchpad) ? touchpad : null;
-                default: return layer.dpadActionDict.TryGetValue(id, out DPadMapAction dpad) ? dpad : null;
+                case ActionKind.DPad: return layer.dpadActionDict.TryGetValue(id, out DPadMapAction dpad) ? dpad : null;
+                default: return layer.buttonActionDict.TryGetValue(id, out ButtonMapAction button) ? button : null;
             }
         }
     }

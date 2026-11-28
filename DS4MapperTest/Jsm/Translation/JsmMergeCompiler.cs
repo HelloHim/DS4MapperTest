@@ -550,9 +550,7 @@ namespace DS4MapperTest.Jsm.Translation
                     {
                         string subject = JsmButtons.NameOf(chord) + "," + key;
                         int line = state.Origins.TryGetSetting(key, chord, out JsmOrigin origin) ? origin.Line : 0;
-                        string shiftMessage = state.Table.TryGet(key, out JsmCommand command) && command.Info.Category == "Timing"
-                            ? "Timing settings belong to each button's own press and cannot be mode shifted in the app. This line is not applied."
-                            : null;
+                        string shiftMessage = null;
                         report.Add(new JsmMergeEntry(JsmMergeEntryKind.NotMerged, subject, null,
                             shiftMessage ?? "mode shifts of this setting are not supported yet", 0, line));
                         if (line > 0 && noted.Add((origin.File, line)))

@@ -140,8 +140,8 @@ namespace DS4MapperUnitTests.Jsm
             CollectionAssert.AreEqual(new[] { "This mode shift needs a gyro sensitivity that JoyShockMapper can describe, so it is not applied." },
                 MessagesOn(Merge(cubic, "L,GYRO_SENS = 2"), 1));
 
-            // The timing settings belong to each button's own press, so a mode shift of them is reported.
-            JsmMergeResult other = Merge(Baseline(), "L,HOLD_PRESS_TIME = 200\nL,DBL_PRESS_WINDOW = 300");
+            // These settings are ones the app does not use, so a mode shift of them is reported.
+            JsmMergeResult other = Merge(Baseline(), "L,JOYCON_GYRO_MASK = USE_BOTH\nL,JOYCON_MOTION_MASK = USE_BOTH");
             Assert.AreEqual(2, other.Diagnostics.Count(d => d.Code == JsmDiagnosticCodes.Pending));
             foreach (JsmDiagnostic diagnostic in other.Diagnostics)
             {

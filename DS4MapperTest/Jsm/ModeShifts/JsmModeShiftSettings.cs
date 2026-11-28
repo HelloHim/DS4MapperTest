@@ -67,10 +67,10 @@ namespace DS4MapperTest.Jsm.ModeShifts
             "GRID_SIZE", "VIRTUAL_CONTROLLER", "AUTOLOAD", "JSM_DIRECTORY", "SIM_PRESS_WINDOW", "TICK_TIME", "HIDE_MINIMIZED",
         };
 
-        // The timing settings belong to the buttons' own funcs, and the app settings are not the profile's to shift.
+        // The settings of the profile and its actions; the app settings are not the profile's to shift.
         private static readonly HashSet<string> Categories = new HashSet<string>(StringComparer.Ordinal)
         {
-            "Gyro", "Sticks", "Triggers", "Touchpad", "Output", "Calibration", "JSM-CC",
+            "Gyro", "Sticks", "Triggers", "Touchpad", "Output", "Calibration", "JSM-CC", "Timing",
         };
 
         // Friendlier names for the settings people reach for most; the rest are their command written as words.

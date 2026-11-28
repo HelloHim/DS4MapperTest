@@ -36,6 +36,10 @@ namespace DS4MapperTest.ButtonActions
 
         // Cleared at start of event loop. Populated during event loop
         private List<ActionFunc> activeFuns = new List<ActionFunc>();
+
+        // No press is under way: the button is up and no func is running. A mode shift swaps the action only then, so a press in progress
+        // is never cut off.
+        public bool IsIdle => !active && !stateData.state && activeFuns.Count == 0 && actionFuncCandidates.Count == 0;
         private List<ActionFunc> releaseFuns = new List<ActionFunc>();
         private List<ActionFunc> distanceFuns = new List<ActionFunc>();
         private List<int> removeFuncsCandiates = new List<int>();

@@ -108,5 +108,32 @@ namespace DS4MapperUnitTests.Jsm
             Assert.AreEqual(360.0, stick().DegreesPerSecond);
             Assert.AreEqual(1.0, stick().StickPower);
         }
+
+        [TestMethod]
+        public void TheHoldTime_CanBeShifted_AndAPressUnderWayIsNotCutOff()
+        {
+            // Tapped A, held B (JoyShockMapper's ' and _ modifiers), with a short hold time that R makes long.
+            JsmRig rig = JsmRig.FromText("HOLD_PRESS_TIME = 150\nE = A' B_\nR,HOLD_PRESS_TIME = 600");
+            rig.Tick(20);
+            MapAction original = Layer(rig).buttonActionDict["FaceButtonEast"];
+            rig.Press(UniversalInputId.FaceButtonEast).Tick(300);
+            Assert.IsTrue(rig.IsDown("B"), "without R, 300 ms is a hold");
+            rig.Release(UniversalInputId.FaceButtonEast).Tick(50);
+
+            rig.Press(UniversalInputId.RightShoulder).Tick(20);
+            Assert.AreNotSame(original, Layer(rig).buttonActionDict["FaceButtonEast"], "the button action carries R's hold time while R is held");
+            rig.RefreshClock();
+            rig.Press(UniversalInputId.FaceButtonEast).Tick(300);
+            Assert.IsFalse(rig.IsDown("B"), "with R, 300 ms is not yet a hold");
+            rig.Tick(400);
+            Assert.IsTrue(rig.IsDown("B"), "with R, 700 ms is a hold");
+
+            // R lets go mid press: the press carries on, and the original comes back afterwards.
+            rig.Release(UniversalInputId.RightShoulder).Tick(20);
+            Assert.IsTrue(rig.IsDown("B"), "the press under way is not cut off");
+            rig.Release(UniversalInputId.FaceButtonEast).Tick(50);
+            rig.Tick(20);
+            Assert.AreSame(original, Layer(rig).buttonActionDict["FaceButtonEast"]);
+        }
     }
 }

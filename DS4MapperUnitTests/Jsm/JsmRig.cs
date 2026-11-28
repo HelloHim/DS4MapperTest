@@ -127,6 +127,15 @@ namespace DS4MapperUnitTests.Jsm
             RecordEdges();
         }
 
+        // The virtual clock finds the stopwatches of the profile's actions when it is made; call this after a mode shift swapped in actions it
+        // has not seen.
+        public JsmRig RefreshClock()
+        {
+            clock = new JsmVirtualClock(Mapper.ActionProfile);
+            if (Now > 0) clock.Advance(Now);
+            return this;
+        }
+
         public JsmRig Press(UniversalInputId input)
         {
             buttons[input] = true;
