@@ -140,15 +140,13 @@ namespace DS4MapperUnitTests.Jsm
             CollectionAssert.AreEqual(new[] { "This mode shift needs a gyro sensitivity that JoyShockMapper can describe, so it is not applied." },
                 MessagesOn(Merge(cubic, "L,GYRO_SENS = 2"), 1));
 
-            JsmMergeResult other = Merge(Baseline(), "L,GYRO_SPACE = WORLD_TURN\nL,LEFT_STICK_MODE = AIM");
+            // The timing settings belong to each button's own press, so a mode shift of them is reported.
+            JsmMergeResult other = Merge(Baseline(), "L,HOLD_PRESS_TIME = 200\nL,DBL_PRESS_WINDOW = 300");
             Assert.AreEqual(2, other.Diagnostics.Count(d => d.Code == JsmDiagnosticCodes.Pending));
             foreach (JsmDiagnostic diagnostic in other.Diagnostics)
             {
-                // Stick settings have their own message since a later step.
                 string shown = JsmEditorText.Message(new JsmDiagnosticRow(diagnostic));
-                Assert.AreEqual(diagnostic.Line == 2
-                    ? "Stick mode shifts are not supported in the app yet. This line is not applied."
-                    : "The app cannot change this setting while a button is held yet, so this line has no effect.", shown);
+                Assert.AreEqual("The app cannot change this setting while a button is held yet, so this line has no effect.", shown);
                 Assert.IsFalse(JsmEditorText.HasBannedTerm(shown));
             }
         }

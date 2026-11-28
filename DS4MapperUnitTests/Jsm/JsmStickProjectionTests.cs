@@ -446,9 +446,11 @@ namespace DS4MapperUnitTests.Jsm
             Assert.AreEqual("StickPadAction", Type(result.Model, UniversalInputId.LeftStick));
             Assert.AreEqual("W", (string)JsmMergeTestKit.PayloadOf(result.Model, UniversalInputId.LeftStick)["Bindings"]["Up"]["Functions"][0]["OutputActions"][0]["Code"]);
             List<string> shown = result.Diagnostics.Where(d => d.Line == 12 || d.Line == 13).Select(d => JsmEditorText.Message(new JsmDiagnosticRow(d))).ToList();
-            // R,STICK_SENS is a mode shift the app runs now; the stick mode shift is the one that is reported.
-            CollectionAssert.AreEqual(new[] { "Stick mode shifts are not supported in the app yet. This line is not applied." }, shown);
-            Assert.AreEqual("180", (string)result.Model.ProfileSettings["ModeShifts"][0]["Lines"][0]["Value"]);
+            // Both lines are mode shifts the app runs: the stick mode and the stick speed.
+            Assert.AreEqual(0, shown.Count);
+            JArray shiftLines = (JArray)result.Model.ProfileSettings["ModeShifts"][0]["Lines"];
+            CollectionAssert.AreEqual(new[] { "RIGHT_STICK_MODE", "STICK_SENS" }, shiftLines.Select(line => (string)line["Command"]).ToArray());
+            Assert.AreEqual("180", (string)shiftLines[1]["Value"]);
 
             // The model reads back as the same lines (generation round trip).
             JsmExportTestKit.RoundTrip trip = JsmExportTestKit.Check(result.Model);
@@ -721,7 +723,6 @@ namespace DS4MapperUnitTests.Jsm
         {
             foreach (string message in new[]
             {
-                JsmMergeCompiler.StickModeShiftMessage,
                 "This stick mode is not supported in the app yet, so this line has no effect.",
                 "Ring mode INNER is not supported in the app yet, so this line has no effect.",
                 "Inverted stick aiming (a negative STICK_SENS) is not supported in the app yet, so this line has no effect.",

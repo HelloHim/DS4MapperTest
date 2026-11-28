@@ -112,7 +112,6 @@ namespace DS4MapperTest.Jsm.Translation
 
         // A stick setting held under a chord ("R,RIGHT_STICK_MODE = FLICK"): no app feature changes a stick
         // while a button is held (a later step spike g).
-        internal const string StickModeShiftMessage = "Stick mode shifts are not supported in the app yet. This line is not applied.";
 
         // The Implemented commands this merge applies (each Implemented command has one consumer):
         // every button with a model slot (SL and SR stand for two side buttons each), the timing
@@ -545,15 +544,15 @@ namespace DS4MapperTest.Jsm.Translation
                 // Setting modeshifts other than the gyro sensitivity ones (JsmGyroProjection.MergeModeshifts)
                 // are not supported yet: each line is reported once, in plain words.
                 HashSet<(string, int)> noted = new HashSet<(string, int)>();
-                foreach (string key in state.Settings.Keys.Where(key => !JsmGyroProjection.ModeshiftKeys.Contains(key) && !JsmModeShiftSettings.IsSupported(key)).OrderBy(key => key, StringComparer.Ordinal))
+                foreach (string key in state.Settings.Keys.Where(key => !JsmGyroProjection.ModeshiftKeys.Contains(key) && key != JsmSettingKeys.GyroButton && !JsmModeShiftSettings.IsSupported(key)).OrderBy(key => key, StringComparer.Ordinal))
                 {
                     foreach (JsmButton chord in state.Settings.ChordsOf(key).Where(chord => chord != JsmButton.NONE).OrderBy(chord => chord))
                     {
                         string subject = JsmButtons.NameOf(chord) + "," + key;
                         int line = state.Origins.TryGetSetting(key, chord, out JsmOrigin origin) ? origin.Line : 0;
-                        bool stick = state.Table.TryGet(key, out JsmCommand command) && command.Info.Category == "Sticks";
-                        bool trigger = JsmTriggerProjection.ImplementedCommands.Contains(key);
-                        string shiftMessage = stick ? StickModeShiftMessage : trigger ? JsmTriggerProjection.ModeShiftMessage : null;
+                        string shiftMessage = state.Table.TryGet(key, out JsmCommand command) && command.Info.Category == "Timing"
+                            ? "Timing settings belong to each button's own press and cannot be mode shifted in the app. This line is not applied."
+                            : null;
                         report.Add(new JsmMergeEntry(JsmMergeEntryKind.NotMerged, subject, null,
                             shiftMessage ?? "mode shifts of this setting are not supported yet", 0, line));
                         if (line > 0 && noted.Add((origin.File, line)))

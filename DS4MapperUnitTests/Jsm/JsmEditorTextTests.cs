@@ -276,7 +276,7 @@ namespace DS4MapperUnitTests.Jsm
         public void Hover_OfALineTheAppDoesNotRun_IsAQuietNote()
         {
             Editor editor = new Editor(Profile());
-            editor.Type("TICK_TIME = 3\r\nL,GYRO_SPACE = WORLD_TURN\r\nL,E = X\r\n");
+            editor.Type("TICK_TIME = 3\r\nL,HOLD_PRESS_TIME = 200\r\nL,E = X\r\n");
             Assert.AreEqual("No problems", editor.Vm.StatusText, "nothing is marked");
 
             JsmHoverInfo ignored = editor.Vm.Hover(1, 1);

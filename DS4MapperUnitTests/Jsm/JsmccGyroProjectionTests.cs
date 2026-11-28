@@ -356,10 +356,12 @@ namespace DS4MapperUnitTests.Jsm
         [DataRow("ZL,ACCEL_CURVE = POWER", "ZL,ACCEL_CURVE")]
         [DataRow("ZL,GYRO_ANGLE_SNAP = 20", "ZL,GYRO_ANGLE_SNAP")]
         [DataRow("ZR,DECEL_BRAKE_STRENGTH = 1", "ZR,DECEL_BRAKE_STRENGTH")]
-        public void Merge_AModeShiftOfANewSetting_IsReportedAndTheBaseIsLeftAlone(string line, string subject)
+        public void Merge_AModeShiftOfANewSetting_IsAModeShiftAndTheBaseIsLeftAlone(string line, string subject)
         {
             JsmMergeResult result = Merge(Baseline(), "GYRO_SENS = 2\n" + line);
-            Assert.IsTrue(result.Report.Entries.Any(entry => entry.Kind == JsmMergeEntryKind.NotMerged && entry.Subject == subject), result.Report.Render());
+            Assert.IsFalse(result.Report.Entries.Any(entry => entry.Kind == JsmMergeEntryKind.NotMerged), result.Report.Render());
+            JArray shifts = (JArray)result.Model.ProfileSettings["ModeShifts"];
+            Assert.AreEqual(subject.Split(',')[1], (string)shifts[0]["Lines"][0]["Command"]);
             JObject settings = Settings(result.Model);
             Assert.AreEqual("None", settings.Value<string>("AccelCurve"));
             Assert.AreEqual(0.0, settings.Value<double?>("GyroAngleSnapDegrees") ?? 0.0);

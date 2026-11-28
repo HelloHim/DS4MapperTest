@@ -32,7 +32,6 @@ namespace DS4MapperTest.Jsm.Projection
         internal const string ButtonType = "TriggerButtonAction";
         internal const string DualType = "TriggerDualStageAction";
         internal const string TranslateType = "TriggerTranslateAction";
-        internal const string ModeShiftMessage = "Trigger mode shifts are not supported in the app yet. This line is not applied.";
         internal static readonly string[] ImplementedCommands = { "ZL_MODE", "ZR_MODE", Threshold, SkipDelay };
         internal static readonly JsmTrigger[] Triggers = { JsmTrigger.Left, JsmTrigger.Right };
         internal static readonly string[] Modes = { "NO_FULL", "NO_SKIP", "NO_SKIP_EXCLUSIVE", "MAY_SKIP", "MUST_SKIP", "MAY_SKIP_R", "MUST_SKIP_R", "X_LT", "X_RT" };

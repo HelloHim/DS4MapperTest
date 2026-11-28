@@ -1192,6 +1192,9 @@
                                                                             <ComboBox Width="125" Margin="10,0,0,0" ItemsSource="{Binding AxisChoices}" SelectedItem="{Binding AxisY, Mode=TwoWay}"
                                                                                       Style="{StaticResource JsmccComboBoxStyle}"/>
                                                                         </StackPanel>
+                                                                        <TextBox Text="{Binding TextValue, Mode=TwoWay, UpdateSourceTrigger=LostFocus}"
+                                                                                 Style="{StaticResource JsmccTextBoxStyle}"
+                                                                                 Visibility="{Binding IsText, Converter={StaticResource BoolToVis}}"/>
                                                                     </Grid>
                                                                     <Button Grid.Column="2" Content="&#x2715;" ToolTip="Stop changing this setting" Command="{Binding RemoveCommand}"
                                                                             Style="{StaticResource JsmccOutputButtonStyle}" MinWidth="30" Margin="8,0,0,0" VerticalAlignment="Center"/>
@@ -1205,7 +1208,17 @@
                                                         <TextBlock Text="Add a setting" Style="{StaticResource OtherSettingLabel}" VerticalAlignment="Center" Margin="0,0,10,0"/>
                                                         <ComboBox Width="320" ItemsSource="{Binding AvailableSettings}" DisplayMemberPath="Title"
                                                                   Style="{StaticResource JsmccComboBoxStyle}"
-                                                                  SelectionChanged="AddModeShiftSetting_SelectionChanged"/>
+                                                                  SelectionChanged="AddModeShiftSetting_SelectionChanged">
+                                                            <ComboBox.GroupStyle>
+                                                                <GroupStyle>
+                                                                    <GroupStyle.HeaderTemplate>
+                                                                        <DataTemplate>
+                                                                            <TextBlock Text="{Binding Name}" FontWeight="Bold" Margin="2,4,0,2"/>
+                                                                        </DataTemplate>
+                                                                    </GroupStyle.HeaderTemplate>
+                                                                </GroupStyle>
+                                                            </ComboBox.GroupStyle>
+                                                        </ComboBox>
                                                     </StackPanel>
                                                 </StackPanel>
                                             </Border>

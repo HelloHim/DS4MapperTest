@@ -35,6 +35,8 @@ namespace DS4MapperTest.ViewModels
         public bool IsPair => setting.Kind == JsmModeShiftKind.NumberPair;
         public bool IsChoice => setting.Kind == JsmModeShiftKind.Choice;
         public bool IsAxisPair => setting.Kind == JsmModeShiftKind.AxisPair;
+        public bool IsText => setting.Kind == JsmModeShiftKind.Text;
+        public string Help => setting.Help;
 
         public ICommand RemoveCommand { get; }
 
@@ -103,6 +105,23 @@ namespace DS4MapperTest.ViewModels
             }
         }
 
+        // A value written as text (a gyro button, a trigger effect): kept only when the JoyShockMapper text editor would accept it.
+        public string TextValue
+        {
+            get => line.Value;
+            set
+            {
+                if (value == null || value.Trim() == line.Value || JsmModeShiftSettings.Parse(setting.Command, value.Trim()) == null)
+                {
+                    Raise(nameof(TextValue));
+                    return;
+                }
+
+                SetValue(value.Trim());
+                Raise(nameof(TextValue));
+            }
+        }
+
         public string AxisX
         {
             get => Parts.Length > 0 ? Parts[0] : "STANDARD";
@@ -141,10 +160,18 @@ namespace DS4MapperTest.ViewModels
         public ICommand AddSettingCommand { get; }
 
         // The settings this shift does not change yet, for the "Add setting" list.
-        public IEnumerable<JsmModeShiftSetting> AvailableSettings =>
-            JsmModeShiftSettings.All.Where(setting => shift.Lines.All(line => line.Command != setting.Command));
+        public System.ComponentModel.ICollectionView AvailableSettings
+        {
+            get
+            {
+                System.Windows.Data.ListCollectionView view = new System.Windows.Data.ListCollectionView(
+                    JsmModeShiftSettings.All.Where(setting => shift.Lines.All(line => line.Command != setting.Command)).ToList());
+                view.GroupDescriptions.Add(new System.Windows.Data.PropertyGroupDescription(nameof(JsmModeShiftSetting.Group)));
+                return view;
+            }
+        }
 
-        public bool HasAvailableSettings => AvailableSettings.Any();
+        public bool HasAvailableSettings => JsmModeShiftSettings.All.Any(setting => shift.Lines.All(line => line.Command != setting.Command));
         public bool HasNoLines => Lines.Count == 0;
 
         public ModeShiftViewModel(ProfileModeShift shift, Action changed, Action<ModeShiftViewModel> remove, Func<string, bool> isTaken)

@@ -298,13 +298,14 @@ namespace DS4MapperUnitTests.Jsm
             Assert.IsTrue(ProfileSettings(FromText(added)).Value<bool>("RightStickInvertY"));
         }
 
-        // A mode shift of these settings is not applied (it is reported), as for the other JSM-CC settings.
+        // A mode shift of the orientation is a mode shift: the profile's own orientation stays.
         [TestMethod]
-        public void Merge_AModeShiftOfTheOrientation_IsReportedNotApplied()
+        public void Merge_AModeShiftOfTheOrientation_IsAModeShiftAndTheProfileKeepsItsOwn()
         {
             JsmMergeResult result = JsmMergeTestKit.Merge(JsmMergeTestKit.Baseline(), "ZL,CONTROLLER_ORIENTATION = LEFT");
             Assert.IsNull(ProfileSettings(result.Model).Value<string>("ControllerOrientation"));
-            Assert.IsTrue(result.Report.Entries.Any(entry => entry.Kind == JsmMergeEntryKind.NotMerged), result.Report.Render());
+            Assert.IsFalse(result.Report.Entries.Any(entry => entry.Kind == JsmMergeEntryKind.NotMerged), result.Report.Render());
+            Assert.AreEqual("CONTROLLER_ORIENTATION", (string)ProfileSettings(result.Model)["ModeShifts"][0]["Lines"][0]["Command"]);
         }
 
     }

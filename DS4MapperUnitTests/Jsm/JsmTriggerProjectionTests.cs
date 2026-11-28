@@ -214,18 +214,17 @@ namespace DS4MapperUnitTests.Jsm
         }
 
         [TestMethod]
-        public void ModeShiftsAreNotApplied_WithPlainMessages()
+        public void TriggerModeShifts_AreModeShifts_AndTheTriggersAreLeftAlone()
         {
             const string text = "L,ZL_MODE = MAY_SKIP\nL,ZR_MODE = MUST_SKIP\nL,TRIGGER_THRESHOLD = -1\nL,TRIGGER_SKIP_DELAY = 50";
             UniversalProfile before = With();
             JsmMergeResult merged = JsmMergeTestKit.Merge(before, text);
-            Assert.AreEqual(4, merged.Report.Of(JsmMergeEntryKind.NotMerged).Count());
-            foreach (JsmDiagnostic diagnostic in merged.Diagnostics)
-            {
-                string message = JsmEditorText.Message(new JsmDiagnosticRow(diagnostic));
-                Assert.AreEqual(JsmTriggerProjection.ModeShiftMessage, message);
-                Assert.IsFalse(JsmEditorText.HasBannedTerm(message));
-            }
+            Assert.AreEqual(0, merged.Report.Of(JsmMergeEntryKind.NotMerged).Count());
+            JArray shifts = (JArray)merged.Model.ProfileSettings["ModeShifts"];
+            Assert.AreEqual(1, shifts.Count);
+            CollectionAssert.AreEqual(new[] { "ZL_MODE", "ZR_MODE", "TRIGGER_THRESHOLD", "TRIGGER_SKIP_DELAY" },
+                ((JArray)shifts[0]["Lines"]).Select(line => (string)line["Command"]).ToArray());
+            merged.Model.ProfileSettings.Remove("ModeShifts");
             Equal(before, merged.Model);
         }
 

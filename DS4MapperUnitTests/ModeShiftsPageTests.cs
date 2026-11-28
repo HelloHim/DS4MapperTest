@@ -28,7 +28,7 @@ namespace DS4MapperUnitTests
             shift.AddSettingCommand.Execute(JsmModeShiftSettings.Find("STICK_SENS"));
             Assert.AreEqual("STICK_SENS", profile.ModeShifts[0].Lines[0].Command);
             Assert.AreEqual("360", profile.ModeShifts[0].Lines[0].Value, "starts at JoyShockMapper's default");
-            Assert.IsFalse(shift.AvailableSettings.Any(setting => setting.Command == "STICK_SENS"), "a setting is added once");
+            Assert.IsFalse(shift.AvailableSettings.Cast<JsmModeShiftSetting>().Any(setting => setting.Command == "STICK_SENS"), "a setting is added once");
 
             ModeShiftLineViewModel line = shift.Lines[0];
             line.NumberValue = 720;
@@ -131,6 +131,9 @@ namespace DS4MapperUnitTests
                             if (line.IsAxisPair) Assert.AreEqual(2, combos, line.Command);
                             if (line.IsChoice || line.IsAxisPair) Assert.AreEqual(0, numbers, line.Command);
                             if (line.IsNumber || line.IsPair) Assert.AreEqual(0, combos, line.Command);
+                            int boxes = controls.Count(c => c is TextBox && IsShown(c));
+                            if (line.IsText) Assert.AreEqual((1, 0, 0), (boxes, numbers, combos), line.Command);
+                            else Assert.AreEqual(0, boxes, line.Command);
                         }
                     }
                 }

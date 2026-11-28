@@ -76,7 +76,7 @@ namespace DS4MapperTest.Jsm.ModeShifts
         internal static void Merge(UniversalProfile model, JsmScriptState state, JsmSettingRead before, JsmMergeReport report, List<JsmDiagnostic> diagnostics)
         {
             List<ShiftLine> lines = new List<ShiftLine>();
-            foreach (string key in state.Settings.Keys.Where(JsmModeShiftSettings.IsSupported).OrderBy(key => key, StringComparer.Ordinal))
+            foreach (string key in state.Settings.Keys.Where(item => item == JsmSettingKeys.GyroButton || JsmModeShiftSettings.IsSupported(item)).OrderBy(item => item, StringComparer.Ordinal))
             {
                 foreach (JsmButton chord in state.Settings.ChordsOf(key).Where(chord => chord != JsmButton.NONE))
                 {
@@ -87,13 +87,15 @@ namespace DS4MapperTest.Jsm.ModeShifts
                         continue;
                     }
 
-                    if (JsmModeShiftSettings.Parse(key, value.Text) == null)
+                    // GYRO_ON and GYRO_OFF share one variable; the value says which of them the line used.
+                    string command = key == JsmSettingKeys.GyroButton ? value.Name : key;
+                    if (command == null || JsmModeShiftSettings.Parse(command, value.Text) == null)
                     {
-                        NotMerged(report, diagnostics, chord, key, origin, "the app cannot apply this value", "The app cannot apply this value while a button is held.");
+                        NotMerged(report, diagnostics, chord, command ?? key, origin, "the app cannot apply this value", "The app cannot apply this value while a button is held.");
                         continue;
                     }
 
-                    lines.Add(new ShiftLine { Chord = chord, Command = key, Value = value.Text.Trim(), Origin = origin });
+                    lines.Add(new ShiftLine { Chord = chord, Command = command, Value = value.Text.Trim(), Origin = origin });
                 }
             }
 

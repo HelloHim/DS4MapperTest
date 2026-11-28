@@ -457,12 +457,14 @@ namespace DS4MapperUnitTests.Jsm
             UniversalProfile start = JsmBaseline.CreateProfile("g");
             JsmMergeResult with = JsmMergeTestKit.Merge(start.Clone(), text);
             JsmMergeResult without = JsmMergeTestKit.Merge(start.Clone(), "RIGHT_STICK_MODE = AIM");
-            Assert.AreEqual(JsmMergeTestKit.Json(without.Model).ToString(), JsmMergeTestKit.Json(with.Model).ToString(),
-                "the chorded lines change nothing");
-            string report = with.Report.Render();
-            // A later step words the stick lines as the owner asked.
-            StringAssert.Contains(report, "R,RIGHT_STICK_MODE: Stick mode shifts are not supported in the app yet. This line is not applied.");
-            StringAssert.Contains(report, "L,LEFT_STICK_DEADZONE_INNER: Stick mode shifts are not supported in the app yet. This line is not applied.");
+            // The shifts are kept with the profile (the engine swaps the stick action while the button is held), and the base is untouched.
+            Newtonsoft.Json.Linq.JObject shiftless = (Newtonsoft.Json.Linq.JObject)JsmMergeTestKit.Json(with.Model).DeepClone();
+            UniversalProfile baseOnly = with.Model.Clone();
+            baseOnly.ProfileSettings.Remove("ModeShifts");
+            Assert.AreEqual(JsmMergeTestKit.Json(without.Model).ToString(), JsmMergeTestKit.Json(baseOnly).ToString(),
+                "the chorded lines change nothing of the base");
+            Assert.IsFalse(with.Report.Of(JsmMergeEntryKind.NotMerged).Any(entry => entry.Subject.Contains("RIGHT_STICK_MODE") || entry.Subject.Contains("DEADZONE")));
+            Assert.AreEqual(2, with.Model.ProfileSettings["ModeShifts"].Count());
         }
     }
 }

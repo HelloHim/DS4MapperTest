@@ -464,6 +464,23 @@ namespace DS4MapperUnitTests.Jsm
             return new[] { ",GYRO_SENS ", ",MIN_GYRO_SENS ", ",MAX_GYRO_SENS ", ",MIN_GYRO_THRESHOLD ", ",MAX_GYRO_THRESHOLD " }.Any(line.Contains);
         }
 
+        // A mode shift of a setting the app can shift is stored with the profile, not in the gyro action.
+        private static string ShiftedCommand(string line)
+        {
+            int comma = line.IndexOf(',');
+            int space = line.IndexOf(' ', comma + 1);
+            return line.Substring(comma + 1, space - comma - 1);
+        }
+
+        private static bool IsShiftedSetting(string line) => DS4MapperTest.Jsm.ModeShifts.JsmModeShiftSettings.IsSupported(ShiftedCommand(line));
+
+        private static UniversalProfile WithoutShifts(UniversalProfile profile)
+        {
+            UniversalProfile copy = profile.Clone();
+            copy.ProfileSettings?.Remove("ModeShifts");
+            return copy;
+        }
+
         // The profile without the override's keys: what the base model is.
         private static UniversalProfile WithoutOverride(UniversalProfile profile)
         {
@@ -514,6 +531,14 @@ namespace DS4MapperUnitTests.Jsm
                     continue;
                 }
 
+                if (IsShiftedSetting(chorded))
+                {
+                    Assert.AreEqual(Text(without.Model), Text(WithoutShifts(with.Model)), name + ": " + chorded);
+                    Assert.AreEqual(0, NotMergedOnLine(with, line).Count(), name + ": " + with.Report.Render());
+                    Assert.AreEqual(ShiftedCommand(chorded), (string)with.Model.ProfileSettings["ModeShifts"][0]["Lines"][0]["Command"], name);
+                    continue;
+                }
+
                 Assert.AreEqual(Text(without.Model), Text(with.Model), name + ": " + chorded);
                 // GYRO_SENS writes MIN_ and MAX_GYRO_SENS, so its line has two entries.
                 List<JsmMergeEntry> entries = NotMergedOnLine(with, line).ToList();
@@ -532,7 +557,7 @@ namespace DS4MapperUnitTests.Jsm
             JsmMergeResult without = Merge(start.Clone(), BaseText);
             JsmMergeResult with = MergeWithIdentity(start.Clone(), BaseText + "\n" + chorded);
 
-            Assert.AreEqual(Text(without.Model), Text(WithoutOverride(with.Model)));
+            Assert.AreEqual(Text(without.Model), Text(WithoutOverride(WithoutShifts(with.Model))));
         }
 
         [TestMethod]
@@ -543,7 +568,7 @@ namespace DS4MapperUnitTests.Jsm
 
             CollectionAssert.AreEqual(new[] { 1, 2 },
                 result.Diagnostics.Where(d => d.Code == JsmDiagnosticCodes.ChordedCalibration).Select(d => d.Line).ToArray());
-            Assert.AreEqual(Text(baseline), Text(result.Model));
+            Assert.AreEqual(Text(baseline), Text(WithoutShifts(result.Model)));
         }
     }
 }

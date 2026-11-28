@@ -168,6 +168,9 @@ namespace DS4MapperTest.Universal.Mapping
 
             if (actionProfile != null)
             {
+                // Mode shifted parts go back first, so the old profile releases its own actions.
+                modeShifts?.Reset();
+                stickIgnoreUntilCentred.Clear();
                 actionProfile.CurrentActionSet.ReleaseActions(this, true);
                 ReleaseAllPendingReleaseFuns();
                 SyncKeyboard();
@@ -493,6 +496,14 @@ namespace DS4MapperTest.Universal.Mapping
                 axes = StickActions.StickInputTransform.Apply(axes.X, axes.Y, invertX, invertY, orientation);
             }
 
+            // After a mode shift swapped the stick's action, the stick is ignored until it is back at the centre (JSM-docs, "Modeshifts"), so
+            // letting go of the button does not flick or jump the view.
+            if (stickIgnoreUntilCentred.Contains(bindingId))
+            {
+                if (Math.Sqrt((double)axes.X * axes.X + (double)axes.Y * axes.Y) > 0.1 * StickAxisUnits) axes = (0, 0);
+                else stickIgnoreUntilCentred.Remove(bindingId);
+            }
+
             // The last poll of this physical stick, whatever the stick is bound to (JoyShockMapper updates
             // Stick::lastX and lastY every poll, in every mode, main.cpp 868-881). Not reset by a profile change.
             if (!previousStickAxes.TryGetValue(input, out (int X, int Y) previous))
@@ -811,12 +822,48 @@ namespace DS4MapperTest.Universal.Mapping
             if (output.LeanRight) virtualPressed.Add(UniversalInputId.LeanRight);
         }
 
-        private readonly Jsm.ModeShifts.JsmModeShiftRuntime modeShifts = new Jsm.ModeShifts.JsmModeShiftRuntime();
+        private Jsm.ModeShifts.JsmModeShiftEngine modeShifts;
+
+        // The sticks whose action a mode shift swapped: ignored until they are back at the centre.
+        private readonly HashSet<string> stickIgnoreUntilCentred = new HashSet<string>(StringComparer.Ordinal);
+
+        private Jsm.ModeShifts.JsmModeShiftEngine ModeShiftEngine => modeShifts ?? (modeShifts = new Jsm.ModeShifts.JsmModeShiftEngine(
+            model => UniversalProfileRuntimeCompiler.Compile(model, Controller.Capabilities).LegacyJson,
+            LoadVariantProfile,
+            action => action.Release(this),
+            OnModeShiftSwapped));
 
         // JoyShockMapper's mode shifts: settings that change while a button is held.
         private void UpdateModeShifts(ActionLayer currentLayer)
         {
-            modeShifts.Update(ActionProfile, currentLayer, IsButtonActive);
+            ModeShiftEngine.Update(ActionProfile, currentLayer, CompiledProfile?.SourceProfile, IsButtonActive);
+        }
+
+        // A profile made from JSON for a mode shift to take parts from, with the live one left as it was.
+        private Profile LoadVariantProfile(string json)
+        {
+            Profile live = actionProfile;
+            string file = profileFile;
+            ActionSet set = EditActionSet;
+            ActionLayer layer = EditLayer;
+            try
+            {
+                LoadProfileFromJson(json, string.Empty);
+                return actionProfile;
+            }
+            finally
+            {
+                actionProfile = live;
+                profileFile = file;
+                EditActionSet = set;
+                EditLayer = layer;
+            }
+        }
+
+        private void OnModeShiftSwapped(Jsm.ModeShifts.JsmModeShiftEngine.ActionKind kind, string id, MapAction from, MapAction to)
+        {
+            if (from is StickMapAction stick) virtualMouseActive.Remove(stick);
+            if (kind == Jsm.ModeShifts.JsmModeShiftEngine.ActionKind.Stick && (id == "LeftStick" || id == "RightStick")) stickIgnoreUntilCentred.Add(id);
         }
 
         // LMINI and RMINI: pressed from the inputs the controller's mini shoulder buttons are on (JsmMiniButtons).
