@@ -141,6 +141,41 @@ namespace DS4MapperUnitTests.Jsm
             }
         }
 
+        // ---- SET_MOTION_STICK_NEUTRAL --------------------------------------------------------------------------
+
+        [TestMethod]
+        public void Neutral_TheGravityWhenItWasSet_BecomesStraightDown()
+        {
+            JsmMotionNeutral neutral = new JsmMotionNeutral();
+            Assert.AreEqual((0.3f, -0.9f, 0.1f), neutral.Apply(0.3f, -0.9f, 0.1f), "no neutral set: unchanged");
+            foreach ((float gx, float gy, float gz) in new[] { (0.5f, -0.8f, 0.2f), (-0.6f, -0.6f, 0.5f), (0.0f, -0.2f, 0.9f) })
+            {
+                float length = MathF.Sqrt(gx * gx + gy * gy + gz * gz);
+                neutral.SetFromGravity(gx / length, gy / length, gz / length);
+                (float x, float y, float z) = neutral.Apply(gx / length, gy / length, gz / length);
+                Assert.AreEqual(0.0f, x, 2e-3f);
+                Assert.AreEqual(-1.0f, y, 2e-3f);
+                Assert.AreEqual(0.0f, z, 2e-3f);
+            }
+
+            neutral.Reset();
+            Assert.AreEqual((0.3f, -0.9f, 0.1f), neutral.Apply(0.3f, -0.9f, 0.1f));
+        }
+
+        [TestMethod]
+        public void Neutral_TheRealMapper_TheWayTheControllerIsHeldBecomesFlat()
+        {
+            JsmRig rig = JsmRig.FromText("MOTION_STICK_MODE = NO_MOUSE\nMLEFT = A\nMRIGHT = B");
+            double s = Math.Sin(Math.PI / 4), c = Math.Cos(Math.PI / 4);
+            rig.SetAccel(-G * s, G * c, 0).Tick(3000);
+            Assert.IsTrue(rig.IsDown("B"), "tilted right");
+            rig.Mapper.RequestMotionStickNeutral();
+            rig.Tick(200);
+            Assert.IsFalse(rig.IsDown("A") || rig.IsDown("B"), "the way it is held now is flat");
+            rig.SetAccel(0, G, 0).Tick(3000);
+            Assert.IsTrue(rig.IsDown("A"), "level is now tilted the other way");
+        }
+
         [TestMethod]
         public void Merge_TheMotionModesComeBackAsText()
         {

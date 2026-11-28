@@ -42,6 +42,10 @@ namespace DS4MapperTest.MapperUtil
             Invert = 6,
             On = 7,
             Off = 8,
+
+            // SET_MOTION_STICK_NEUTRAL as a binding (a press makes the controller's orientation the motion stick's flat). It has no
+            // JoyShockMapper key, so it stays in the app.
+            SetMotionNeutral = 9,
         }
 
         public enum SetChangeCondition : uint
@@ -610,6 +614,7 @@ namespace DS4MapperTest.MapperUtil
                         case GyroControlCode.Invert: result = "Gyro Invert"; break;
                         case GyroControlCode.On: result = "Gyro On"; break;
                         case GyroControlCode.Off: result = "Gyro Off"; break;
+                        case GyroControlCode.SetMotionNeutral: result = "Set Motion Stick Neutral"; break;
                         default: result = "Gyro Trackball"; break;
                     }
 

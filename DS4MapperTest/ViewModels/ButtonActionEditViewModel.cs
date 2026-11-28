@@ -1897,6 +1897,7 @@ namespace DS4MapperTest.ViewModels
             new GyroControlItem { DisplayName = "Invert gyro Y", Code = OutputActionData.GyroControlCode.InvertY },
             new GyroControlItem { DisplayName = "Gyro on", Code = OutputActionData.GyroControlCode.On },
             new GyroControlItem { DisplayName = "Gyro off", Code = OutputActionData.GyroControlCode.Off },
+            new GyroControlItem { DisplayName = "Set motion stick neutral", Code = OutputActionData.GyroControlCode.SetMotionNeutral },
         };
         public IReadOnlyList<GyroControlItem> GyroControlItems => gyroControlItems;
 

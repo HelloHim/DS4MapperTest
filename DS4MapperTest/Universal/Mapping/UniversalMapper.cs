@@ -655,6 +655,12 @@ namespace DS4MapperTest.Universal.Mapping
             return false;
         }
 
+        // SET_MOTION_STICK_NEUTRAL (GyroActions.JsmMotionNeutral): the gravity is turned by the neutral before the motion stick and the lean use it.
+        private readonly GyroActions.JsmMotionNeutral motionNeutral = new GyroActions.JsmMotionNeutral();
+        private bool motionNeutralPending;
+
+        public override void RequestMotionStickNeutral() => motionNeutralPending = true;
+
         // The motion stick's raw deflection of the last poll (JoyShockMapper's Stick::lastX and lastY).
         private (float X, float Y) motionPreviousCal;
         private readonly StickActions.JsmVirtualDrive motionDrive = new StickActions.JsmVirtualDrive();
@@ -709,7 +715,14 @@ namespace DS4MapperTest.Universal.Mapping
         private void UpdateJsmMotionStick()
         {
             Profile profile = ActionProfile;
-            if (profile == null || !(motionGravityThisPoll is (float X, float Y, float Z) gravity)) return;
+            if (profile == null || !(motionGravityThisPoll is (float X, float Y, float Z) rawGravity)) return;
+            if (motionNeutralPending)
+            {
+                motionNeutral.SetFromGravity(rawGravity.X, rawGravity.Y, rawGravity.Z);
+                motionNeutralPending = false;
+            }
+
+            (float X, float Y, float Z) gravity = motionNeutral.Apply(rawGravity.X, rawGravity.Y, rawGravity.Z);
             GyroActions.JsmMotionStickSettings settings = new GyroActions.JsmMotionStickSettings
             {
                 Mode = profile.MotionStickMode,

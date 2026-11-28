@@ -64,7 +64,7 @@ namespace DS4MapperTest.Jsm.Commands
                 help: "Look for newly connected controllers. Specify MERGE (default) or SPLIT whether you want to consider joycons as a single or separate controllers.",
                 syntax: "text",
                 example: "RECONNECT_CONTROLLERS");
-            t.Ignored("SET_MOTION_STICK_NEUTRAL", "JoyShockMapper console command; the app has no console.", kind: JsmCommandKind.Macro,
+            t.Ignored("SET_MOTION_STICK_NEUTRAL", "JoyShockMapper console command; the app has no console. A binding (Gyro Control, Set motion stick neutral) does it instead.", kind: JsmCommandKind.Macro,
                 category: "App",
                 help: "Set the neutral orientation for motion stick to whatever the orientation of the controller is.",
                 example: "SET_MOTION_STICK_NEUTRAL");

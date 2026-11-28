@@ -2649,7 +2649,11 @@ namespace DS4MapperTest
                         if (pressed != actionData.activatedEvent)
                         {
                             int index = (int)actionData.OutputCode;
-                            if (index > 0 && index < gyroControlHolds.Length)
+                            if (index == (int)OutputActionData.GyroControlCode.SetMotionNeutral)
+                            {
+                                if (pressed) RequestMotionStickNeutral();
+                            }
+                            else if (index > 0 && index < gyroControlHolds.Length)
                             {
                                 gyroControlHolds[index] = Math.Max(0, gyroControlHolds[index] + (pressed ? 1 : -1));
                                 if (pressed) gyroControlPressOrder[index] = ++gyroControlSequence;
@@ -3264,6 +3268,11 @@ namespace DS4MapperTest
         private readonly int[] gyroControlHolds = new int[9];
         private readonly long[] gyroControlPressOrder = new long[9];
         private long gyroControlSequence;
+        // SET_MOTION_STICK_NEUTRAL: the next poll's gravity becomes the motion stick's flat.
+        public virtual void RequestMotionStickNeutral()
+        {
+        }
+
         private bool GyroControlHeld(OutputActionData.GyroControlCode code) => gyroControlHolds[(int)code] > 0;
         public bool GyroTrackballXHeld => GyroControlHeld(OutputActionData.GyroControlCode.Trackball) || GyroControlHeld(OutputActionData.GyroControlCode.TrackX);
         public bool GyroTrackballYHeld => GyroControlHeld(OutputActionData.GyroControlCode.Trackball) || GyroControlHeld(OutputActionData.GyroControlCode.TrackY);

@@ -132,8 +132,8 @@ namespace DS4MapperTest.Jsm.Commands
                 "TOUCHPAD_SENS. The touch buttons are not taken out of a chord when every finger lifts, as JoyShockMapper does.",
             "Motion stick and lean: MUP, MDOWN, MLEFT, MRIGHT, MRING, LEAN_LEFT and LEAN_RIGHT are virtual buttons from the gravity " +
                 "direction (GamepadMotion's, worked out every poll while one of them is bound). MOTION_STICK_MODE runs NO_MOUSE, INNER_RING and " +
-                "OUTER_RING; its mouse, virtual stick and STEER modes are not supported yet, and there is no SET_MOTION_STICK_NEUTRAL (the " +
-                "neutral is the controller lying flat).",
+                "OUTER_RING and the virtual stick modes (see below); its mouse modes are not run. SET_MOTION_STICK_NEUTRAL is a console command, so the " +
+                "app has it as a binding instead (Gyro Control, Set motion stick neutral), which the text cannot say; the neutral is the controller lying flat until it is used.",
             "JSM-CC buttons: LTOUCH and RTOUCH are the stick touch sensors, MISC1 to MISC6 SDL's Misc 1 to Misc 6. JSM-CC renames SDL's misc " +
                 "buttons per controller (the Hori's QAM is its MISC1, SDL's Misc 2); the app keeps SDL's numbers. LMINI and RMINI (the mini " +
                 "shoulder buttons, SDL's Misc 2 and Misc 3 on the one controller with them) are kept in the text only.",

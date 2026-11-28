@@ -305,7 +305,7 @@
                                   MinWidth="180"
                                   Style="{StaticResource JsmccComboBoxStyle}"/>
                     </StackPanel>
-                    <TextBlock Text="While held: the trackball keeps the cursor rolling with the last gyro speed (Trackball Decay on the gyro page sets how fast it slows), invert flips the gyro on its axes, and on or off overrides the gyro button (the one pressed last wins). JoyShockMapper's GYRO_TRACKBALL, GYRO_INVERT, GYRO_ON and GYRO_OFF."
+                    <TextBlock Text="While held: the trackball keeps the cursor rolling with the last gyro speed (Trackball Decay on the gyro page sets how fast it slows), invert flips the gyro on its axes, and on or off overrides the gyro button (the one pressed last wins). JoyShockMapper's GYRO_TRACKBALL, GYRO_INVERT, GYRO_ON and GYRO_OFF. Set motion stick neutral (JoyShockMapper's SET_MOTION_STICK_NEUTRAL) makes the way the controller is held now the motion stick's flat, once, when pressed."
                                Style="{StaticResource JsmccMutedText}"
                                TextWrapping="Wrap" Margin="0,8,0,0"/>
                 </StackPanel>
