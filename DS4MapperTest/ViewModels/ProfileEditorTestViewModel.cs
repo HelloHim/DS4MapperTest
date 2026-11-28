@@ -683,6 +683,10 @@ namespace DS4MapperTest.ViewModels
             MarkProfileDirty();
         }
 
+        // The Mode Shifts page: the profile's mode shifts (settings that change while a button is held).
+        private ModeShiftsViewModel modeShiftsPage;
+        public ModeShiftsViewModel ModeShifts => modeShiftsPage ?? (modeShiftsPage = new ModeShiftsViewModel(() => tempProfile, MarkProfileDirty));
+
         // The numbers of the stick actions behind the mouse modes of the motion stick and the touch stick (speed, flick time and so on).
         public IReadOnlyList<JsmVirtualStickSettingRow> VirtualStickSettings
         {

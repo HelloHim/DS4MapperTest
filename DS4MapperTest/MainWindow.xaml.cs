@@ -328,6 +328,15 @@ namespace DS4MapperTest
             editorTestVM?.StartTriggerCalibration();
         }
 
+        // The "Add a setting" list of a mode shift: choosing a setting adds it and puts the list back.
+        private void AddModeShiftSetting_SelectionChanged(object sender, SelectionChangedEventArgs e)
+        {
+            if (sender is not ComboBox box || box.SelectedItem == null || box.DataContext is not ViewModels.ModeShiftViewModel shift) return;
+            object chosen = box.SelectedItem;
+            box.SelectedItem = null;
+            shift.AddSettingCommand.Execute(chosen);
+        }
+
         private void StopCalibrateTriggersButton_Click(object sender, RoutedEventArgs e)
         {
             editorTestVM?.StopTriggerCalibration();
