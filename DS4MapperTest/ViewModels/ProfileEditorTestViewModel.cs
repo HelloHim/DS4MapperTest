@@ -621,6 +621,12 @@ namespace DS4MapperTest.ViewModels
             }
         }
 
+        // The profile wide JoyShockMapper settings that have no other page (the stick axes and rings, the touchpad, the motion stick, the
+        // wind and angle-to stick modes, the adaptive triggers), as rows of one card.
+        private List<JsmProfileSettingRow> jsmProfileSettings;
+        public IReadOnlyList<JsmProfileSettingRow> JsmProfileSettings =>
+            jsmProfileSettings ?? (jsmProfileSettings = JsmProfileSettingRow.All(() => tempProfile, MarkProfileDirty));
+
         // JoyShockMapper's virtual stick settings (VIRTUAL_STICK_CALIBRATION, LEFT_/RIGHT_STICK_UNDEADZONE_INNER,
         // _UNDEADZONE_OUTER, _UNPOWER, _VIRTUAL_SCALE): they shape the Joysticks with JoyShockMapper output on and
         // the gyro mouse when it drives a virtual stick. The ranges are JoyShockMapper's filters.
