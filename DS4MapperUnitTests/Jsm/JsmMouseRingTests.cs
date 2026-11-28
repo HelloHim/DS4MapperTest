@@ -154,7 +154,11 @@ namespace DS4MapperUnitTests.Jsm
                 AssertAt(((x * 1920 + 1920) / 3840, y), rig.Output.Absolute.Last(), "primary monitor on the virtual desktop");
             }
 
-            Assert.AreEqual((0.0, 1.0), DesktopGeometry.PrimaryToVirtualDesktop(-0.5, 2.0), "a position off the primary monitor is clamped to it (one monitor)");
+            // One monitor, whatever this machine has: the check must not read the real desktop.
+            using (JsmStickModeRig.OneMonitor())
+            {
+                Assert.AreEqual((0.0, 1.0), DesktopGeometry.PrimaryToVirtualDesktop(-0.5, 2.0), "a position off the primary monitor is clamped to it (one monitor)");
+            }
         }
 
         [TestMethod]
