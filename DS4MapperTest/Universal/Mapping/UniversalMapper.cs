@@ -583,6 +583,8 @@ namespace DS4MapperTest.Universal.Mapping
                 primaryTouchBound && currentLayer.touchpadActionDict.TryGetValue("PrimaryTouchSurface", out TouchpadMapAction pad) && !(pad is TouchpadNoAction))
             {
                 jsmTouchpad.Reset();
+                touchDrive0.Reset();
+                touchDrive1.Reset();
                 return;
             }
 
@@ -611,6 +613,9 @@ namespace DS4MapperTest.Universal.Mapping
                 Orientation = profile.ControllerOrientation,
             };
             TouchpadActions.JsmTouchpadOutput output = jsmTouchpad.Process(settings, point0, point1);
+            (StickActions.JsmVirtualStickKind touchKind, StickActionCodes touchTarget) = VirtualDriveOf(profile.TouchStickMode.ToString());
+            touchDrive0.Update(touchKind, touchTarget, output.Stick0, profile, (float)currentLatency, JsmVirtualSticks, WriteJsmVirtualStick);
+            touchDrive1.Update(touchKind, touchTarget, output.Stick1, profile, (float)currentLatency, JsmVirtualSticks, WriteJsmVirtualStick);
             for (int i = 0; i < TouchpadActions.JsmTouchpad.MaxGridButtons; i++)
             {
                 if ((output.Grid & (1 << i)) != 0) virtualPressed.Add((UniversalInputId)((int)UniversalInputId.TouchGrid1 + i));
@@ -650,6 +655,56 @@ namespace DS4MapperTest.Universal.Mapping
             return false;
         }
 
+        // The motion stick's raw deflection of the last poll (JoyShockMapper's Stick::lastX and lastY).
+        private (float X, float Y) motionPreviousCal;
+        private readonly StickActions.JsmVirtualDrive motionDrive = new StickActions.JsmVirtualDrive();
+        private readonly StickActions.JsmVirtualDrive touchDrive0 = new StickActions.JsmVirtualDrive();
+        private readonly StickActions.JsmVirtualDrive touchDrive1 = new StickActions.JsmVirtualDrive();
+
+        private void WriteJsmVirtualStick(StickActionCodes stick, double x, double y)
+        {
+            GamepadFromStickInput(stick == StickActionCodes.LS ? jsmLeftStickOutput : jsmRightStickOutput, x, y, force: true);
+        }
+
+        // The stick modes that drive a virtual stick (main.cpp 1285-1375 and JoyShock::processStick): the stick itself through the
+        // virtual stick output, the angle to an axis, winding, and (the motion stick's own) steering. STICK_POWER is 1 for the motion
+        // and touch sticks (they have no action to keep it).
+        internal static (StickActions.JsmVirtualStickKind Kind, StickActionCodes Target) VirtualDriveOf(string mode)
+        {
+            if (mode == null) return (StickActions.JsmVirtualStickKind.None, StickActionCodes.Empty);
+            StickActionCodes target = mode.StartsWith("Left", StringComparison.Ordinal) ? StickActionCodes.LS : mode.StartsWith("Right", StringComparison.Ordinal) ? StickActionCodes.RS : StickActionCodes.Empty;
+            if (target == StickActionCodes.Empty) return (StickActions.JsmVirtualStickKind.None, target);
+            string shape = mode.Substring(mode.StartsWith("Left", StringComparison.Ordinal) ? 4 : 5);
+            switch (shape)
+            {
+                case "Stick": return (StickActions.JsmVirtualStickKind.Stick, target);
+                case "AngleToX": return (StickActions.JsmVirtualStickKind.AngleToX, target);
+                case "AngleToY": return (StickActions.JsmVirtualStickKind.AngleToY, target);
+                case "WindX": return (StickActions.JsmVirtualStickKind.WindX, target);
+                case "SteerX": return (StickActions.JsmVirtualStickKind.SteerX, target);
+                default: return (StickActions.JsmVirtualStickKind.None, StickActionCodes.Empty);
+            }
+        }
+
+        private void DriveMotionVirtualStick(Profile profile, GyroActions.JsmMotionStickMode mode, GyroActions.JsmMotionStickOutput output)
+        {
+            (StickActions.JsmVirtualStickKind kind, StickActionCodes target) = VirtualDriveOf(mode.ToString());
+            StickActions.JsmVirtualStickInput input = new StickActions.JsmVirtualStickInput
+            {
+                StickX = output.StickX, StickY = output.StickY, StickLength = output.StickLength,
+                PreviousX = output.PreviousX, PreviousY = output.PreviousY,
+            };
+            if (kind == StickActions.JsmVirtualStickKind.SteerX)
+            {
+                MapperUtil.JsmVirtualStickShaping shaping = profile.OutputGamepadSettings?.VirtualSticks?.For(target) ?? new MapperUtil.JsmVirtualStickShaping();
+                input.SteerWritten = GyroActions.JsmMotionStick.Steer(output, (float)profile.MotionDeadZoneInner, (float)profile.MotionDeadZoneOuter, 1.0f,
+                    new StickActions.JsmUndeadzone((float)shaping.UndeadzoneInner, (float)shaping.UndeadzoneOuter, (float)shaping.Unpower), out input.SteerValue);
+            }
+
+            motionDrive.Update(kind, target, input, profile, (float)currentLatency, JsmVirtualSticks, WriteJsmVirtualStick);
+        }
+
+
         // JoyShockMapper's motion stick directions and ring, and leaning (GyroActions.JsmMotionStick).
         private void UpdateJsmMotionStick()
         {
@@ -666,7 +721,9 @@ namespace DS4MapperTest.Universal.Mapping
                 LeanThreshold = (float)profile.LeanThreshold,
                 Orientation = profile.ControllerOrientation,
             };
-            GyroActions.JsmMotionStickOutput output = GyroActions.JsmMotionStick.Process(settings, gravity.X, gravity.Y, gravity.Z);
+            GyroActions.JsmMotionStickOutput output = GyroActions.JsmMotionStick.Process(settings, gravity.X, gravity.Y, gravity.Z, motionPreviousCal.X, motionPreviousCal.Y);
+            motionPreviousCal = (output.CalX, output.CalY);
+            DriveMotionVirtualStick(profile, settings.Mode, output);
             if (output.Up) virtualPressed.Add(UniversalInputId.MotionStickUp);
             if (output.Down) virtualPressed.Add(UniversalInputId.MotionStickDown);
             if (output.Left) virtualPressed.Add(UniversalInputId.MotionStickLeft);

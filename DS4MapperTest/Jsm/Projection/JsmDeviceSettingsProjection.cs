@@ -118,7 +118,10 @@ namespace DS4MapperTest.Jsm.Projection
             new JsmDeviceSetting("GRID_SIZE", "TouchGridSize", JsmDeviceSettingKind.FloatXY, JsmProjectionSection.Output, defaultX: 2.0, defaultY: 1.0, min: 1.0, max: 25.0),
             new JsmDeviceSetting("TOUCHPAD_SENS", "TouchpadSens", JsmDeviceSettingKind.FloatXY, JsmProjectionSection.Output, defaultX: 1.0),
             new JsmDeviceSetting("TOUCH_STICK_MODE", "TouchStickMode", JsmDeviceSettingKind.Enum, JsmProjectionSection.Output,
-                new[] { ("NO_MOUSE", "NoMouse"), ("INNER_RING", "InnerRing"), ("OUTER_RING", "OuterRing") }),
+                new[] { ("NO_MOUSE", "NoMouse"), ("INNER_RING", "InnerRing"), ("OUTER_RING", "OuterRing"),
+                    ("LEFT_STICK", "LeftStick"), ("RIGHT_STICK", "RightStick"),
+                    ("LEFT_ANGLE_TO_X", "LeftAngleToX"), ("LEFT_ANGLE_TO_Y", "LeftAngleToY"), ("RIGHT_ANGLE_TO_X", "RightAngleToX"), ("RIGHT_ANGLE_TO_Y", "RightAngleToY"),
+                    ("LEFT_WIND_X", "LeftWindX"), ("RIGHT_WIND_X", "RightWindX") }),
             new JsmDeviceSetting("TOUCH_RING_MODE", "TouchRingMode", JsmDeviceSettingKind.Enum, JsmProjectionSection.Output, RingNames),
             new JsmDeviceSetting("TOUCH_STICK_AXIS", "TouchStick", JsmDeviceSettingKind.AxisPair, JsmProjectionSection.Output),
             new JsmDeviceSetting("TOUCH_STICK_RADIUS", "TouchStickRadius", JsmDeviceSettingKind.Float, JsmProjectionSection.Output, defaultX: 300.0, min: 1.0),
@@ -134,7 +137,10 @@ namespace DS4MapperTest.Jsm.Projection
 
             // The motion stick and leaning (GyroActions.JsmMotionStick), from the gravity direction.
             new JsmDeviceSetting("MOTION_STICK_MODE", "MotionStickMode", JsmDeviceSettingKind.Enum, JsmProjectionSection.Gyro,
-                new[] { ("NO_MOUSE", "NoMouse"), ("INNER_RING", "InnerRing"), ("OUTER_RING", "OuterRing") }),
+                new[] { ("NO_MOUSE", "NoMouse"), ("INNER_RING", "InnerRing"), ("OUTER_RING", "OuterRing"),
+                    ("LEFT_STICK", "LeftStick"), ("RIGHT_STICK", "RightStick"),
+                    ("LEFT_ANGLE_TO_X", "LeftAngleToX"), ("LEFT_ANGLE_TO_Y", "LeftAngleToY"), ("RIGHT_ANGLE_TO_X", "RightAngleToX"), ("RIGHT_ANGLE_TO_Y", "RightAngleToY"),
+                    ("LEFT_WIND_X", "LeftWindX"), ("RIGHT_WIND_X", "RightWindX"), ("LEFT_STEER_X", "LeftSteerX"), ("RIGHT_STEER_X", "RightSteerX") }),
             new JsmDeviceSetting("MOTION_RING_MODE", "MotionRingMode", JsmDeviceSettingKind.Enum, JsmProjectionSection.Gyro, RingNames),
             new JsmDeviceSetting("MOTION_STICK_AXIS", "MotionStick", JsmDeviceSettingKind.AxisPair, JsmProjectionSection.Gyro),
             new JsmDeviceSetting("MOTION_DEADZONE_INNER", "MotionDeadZoneInner", JsmDeviceSettingKind.Float, JsmProjectionSection.Gyro, defaultX: 15.0, min: 0.0),

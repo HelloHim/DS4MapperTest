@@ -17,6 +17,16 @@ namespace DS4MapperTest.TouchpadActions
         NoMouse,
         InnerRing,
         OuterRing,
+
+        // The modes that drive a virtual stick (a virtual controller is needed), as for the motion stick.
+        LeftStick,
+        RightStick,
+        LeftAngleToX,
+        LeftAngleToY,
+        RightAngleToX,
+        RightAngleToY,
+        LeftWindX,
+        RightWindX,
     }
 
     // The settings JsmTouchpad reads each poll (Profile).
@@ -48,6 +58,9 @@ namespace DS4MapperTest.TouchpadActions
         public bool Ring;
         public float MouseX;
         public float MouseY;
+
+        // The two touch sticks after the orientation and dead zones, for the virtual stick modes.
+        public JsmVirtualStickInput Stick0, Stick1;
     }
 
     // JoyShockMapper's touchpad, for the first two touch points: main.cpp touchCallback (JSM_custom_curve 0ace2da, 162-293)
@@ -69,6 +82,9 @@ namespace DS4MapperTest.TouchpadActions
             public float LocationX;
             public float LocationY;
             public bool PrevDown;
+            // The stick of the last poll, after the axis signs and before the orientation (Stick::lastX and lastY).
+            public float LastX;
+            public float LastY;
         }
 
         public void Reset()
@@ -78,6 +94,7 @@ namespace DS4MapperTest.TouchpadActions
             {
                 stick.LocationX = stick.LocationY = 0.0f;
                 stick.PrevDown = false;
+                stick.LastX = stick.LastY = 0.0f;
             }
         }
 
@@ -114,8 +131,8 @@ namespace DS4MapperTest.TouchpadActions
                     if (i == index0 || i == index1) output.Grid |= 1 << i;
                 }
 
-                TouchStickChange(settings, sticks[0], p0.IsDown, p0.MovX, p0.MovY, ref output);
-                TouchStickChange(settings, sticks[1], p1.IsDown, p1.MovX, p1.MovY, ref output);
+                TouchStickChange(settings, sticks[0], p0.IsDown, p0.MovX, p0.MovY, ref output, ref output.Stick0);
+                TouchStickChange(settings, sticks[1], p1.IsDown, p1.MovX, p1.MovY, ref output, ref output.Stick1);
             }
             else
             {
@@ -137,7 +154,7 @@ namespace DS4MapperTest.TouchpadActions
             return output;
         }
 
-        private static void TouchStickChange(in JsmTouchpadSettings settings, TouchStick ts, bool down, short movX, short movY, ref JsmTouchpadOutput output)
+        private static void TouchStickChange(in JsmTouchpadSettings settings, TouchStick ts, bool down, short movX, short movY, ref JsmTouchpadOutput output, ref JsmVirtualStickInput virtualInput)
         {
             float stickX = down ? Math.Clamp((ts.LocationX + movX) / settings.Radius, -1.0f, 1.0f) : 0.0f;
             float stickY = down ? Math.Clamp((ts.LocationY - movY) / settings.Radius, -1.0f, 1.0f) : 0.0f;
@@ -145,36 +162,34 @@ namespace DS4MapperTest.TouchpadActions
             stickY *= settings.InvertY ? -1.0f : 1.0f;
 
             // processStick: the orientation, the dead zones (the touch stick has no outer one), the directions and the ring.
-            float temp;
-            switch (settings.Orientation)
-            {
-                case ControllerOrientationChoice.Left:
-                    temp = stickX;
-                    stickX = -stickY;
-                    stickY = temp;
-                    break;
-                case ControllerOrientationChoice.Right:
-                    temp = stickX;
-                    stickX = stickY;
-                    stickY = -temp;
-                    break;
-                case ControllerOrientationChoice.Backward:
-                    stickX = -stickX;
-                    stickY = -stickY;
-                    break;
-            }
-
+            float rawX = stickX, rawY = stickY;
+            float lastX = ts.LastX, lastY = ts.LastY;
+            Orient(settings.Orientation, ref stickX, ref stickY);
+            Orient(settings.Orientation, ref lastX, ref lastY);
+            ProcessDeadZones(ref lastX, ref lastY, settings.InnerDeadzone, 1.0f);
             ProcessDeadZones(ref stickX, ref stickY, settings.InnerDeadzone, 1.0f);
+            ts.LastX = rawX;
+            ts.LastY = rawY;
+            virtualInput = new JsmVirtualStickInput
+            {
+                StickX = stickX, StickY = stickY, StickLength = MathF.Sqrt(stickX * stickX + stickY * stickY), PreviousX = lastX, PreviousY = lastY,
+                Idle = !down && !ts.PrevDown,
+            };
+            // The directions belong to NO_MOUSE (the ring is set whatever the mode).
+            bool directions = settings.StickMode == JsmTouchStickMode.NoMouse || settings.StickMode == JsmTouchStickMode.InnerRing || settings.StickMode == JsmTouchStickMode.OuterRing;
             float absX = MathF.Abs(stickX);
             float absY = MathF.Abs(stickY);
             float stickLength = MathF.Sqrt(stickX * stickX + stickY * stickY);
             bool ring = settings.RingMode == StickRingMode.Inner && stickLength > 0.0f && stickLength < StickRing.RingRadius ||
                 settings.RingMode == StickRingMode.Outer && stickLength > StickRing.RingRadius;
             output.Ring |= ring;
-            output.Left |= stickX < -0.5f * absY;
-            output.Right |= stickX > 0.5f * absY;
-            output.Down |= stickY < -0.5f * absX;
-            output.Up |= stickY > 0.5f * absX;
+            if (directions)
+            {
+                output.Left |= stickX < -0.5f * absY;
+                output.Right |= stickX > 0.5f * absY;
+                output.Down |= stickY < -0.5f * absX;
+                output.Up |= stickY > 0.5f * absX;
+            }
 
             if (!down && ts.PrevDown)
             {
@@ -187,6 +202,28 @@ namespace DS4MapperTest.TouchpadActions
             }
 
             ts.PrevDown = down;
+        }
+
+        private static void Orient(ControllerOrientationChoice orientation, ref float x, ref float y)
+        {
+            float temp;
+            switch (orientation)
+            {
+                case ControllerOrientationChoice.Left:
+                    temp = x;
+                    x = -y;
+                    y = temp;
+                    break;
+                case ControllerOrientationChoice.Right:
+                    temp = x;
+                    x = y;
+                    y = -temp;
+                    break;
+                case ControllerOrientationChoice.Backward:
+                    x = -x;
+                    y = -y;
+                    break;
+            }
         }
 
         // JoyShock::processDeadZones.

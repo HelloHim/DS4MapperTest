@@ -3287,8 +3287,8 @@ namespace DS4MapperTest
         private readonly JsmVirtualStickMixer jsmVirtualSticks = new JsmVirtualStickMixer();
         public JsmVirtualStickMixer JsmVirtualSticks => jsmVirtualSticks;
 
-        private readonly OutputActionData jsmLeftStickOutput = new OutputActionData(OutputActionData.ActionType.GamepadControl, StickActionCodes.LS);
-        private readonly OutputActionData jsmRightStickOutput = new OutputActionData(OutputActionData.ActionType.GamepadControl, StickActionCodes.RS);
+        protected readonly OutputActionData jsmLeftStickOutput = new OutputActionData(OutputActionData.ActionType.GamepadControl, StickActionCodes.LS);
+        protected readonly OutputActionData jsmRightStickOutput = new OutputActionData(OutputActionData.ActionType.GamepadControl, StickActionCodes.RS);
         private Action<StickActionCodes, double, double> jsmVirtualStickWriter;
 
         // After every action of the poll has run, before the gamepad report is built.
