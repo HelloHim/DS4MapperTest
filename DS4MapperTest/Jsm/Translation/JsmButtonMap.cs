@@ -121,6 +121,9 @@ namespace DS4MapperTest.Jsm.Translation
             Button(JsmButton.MRING, UniversalInputId.MotionStickRing, null);
             Button(JsmButton.LEAN_LEFT, UniversalInputId.LeanLeft, null);
             Button(JsmButton.LEAN_RIGHT, UniversalInputId.LeanRight, null);
+            // The mini shoulder buttons: virtual buttons the mapper presses from the inputs the controller has them on (JsmMiniButtons).
+            Button(JsmButton.LMINI, UniversalInputId.LeftMini, null);
+            Button(JsmButton.RMINI, UniversalInputId.RightMini, null);
 
             // The touch stick and the touch grid (TouchpadActions.JsmTouchpad), for a touchpad with no action of the app's own.
             Button(JsmButton.TUP, UniversalInputId.TouchStickUp, null);
@@ -168,8 +171,6 @@ namespace DS4MapperTest.Jsm.Translation
         public static string Unmapped(JsmButton button)
         {
             if (byButton.ContainsKey(button)) return null;
-            if (button == JsmButton.LMINI || button == JsmButton.RMINI)
-                return "the mini shoulder buttons are the controller's SDL Misc buttons (Misc 2 and 3 on the G7 Pro 8K and Flydigi Apex 5, Misc 4 and 5 on the Flydigi Vader 5 Pro) or paddles (8BitDo Pro 3 and Ultimate 2), which the app names MISC2 to MISC5 and by paddle";
             return "this button has no input in the app";
         }
 

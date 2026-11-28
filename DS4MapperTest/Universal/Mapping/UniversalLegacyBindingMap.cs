@@ -296,6 +296,9 @@ namespace DS4MapperTest.Universal.Mapping
                 [UniversalInputId.TouchStickLeft] = UniversalInputId.PrimaryTouchSurface,
                 [UniversalInputId.TouchStickRight] = UniversalInputId.PrimaryTouchSurface,
                 [UniversalInputId.TouchStickRing] = UniversalInputId.PrimaryTouchSurface,
+                // The source is only a placeholder: SupportsRuntimeInput asks for whichever input the controller's mini buttons are on.
+                [UniversalInputId.LeftMini] = UniversalInputId.MiscButton2,
+                [UniversalInputId.RightMini] = UniversalInputId.MiscButton3,
             };
             for (int grid = (int)UniversalInputId.TouchGrid1; grid <= (int)UniversalInputId.TouchGrid25; grid++)
             {
@@ -311,6 +314,14 @@ namespace DS4MapperTest.Universal.Mapping
         // describe the hardware, so a real click always takes precedence over position.
         public static bool SupportsRuntimeInput(ControllerCapabilities capabilities, UniversalInputId input)
         {
+            if (input == UniversalInputId.LeftMini || input == UniversalInputId.RightMini)
+            {
+                bool left = input == UniversalInputId.LeftMini;
+                return capabilities != null && (capabilities.Supports(left ? UniversalInputId.MiscButton2 : UniversalInputId.MiscButton3) ||
+                    capabilities.Supports(left ? UniversalInputId.MiscButton4 : UniversalInputId.MiscButton5) ||
+                    capabilities.Supports(left ? UniversalInputId.LeftRearPrimary : UniversalInputId.RightRearPrimary));
+            }
+
             if (VirtualButtons.TryGetValue(input, out UniversalInputId source))
             {
                 return capabilities?.Supports(source) == true;

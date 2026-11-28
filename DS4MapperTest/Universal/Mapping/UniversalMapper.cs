@@ -526,6 +526,7 @@ namespace DS4MapperTest.Universal.Mapping
             UpdateStickRing(currentLayer, "RightStick", UniversalInputId.RightStick, UniversalInputId.RightStickRing);
             UpdateJsmTouchpad(currentLayer);
             UpdateJsmMotionStick(currentLayer);
+            UpdateJsmMiniButtons();
 
             foreach (UniversalInputId input in UniversalLegacyBindingMap.VirtualButtons.Keys)
             {
@@ -807,6 +808,14 @@ namespace DS4MapperTest.Universal.Mapping
             if (output.Ring) virtualPressed.Add(UniversalInputId.MotionStickRing);
             if (output.LeanLeft) virtualPressed.Add(UniversalInputId.LeanLeft);
             if (output.LeanRight) virtualPressed.Add(UniversalInputId.LeanRight);
+        }
+
+        // LMINI and RMINI: pressed from the inputs the controller's mini shoulder buttons are on (JsmMiniButtons).
+        private void UpdateJsmMiniButtons()
+        {
+            if (!JsmMiniButtons.TryGetSources(Controller.Identity.DeviceIdentity, out UniversalInputId left, out UniversalInputId right)) return;
+            if (UniversalLegacyBindingMap.IsRuntimeButtonPressed(currentSnapshot, Controller.Capabilities, left)) virtualPressed.Add(UniversalInputId.LeftMini);
+            if (UniversalLegacyBindingMap.IsRuntimeButtonPressed(currentSnapshot, Controller.Capabilities, right)) virtualPressed.Add(UniversalInputId.RightMini);
         }
 
         // The app's whole stick units for a stick pushed to the edge (UniversalLegacyBindingMap.ScaleStickAxis).

@@ -62,7 +62,7 @@ namespace DS4MapperUnitTests.Jsm
         public int Now { get; private set; } = -1;
         public IReadOnlyList<JsmSpikeRig.Edge> Timeline => timeline;
 
-        private JsmRig(UniversalProfile model, ControllerCapabilities capabilities = null)
+        private JsmRig(UniversalProfile model, ControllerCapabilities capabilities = null, UniversalDeviceIdentity device = null)
         {
             TestMapper.KeyReferenceCountDict.Clear();
             TestMapper.MouseButtonReferenceCountDict.Clear();
@@ -72,7 +72,7 @@ namespace DS4MapperUnitTests.Jsm
             capabilities = capabilities ?? Capabilities();
             UniversalController controller = new UniversalController(
                 new UniversalControllerIdentity(Guid.NewGuid(), UniversalControllerBackendIds.Sdl3, "rig",
-                    new UniversalDeviceIdentity(UniversalControllerBackendIds.Sdl3, "rig"), DateTimeOffset.UnixEpoch),
+                    device ?? new UniversalDeviceIdentity(UniversalControllerBackendIds.Sdl3, "rig"), DateTimeOffset.UnixEpoch),
                 capabilities,
                 UniversalControllerStateSnapshot.Disconnected());
 
@@ -97,6 +97,15 @@ namespace DS4MapperUnitTests.Jsm
         public static JsmRig FromModel(UniversalProfile model, ControllerCapabilities capabilities = null)
         {
             return new JsmRig(model, capabilities);
+        }
+
+        // As FromText, for a controller with this vendor, product and GUID.
+        public static JsmRig FromTextOn(string text, ushort vendorId, ushort productId, string guid = "")
+        {
+            JsmMergeResult merge = JsmMergeTestKit.Merge(JsmBaseline.CreateProfile("rig"), text);
+            JsmRig rig = new JsmRig(merge.Model, null, new UniversalDeviceIdentity(UniversalControllerBackendIds.Sdl3, "rig", vendorId: vendorId, productId: productId, guid: guid));
+            rig.Merge = merge;
+            return rig;
         }
 
         public static JsmRig FromText(string text, UniversalProfile baseModel = null)

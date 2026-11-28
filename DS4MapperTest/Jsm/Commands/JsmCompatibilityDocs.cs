@@ -138,8 +138,8 @@ namespace DS4MapperTest.Jsm.Commands
                 "app has it as a binding instead (Gyro Control, Set motion stick neutral), which the text cannot say; the neutral is the controller lying flat until it is used.",
             "JSM-CC buttons: LTOUCH and RTOUCH are the stick touch sensors, MISC1 to MISC6 SDL's Misc 1 to Misc 6. JSM-CC renames SDL's misc " +
                 "buttons per controller (the Hori's QAM is its MISC1, SDL's Misc 2); the app keeps SDL's numbers. LMINI and RMINI (the mini " +
-                "shoulder buttons) are kept in the text only: JSM-CC reads them from SDL Misc 2 and 3 (G7 Pro 8K, Flydigi Apex 5), Misc 4 and 5 (Flydigi Vader 5 Pro) or " +
-                "Left and Right Paddle 1 (8BitDo Pro 3, Ultimate 2), so bind those inputs, which the editor labels with the mini name.",
+                "shoulder buttons) are virtual buttons the mapper presses from the inputs the controller has them on, as JSM-CC does: Misc 2 and 3 on the G7 Pro 8K (USB) and Flydigi Apex 5, " +
+                "Misc 4 and 5 on the Flydigi Vader 5 Pro, Left and Right Paddle 1 on the 8BitDo Pro 3 and Ultimate 2. The same inputs stay bound under their own names, labelled with the mini name.",
             "Sticks: stick settings used as mode shifts are not applied yet.",
             "Adaptive triggers: ADAPTIVE_TRIGGER, LEFT_ and RIGHT_TRIGGER_EFFECT and the offsets and ranges send DualSense trigger effects " +
                 "through SDL as JoyShockMapper's SDLWrapper does (only the two trigger effects in the packet, so rumble and lights are left " +
