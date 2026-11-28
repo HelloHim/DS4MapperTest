@@ -807,7 +807,9 @@
                         BorderThickness="0,0,0,1"
                         Padding="28,8">
                     <WrapPanel Orientation="Horizontal" VerticalAlignment="Center">
-                        <StackPanel x:Name="actionSetGroup" Orientation="Horizontal" Margin="0,0,28,0">
+                        <StackPanel x:Name="actionSetGroup" Orientation="Horizontal" Margin="0,0,28,0"
+                                    IsEnabled="False" ToolTipService.ShowOnDisabled="True"
+                                    ToolTip="Action sets are switched off for now.">
                             <StackPanel Orientation="Horizontal" Margin="0,4,0,4">
                                 <TextBlock Text="Action Set"
                                            Style="{StaticResource JsmccLabelText}"
@@ -868,7 +870,9 @@
                                     Margin="4,4,0,4"/>
                         </StackPanel>
 
-                        <StackPanel x:Name="actionLayerGroup" Orientation="Horizontal" Margin="0,0,0,0">
+                        <StackPanel x:Name="actionLayerGroup" Orientation="Horizontal" Margin="0,0,0,0"
+                                    IsEnabled="False" ToolTipService.ShowOnDisabled="True"
+                                    ToolTip="Action layers are switched off for now.">
                             <StackPanel Orientation="Horizontal" Margin="0,4,0,4">
                                 <TextBlock Text="Layer"
                                            Style="{StaticResource JsmccLabelText}"
