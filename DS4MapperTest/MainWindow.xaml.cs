@@ -323,6 +323,16 @@ namespace DS4MapperTest
             UpdatePhysicalMouseStatus();
         }
 
+        private void CalibrateTriggersButton_Click(object sender, RoutedEventArgs e)
+        {
+            editorTestVM?.StartTriggerCalibration();
+        }
+
+        private void StopCalibrateTriggersButton_Click(object sender, RoutedEventArgs e)
+        {
+            editorTestVM?.StopTriggerCalibration();
+        }
+
         private async void ApplyOutputControllerButton_Click(object sender, RoutedEventArgs e)
         {
             if (editorTestVM == null) return;

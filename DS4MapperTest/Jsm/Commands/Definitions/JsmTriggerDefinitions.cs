@@ -81,7 +81,7 @@ namespace DS4MapperTest.Jsm.Commands
                 example: "RIGHT_TRIGGER_RANGE = 150",
                 defaultText: "150",
                 chordable: false);
-            t.Preserved("CALIBRATE_TRIGGERS", "JoyShockMapper's calibration asks questions in its console window; set LEFT_ and RIGHT_TRIGGER_OFFSET and _RANGE instead.", kind: JsmCommandKind.Macro,
+            t.Preserved("CALIBRATE_TRIGGERS", "JoyShockMapper's calibration asks questions in its console window; the app runs it from the Calibrate triggers button on the Other page, which sets LEFT_ and RIGHT_TRIGGER_OFFSET and _RANGE.", kind: JsmCommandKind.Macro,
                 category: "Triggers",
                 help: "Starts the trigger calibration procedure for the dualsense triggers.",
                 example: "CALIBRATE_TRIGGERS");

@@ -221,6 +221,7 @@ namespace DS4MapperTest.Universal.Mapping
             // Evaluate both trigger stages before any binding can use either as a
             // chord or gyro activation button, including a binding on the other trigger.
             PrepareTriggers(currentLayer);
+            UpdateTriggerCalibration();
             SamplePressClock();
             ProcessActionSetButton(currentLayer);
             ProcessSticks(currentLayer);
@@ -826,9 +827,66 @@ namespace DS4MapperTest.Universal.Mapping
         // ADAPTIVE_TRIGGER: each trigger's effect (LEFT_TRIGGER_EFFECT, RIGHT_TRIGGER_EFFECT), or the resistance above for ON,
         // as JoyShockMapper sends them every poll (main.cpp 1542-1553); OFF clears both. Nothing is sent for a profile that
         // never turned them on.
+        // CALIBRATE_TRIGGERS: the wizard reads the trigger positions and three buttons each poll and sends its own effects.
+        private readonly MapperUtil.JsmTriggerCalibration triggerCalibration = new MapperUtil.JsmTriggerCalibration();
+        private string lastCalibrationMessage = string.Empty;
+
+        public override bool TriggerCalibrationActive => triggerCalibration.Active;
+        public override string TriggerCalibrationMessage => triggerCalibration.Message;
+
+        public override void StartTriggerCalibration()
+        {
+            triggerCalibration.Start();
+            lastCalibrationMessage = string.Empty;
+        }
+
+        public override void StopTriggerCalibration()
+        {
+            if (!triggerCalibration.Active) return;
+            triggerCalibration.Abandon();
+            RaiseTriggerCalibrationChanged(new TriggerCalibrationEventArgs(triggerCalibration.Message, false, 0, 0, 0, 0));
+        }
+
+        private void UpdateTriggerCalibration()
+        {
+            if (!triggerCalibration.Active) return;
+            float left = TryGetAvailable(UniversalInputId.LeftTrigger, out UniversalInputValue leftValue) ? (float)leftValue.AxisValue : 0.0f;
+            float right = TryGetAvailable(UniversalInputId.RightTrigger, out UniversalInputValue rightValue) ? (float)rightValue.AxisValue : 0.0f;
+            triggerCalibration.Update(currentLatency * 1000.0, left, right,
+                UniversalLegacyBindingMap.IsPressed(currentSnapshot, UniversalInputId.DPadDown),
+                UniversalLegacyBindingMap.IsPressed(currentSnapshot, UniversalInputId.FaceButtonSouth),
+                UniversalLegacyBindingMap.IsPressed(currentSnapshot, UniversalInputId.System));
+            if (triggerCalibration.Completed)
+            {
+                Profile profile = ActionProfile;
+                if (profile != null)
+                {
+                    profile.LeftTriggerOffset = triggerCalibration.LeftOffset;
+                    profile.LeftTriggerRange = triggerCalibration.LeftRange;
+                    profile.RightTriggerOffset = triggerCalibration.RightOffset;
+                    profile.RightTriggerRange = triggerCalibration.RightRange;
+                }
+
+                RaiseTriggerCalibrationChanged(new TriggerCalibrationEventArgs(triggerCalibration.Message, true,
+                    triggerCalibration.LeftOffset, triggerCalibration.LeftRange, triggerCalibration.RightOffset, triggerCalibration.RightRange));
+            }
+            else if (triggerCalibration.Message != lastCalibrationMessage)
+            {
+                lastCalibrationMessage = triggerCalibration.Message;
+                RaiseTriggerCalibrationChanged(new TriggerCalibrationEventArgs(triggerCalibration.Message, false, 0, 0, 0, 0));
+            }
+        }
+
         private void SendAdaptiveTriggers()
         {
             if (!(Controller is UniversalController controller)) return;
+            if (triggerCalibration.Active)
+            {
+                controller.SetTriggerEffect(TriggerActions.DualSenseTriggerEffect.Load(triggerCalibration.LeftEffect), TriggerActions.DualSenseTriggerEffect.Load(triggerCalibration.RightEffect));
+                sentTriggerEffect = true;
+                return;
+            }
+
             Profile profile = ActionProfile;
             bool on = profile != null && profile.AdaptiveTrigger;
             if (!on && !sentTriggerEffect) return;

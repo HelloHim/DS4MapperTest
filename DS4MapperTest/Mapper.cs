@@ -3268,6 +3268,21 @@ namespace DS4MapperTest
         private readonly int[] gyroControlHolds = new int[9];
         private readonly long[] gyroControlPressOrder = new long[9];
         private long gyroControlSequence;
+        // CALIBRATE_TRIGGERS (MapperUtil.JsmTriggerCalibration): the DualSense trigger calibration, with its prompts.
+        public virtual bool TriggerCalibrationActive => false;
+        public virtual string TriggerCalibrationMessage => string.Empty;
+        public virtual void StartTriggerCalibration()
+        {
+        }
+
+        public virtual void StopTriggerCalibration()
+        {
+        }
+
+        // Raised on the mapper's thread when the calibration moved to another prompt, ended or was abandoned; 'completed' says it ended with a result.
+        public event EventHandler<TriggerCalibrationEventArgs> TriggerCalibrationChanged;
+        protected void RaiseTriggerCalibrationChanged(TriggerCalibrationEventArgs args) => TriggerCalibrationChanged?.Invoke(this, args);
+
         // SET_MOTION_STICK_NEUTRAL: the next poll's gravity becomes the motion stick's flat.
         public virtual void RequestMotionStickNeutral()
         {

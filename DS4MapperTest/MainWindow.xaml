@@ -1252,6 +1252,16 @@
                                                    Style="{StaticResource JsmccMutedText}"
                                                    Margin="0,6,16,0"
                                                    TextWrapping="Wrap"/>
+                                        <StackPanel Margin="0,10,0,0" Visibility="{Binding CanCalibrateTriggers, Converter={StaticResource BoolToVis}}">
+                                            <TextBlock Text="Calibrate DualSense triggers" Style="{StaticResource OtherSettingLabel}"/>
+                                            <TextBlock Text="JoyShockMapper's CALIBRATE_TRIGGERS: press each trigger softly until you just feel the resistance, then through its range, and the offsets and ranges below are set. Press HOME on the controller to abandon."
+                                                       Style="{StaticResource JsmccMutedText}" Margin="0,3,16,0" TextWrapping="Wrap"/>
+                                            <StackPanel Orientation="Horizontal" Margin="0,6,0,0">
+                                                <Button Content="Calibrate triggers" Click="CalibrateTriggersButton_Click" Style="{StaticResource JsmccButtonStyle}"/>
+                                                <Button Content="Stop" Click="StopCalibrateTriggersButton_Click" Style="{StaticResource JsmccButtonStyle}" Margin="8,0,0,0"/>
+                                            </StackPanel>
+                                            <TextBlock Text="{Binding TriggerCalibrationStatus}" Style="{StaticResource JsmccMutedText}" Margin="0,6,0,0" TextWrapping="Wrap"/>
+                                        </StackPanel>
                                         <ItemsControl ItemsSource="{Binding JsmProfileSettings}" Margin="0,6,0,0">
                                             <ItemsControl.ItemTemplate>
                                                 <DataTemplate>

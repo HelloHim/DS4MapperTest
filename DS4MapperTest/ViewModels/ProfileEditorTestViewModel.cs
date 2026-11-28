@@ -621,6 +621,53 @@ namespace DS4MapperTest.ViewModels
             }
         }
 
+        // CALIBRATE_TRIGGERS: the DualSense trigger calibration of JoyShockMapper, run from the settings card. It needs a DualSense.
+        public bool CanCalibrateTriggers => mapper?.DeviceType == InputDeviceType.DualSense;
+
+        private string triggerCalibrationStatus = string.Empty;
+        public string TriggerCalibrationStatus
+        {
+            get => triggerCalibrationStatus;
+            private set
+            {
+                if (triggerCalibrationStatus == value) return;
+                triggerCalibrationStatus = value;
+                RaisePropertyChanged(nameof(TriggerCalibrationStatus));
+            }
+        }
+
+        public bool CalibratingTriggers => mapper != null && mapper.TriggerCalibrationActive;
+
+        public void StartTriggerCalibration()
+        {
+            if (!CanCalibrateTriggers) return;
+            mapper.StartTriggerCalibration();
+            TriggerCalibrationStatus = "Starting the trigger calibration...";
+            RaisePropertyChanged(nameof(CalibratingTriggers));
+        }
+
+        public void StopTriggerCalibration()
+        {
+            mapper?.StopTriggerCalibration();
+            RaisePropertyChanged(nameof(CalibratingTriggers));
+        }
+
+        private void Mapper_TriggerCalibrationChanged(object sender, TriggerCalibrationEventArgs e)
+        {
+            System.Windows.Application.Current?.Dispatcher.BeginInvoke(new Action(() =>
+            {
+                TriggerCalibrationStatus = e.Message;
+                if (e.Completed)
+                {
+                    // The mapper stored the result in the profile; the card shows it.
+                    foreach (JsmProfileSettingRow row in JsmProfileSettings) row.Refresh();
+                    MarkProfileDirty();
+                }
+
+                RaisePropertyChanged(nameof(CalibratingTriggers));
+            }));
+        }
+
         // The profile wide JoyShockMapper settings that have no other page (the stick axes and rings, the touchpad, the motion stick, the
         // wind and angle-to stick modes, the adaptive triggers), as rows of one card.
         private List<JsmProfileSettingRow> jsmProfileSettings;
@@ -912,6 +959,7 @@ namespace DS4MapperTest.ViewModels
             tempProfile.DirtyChanged += TempProfile_DirtyChanged;
             RefreshProfileDirtyState();
             mapper.ProfileEditCommitted += Mapper_ProfileEditCommitted;
+            mapper.TriggerCalibrationChanged += Mapper_TriggerCalibrationChanged;
             CurrentLightbarModeChanged += ProfileEditorTestViewModel_CurrentLightbarModeChanged;
 
             // Editor controls for the binding shown by default (numeric spinners,
@@ -2881,6 +2929,8 @@ namespace DS4MapperTest.ViewModels
             physicalControllerVisibility?.Dispose();
             tempProfile.DirtyChanged -= TempProfile_DirtyChanged;
             mapper.ProfileEditCommitted -= Mapper_ProfileEditCommitted;
+            mapper.TriggerCalibrationChanged -= Mapper_TriggerCalibrationChanged;
+            if (mapper.TriggerCalibrationActive) mapper.StopTriggerCalibration();
         }
     }
 

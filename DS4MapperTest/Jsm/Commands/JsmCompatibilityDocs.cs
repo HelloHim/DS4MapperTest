@@ -143,7 +143,7 @@ namespace DS4MapperTest.Jsm.Commands
                 "alone), when they change rather than every poll. ON follows the trigger mode from the app's dual stage stages, NO_FULL's " +
                 "soft press and X_LT and X_RT, its force growing by TICK_TIME's default of 3 ms each poll. A profile of the app's own has " +
                 "adaptive triggers off and its text says ADAPTIVE_TRIGGER = OFF; JoyShockMapper text without that line turns them on. " +
-                "CALIBRATE_TRIGGERS (a console walkthrough) is kept in the text only.",
+                "CALIBRATE_TRIGGERS (a console walkthrough) is kept in the text only; the Calibrate triggers button on the Other page runs the same steps (DualSense) and sets the trigger offsets and ranges.",
             "SCROLL_WHEEL is the app's Circular stick mode with Output set to Pulses: the stick's angle after the inner dead zone is added up, " +
                 "and every SCROLL_SENS degrees one pulse presses the counter-clockwise (LLEFT, RLEFT) or clockwise (LRIGHT, RRIGHT) binding for " +
                 "40 ms, at most one pulse per release, as JoyShockMapper's ScrollAxis does; the second SCROLL_SENS value is not used by sticks, as " +
