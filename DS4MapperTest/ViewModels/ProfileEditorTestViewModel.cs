@@ -672,7 +672,15 @@ namespace DS4MapperTest.ViewModels
         // wind and angle-to stick modes, the adaptive triggers), as rows of one card.
         private List<JsmProfileSettingRow> jsmProfileSettings;
         public IReadOnlyList<JsmProfileSettingRow> JsmProfileSettings =>
-            jsmProfileSettings ?? (jsmProfileSettings = JsmProfileSettingRow.All(() => tempProfile, MarkProfileDirty));
+            jsmProfileSettings ?? (jsmProfileSettings = JsmProfileSettingRow.All(() => tempProfile, JsmProfileSettingChanged));
+
+        // A mouse mode of the motion stick or the touch stick needs the stick action that holds its speed; any other mode needs none.
+        private void JsmProfileSettingChanged()
+        {
+            JsmVirtualStickActions.Sync(tempProfile, JsmVirtualStickActions.MotionBindingId, tempProfile.MotionStickMode.ToString());
+            JsmVirtualStickActions.Sync(tempProfile, JsmVirtualStickActions.TouchBindingId, tempProfile.TouchStickMode.ToString());
+            MarkProfileDirty();
+        }
 
         // JoyShockMapper's virtual stick settings (VIRTUAL_STICK_CALIBRATION, LEFT_/RIGHT_STICK_UNDEADZONE_INNER,
         // _UNDEADZONE_OUTER, _UNPOWER, _VIRTUAL_SCALE): they shape the Joysticks with JoyShockMapper output on and
