@@ -48,8 +48,8 @@ namespace DS4MapperUnitTests.Jsm
             Assert.AreEqual("from text", profile.DisplayName);
             Assert.AreEqual("from text", profile.Description);
             JsmStoredText stored = JsmProfileTextStore.Read(profile);
-            Assert.AreEqual(Valid, stored.Text);
-            Assert.AreEqual(JsmProfileTextStore.Hash(Valid), stored.AppliedTextHash);
+            Assert.AreEqual(JsmTextTidy.Tidy(Valid, null), stored.Text, "laid out as JSM_custom_curve's editor does");
+            Assert.AreEqual(JsmProfileTextStore.Hash(JsmTextTidy.Tidy(Valid, null)), stored.AppliedTextHash);
             Assert.AreEqual(5.3333, (double)profile.ProfileSettings["CalibRwc"]);
             Assert.AreEqual("GyroMouseAction", (string)JsmMergeTestKit.PayloadOf(profile, UniversalInputId.Gyroscope)["ActionMode"]);
 
@@ -82,14 +82,14 @@ namespace DS4MapperUnitTests.Jsm
             UniversalProfile profile = created.Profile;
             Assert.AreEqual("broken", profile.DisplayName);
             JsmStoredText stored = JsmProfileTextStore.Read(profile);
-            Assert.AreEqual(WithErrors, stored.Text, "byte exact");
+            Assert.AreEqual(JsmTextTidy.WithRequiredLines(WithErrors), stored.Text, "as typed, with only the required lines added");
             Assert.IsNull(stored.AppliedTextHash, "nothing was applied");
             AssertIsTheBaseline(profile);
 
             // What the editor opens on: the diagnostics, the errors banner and the unapplied marker.
             Assert.IsTrue(JsmProfileSession.HasUnappliedText(stored), "the nav marker before the view opens");
             JsmEditorViewModel vm = Open(profile);
-            Assert.AreEqual(WithErrors, vm.DraftText);
+            Assert.AreEqual(JsmTextTidy.WithRequiredLines(WithErrors), vm.DraftText);
             Assert.AreEqual(created.ErrorCount, vm.ErrorCount);
             Assert.AreEqual(JsmBannerKind.Errors, vm.Banner.Kind);
             StringAssert.Contains(vm.Banner.Text, "Your running setup is unchanged since");
@@ -115,7 +115,7 @@ namespace DS4MapperUnitTests.Jsm
             UniversalProfile saved = session.Baseline.Clone();
             session.StampInto(saved);
             JsmStoredText stored = JsmProfileTextStore.Read(saved);
-            Assert.AreEqual(WithErrors, stored.Text);
+            Assert.AreEqual(JsmTextTidy.WithRequiredLines(WithErrors), stored.Text);
             Assert.IsNull(stored.AppliedTextHash);
             Assert.IsTrue(JsmProfileSession.HasUnappliedText(stored));
         }
@@ -145,8 +145,8 @@ namespace DS4MapperUnitTests.Jsm
             JsmNewTextProfile created = JsmNewTextProfile.Create("warned", WarningsOnly);
             Assert.IsTrue(created.Applied);
             Assert.AreEqual(0, created.ErrorCount);
-            Assert.AreEqual(WarningsOnly, JsmProfileTextStore.Read(created.Profile).Text);
-            Assert.AreEqual(JsmProfileTextStore.Hash(WarningsOnly), JsmProfileTextStore.Read(created.Profile).AppliedTextHash);
+            Assert.AreEqual(JsmTextTidy.Tidy(WarningsOnly, null), JsmProfileTextStore.Read(created.Profile).Text);
+            Assert.AreEqual(JsmProfileTextStore.Hash(JsmTextTidy.Tidy(WarningsOnly, null)), JsmProfileTextStore.Read(created.Profile).AppliedTextHash);
             Assert.AreEqual(2.0, (double)JsmMergeTestKit.PayloadOf(created.Profile, UniversalInputId.Gyroscope)["Settings"]["Sensitivity"]);
         }
 

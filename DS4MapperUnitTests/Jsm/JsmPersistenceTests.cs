@@ -82,7 +82,7 @@ namespace DS4MapperUnitTests.Jsm
             {
                 UniversalProfile reloaded = SaveAndReload(new UniversalProfileStore(temp.Path), session);
                 JsmStoredText stored = JsmProfileTextStore.Read(reloaded);
-                Assert.AreEqual(invalid, stored.Text, "the draft exactly as typed");
+                Assert.AreEqual(JsmTextTidy.WithRequiredLines(invalid), stored.Text, "the draft as typed, with the required lines added");
                 Assert.AreEqual(JsmProfileTextStore.Hash(valid), stored.AppliedTextHash, "the applied hash is not replaced");
                 Assert.AreEqual(3.0, (double)((JObject)JsmMergeTestKit.PayloadOf(reloaded, UniversalInputId.Gyroscope)["Settings"])["Sensitivity"], "the last valid model");
                 UniversalProfile withoutNode = reloaded.Clone();
@@ -90,7 +90,7 @@ namespace DS4MapperUnitTests.Jsm
                 Assert.IsTrue(Equivalent(appliedModel, withoutNode));
 
                 JsmProfileSession reopened = Session(reloaded, new FakeRuntime(reloaded));
-                Assert.AreEqual(invalid, reopened.DraftText);
+                Assert.AreEqual(JsmTextTidy.WithRequiredLines(invalid), reopened.DraftText);
                 Assert.IsFalse(reopened.HasUnappliedChanges, "a draft with Error lines is not offered as unapplied changes");
                 Assert.AreEqual(JsmApplyStatus.Rejected, reopened.Apply().Status);
             }
@@ -145,7 +145,7 @@ namespace DS4MapperUnitTests.Jsm
             {
                 UniversalProfile reloaded = SaveAndReload(new UniversalProfileStore(temp.Path), session);
                 Assert.AreEqual("[{\"set\":0,\"layer\":3}]", reloaded.ExtensionData["jsm"]["chordLayers"].ToString(Newtonsoft.Json.Formatting.None));
-                Assert.AreEqual("GYRO_SENS = 2\r\nE = A\r\n", JsmProfileTextStore.Read(reloaded).Text);
+                Assert.AreEqual(JsmccLayout.Normalise("GYRO_SENS = 2\r\nE = A\r\n"), JsmProfileTextStore.Read(reloaded).Text);
             }
         }
     }

@@ -40,7 +40,7 @@ namespace DS4MapperUnitTests.Jsm
             session.SetDraft(text);
             JsmApplyOutcome result = session.Apply(confirmResets: true);
             Assert.AreEqual(JsmApplyStatus.Applied, result.Status, result.Message);
-            Assert.AreEqual(text, session.AppliedText, "typed text stays unchanged");
+            Assert.AreEqual(JsmccLayout.Normalise(text), session.AppliedText, "an Apply lays the text out as JSM_custom_curve's editor does");
             return (runtime.Rig, session);
         }
 
@@ -186,7 +186,8 @@ namespace DS4MapperUnitTests.Jsm
             var applied = Apply(script, false);
             var interpreted = JsmInterpreterTestKit.Run(applied.Session.AppliedText);
             JsmDiagnostic info = interpreted.Diagnostics.Single(d => d.Code == "JSM0404");
-            Assert.AreEqual(1, info.Line);
+            // The line is wherever the layout filed it (under "# Global"), not line 1.
+            Assert.AreEqual(applied.Session.AppliedText.Split("\r\n").ToList().FindIndex(l => l.StartsWith("TRIGGER_THRESHOLD", StringComparison.Ordinal)) + 1, info.Line);
             Assert.AreEqual(JsmSeverity.Info, info.Severity);
             Assert.AreEqual(0.02, (double)JsmTriggerProjectionTests.Settings(applied.Rig.Model)["DeadZone"]);
             applied.Rig.SetTrigger(Axis, 0.01).Tick(300);

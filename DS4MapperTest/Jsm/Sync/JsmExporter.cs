@@ -219,10 +219,7 @@ namespace DS4MapperTest.Jsm.Sync
         {
             Composition composition = new Composition();
             List<string> lines = new List<string>();
-            string name = Sanitise(model.DisplayName);
-            lines.Add("# JoyShockMapper text generated from the profile \"" + name + "\".");
-            lines.Add("# Only what JoyShockMapper can say exactly is written; everything else stays in the app.");
-            lines.Add("# The generation report lists what was left out and why.");
+            List<(string Key, JsmProjectionEntry Owner)> owned = new List<(string, JsmProjectionEntry)>();
             lines.Add("RESET_MAPPINGS");
 
             bool Writes(JsmProjectionEntry projection) =>
@@ -265,17 +262,35 @@ namespace DS4MapperTest.Jsm.Sync
                     continue;
                 }
 
-                lines.Add(string.Empty);
                 foreach ((JsmProjectionEntry owner, JsmSettingLine line) in block)
                 {
-                    lines.Add(JsmFormat.Line(line.Command, line.Value));
-                    composition.Owners[lines.Count] = owner;
+                    string text = JsmFormat.Line(line.Command, line.Value);
+                    lines.Add(text);
+                    owned.Add((JsmccLayout.NormaliseLine(text), owner));
                     composition.Written.Add(owner.Name);
                     composition.LinesWritten++;
                 }
             }
 
-            composition.Text = string.Join(NewLine, lines) + NewLine;
+            // The text is laid out the way JSM_custom_curve's editor lays it out (JsmccLayout): the required lines, then each line in
+            // its section. The lines move, so each line's owner is found again by its text.
+            composition.Text = JsmccLayout.Normalise(string.Join(NewLine, lines));
+            Dictionary<string, Queue<JsmProjectionEntry>> owners = new Dictionary<string, Queue<JsmProjectionEntry>>(StringComparer.Ordinal);
+            foreach ((string key, JsmProjectionEntry owner) in owned)
+            {
+                if (!owners.TryGetValue(key, out Queue<JsmProjectionEntry> queue)) owners[key] = queue = new Queue<JsmProjectionEntry>();
+                queue.Enqueue(owner);
+            }
+
+            string[] laidOut = composition.Text.Split(new[] { NewLine }, StringSplitOptions.None);
+            for (int index = 0; index < laidOut.Length; index++)
+            {
+                if (owners.TryGetValue(laidOut[index], out Queue<JsmProjectionEntry> queue) && queue.Count > 0)
+                {
+                    composition.Owners[index + 1] = queue.Dequeue();
+                }
+            }
+
             return composition;
         }
 

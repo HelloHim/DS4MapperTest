@@ -1420,7 +1420,8 @@ namespace DS4MapperUnitTests.Jsm
             Settle(rig);
             StringAssert.Contains(rig.Vm.DraftText, "VIRTUAL_CONTROLLER = XBOX", "the line stays in the document");
             JsmDiagnosticRow warning = rig.Vm.AllDiagnostics.Single(row => row.Code == JsmDiagnosticCodes.VirtualControllerOverridden);
-            Assert.AreEqual(1, warning.Line);
+            // The line is where JSM_custom_curve's layout puts it (under "# Virtual Controller"), not on line 1.
+            Assert.AreEqual(rig.Vm.DraftText.Split("\r\n").ToList().FindIndex(line => line.StartsWith("VIRTUAL_CONTROLLER", StringComparison.Ordinal)) + 1, warning.Line);
             Assert.AreEqual(JsmMarkLevel.Warning, JsmEditorText.LevelOf(warning), "a yellow warning, not an error");
             Assert.AreEqual("Virtual-controller selection is overridden by the UI. The profile currently outputs as DualSense Edge; this line requests XBOX.",
                 JsmEditorText.Message(warning));

@@ -1,22 +1,31 @@
-# JoyShockMapper text generated from the profile "Default - XInput".
-# Only what JoyShockMapper can say exactly is written; everything else stays in the app.
-# The generation report lists what was left out and why.
+# Required Settings
 RESET_MAPPINGS
+TELEMETRY_ENABLED = ON
+TELEMETRY_PORT = 8974
 
+# Virtual Controller
 VIRTUAL_CONTROLLER = XBOX
 
-ADAPTIVE_TRIGGER = OFF
-ZL_MODE = X_LT
-ZR_MODE = X_RT
-
-L = X_LB
-- = X_BACK
+# Face Buttons
 E = X_B
 S = X_A
 N = X_Y
 W = X_X
+
+# Bumpers
+L = X_LB
 R = X_RB
+
+# Triggers
+ADAPTIVE_TRIGGER = OFF
+ZL_MODE = X_LT
+ZR_MODE = X_RT
+
+# Center buttons
+- = X_BACK
 + = X_START
 HOME = X_GUIDE
+
+# Stick bindings
 L3 = X_LS
 R3 = X_RS

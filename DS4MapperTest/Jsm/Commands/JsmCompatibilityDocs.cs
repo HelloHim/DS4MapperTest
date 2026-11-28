@@ -206,6 +206,13 @@ namespace DS4MapperTest.Jsm.Commands
                 "Pro Controller 2) is relayed to the physical controller through SDL; a controller SDL reports without rumble motors, and the " +
                 "Steam Controller's own backend (trackpad haptics, no motors), cannot rumble, and the Other page says why. The ANGLE_TO, WIND and STEER " +
                 "stick modes are not supported yet.",
+            "Text layout: an Apply, a save and a generated text lay the script out as JSM_custom_curve's editor does (JsmccLayout, a port of " +
+                "JSM_GUI's configSerializer.ts): RESET_MAPPINGS, TELEMETRY_ENABLED = ON and TELEMETRY_PORT = 8974 first in every text, then each " +
+                "line under its fixed heading, whatever order it was typed in. The two TELEMETRY lines do nothing in the app. A comment on a line " +
+                "of its own is not kept (as there); a comment after a value is. The one difference is VIRTUAL_CONTROLLER, which JSM_custom_curve " +
+                "files under Custom after the bindings, where JoyShockMapper refuses the gamepad outputs that need it; it has its own heading " +
+                "first. A text that would say something else once its lines moved, or that does not run, keeps its order and gets only the " +
+                "required lines it lacks.",
             "Sticks: the app's stick dead zone applies to the stick's distance from the centre, as JoyShockMapper's does. The app's " +
                 "\"Split Axes\" option, which JoyShockMapper does not have, gives the horizontal and vertical directions their own " +
                 "sizes and makes the dead zone an oval. The text never changes Split Axes or the two sizes; while they are in use " +

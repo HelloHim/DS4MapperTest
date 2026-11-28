@@ -237,7 +237,8 @@ namespace DS4MapperUnitTests.Jsm
             List<string> lines = check.Text.Split("\r\n").ToList();
             int zlf = lines.IndexOf("ZLF,GYRO_SENS = 0.5 0.4");
             int zl = lines.IndexOf("ZL,GYRO_SENS = 0.5 0.4");
-            Assert.IsTrue(zlf > lines.IndexOf("GYRO_SENS = 1") && zlf > lines.IndexOf("GYRO_ON = R") && zl == zlf + 1 && zl < lines.IndexOf("E = A"), check.Text);
+            // JSM_custom_curve files "ZLF,GYRO_SENS" with the sensitivity lines: after the base one, together, in the order they were written.
+            Assert.IsTrue(zlf > lines.IndexOf("GYRO_SENS = 1") && zl == zlf + 1 && lines.IndexOf("GYRO_SENS = 1") > lines.IndexOf("# Sensitivity"), check.Text);
         }
 
         private JsmPatchSet AssertPatched(string text, UniversalProfile before, UniversalProfile after, string expected)

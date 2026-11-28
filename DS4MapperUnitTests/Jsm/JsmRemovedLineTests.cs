@@ -493,7 +493,7 @@ namespace DS4MapperUnitTests.Jsm
                 for (int i = 0; i < lines.Length; i++)
                 {
                     string line = lines[i];
-                    if (line.Length == 0 || line.StartsWith("#", StringComparison.Ordinal) || line == "RESET_MAPPINGS" ||
+                    if (line.Length == 0 || line.StartsWith("#", StringComparison.Ordinal) || line == "RESET_MAPPINGS" || line.StartsWith("TELEMETRY_", StringComparison.Ordinal) ||
                         JsmTimingSettings.Commands.Any(command => line.StartsWith(command + " ", StringComparison.Ordinal)))
                     {
                         continue;
@@ -526,8 +526,9 @@ namespace DS4MapperUnitTests.Jsm
                     // One known dependency: the axis sources are exact only in LOCAL space, so removing
                     // GYRO_SPACE can make an unchanged source say itself (its keys are checked equal).
                     string again = JsmExporter.Generate(result.Model).Text;
-                    List<string> expected = remaining.Split("\r\n").Where(l => l.Length > 0).ToList();
-                    List<string> actual = again.Split("\r\n").Where(l => l.Length > 0).ToList();
+                    // The section headings are the layout's (JsmccLayout), not a projection's.
+                    List<string> expected = remaining.Split("\r\n").Where(l => l.Length > 0 && !l.StartsWith("#", StringComparison.Ordinal)).ToList();
+                    List<string> actual = again.Split("\r\n").Where(l => l.Length > 0 && !l.StartsWith("#", StringComparison.Ordinal)).ToList();
                     List<string> extra = actual.Where(l => !expected.Contains(l)).ToList();
                     List<string> missing = expected.Where(l => !actual.Contains(l)).ToList();
                     // RUMBLE relays through the virtual controller: with VIRTUAL_CONTROLLER removed there is none,

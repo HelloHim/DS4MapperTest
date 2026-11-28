@@ -56,6 +56,8 @@ namespace DS4MapperUnitTests.Jsm
             {
                 JsmLine line = document.Lines[index];
                 if (line.Kind == JsmLineKind.Blank || line.Kind == JsmLineKind.Comment) continue;
+                // The two TELEMETRY lines are in every text (JsmccLayout); the app handles them itself, so they read Ignored.
+                if (IsTelemetryLine(line.Raw)) continue;
 
                 lines++;
                 JsmLineStatus status = run.StatusOf(index + 1);
@@ -68,6 +70,7 @@ namespace DS4MapperUnitTests.Jsm
             foreach (JsmDiagnostic diagnostic in document.Diagnostics.Concat(run.Diagnostics).Concat(merged.Diagnostics))
             {
                 string raw = diagnostic.Line > 0 && diagnostic.Line <= document.Lines.Count ? document.Lines[diagnostic.Line - 1].Raw : string.Empty;
+                if (IsTelemetryLine(raw)) continue;
                 if (diagnostic.Code == JsmDiagnosticCodes.DormantDeadZone && IsDormantLine(profile, raw, diagnostic.Message)) continue;
                 // A line whose output the profile's virtual controller lacks: only where it really lacks it.
                 if (diagnostic.Code == JsmDiagnosticCodes.OutputCapability && LacksTheOutput(profile, diagnostic.Message)) continue;
@@ -78,6 +81,8 @@ namespace DS4MapperUnitTests.Jsm
 
             return findings;
         }
+
+        private static bool IsTelemetryLine(string raw) => raw.TrimStart().StartsWith("TELEMETRY_", StringComparison.OrdinalIgnoreCase);
 
         // Only for a profile in Counts mode whose stored RWC a float cannot hold, on the line stating that float.
         private static bool IsCountsFinerThanAFloat(UniversalProfile profile, string raw)

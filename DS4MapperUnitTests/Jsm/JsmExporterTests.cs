@@ -147,9 +147,8 @@ namespace DS4MapperUnitTests.Jsm
                 string[] lines = text.Split("\r\n");
                 Assert.AreEqual(string.Empty, lines.Last(), name + ": the text ends with a line ending");
                 Assert.IsFalse(text.Replace("\r\n", string.Empty).Contains('\n'), name + ": only \\r\\n line endings");
-                Assert.IsTrue(lines.Take(3).All(line => line.StartsWith("# ", StringComparison.Ordinal)), name + ": three leading comment lines");
-                StringAssert.Contains(lines[0], "\"" + profile.DisplayName + "\"", name);
-                Assert.AreEqual("RESET_MAPPINGS", lines[3], name + ": RESET_MAPPINGS is the first command");
+                // JSM_custom_curve's layout (JsmccLayout): the required lines open every text.
+                StringAssert.StartsWith(text, "# Required Settings\r\nRESET_MAPPINGS\r\nTELEMETRY_ENABLED = ON\r\nTELEMETRY_PORT = 8974\r\n", name);
                 Assert.IsFalse(System.Text.RegularExpressions.Regex.IsMatch(text, @"\d{4}-\d{2}-\d{2}|\d{1,2}/\d{1,2}/\d{4}"), name + ": no date");
             }
         }
@@ -491,7 +490,11 @@ namespace DS4MapperUnitTests.Jsm
             RoundTrip result = Check(profile);
             Assert.IsNull(result.Problem, result.Text);
             // The vibration option is off (the app's default): JoyShockMapper's RUMBLE default is ON, so it is said.
-            StringAssert.Contains(result.Text, "\r\nVIRTUAL_CONTROLLER = DS4\r\nRUMBLE = OFF\r\nLIGHT_BAR = x123456\r\n\r\nREAL_WORLD_CALIBRATION = 5.3333\r\nIN_GAME_SENS = 2\r\n");
+            // Each line is under the heading JSM_custom_curve's editor files it under (the virtual controller first, which is the one difference).
+            StringAssert.Contains(result.Text, "# Virtual Controller\r\nVIRTUAL_CONTROLLER = DS4\r\n");
+            StringAssert.Contains(result.Text, "# Custom\r\nRUMBLE = OFF\r\n");
+            StringAssert.Contains(result.Text, "# Global\r\nLIGHT_BAR = x123456\r\n");
+            StringAssert.Contains(result.Text, "# Gyro Behavior\r\nREAL_WORLD_CALIBRATION = 5.3333\r\nIN_GAME_SENS = 2\r\n");
         }
 
         [TestMethod]

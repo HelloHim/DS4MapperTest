@@ -28,7 +28,7 @@ namespace DS4MapperTest.Jsm.Sync
     {
         // The text a brand new text profile starts from (8.8).
         public const string NewProfileTemplate =
-            "RESET_MAPPINGS\r\n# A new JoyShockMapper text profile: everything not set below is JoyShockMapper's default.\r\n";
+            "# Required Settings\r\nRESET_MAPPINGS\r\nTELEMETRY_ENABLED = ON\r\nTELEMETRY_PORT = 8974\r\n";
 
         private readonly JsmApplyCoordinator coordinator;
         private JsmDocument document;
@@ -260,6 +260,13 @@ namespace DS4MapperTest.Jsm.Sync
             undoHadUnappliedChanges = HasUnappliedChanges;
 
             appliedOnce = true;
+            if (!string.Equals(DraftText, appliedDraft, StringComparison.Ordinal))
+            {
+                // The text came back laid out (JsmTextTidy): the editor shows that.
+                DraftText = appliedDraft;
+                document = null;
+            }
+
             AppliedText = appliedDraft;
             appliedTextHash = JsmProfileTextStore.Hash(appliedDraft);
             Baseline = model;
@@ -484,12 +491,33 @@ namespace DS4MapperTest.Jsm.Sync
                 return;
             }
 
+            LayOutDraft(target);
             JsmProfileTextStore.Write(target, DraftText, appliedTextHash);
             if (IsGeneratedUnsaved)
             {
                 IsGeneratedUnsaved = false;
                 OnChanged();
             }
+        }
+
+        // A save lays the text out as JSM_custom_curve's editor does (JsmTextTidy). Text that was the applied text stays the applied
+        // text, so saving does not make it look unapplied.
+        private void LayOutDraft(UniversalProfile target)
+        {
+            string tidy = JsmTextTidy.Tidy(DraftText, target);
+            if (string.Equals(tidy, DraftText, StringComparison.Ordinal)) return;
+
+            bool wasApplied = string.Equals(DraftText, AppliedText, StringComparison.Ordinal);
+            bool hashFollows = string.Equals(appliedTextHash, JsmProfileTextStore.Hash(AppliedText), StringComparison.Ordinal);
+            DraftText = tidy;
+            document = null;
+            if (wasApplied)
+            {
+                AppliedText = tidy;
+                if (hashFollows) appliedTextHash = JsmProfileTextStore.Hash(tidy);
+            }
+
+            OnChanged();
         }
 
         // Generated on first open, never stored, typed into or applied.

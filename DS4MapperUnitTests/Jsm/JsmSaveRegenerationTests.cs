@@ -104,9 +104,9 @@ namespace DS4MapperUnitTests.Jsm
 
             UniversalProfile saved = WithGyroSens(profile, 3.5);
             session.StampInto(saved);
-            Assert.AreEqual(typed, JsmProfileTextStore.Read(saved).Text);
+            Assert.AreEqual(JsmccLayout.Normalise(typed), JsmProfileTextStore.Read(saved).Text, "a save lays the text out, and a full line comment does not survive it");
             Assert.AreEqual(JsmProfileTextStore.Hash(generated), JsmProfileTextStore.Read(saved).AppliedTextHash);
-            Assert.AreEqual(typed, session.DraftText);
+            Assert.AreEqual(JsmccLayout.Normalise(typed), session.DraftText);
         }
 
         // Typing and then typing it back is still an edit: only text nobody touched is generated again.
@@ -150,9 +150,9 @@ namespace DS4MapperUnitTests.Jsm
 
             UniversalProfile saved = WithGyroSens(profile, 3.5);
             session.StampInto(saved);
-            Assert.AreEqual(text, JsmProfileTextStore.Read(saved).Text);
+            Assert.AreEqual(JsmTextTidy.Tidy(text, profile), JsmProfileTextStore.Read(saved).Text);
             Assert.AreEqual("sha256:old", JsmProfileTextStore.Read(saved).AppliedTextHash);
-            Assert.AreEqual(text, session.DraftText);
+            Assert.AreEqual(JsmTextTidy.Tidy(text, profile), session.DraftText);
         }
 
         // Stale text is worse than none: a failed generation stores nothing and says why.

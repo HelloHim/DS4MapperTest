@@ -184,7 +184,7 @@ namespace DS4MapperUnitTests.Jsm
             Assert.AreEqual(0.2, (double)Gyro(runtime.Running)["DeadZone"], "UI only settings survive too");
             Assert.AreEqual("ButtonAction", (string)JsmMergeTestKit.PayloadOf(runtime.Running, UniversalInputId.FaceButtonWest)["ActionMode"],
                 "the typed line is applied");
-            Assert.AreEqual(Setup.Replace("GYRO_SENS = 2", "GYRO_SENS = 3") + "W = Q\r\n", session.DraftText);
+            Assert.AreEqual(JsmccLayout.Normalise(Setup.Replace("GYRO_SENS = 2", "GYRO_SENS = 3") + "W = Q\r\n"), session.DraftText);
             Assert.IsFalse(session.IsDraftDirty);
         }
 
@@ -313,7 +313,7 @@ namespace DS4MapperUnitTests.Jsm
             UiEdit(editor.Runtime, Setup.Replace("UP = SCROLLUP", "UP = F5").Replace("GYRO_SENS = 2", "GYRO_SENS = 3"));
             UniversalProfile saved = editor.Vm.BuildProfileToSave(true, "My profile", () => editor.Runtime.GetLiveModel());
             string stored = JsmProfileTextStore.Read(saved).Text;
-            Assert.AreEqual(Setup.Replace("UP = SCROLLUP", "UP = F5").Replace("GYRO_SENS = 2", "GYRO_SENS = 3"), stored);
+            Assert.AreEqual(JsmccLayout.Normalise(Setup.Replace("UP = SCROLLUP", "UP = F5").Replace("GYRO_SENS = 2", "GYRO_SENS = 3")), stored);
             Assert.IsNull(JsmLinePatcherTests.FirstMismatch(saved, stored), "the stored text describes the saved model");
             Assert.AreEqual(JsmProfileTextStore.Hash(stored), JsmProfileTextStore.Read(saved).AppliedTextHash);
 
@@ -516,7 +516,8 @@ namespace DS4MapperUnitTests.Jsm
                             case 0:
                             {
                                 // Typing: a marked line, or a value changed.
-                                string line = random.Next(2) == 0 ? "# user " + (++marker) : typedLines[random.Next(typedLines.Length)] + " # user " + (++marker);
+                                // A comment after a value survives an Apply; a comment on its own line does not (JSM_custom_curve's layout drops it).
+                                string line = typedLines[random.Next(typedLines.Length)] + " # user " + (++marker);
                                 session.SetDraft(session.DraftText + line + "\r\n");
                                 break;
                             }

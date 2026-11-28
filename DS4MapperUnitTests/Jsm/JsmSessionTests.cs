@@ -238,7 +238,7 @@ namespace DS4MapperUnitTests.Jsm
             Assert.IsFalse(session.IsGeneratedUnsaved);
 
             JsmStoredText stored = JsmProfileTextStore.Read(target);
-            Assert.AreEqual("E = A \r\n# half finished\nGYRO_SENS = ", stored.Text);
+            Assert.AreEqual(JsmTextTidy.WithRequiredLines("E = A \r\n# half finished\nGYRO_SENS = "), stored.Text, "as typed, with only the required lines added");
             Assert.AreEqual(JsmProfileTextStore.Hash(applied), stored.AppliedTextHash);
             target.ExtensionData.Remove("jsm");
             Assert.AreEqual(before, Text(target), "nothing but ExtensionData[\"jsm\"] is written");
@@ -251,7 +251,7 @@ namespace DS4MapperUnitTests.Jsm
         {
             JsmProfileSession template = JsmProfileSession.CreateNew("fresh", null, null, null);
             Assert.AreEqual(JsmProfileSession.NewProfileTemplate, template.DraftText);
-            StringAssert.StartsWith(template.DraftText, "RESET_MAPPINGS\r\n#");
+            StringAssert.StartsWith(template.DraftText, "# Required Settings\r\nRESET_MAPPINGS\r\nTELEMETRY_ENABLED = ON\r\nTELEMETRY_PORT = 8974\r\n");
             Assert.AreEqual(string.Empty, template.AppliedText);
             Assert.IsTrue(template.IsNewProfile);
             Assert.IsTrue(template.IsDraftDirty, "nothing is applied yet");
@@ -276,12 +276,13 @@ namespace DS4MapperUnitTests.Jsm
             Assert.AreEqual("GyroMouseAction", (string)JsmMergeTestKit.PayloadOf(session.Baseline, UniversalInputId.Gyroscope)["ActionMode"]);
             Assert.AreEqual(0.0, (double)JsmMergeTestKit.PayloadOf(session.Baseline, UniversalInputId.Gyroscope)["Settings"]["DeadZone"], "JSM-faithful baseline gyro");
             Assert.AreEqual(5.3333, (double)session.Baseline.ProfileSettings["CalibRwc"]);
-            Assert.AreEqual(text, session.AppliedText);
+            string laidOut = JsmccLayout.Normalise(text);
+            Assert.AreEqual(laidOut, session.AppliedText);
 
             UniversalProfile saved = session.Baseline.Clone();
             session.StampInto(saved);
             JsmProfileSession reopened = JsmProfileSession.FromProfile(saved, null, null);
-            Assert.AreEqual(text, reopened.DraftText);
+            Assert.AreEqual(laidOut, reopened.DraftText);
             Assert.IsFalse(reopened.HasUnappliedChanges);
         }
     }

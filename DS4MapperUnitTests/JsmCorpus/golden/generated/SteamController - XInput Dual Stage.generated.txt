@@ -1,8 +1,10 @@
-# JoyShockMapper text generated from the profile "XInput Dual Stage".
-# Only what JoyShockMapper can say exactly is written; everything else stays in the app.
-# The generation report lists what was left out and why.
+# Required Settings
 RESET_MAPPINGS
+TELEMETRY_ENABLED = ON
+TELEMETRY_PORT = 8974
 
-LEFT_STICK_DEADZONE_INNER = 0.3
-
+# Triggers
 ADAPTIVE_TRIGGER = OFF
+
+# Sticks
+LEFT_STICK_DEADZONE_INNER = 0.3
