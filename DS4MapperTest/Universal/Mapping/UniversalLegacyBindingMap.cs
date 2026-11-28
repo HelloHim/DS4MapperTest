@@ -75,6 +75,8 @@ namespace DS4MapperTest.Universal.Mapping
                 {
                     ["LeftStick"] = CreateStickDefinition(StickActionCodes.LS),
                     ["RightStick"] = CreateStickDefinition(StickActionCodes.RS),
+                    ["MotionStick"] = CreateStickDefinition(StickActionCodes.LS),
+                    ["TouchStick"] = CreateStickDefinition(StickActionCodes.LS),
                 });
         }
 
@@ -198,6 +200,8 @@ namespace DS4MapperTest.Universal.Mapping
             yield return Control(UniversalInputId.RightTrigger, "RightTrigger", InputBindingMeta.InputControlType.Trigger, "Right Trigger");
             yield return Control(UniversalInputId.LeftStick, "LeftStick", InputBindingMeta.InputControlType.Stick, "Left Stick");
             yield return Control(UniversalInputId.RightStick, "RightStick", InputBindingMeta.InputControlType.Stick, "Right Stick");
+            yield return Control(UniversalInputId.MotionStick, "MotionStick", InputBindingMeta.InputControlType.Stick, "Motion Stick");
+            yield return Control(UniversalInputId.TouchStick, "TouchStick", InputBindingMeta.InputControlType.Stick, "Touch Stick");
             yield return Control(UniversalInputId.PrimaryTouchSurface, "PrimaryTouchSurface", InputBindingMeta.InputControlType.Touchpad, "Primary Touch Surface");
             yield return Control(UniversalInputId.LeftTouchSurface, "LeftTouchSurface", InputBindingMeta.InputControlType.Touchpad, "Left Touch Surface");
             yield return Control(UniversalInputId.RightTouchSurface, "RightTouchSurface", InputBindingMeta.InputControlType.Touchpad, "Right Touch Surface");
@@ -311,6 +315,9 @@ namespace DS4MapperTest.Universal.Mapping
             {
                 return capabilities?.Supports(source) == true;
             }
+
+            if (input == UniversalInputId.MotionStick) return capabilities?.Supports(UniversalInputId.Gyroscope) == true;
+            if (input == UniversalInputId.TouchStick) return capabilities?.Supports(UniversalInputId.PrimaryTouchSurface) == true;
 
             return capabilities?.Supports(input) == true ||
                 TryGetFullPullAxis(input, out UniversalInputId axis) && capabilities?.Supports(axis) == true;

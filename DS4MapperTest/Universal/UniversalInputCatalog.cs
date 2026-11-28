@@ -170,6 +170,8 @@ namespace DS4MapperTest.Universal
                 Button(UniversalInputId.TouchGrid23, UniversalInputCategory.Virtual, "Touch Grid 23"),
                 Button(UniversalInputId.TouchGrid24, UniversalInputCategory.Virtual, "Touch Grid 24"),
                 Button(UniversalInputId.TouchGrid25, UniversalInputCategory.Virtual, "Touch Grid 25"),
+                Stick(UniversalInputId.MotionStick, UniversalInputCategory.Virtual, "Motion Stick"),
+                Stick(UniversalInputId.TouchStick, UniversalInputCategory.Virtual, "Touch Stick"),
             };
 
             UniversalInputId[] declaredIds = Enum.GetValues(typeof(UniversalInputId))

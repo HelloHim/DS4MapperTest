@@ -134,5 +134,9 @@ namespace DS4MapperTest.Universal
         TouchGrid23,
         TouchGrid24,
         TouchGrid25,
+
+        // The motion stick and the touch stick as sticks, so each can hold a stick action for the JoyShockMapper mouse modes.
+        MotionStick,
+        TouchStick,
     }
 }
