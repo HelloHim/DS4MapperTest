@@ -17,22 +17,7 @@ namespace DS4MapperUnitTests
         public void TheCard_BuildsARowForEverySetting_WithTheRightControl()
         {
             int rowCount = 0, numbers = 0, toggles = 0, choices = 0;
-            Exception failure = null;
-            Thread thread = new Thread(() =>
-            {
-                try
-                {
-                    (rowCount, numbers, toggles, choices) = Probe();
-                }
-                catch (Exception ex)
-                {
-                    failure = ex;
-                }
-            });
-            thread.SetApartmentState(ApartmentState.STA);
-            thread.Start();
-            Assert.IsTrue(thread.Join(TimeSpan.FromSeconds(90)), "the probe did not finish");
-            Assert.IsNull(failure, failure?.ToString());
+            WpfStaRunner.Run(() => (rowCount, numbers, toggles, choices) = Probe());
             Assert.IsTrue(rowCount > 30);
             Assert.IsTrue(numbers > 10 && toggles > 5 && choices > 5, numbers + " numbers, " + toggles + " switches, " + choices + " choices");
         }
@@ -41,53 +26,17 @@ namespace DS4MapperUnitTests
         [TestMethod]
         public void TheEditedControls_LoadTheirXaml()
         {
-            Exception failure = null;
-            Thread thread = new Thread(() =>
+            WpfStaRunner.Run(() =>
             {
-                try
-                {
-                    Application app = Application.Current ?? new Application();
-                    foreach (string source in new[]
-                    {
-                        "pack://application:,,,/HandyControl;component/Themes/SkinDark.xaml",
-                        "pack://application:,,,/HandyControl;component/Themes/Theme.xaml",
-                        "pack://application:,,,/DS4MapperTest;component/Views/Styles/JsmccThemeDark.xaml",
-                        "pack://application:,,,/DS4MapperTest;component/Views/Styles/JsmccThemeBase.xaml",
-                    })
-                    {
-                        app.Resources.MergedDictionaries.Add(new ResourceDictionary { Source = new Uri(source, UriKind.Absolute) });
-                    }
-
-                    Assert.IsNotNull(new DS4MapperTest.Views.OutputBindingEditorControl());
-                    Assert.IsNotNull(new DS4MapperTest.Views.GyroNoiseSteadyingControl());
-                    Assert.IsNotNull(new DS4MapperTest.Views.StickSideModeSettingsControl());
-                    Assert.IsNotNull(new DS4MapperTest.Views.StickActionPropControls.StickTranslatePropControl());
-                }
-                catch (Exception ex)
-                {
-                    failure = ex;
-                }
+                Assert.IsNotNull(new DS4MapperTest.Views.OutputBindingEditorControl());
+                Assert.IsNotNull(new DS4MapperTest.Views.GyroNoiseSteadyingControl());
+                Assert.IsNotNull(new DS4MapperTest.Views.StickSideModeSettingsControl());
+                Assert.IsNotNull(new DS4MapperTest.Views.StickActionPropControls.StickTranslatePropControl());
             });
-            thread.SetApartmentState(ApartmentState.STA);
-            thread.Start();
-            Assert.IsTrue(thread.Join(TimeSpan.FromSeconds(90)), "did not finish");
-            Assert.IsNull(failure, failure?.ToString());
         }
 
         private static (int, int, int, int) Probe()
         {
-            Application app = Application.Current ?? new Application();
-            foreach (string source in new[]
-            {
-                "pack://application:,,,/HandyControl;component/Themes/SkinDark.xaml",
-                "pack://application:,,,/HandyControl;component/Themes/Theme.xaml",
-                "pack://application:,,,/DS4MapperTest;component/Views/Styles/JsmccThemeDark.xaml",
-                "pack://application:,,,/DS4MapperTest;component/Views/Styles/JsmccThemeBase.xaml",
-            })
-            {
-                app.Resources.MergedDictionaries.Add(new ResourceDictionary { Source = new Uri(source, UriKind.Absolute) });
-            }
-
             MainWindow window = new MainWindow();
             UIElement content = (UIElement)window.Content;
             window.Content = null;

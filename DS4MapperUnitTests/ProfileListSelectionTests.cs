@@ -34,26 +34,14 @@ namespace DS4MapperUnitTests
             SelectionProbeResult result = null;
             Exception failure = null;
 
-            Thread staThread = new Thread(() =>
+            try
             {
-                try
-                {
-                    result = ProbeCrossFolderSelection();
-                }
-                catch (Exception ex)
-                {
-                    failure = ex;
-                }
-                finally
-                {
-                    Dispatcher.CurrentDispatcher.InvokeShutdown();
-                }
-            });
-
-            staThread.SetApartmentState(ApartmentState.STA);
-            staThread.IsBackground = true;
-            staThread.Start();
-            staThread.Join(TimeSpan.FromSeconds(60));
+                WpfStaRunner.Run(() => result = ProbeCrossFolderSelection(), 60);
+            }
+            catch (Exception ex)
+            {
+                failure = ex;
+            }
 
             Assert.IsNull(failure, $"Selecting across folders threw: {failure}");
             Assert.IsNotNull(result, "The selection probe did not finish.");
@@ -74,25 +62,7 @@ namespace DS4MapperUnitTests
 
         private static SelectionProbeResult ProbeCrossFolderSelection()
         {
-            // App.xaml merges two of its dictionaries by relative URI, which resolves
-            // against Application.ResourceAssembly (the test host here), so merge the
-            // same set by absolute pack URI instead of loading App.xaml.
-            Application app = new Application();
-            string[] dictionarySources =
-            {
-                "pack://application:,,,/HandyControl;component/Themes/SkinDark.xaml",
-                "pack://application:,,,/HandyControl;component/Themes/Theme.xaml",
-                "pack://application:,,,/DS4MapperTest;component/Views/Styles/JsmccThemeDark.xaml",
-                "pack://application:,,,/DS4MapperTest;component/Views/Styles/JsmccThemeBase.xaml",
-            };
-            foreach (string dictionarySource in dictionarySources)
-            {
-                app.Resources.MergedDictionaries.Add(new ResourceDictionary
-                {
-                    Source = new Uri(dictionarySource, UriKind.Absolute),
-                });
-            }
-
+            // The shared test thread (WpfStaRunner) made the Application and merged the app's styles.
             MainWindow window = new MainWindow();
             Type entryType = GetNestedType("ProfileListEntry");
             Type groupType = GetNestedType("ProfileFolderListGroup");
