@@ -128,11 +128,13 @@ namespace DS4MapperTest.Jsm.Commands
                 "with the first two touch contacts as JoyShockMapper's two touch points and SDLWrapper's 1920 x 920 touchpad. The grid buttons " +
                 "(T1 to T25, GRID_SIZE) and the touch stick directions and ring (TUP, TDOWN, TLEFT, TRIGHT, TRING) are virtual buttons; the two " +
                 "touch sticks share one set of them (JoyShockMapper gives each touch point its own). TOUCH_STICK_MODE runs NO_MOUSE, INNER_RING " +
-                "and OUTER_RING; its mouse and virtual stick modes are not supported yet. MOUSE moves the mouse by the touchpad units times " +
+                "and OUTER_RING, the virtual stick modes and the mouse modes (AIM, FLICK, FLICK_ONLY, ROTATE_ONLY, MOUSE_RING, MOUSE_AREA and HYBRID_AIM, with the " +
+                "settings the sticks share; the dead zones are TOUCH_DEADZONE_INNER's; each touch point has its own stick); SCROLL_WHEEL is not run. MOUSE moves the mouse by the touchpad units times " +
                 "TOUCHPAD_SENS. The touch buttons are not taken out of a chord when every finger lifts, as JoyShockMapper does.",
             "Motion stick and lean: MUP, MDOWN, MLEFT, MRIGHT, MRING, LEAN_LEFT and LEAN_RIGHT are virtual buttons from the gravity " +
                 "direction (GamepadMotion's, worked out every poll while one of them is bound). MOTION_STICK_MODE runs NO_MOUSE, INNER_RING and " +
-                "OUTER_RING and the virtual stick modes (see below); its mouse modes are not run. SET_MOTION_STICK_NEUTRAL is a console command, so the " +
+                "OUTER_RING, the virtual stick modes (see below) and the mouse modes (AIM, FLICK, FLICK_ONLY, ROTATE_ONLY, MOUSE_RING, MOUSE_AREA and HYBRID_AIM, " +
+                "with the settings the sticks share; the dead zones are MOTION_DEADZONE_INNER and OUTER); SCROLL_WHEEL is not run. SET_MOTION_STICK_NEUTRAL is a console command, so the " +
                 "app has it as a binding instead (Gyro Control, Set motion stick neutral), which the text cannot say; the neutral is the controller lying flat until it is used.",
             "JSM-CC buttons: LTOUCH and RTOUCH are the stick touch sensors, MISC1 to MISC6 SDL's Misc 1 to Misc 6. JSM-CC renames SDL's misc " +
                 "buttons per controller (the Hori's QAM is its MISC1, SDL's Misc 2); the app keeps SDL's numbers. LMINI and RMINI (the mini " +

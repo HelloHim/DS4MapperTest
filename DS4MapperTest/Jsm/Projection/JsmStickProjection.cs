@@ -20,6 +20,10 @@ namespace DS4MapperTest.Jsm.Projection
     {
         Left,
         Right,
+
+        // The motion stick and the touch stick: only their mouse modes have a stick action; the other modes are profile settings.
+        Motion,
+        Touch,
     }
 
     // The two sticks' modes and settings. Base layer only: the
@@ -131,6 +135,9 @@ namespace DS4MapperTest.Jsm.Projection
             Inner, Outer, FlickTime, Exponent, SnapMode, SnapStrength, DeadzoneAngle, RotateSmooth, FlickOutput,
         };
         internal static readonly JsmStick[] Sticks = { JsmStick.Left, JsmStick.Right };
+        internal static readonly JsmStick[] VirtualSticks = { JsmStick.Motion, JsmStick.Touch };
+        internal static readonly JsmStick[] AllSticks = { JsmStick.Left, JsmStick.Right, JsmStick.Motion, JsmStick.Touch };
+        internal static bool IsVirtual(JsmStick stick) => stick == JsmStick.Motion || stick == JsmStick.Touch;
 
         // JoyShockMapper ends a flick when the deadzone-processed length drops below 0.9 (G22).
         internal const double FlickReleaseShare = 0.9;
@@ -145,12 +152,13 @@ namespace DS4MapperTest.Jsm.Projection
         private const double MaxFrontAngle = 180.0;
         private const double MaxScreenResolution = StickActions.StickMouseRing.MaxScreenResolution;
 
-        internal static string Prefix(JsmStick stick) => stick == JsmStick.Left ? "LEFT" : "RIGHT";
+        internal static string Prefix(JsmStick stick) => stick == JsmStick.Left ? "LEFT" : stick == JsmStick.Right ? "RIGHT" : stick == JsmStick.Motion ? "MOTION" : "TOUCH";
         internal static string ModeCommand(JsmStick stick) => Prefix(stick) + "_STICK_MODE";
         internal static string ZoneKey(JsmStick stick, string zone) => Prefix(stick) + "_" + zone;
-        internal static UniversalInputId Input(JsmStick stick) => stick == JsmStick.Left ? UniversalInputId.LeftStick : UniversalInputId.RightStick;
-        private static string Name(JsmStick stick) => stick == JsmStick.Left ? "left stick" : "right stick";
-        private static string Title(JsmStick stick) => stick == JsmStick.Left ? "Left stick" : "Right stick";
+        internal static UniversalInputId Input(JsmStick stick) => stick == JsmStick.Left ? UniversalInputId.LeftStick : stick == JsmStick.Right ? UniversalInputId.RightStick
+            : stick == JsmStick.Motion ? UniversalInputId.MotionStick : UniversalInputId.TouchStick;
+        private static string Name(JsmStick stick) => stick == JsmStick.Left ? "left stick" : stick == JsmStick.Right ? "right stick" : stick == JsmStick.Motion ? "motion stick" : "touch stick";
+        private static string Title(JsmStick stick) => stick == JsmStick.Left ? "Left stick" : stick == JsmStick.Right ? "Right stick" : stick == JsmStick.Motion ? "Motion stick" : "Touch stick";
 
         // The settings each mode uses (the others of the action do nothing in that mode).
         internal static bool Uses(string mode, string setting)
@@ -316,7 +324,7 @@ namespace DS4MapperTest.Jsm.Projection
             public bool Readable => Mode != null && Reasons.Count == 0;
 
             // The action has a type whose mode uses the setting.
-            public bool User(string setting) => !Unbound && Mode != null && Uses(Mode, setting);
+            public bool User(string setting) => !Unbound && Mode != null && Uses(Mode, setting) && !(IsVirtual(Stick) && ZoneSettings.Contains(setting));
 
             public StickRead(JsmStick stick, JObject action, string type, JObject settings)
             {
@@ -332,25 +340,35 @@ namespace DS4MapperTest.Jsm.Projection
             public StickRead Left { get; }
             public StickRead Right { get; }
 
-            public StickSnapshot(StickRead left, StickRead right)
+            public StickRead Motion { get; }
+            public StickRead Touch { get; }
+
+            public StickSnapshot(StickRead left, StickRead right, StickRead motion, StickRead touch)
             {
                 Left = left;
                 Right = right;
+                Motion = motion;
+                Touch = touch;
             }
 
-            public StickRead this[JsmStick stick] => stick == JsmStick.Left ? Left : Right;
+            public StickRead this[JsmStick stick] => stick == JsmStick.Left ? Left : stick == JsmStick.Right ? Right : stick == JsmStick.Motion ? Motion : Touch;
+
+            // The two physical sticks (the dead zones are theirs alone).
             public IEnumerable<StickRead> Both => new[] { Left, Right };
+
+            // Every stick with an action: the settings JoyShockMapper keeps once are shared by all of these.
+            public IEnumerable<StickRead> All => new[] { Left, Right, Motion, Touch };
         }
 
         internal static StickSnapshot Read(UniversalProfile model)
         {
-            StickSnapshot snapshot = new StickSnapshot(ReadStick(model, JsmStick.Left), ReadStick(model, JsmStick.Right));
+            StickSnapshot snapshot = new StickSnapshot(ReadStick(model, JsmStick.Left), ReadStick(model, JsmStick.Right), ReadStick(model, JsmStick.Motion), ReadStick(model, JsmStick.Touch));
 
             // A Mouse Area's radius is MOUSE_RING_RADIUS, which JoyShockMapper keeps at most SCREEN_RESOLUTION_Y: the
             // height a Mouse Ring on the other stick works in, or the default.
-            foreach (StickRead area in snapshot.Both.Where(read => read.Mode == MouseArea && read.Readable))
+            foreach (StickRead area in snapshot.All.Where(read => read.Mode == MouseArea && read.Readable))
             {
-                StickRead ring = snapshot.Both.FirstOrDefault(read => read.Mode == MouseRing && read.Readable);
+                StickRead ring = snapshot.All.FirstOrDefault(read => read.Mode == MouseRing && read.Readable);
                 double height = ring != null ? double.Parse(ring.Values[ResolutionY], CultureInfo.InvariantCulture) : StickActions.StickMouseRing.DefaultScreenResolutionY;
                 double radius = double.Parse(area.Values[RingRadius], CultureInfo.InvariantCulture);
                 if (radius > height)
@@ -363,9 +381,9 @@ namespace DS4MapperTest.Jsm.Projection
             // One value for both sticks: the left stick's when it uses the setting (a tie goes to the left).
             foreach (string setting in GlobalSettings)
             {
-                StickRead first = snapshot.Both.FirstOrDefault(read => read.Readable && read.User(setting));
+                StickRead first = snapshot.All.FirstOrDefault(read => read.Readable && read.User(setting));
                 if (first == null) continue;
-                foreach (StickRead other in snapshot.Both.Where(read => read != first && read.Readable && read.User(setting)))
+                foreach (StickRead other in snapshot.All.Where(read => read != first && read.Readable && read.User(setting)))
                 {
                     if (!string.Equals(other.Values[setting], first.Values[setting], StringComparison.Ordinal))
                     {
@@ -862,7 +880,7 @@ namespace DS4MapperTest.Jsm.Projection
 
                 yield return new JsmProjectionEntry(setting, setting, "every stick that uses it: " + OwnedText(setting), JsmProjectionSection.Sticks,
                     new[] { new JsmEntryKey(setting) }, (model, context) => ReadGlobal(Read(model), setting),
-                    model => SettingRegion(model, setting, Sticks));
+                    model => SettingRegion(model, setting, AllSticks));
             }
         }
 
@@ -911,10 +929,10 @@ namespace DS4MapperTest.Jsm.Projection
         // cannot describe use it (so a line left from before stays as it is), otherwise the value.
         internal static JsmProjectionRead ReadGlobal(StickSnapshot snapshot, string setting)
         {
-            StickRead user = snapshot.Both.FirstOrDefault(read => read.Readable && read.User(setting));
+            StickRead user = snapshot.All.FirstOrDefault(read => read.Readable && read.User(setting));
             if (user == null)
             {
-                return snapshot.Both.Any(read => read.User(setting))
+                return snapshot.All.Any(read => read.User(setting))
                     ? JsmProjectionRead.UiOnly("only sticks the text cannot describe use " + setting, true)
                     : new JsmProjectionRead(JsmReadKind.Default, null, null);
             }
@@ -1088,6 +1106,11 @@ namespace DS4MapperTest.Jsm.Projection
                     merging.MergeStick(before[stick]);
                 }
 
+                foreach (JsmStick stick in VirtualSticks)
+                {
+                    merging.MergeVirtualStick(before[stick]);
+                }
+
                 if (StickJson(model) == was) break;
             }
 
@@ -1098,7 +1121,7 @@ namespace DS4MapperTest.Jsm.Projection
         private static string StickJson(UniversalProfile model)
         {
             Layer layer = Layer.Open(model, create: false);
-            return layer == null ? string.Empty : string.Join("|", Sticks.Select(stick =>
+            return layer == null ? string.Empty : string.Join("|", AllSticks.Select(stick =>
                 layer.StickAction(Input(stick))?.ToString(Newtonsoft.Json.Formatting.None) ?? "none"));
         }
 
@@ -1360,6 +1383,52 @@ namespace DS4MapperTest.Jsm.Projection
                         Report(new JsmMergeEntry(JsmMergeEntryKind.KeptUiOnly, modeKey, input,
                             "UI only content kept next to the line: " + string.Join("; ", after.Reasons.Select(reason => reason.ToString())), 0, modeLine));
                     }
+                }
+            }
+
+            // The motion stick and the touch stick in a mouse mode: a stick action of the mode's type, with JoyShockMapper's
+            // shared settings (STICK_SENS, the flick settings and so on) and none of the zones, which the stick has had already
+            // (MOTION_DEADZONE_INNER and TOUCH_DEADZONE_INNER). In any other mode there is no action.
+            public void MergeVirtualStick(StickRead before)
+            {
+                JsmStick stick = before.Stick;
+                string modeKey = ModeCommand(stick);
+                string input = Input(stick).ToString();
+                string textMode = state.Settings.Get(modeKey)?.Name ?? NoMouse;
+                int modeLine = LineOf(modeKey);
+                Layer layer = Layer.Open(model, create: true);
+                if (!VirtualMouseModes.Contains(textMode))
+                {
+                    if (before.Action != null && layer.RemoveStickAction(Input(stick)))
+                    {
+                        Report(new JsmMergeEntry(JsmMergeEntryKind.Reset, modeKey, input, "no mouse mode: the " + Name(stick) + "'s action is gone"));
+                    }
+
+                    return;
+                }
+
+                string type = TypeOf(textMode);
+                JObject action = before.Action;
+                bool fresh = false;
+                if (action == null || before.Type != type)
+                {
+                    action = layer.SetStickAction(Input(stick), action, VirtualBaselinePayload(textMode));
+                    fresh = true;
+                    Report(new JsmMergeEntry(JsmMergeEntryKind.Created, Title(stick), input,
+                        "a " + TypeTitle(type, textMode) + " set up as JoyShockMapper's " + textMode, 0, modeLine));
+                }
+
+                JObject payload = Layer.Payload(action);
+                JObject settings = Settings(payload);
+                if (!fresh && type == FlickType && SubModeName(settings) != SubModeOf(textMode)) settings["SubMode"] = SubModeNumber(textMode);
+                foreach (string setting in GlobalSettings.Where(setting => Uses(textMode, setting)))
+                {
+                    string written = Write(settings, type, setting, JsmStick.Left);
+                    if (written == null || fresh) continue;
+                    bool hasLine = state.Settings.TryGetExplicit(setting, JsmButton.NONE, out _);
+                    Report(hasLine
+                        ? new JsmMergeEntry(JsmMergeEntryKind.Changed, setting, input, "now " + written, 0, LineOf(setting))
+                        : new JsmMergeEntry(JsmMergeEntryKind.Reset, setting, input, "its line is gone: back to JoyShockMapper's default (" + DefaultText(setting) + ")"));
                 }
             }
 
@@ -1718,6 +1787,31 @@ namespace DS4MapperTest.Jsm.Projection
         }
 
         // ---- the actions the text sets up --------------------------------------------------------------
+
+        // The mouse modes the motion stick and the touch stick run.
+        internal static readonly HashSet<string> VirtualMouseModes = new HashSet<string>(StringComparer.Ordinal)
+        {
+            Aim, Flick, FlickOnly, RotateOnly, MouseRing, MouseArea, HybridAim,
+        };
+
+        // The action of a virtual stick: the mode's baseline with the zones off (the stick has had JoyShockMapper's zones already).
+        internal static JObject VirtualBaselinePayload(string mode)
+        {
+            JObject payload = BaselinePayload(mode);
+            if (!(payload["Settings"] is JObject settings)) return payload;
+            if (TypeOf(mode) == FlickType)
+            {
+                settings["FlickThreshold"] = 1.0;
+                settings["ReleaseThreshold"] = ReleaseThreshold(0.0, 1.0);
+            }
+            else if (settings["DeadZone"] != null)
+            {
+                settings["DeadZone"] = 0.0;
+                if (settings["MaxZone"] != null) settings["MaxZone"] = 1.0;
+            }
+
+            return payload;
+        }
 
         // A stick action with JoyShockMapper's defaults (main.cpp initJsmSettings): STICK_SENS 360,
         // STICK_DEADZONE_INNER 0.15, STICK_DEADZONE_OUTER 0.1, FLICK_TIME 0.1, no snapping, no front dead
@@ -2208,6 +2302,20 @@ namespace DS4MapperTest.Jsm.Projection
             public static int ActionId(JObject action)
             {
                 return (action["id"] ?? action["Id"])?.Value<int?>() ?? -1;
+            }
+
+            // Takes the stick's action away (and unbinds it) unless another input shares it.
+            public bool RemoveStickAction(UniversalInputId input)
+            {
+                UniversalProfileBinding binding = Binding(input);
+                if (binding == null) return false;
+                model.Bindings.Remove(binding);
+                if (!model.Bindings.Any(other => other.ActionSet == BaseSet && other.ActionLayer == BaseLayer && other.Action == binding.Action))
+                {
+                    layer.Actions.RemoveAll(action => ActionId(action) == binding.Action);
+                }
+
+                return true;
             }
 
             public static JObject Payload(JObject action)
