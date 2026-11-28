@@ -304,7 +304,7 @@ namespace DS4MapperUnitTests.Jsm
         public void Apply_UpAndDownAreInert_RemovedLinesReset_AndInvalidSensIsReported()
         {
             JsmMergeResult result = JsmMergeTestKit.Merge(JsmMergeTestKit.Baseline(), RightKeys + "RUP = W\r\nSCROLL_SENS = 0\r\n");
-            Assert.IsTrue(result.Report.Of(JsmMergeEntryKind.NotMerged).Any(entry => entry.Subject == "RUP"), result.Report.Render());
+            Assert.IsNotNull(result.Model.ProfileSettings["DormantStickDirections"]["RightStick"]["Up"], "RUP does nothing while scrolling, and is kept aside");
             Assert.IsFalse(result.Report.Of(JsmMergeEntryKind.NotMerged).Any(entry => entry.Subject == "RLEFT"), result.Report.Render());
             Assert.IsTrue(result.Report.Of(JsmMergeEntryKind.NotMerged).Any(entry => entry.Subject == "SCROLL_SENS"), result.Report.Render());
             Assert.AreEqual(30.0, (double)JsmMergeTestKit.PayloadOf(result.Model, UniversalInputId.RightStick)["Settings"]["DegreesPerPulse"]);

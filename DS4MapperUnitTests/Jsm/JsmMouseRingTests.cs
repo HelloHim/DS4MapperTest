@@ -327,7 +327,7 @@ namespace DS4MapperUnitTests.Jsm
         {
             JsmMergeResult result = JsmMergeTestKit.Merge(JsmMergeTestKit.Baseline(), "RIGHT_STICK_MODE = MOUSE_RING\r\nRUP = W\r\n");
             Assert.AreEqual(JsmStickProjection.RingType, (string)JsmMergeTestKit.PayloadOf(result.Model, UniversalInputId.RightStick)["ActionMode"]);
-            Assert.IsTrue(result.Report.Of(JsmMergeEntryKind.NotMerged).Any(entry => entry.Subject == "RUP" && entry.Detail.Contains("MOUSE_RING")), result.Report.Render());
+            Assert.IsNotNull(result.Model.ProfileSettings["DormantStickDirections"]["RightStick"]["Up"], "kept aside for a mode shift into NO_MOUSE: " + result.Report.Render());
             Assert.IsTrue(DS4MapperTest.Jsm.Interpretation.JsmInterpreter.Run(
                 JsmDocument.Parse("RIGHT_STICK_MODE = MOUSE_RING\r\nRUP = W\r\n", JsmCommandTable.Default), null, null).Diagnostics.Any(d => d.Code == JsmDiagnosticCodes.Inert),
                 "the line is flagged inert, as JoyShockMapper ignores directions in this mode");

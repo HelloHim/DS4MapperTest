@@ -204,8 +204,8 @@ namespace DS4MapperTest.Jsm.ModeShifts
         {
             try
             {
+                // The shifts stay in the model while the text is generated: a stick's direction lines are written only when a shift can use them.
                 UniversalProfile plain = model.Clone();
-                plain.ProfileSettings?.Remove(JsmModeShiftProjection.SettingsKey);
                 string text = JsmExporter.Generate(plain).Text;
                 string lines = string.Join("\r\n", stack.SelectMany(shift => shift.Lines).Select(line => line.Command + " = " + line.Value));
                 JsmScriptState state = JsmInterpreter.Run(JsmDocument.Parse(text + "\r\n" + lines + "\r\n", JsmCommandTable.Default)).State;

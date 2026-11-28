@@ -430,6 +430,16 @@ namespace DS4MapperTest.Jsm.Interpretation
                     return;
                 }
 
+                // A mode shift that puts the stick in one of those modes gives the directions their moment.
+                foreach (JsmButton chord in state.Settings.ChordsOf(modeKey))
+                {
+                    if (chord != JsmButton.NONE && state.Settings.TryGetExplicit(modeKey, chord, out JsmValue shifted) &&
+                        (shifted.Name == "NO_MOUSE" || shifted.Name == "INNER_RING" || shifted.Name == "OUTER_RING"))
+                    {
+                        return;
+                    }
+                }
+
                 // SCROLL_WHEEL pulses the left and right bindings (ScrollAxis); up and down do nothing.
                 if (name == "SCROLL_WHEEL")
                 {

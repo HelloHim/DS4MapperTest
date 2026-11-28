@@ -3,6 +3,7 @@ using DS4MapperTest.GyroActions;
 using DS4MapperTest.StickActions;
 using DS4MapperTest.TriggerActions;
 using DS4MapperTest.Universal;
+using DS4MapperTest.Universal.Profiles;
 
 namespace DS4MapperUnitTests.Jsm
 {
@@ -51,6 +52,38 @@ namespace DS4MapperUnitTests.Jsm
             rig.SetStick(UniversalInputId.RightStick, 0.0, 0.0).Tick(50);
             StickMapAction restored = Layer(rig).stickActionDict["RightStick"];
             Assert.IsInstanceOfType(restored, typeof(StickFlickStick));
+        }
+
+        [TestMethod]
+        public void AStickShiftedIntoNoMouse_HasTheDirectionLinesTheTextGaveIt_EvenWhenItsOwnModeIsAnother()
+        {
+            // The base mode is AIM, so RRIGHT does nothing on its own; holding R puts the stick in NO_MOUSE and RRIGHT works.
+            JsmRig rig = JsmRig.FromText("RIGHT_STICK_MODE = AIM\nRRIGHT = D\nR,RIGHT_STICK_MODE = NO_MOUSE");
+            rig.Tick(20);
+            rig.SetStick(UniversalInputId.RightStick, 1.0, 0.0).Tick(100);
+            Assert.IsFalse(rig.IsDown("D"), "without R the stick aims");
+            rig.SetStick(UniversalInputId.RightStick, 0.0, 0.0).Tick(50);
+
+            rig.Press(UniversalInputId.RightShoulder).Tick(20);
+            rig.SetStick(UniversalInputId.RightStick, 1.0, 0.0).Tick(100);
+            Assert.IsTrue(rig.IsDown("D"), "with R the stick is a directional pad");
+            rig.SetStick(UniversalInputId.RightStick, 0.0, 0.0).Tick(50);
+            Assert.IsFalse(rig.IsDown("D"));
+            rig.Release(UniversalInputId.RightShoulder).Tick(20);
+            Assert.IsInstanceOfType(Layer(rig).stickActionDict["RightStick"], typeof(StickMouse), "R let go: aiming again");
+        }
+
+        [TestMethod]
+        public void TheDirectionLinesOfAnAimingStick_ComeBackOutOfTheModel_AsText()
+        {
+            string text = "RIGHT_STICK_MODE = AIM\nRRIGHT = D\nR,RIGHT_STICK_MODE = NO_MOUSE";
+            JsmRig rig = JsmRig.FromText(text);
+            rig.Tick(20);
+            UniversalProfile model = rig.Mapper.CompiledProfile.SourceProfile;
+            (string generated, var report) = DS4MapperTest.Jsm.Sync.JsmExporter.Generate(model);
+            Assert.IsTrue(generated.Length > 0, "no text: " + string.Join("; ", report.Failures.Select(f => f.Message)) + " | demoted: " + string.Join("; ", report.Demoted.Select(i => i.Feature + " " + i.Reason)));
+            StringAssert.Contains(generated, "RRIGHT = D");
+            StringAssert.Contains(generated, "RIGHT_STICK_MODE = AIM");
         }
 
         [TestMethod]

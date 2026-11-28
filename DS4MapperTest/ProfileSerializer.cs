@@ -243,6 +243,13 @@ namespace DS4MapperTest
         }
         public bool ShouldSerializeModeShifts() => tempProfile.ModeShifts.Count > 0;
 
+        public Newtonsoft.Json.Linq.JObject DormantStickDirections
+        {
+            get => tempProfile.DormantStickDirections;
+            set => tempProfile.DormantStickDirections = value;
+        }
+        public bool ShouldSerializeDormantStickDirections() => tempProfile.DormantStickDirections != null && tempProfile.DormantStickDirections.HasValues;
+
         public double AngleToAxisDeadZoneInner
         {
             get => tempProfile.AngleToAxisDeadZoneInner;

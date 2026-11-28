@@ -111,6 +111,10 @@ namespace DS4MapperTest
         // JoyShockMapper's mode shifts ("BUTTON,SETTING = value"): settings that change while a button is held (Jsm.ModeShifts).
         public List<ProfileModeShift> ModeShifts { get; set; } = new List<ProfileModeShift>();
 
+        // The direction lines (LUP, RDOWN, ...) of a stick that is not in NO_MOUSE, kept for a mode shift into NO_MOUSE (Jsm.Projection.JsmStickProjection).
+        // Per stick (LeftStick, RightStick) and direction (Up, Down, Left, Right), the JSON of the binding. Nothing at runtime reads it.
+        public Newtonsoft.Json.Linq.JObject DormantStickDirections { get; set; }
+
         // JSM-CC's _ANGLE_TO and _WIND_X stick modes (StickActions.JsmStickShapes): ANGLE_TO_AXIS_DEADZONE_INNER and _OUTER (degrees),
         // WIND_STICK_RANGE (degrees), WIND_STICK_POWER and UNWIND_RATE (degrees a second).
         public double AngleToAxisDeadZoneInner { get; set; } = 0.0;

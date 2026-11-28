@@ -307,7 +307,8 @@ namespace DS4MapperUnitTests.Jsm
             UniversalProfile pad = JsmMergeTestKit.Merge(JsmMergeTestKit.Baseline(), "LUP = W\nLDOWN = S").Model;
             JsmMergeResult aim = JsmMergeTestKit.Merge(pad, "LEFT_STICK_MODE = AIM\nLUP = W\nLDOWN = S");
             Assert.AreEqual("StickMouseAction", Type(aim.Model, UniversalInputId.LeftStick));
-            StringAssert.Contains(aim.Report.Render(), "inert while LEFT_STICK_MODE is AIM");
+            Assert.IsNotNull(aim.Model.ProfileSettings["DormantStickDirections"]["LeftStick"]["Up"], "kept aside for a mode shift into NO_MOUSE");
+            Assert.IsNotNull(aim.Model.ProfileSettings["DormantStickDirections"]["LeftStick"]["Down"]);
 
             JsmMergeResult back = JsmMergeTestKit.Merge(aim.Model, "LUP = W\nLDOWN = S");
             Assert.AreEqual("StickPadAction", Type(back.Model, UniversalInputId.LeftStick));

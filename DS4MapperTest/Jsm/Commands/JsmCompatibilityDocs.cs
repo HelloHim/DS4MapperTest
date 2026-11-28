@@ -105,7 +105,7 @@ namespace DS4MapperTest.Jsm.Commands
                 "They are a Joystick with JoyShockMapper's virtual stick output on and a shape. The stick's dead zones are applied in double precision before the maths, so a poll where the value sits exactly at 1 can fall either side of JSM-CC's \"below 1\" remap by a float rounding. " +
                 "The winding angle is kept per stick action and starts again at zero when the action is released; JSM-CC keeps it per stick.",
             "MOTION_STICK_MODE and TOUCH_STICK_MODE run the virtual stick modes: LEFT_STICK and RIGHT_STICK, the angle-to and wind modes and, for the motion stick, LEFT_STEER_X and RIGHT_STEER_X (leaning steers). " +
-                "STICK_POWER is 1 for them (the two sticks have no action to keep it). The directions (MUP and the like) belong to NO_MOUSE, INNER_RING and OUTER_RING only, as in JSM-CC. " +
+                "STICK_POWER is 1 for them (the two sticks have no action to keep it). The directions (MUP and the like) belong to NO_MOUSE, INNER_RING and OUTER_RING only, as in JSM-CC; a stick in another mode keeps its direction lines aside, so that a mode shift into NO_MOUSE finds them. " +
                 "A touch stick whose finger is not down adds nothing to LEFT_STICK or RIGHT_STICK; JSM-CC's idle second touch stick would centre the virtual stick every poll, so one finger could never drive it. " +
                 "The mouse modes (AIM, FLICK, MOUSE_RING and the others) of the motion and touch sticks are not run; they have no stick action to take the sensitivity from.",
             "COUNTER_OS_MOUSE_SPEED divides the gyro, AIM stick, flick stick and hybrid aim mouse motion by Windows' pointer speed " +

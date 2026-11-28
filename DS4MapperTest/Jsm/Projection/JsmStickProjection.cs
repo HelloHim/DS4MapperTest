@@ -94,6 +94,9 @@ namespace DS4MapperTest.Jsm.Projection
         internal const string MouseType = "StickMouseAction";
         internal const string FlickType = "StickFlickStickAction";
         internal const string PadType = "StickPadAction";
+
+        // ProfileSettings key holding the direction lines (LUP, RDOWN, ...) of a stick that is not in NO_MOUSE, for a mode shift that is.
+        internal const string DormantDirectionsKey = "DormantStickDirections";
         internal const string NoActionType = "StickNoAction";
         internal const string RingType = "StickMouseRingAction";
         internal const string AreaType = "StickMouseAreaAction";
@@ -1116,6 +1119,26 @@ namespace DS4MapperTest.Jsm.Projection
 
             merging.ReportInertLines();
             merging.ReportDormantLines();
+        }
+
+        // Whether the stick is one of the modes the text can say (AIM, FLICK, ...): only then are its direction lines kept aside.
+        internal static bool IsDescribable(UniversalProfile model, UniversalInputId input)
+        {
+            foreach (JsmStick stick in Sticks)
+            {
+                if (Input(stick) == input) return ReadStick(model, stick).Readable;
+            }
+
+            return false;
+        }
+
+        // Whether a mode shift of the model puts the stick in a mode that reads its directions (NO_MOUSE, INNER_RING, OUTER_RING).
+        internal static bool ShiftsIntoPad(UniversalProfile model, UniversalInputId input)
+        {
+            string command = input == UniversalInputId.LeftStick ? "LEFT_STICK_MODE" : "RIGHT_STICK_MODE";
+            if (!(model.ProfileSettings?["ModeShifts"] is JArray shifts)) return false;
+            return shifts.SelectMany(shift => shift["Lines"] as JArray ?? new JArray())
+                .Any(line => (string)line["Command"] == command && Supported(((string)line["Value"] ?? string.Empty).Trim()) == NoMouse);
         }
 
         private static string StickJson(UniversalProfile model)

@@ -217,7 +217,8 @@ namespace DS4MapperUnitTests.Jsm
             // In AIM the stick is a Joystick Mouse and the direction lines change nothing.
             JsmMergeResult otherMode = Merge(Baseline(), "LEFT_STICK_MODE = AIM\nLUP = W");
             Assert.AreEqual("StickMouseAction", (string)PayloadOf(otherMode.Model, UniversalInputId.LeftStick)["ActionMode"]);
-            StringAssert.Contains(otherMode.Report.Render(), "inert while LEFT_STICK_MODE is AIM");
+            // They do not go to waste: a mode shift into NO_MOUSE finds them where the profile keeps them aside.
+            Assert.AreEqual("W", (string)otherMode.Model.ProfileSettings["DormantStickDirections"]["LeftStick"]["Up"]["Functions"][0]["OutputActions"][0]["Code"]);
 
             UniversalProfile mouse = Baseline();
             mouse.ActionSets[0].Layers[0].Actions.Add(JObject.Parse("{\"id\":1,\"type\":\"StickMouseAction\",\"payload\":{\"Id\":1,\"ActionMode\":\"StickMouseAction\",\"Settings\":{\"OutputCurve\":\"Quadratic\"}}}"));

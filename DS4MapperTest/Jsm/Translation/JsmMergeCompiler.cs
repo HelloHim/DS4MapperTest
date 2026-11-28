@@ -238,6 +238,12 @@ namespace DS4MapperTest.Jsm.Translation
                     return new JsmButtonRead(button, JsmReadKind.UiOnly, null, null, slot.Blocked, blockedStep: slot.BlockedStep);
                 }
 
+                // Written only when a mode shift can use it: JoyShockMapper's base mode ignores the line (JSM0402).
+                if (slot.Dormant && slot.Current != null && !JsmStickProjection.ShiftsIntoPad(model, target.Inputs[0]))
+                {
+                    return new JsmButtonRead(button, JsmReadKind.UiOnly, null, null, "kept for a mode shift into NO_MOUSE, and the profile has none");
+                }
+
                 // The text's chord func is the "A,B" line's (ReadChord), not part of this binding.
                 splits.Add(JsmButtonSlot.Split(JsmChordProjection.WithoutOwned(slot.Current ?? slot.Empty, button), timing));
             }
@@ -577,15 +583,20 @@ namespace DS4MapperTest.Jsm.Translation
                     string mode = state.Settings.Get(modeKey)?.Name ?? "NO_MOUSE";
                     if (JsmStickProjection.Supported(mode) != JsmStickProjection.NoMouse && !JsmStickProjection.ScrollDirection(mode, target.Direction))
                     {
-                        // JoyShockMapper ignores stick directions in this mode (the interpreter
-                        // reports JSM0402); the model's stick is left exactly as it is.
-                        if (hasLine)
+                        // JoyShockMapper ignores stick directions in this mode (the interpreter reports JSM0402), and
+                        // the model's stick is left exactly as it is; the line is kept aside (Slot.DormantSlot) for
+                        // a mode shift that puts the stick into NO_MOUSE.
+                        // Only a stick that holds an action has somewhere to keep it; the merge goes on into that slot.
+                        if (!Slot.HasDormant(layer, target))
                         {
-                            report.Add(new JsmMergeEntry(JsmMergeEntryKind.NotMerged, target.Name, target.Inputs[0].ToString(),
-                                "inert while " + modeKey + " is " + mode, 0, LineOf(button, JsmChordKind.None, JsmButton.NONE)));
-                        }
+                            if (hasLine)
+                            {
+                                report.Add(new JsmMergeEntry(JsmMergeEntryKind.NotMerged, target.Name, target.Inputs[0].ToString(),
+                                    "inert while " + modeKey + " is " + mode, 0, LineOf(button, JsmChordKind.None, JsmButton.NONE)));
+                            }
 
-                        return;
+                            return;
+                        }
                     }
                 }
 
@@ -1007,6 +1018,9 @@ namespace DS4MapperTest.Jsm.Translation
         {
             public UniversalInputId Input { get; private set; }
 
+            // A stick direction kept aside for a mode shift into NO_MOUSE (DormantSlot).
+            public bool Dormant { get; private set; }
+
             // Why the line cannot land here (the input holds an action of another kind), or null.
             public string Blocked { get; private set; }
             public int BlockedStep { get; private set; }
@@ -1029,7 +1043,7 @@ namespace DS4MapperTest.Jsm.Translation
                     case JsmSlotKind.DPadDirection:
                         return new[] { DirectionSlot(layer, target, isDPad: true) };
                     case JsmSlotKind.StickDirection:
-                        return new[] { ScrollSlot(layer, target) ?? DirectionSlot(layer, target, isDPad: false) };
+                        return new[] { ScrollSlot(layer, target) ?? DormantSlot(layer, target) ?? DirectionSlot(layer, target, isDPad: false) };
                     case JsmSlotKind.TriggerSoftPull:
                         return new[] { TriggerSlot(layer, target, fullPull: false) };
                     default:
@@ -1104,6 +1118,53 @@ namespace DS4MapperTest.Jsm.Translation
                     Write = joined =>
                     {
                         payload[key] = joined;
+                        return null;
+                    },
+                };
+            }
+
+            // A stick that is not in NO_MOUSE (an Aim, a Flick Stick and so on) has no directional pad, and JoyShockMapper reads its
+            // direction lines only in NO_MOUSE. The lines are kept in the profile's settings all the same, so that a mode shift into
+            // NO_MOUSE finds them: ProfileSettings["DormantStickDirections"][stick][direction] is the slot JSON of the direction.
+            // Null when the stick is a directional pad (or has no action), which holds its own directions.
+            internal static bool HasDormant(Layer layer, JsmButtonTarget target) => DormantSlot(layer, target) != null;
+
+            private static Slot DormantSlot(Layer layer, JsmButtonTarget target)
+            {
+                UniversalInputId input = target.Inputs[0];
+                UniversalProfileBinding binding = layer.Binding(input);
+                JObject action = binding == null ? null : layer.Action(binding.Action);
+                if (action == null) return null;
+                string mode = Layer.ModeOf(action);
+                if (mode == "StickPadAction" || mode == "StickNoAction") return null;
+                if (!JsmStickProjection.IsDescribable(layer.Model, input)) return null;
+
+                JObject settings = layer.Model.ProfileSettings;
+                string stick = input.ToString();
+                return new Slot
+                {
+                    Dormant = true,
+                    Input = input,
+                    Current = settings?[JsmStickProjection.DormantDirectionsKey]?[stick]?[target.Direction] as JObject,
+                    Empty = new JObject { ["Functions"] = new JArray() },
+                    Write = joined =>
+                    {
+                        JObject root = layer.Model.ProfileSettings ?? (layer.Model.ProfileSettings = new JObject());
+                        JObject all = root[JsmStickProjection.DormantDirectionsKey] as JObject;
+                        bool empty = joined["Functions"] is JArray functions && functions.Count == 0;
+                        if (empty)
+                        {
+                            // An unbound direction is no entry: nothing stays behind when the last line goes.
+                            JObject sticks = all?[stick] as JObject;
+                            sticks?.Remove(target.Direction);
+                            if (sticks != null && !sticks.HasValues) all.Remove(stick);
+                            if (all != null && !all.HasValues) root.Remove(JsmStickProjection.DormantDirectionsKey);
+                            return null;
+                        }
+
+                        if (all == null) root[JsmStickProjection.DormantDirectionsKey] = all = new JObject();
+                        if (!(all[stick] is JObject directions)) all[stick] = directions = new JObject();
+                        directions[target.Direction] = joined;
                         return null;
                     },
                 };
