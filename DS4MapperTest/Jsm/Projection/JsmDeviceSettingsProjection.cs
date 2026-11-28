@@ -123,6 +123,8 @@ namespace DS4MapperTest.Jsm.Projection
             new JsmDeviceSetting("TOUCH_STICK_AXIS", "TouchStick", JsmDeviceSettingKind.AxisPair, JsmProjectionSection.Output),
             new JsmDeviceSetting("TOUCH_STICK_RADIUS", "TouchStickRadius", JsmDeviceSettingKind.Float, JsmProjectionSection.Output, defaultX: 300.0, min: 1.0),
             new JsmDeviceSetting("TOUCH_DEADZONE_INNER", "TouchDeadZoneInner", JsmDeviceSettingKind.Float, JsmProjectionSection.Output, defaultX: 0.3, min: 0.0),
+            new JsmDeviceSetting("TOUCHPAD_DUAL_STAGE_MODE", "TouchpadDualStageMode", JsmDeviceSettingKind.Enum, JsmProjectionSection.Output,
+                new[] { ("NO_SKIP", "NoSkip"), ("NO_FULL", "NoFull"), ("NO_SKIP_EXCLUSIVE", "NoSkipExclusive"), ("MAY_SKIP", "MaySkip"), ("MUST_SKIP", "MustSkip"), ("MAY_SKIP_R", "MaySkipR"), ("MUST_SKIP_R", "MustSkipR") }),
 
             // The motion stick and leaning (GyroActions.JsmMotionStick), from the gravity direction.
             new JsmDeviceSetting("MOTION_STICK_MODE", "MotionStickMode", JsmDeviceSettingKind.Enum, JsmProjectionSection.Gyro,

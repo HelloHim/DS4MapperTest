@@ -105,6 +105,9 @@ namespace DS4MapperTest
         public double TouchStickRadius { get; set; } = 300.0;
         public double TouchDeadZoneInner { get; set; } = 0.3;
 
+        // JoyShockMapper's TOUCHPAD_DUAL_STAGE_MODE: how the touch (soft) and click (full) bindings of the touchpad work together.
+        public TouchpadActions.JsmTouchpadDualStageMode TouchpadDualStageMode { get; set; } = TouchpadActions.JsmTouchpadDualStageMode.NoSkip;
+
         // JoyShockMapper's motion stick and leaning (GyroActions.JsmMotionStick): MOTION_STICK_MODE, MOTION_RING_MODE,
         // MOTION_STICK_AXIS, MOTION_DEADZONE_INNER and _OUTER (degrees), LEAN_THRESHOLD (degrees).
         public GyroActions.JsmMotionStickMode MotionStickMode { get; set; } = GyroActions.JsmMotionStickMode.NoMouse;

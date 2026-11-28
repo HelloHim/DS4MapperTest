@@ -773,8 +773,44 @@ namespace DS4MapperTest.Universal.Mapping
             sentTriggerEffect = on;
         }
 
+        // JoyShockMapper's TOUCHPAD_DUAL_STAGE_MODE (TouchpadActions.JsmTouchpadDualStage): the touch binding is the soft stage and
+        // the click binding the full stage. NO_SKIP, JoyShockMapper's default, leaves both bindings as the touchpad reports them.
+        private readonly TouchpadActions.JsmTouchpadDualStage touchpadDualStage = new TouchpadActions.JsmTouchpadDualStage();
+        private bool touchpadDualStageActive;
+
+        private void UpdateTouchpadDualStage(ActionLayer currentLayer)
+        {
+            Profile profile = ActionProfile;
+            touchpadDualStageActive = profile != null && profile.TouchpadDualStageMode != TouchpadActions.JsmTouchpadDualStageMode.NoSkip;
+            if (!touchpadDualStageActive)
+            {
+                touchpadDualStage.Reset();
+                return;
+            }
+
+            bool touched = UniversalLegacyBindingMap.IsRuntimeButtonPressed(currentSnapshot, Controller.Capabilities, UniversalInputId.PrimaryTouchContact);
+            bool clicked = UniversalLegacyBindingMap.IsRuntimeButtonPressed(currentSnapshot, Controller.Capabilities, UniversalInputId.PrimaryTouchSurfaceClick);
+            touchpadDualStage.Update(profile.TouchpadDualStageMode, touched, clicked, currentLatency, TouchpadSkipDelayMs(currentLayer));
+        }
+
+        // TRIGGER_SKIP_DELAY is kept by the trigger bindings that use a skip mode; the touchpad uses the first one, or JoyShockMapper's 150 ms.
+        private static double TouchpadSkipDelayMs(ActionLayer currentLayer)
+        {
+            foreach (string id in new[] { "LeftTrigger", "RightTrigger" })
+            {
+                if (currentLayer.triggerActionDict.TryGetValue(id, out TriggerMapAction action) && action is TriggerDualStageAction dual &&
+                    dual.TriggerStateMode >= TriggerDualStageAction.DualStageMode.MaySkip)
+                {
+                    return dual.TriggerSkipDelay;
+                }
+            }
+
+            return TouchpadActions.JsmTouchpadDualStage.DefaultSkipDelayMs;
+        }
+
         private void ProcessButtons(ActionLayer currentLayer)
         {
+            UpdateTouchpadDualStage(currentLayer);
             foreach (UniversalRuntimeBinding binding in UniversalLegacyBindingMap.Bindings)
             {
                 if (binding.ControlType != InputBindingMeta.InputControlType.Button ||
@@ -791,6 +827,12 @@ namespace DS4MapperTest.Universal.Mapping
 
                 bool pressed = UniversalLegacyBindingMap.IsRuntimeButtonPressed(currentSnapshot, Controller.Capabilities, binding.UniversalInput);
                 bool wasPressed = UniversalLegacyBindingMap.IsRuntimeButtonPressed(previousSnapshot, Controller.Capabilities, binding.UniversalInput);
+                if (touchpadDualStageActive)
+                {
+                    if (binding.UniversalInput == UniversalInputId.PrimaryTouchContact) { pressed = touchpadDualStage.Soft; wasPressed = touchpadDualStage.PreviousSoft; }
+                    else if (binding.UniversalInput == UniversalInputId.PrimaryTouchSurfaceClick) { pressed = touchpadDualStage.Full; wasPressed = touchpadDualStage.PreviousFull; }
+                }
+
                 if (pressed || pressed != wasPressed)
                 {
                     action.Prepare(this, pressed);

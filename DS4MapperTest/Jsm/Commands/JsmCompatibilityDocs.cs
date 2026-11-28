@@ -52,7 +52,7 @@ namespace DS4MapperTest.Jsm.Commands
             text.Append("- Triggers: any negative threshold enables hair trigger. The app does not turn hair trigger off on DualSense when adaptive triggers are on, because adaptive trigger commands are not supported.\n");
             text.Append("- Triggers: text thresholds from 0 up to (but not including) 0.02 apply as 0.02, with Info JSM0404; the typed text stays unchanged. Lower non-negative UI values stay UI-only.\n");
             text.Append("- Triggers: threshold and skip delay are global in the text. Apply writes every text-readable trigger that uses the setting. Unequal UI values keep their left-first consensus for reporting, but generation omits the shared line so applying the generated text cannot change either trigger.\n");
-            text.Append("- Trigger setting mode shifts are not applied yet. TOUCHPAD_DUAL_STAGE_MODE and CALIBRATE_TRIGGERS are preserved without a text mapping.\n");
+            text.Append("- Trigger setting mode shifts are not applied yet. CALIBRATE_TRIGGERS is preserved without a text mapping.\n");
             text.Append("\n");
             foreach (string note in KnownDifferences)
             {
@@ -99,6 +99,8 @@ namespace DS4MapperTest.Jsm.Commands
             "GYRO_TRACKBALL, GYRO_TRACK_X and GYRO_TRACK_Y with TRACKBALL_DECAY run on the gyro mouse after the smoothing and the cutoff, with JSM-CC's maths in single precision " +
                 "and the time since the last gyro report as the delta time. The samples are cleared while the gyro is off (a gyro button not held), where JoyShockMapper keeps filling them, " +
                 "so a trackball held right after the gyro comes on starts from rest. GYRO_ON, GYRO_OFF, GYRO_INV_X, GYRO_INV_Y and GYRO_INVERT as bindings override the gyro button and flip the gyro of the gyro mouse while held; the one pressed last of GYRO_ON and GYRO_OFF wins.",
+            "TOUCHPAD_DUAL_STAGE_MODE runs the trigger dual stage machine on the touchpad: a touch is the soft stage (TOUCH) and a click the full stage (CAPTURE). NO_SKIP, the default, leaves both bindings as the touchpad reports them. " +
+                "The skip delay is TRIGGER_SKIP_DELAY as a trigger that uses a skip mode keeps it (150 ms when none does), counted in poll time. Chords and gyro buttons that read TOUCH or CAPTURE see the physical touch and click, not the staged ones.",
             "COUNTER_OS_MOUSE_SPEED divides the gyro, AIM stick, flick stick and hybrid aim mouse motion by Windows' pointer speed " +
                 "(read when the profile starts); the touchpad and the other mouse outputs are not divided, as in JoyShockMapper.",
             "STICK_ACCELERATION_RATE and STICK_ACCELERATION_CAP are the Joystick Mouse's (AIM) acceleration: while the stick is fully tilted " +

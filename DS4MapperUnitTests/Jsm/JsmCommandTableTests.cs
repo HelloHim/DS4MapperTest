@@ -140,7 +140,7 @@ namespace DS4MapperUnitTests.Jsm
                 // The stick rings.
                 "LEFT_RING_MODE", "RIGHT_RING_MODE",
                 // The touchpad grid and touch stick, the motion stick and leaning, JSM-CC's extra buttons.
-                "GRID_SIZE", "TOUCHPAD_SENS", "TOUCH_STICK_MODE", "TOUCH_RING_MODE", "TOUCH_STICK_AXIS", "TOUCH_STICK_RADIUS", "TOUCH_DEADZONE_INNER",
+                "GRID_SIZE", "TOUCHPAD_SENS", "TOUCH_STICK_MODE", "TOUCH_RING_MODE", "TOUCH_STICK_AXIS", "TOUCH_STICK_RADIUS", "TOUCH_DEADZONE_INNER", "TOUCHPAD_DUAL_STAGE_MODE",
                 "MOTION_STICK_MODE", "MOTION_RING_MODE", "MOTION_STICK_AXIS", "MOTION_DEADZONE_INNER", "MOTION_DEADZONE_OUTER", "LEAN_THRESHOLD",
                 "MUP", "MDOWN", "MLEFT", "MRIGHT", "MRING", "LEAN_LEFT", "LEAN_RIGHT", "TUP", "TDOWN", "TLEFT", "TRIGHT", "TRING",
                 "LTOUCH", "RTOUCH", "MISC1", "MISC2", "MISC3", "MISC4", "MISC5", "MISC6",
@@ -148,7 +148,7 @@ namespace DS4MapperUnitTests.Jsm
                 "T1", "T2", "T3", "T4", "T5", "T6", "T7", "T8", "T9", "T10", "T11", "T12", "T13", "T14", "T15", "T16", "T17", "T18", "T19", "T20", "T21", "T22", "T23", "T24", "T25",
             };
             CollectionAssert.AreEqual(expected.OrderBy(name => name).ToArray(), implemented);
-            Assert.AreEqual(199, implemented.Length);
+            Assert.AreEqual(200, implemented.Length);
             Assert.AreEqual(JsmSupport.Implemented, Info("MOUSE_X_FROM_GYRO_AXIS").Support, "Part 2 (G6)");
             Assert.AreEqual(JsmSupport.Implemented, Info("MOUSE_Y_FROM_GYRO_AXIS").Support, "Part 2 (G6)");
             Assert.IsTrue(Table.All.Any(command => command.Info.Support == JsmSupport.Preserved));
@@ -282,6 +282,7 @@ namespace DS4MapperUnitTests.Jsm
                 ["TOUCH_STICK_AXIS"] = ("", "TOUCH_STICK_AXIS = INVERTED"),
                 ["TOUCH_STICK_RADIUS"] = ("", "TOUCH_STICK_RADIUS = 200"),
                 ["TOUCH_DEADZONE_INNER"] = ("", "TOUCH_DEADZONE_INNER = 0.2"),
+                ["TOUCHPAD_DUAL_STAGE_MODE"] = ("", "TOUCHPAD_DUAL_STAGE_MODE = MAY_SKIP"),
                 ["MOTION_STICK_MODE"] = ("", "MOTION_STICK_MODE = INNER_RING"),
                 ["MOTION_RING_MODE"] = ("", "MOTION_RING_MODE = INNER"),
                 ["MOTION_STICK_AXIS"] = ("", "MOTION_STICK_AXIS = INVERTED"),

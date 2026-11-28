@@ -236,6 +236,13 @@ namespace DS4MapperTest
         }
         public bool ShouldSerializeTouchStickMode() => tempProfile.TouchStickMode != TouchpadActions.JsmTouchStickMode.NoMouse;
 
+        public string TouchpadDualStageMode
+        {
+            get => tempProfile.TouchpadDualStageMode.ToString();
+            set => tempProfile.TouchpadDualStageMode = ParseJsmEnum(value, TouchpadActions.JsmTouchpadDualStageMode.NoSkip);
+        }
+        public bool ShouldSerializeTouchpadDualStageMode() => tempProfile.TouchpadDualStageMode != TouchpadActions.JsmTouchpadDualStageMode.NoSkip;
+
         public string TouchRingMode
         {
             get => tempProfile.TouchRingMode.ToString();

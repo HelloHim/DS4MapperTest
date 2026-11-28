@@ -276,7 +276,7 @@ namespace DS4MapperUnitTests.Jsm
         public void Hover_OfALineTheAppDoesNotRun_IsAQuietNote()
         {
             Editor editor = new Editor(Profile());
-            editor.Type("TOUCHPAD_DUAL_STAGE_MODE = NO_SKIP\r\nTICK_TIME = 3\r\nL,GYRO_SPACE = WORLD_TURN\r\nL,E = X\r\n");
+            editor.Type("WIND_STICK_RANGE = 900\r\nTICK_TIME = 3\r\nL,GYRO_SPACE = WORLD_TURN\r\nL,E = X\r\n");
             Assert.AreEqual("No problems", editor.Vm.StatusText, "nothing is marked");
 
             JsmHoverInfo pending = editor.Vm.Hover(1, 1);
