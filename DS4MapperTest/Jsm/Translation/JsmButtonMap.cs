@@ -169,7 +169,7 @@ namespace DS4MapperTest.Jsm.Translation
         {
             if (byButton.ContainsKey(button)) return null;
             if (button == JsmButton.LMINI || button == JsmButton.RMINI)
-                return "the mini shoulder buttons are SDL's Misc 2 and Misc 3 on the one controller that has them, which MISC2 and MISC3 already name";
+                return "the mini shoulder buttons are the controller's SDL Misc buttons (Misc 2 and 3 on the G7 Pro 8K and Flydigi Apex 5, Misc 4 and 5 on the Flydigi Vader 5 Pro) or paddles (8BitDo Pro 3 and Ultimate 2), which the app names MISC2 to MISC5 and by paddle";
             return "this button has no input in the app";
         }
 

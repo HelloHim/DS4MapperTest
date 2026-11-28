@@ -466,7 +466,7 @@ namespace DS4MapperTest.Jsm.Commands
                 syntax: "key [key]",
                 example: "SR = key",
                 aliases: new[] { "LSR", "RSR" });
-            t.Preserved("LMINI", "The mini shoulder buttons are SDL's Misc 2 and Misc 3 on the one controller that has them; MISC2 and MISC3 name those inputs.", kind: JsmCommandKind.Button,
+            t.Preserved("LMINI", "JSM-CC reads the mini shoulder buttons from SDL per controller: Misc 2 and Misc 3 on the G7 Pro 8K and Flydigi Apex 5, Misc 4 and Misc 5 on the Flydigi Vader 5 Pro, Left and Right Paddle 1 on the 8BitDo Pro 3 and Ultimate 2. The app has those SDL inputs under their own names (MISC2 to MISC5, the paddles), so bind them there.", kind: JsmCommandKind.Button,
                 valueKind: JsmValueKind.Binding,
                 category: "JSM-CC",
                 help: "Left mini shoulder button (JSM-CC only).",
@@ -522,7 +522,7 @@ namespace DS4MapperTest.Jsm.Commands
                 syntax: "key [key]",
                 example: "MISC6 = key",
                 jsmcc: true);
-            t.Preserved("RMINI", "The mini shoulder buttons are SDL's Misc 2 and Misc 3 on the one controller that has them; MISC2 and MISC3 name those inputs.", kind: JsmCommandKind.Button,
+            t.Preserved("RMINI", "JSM-CC reads the mini shoulder buttons from SDL per controller: Misc 2 and Misc 3 on the G7 Pro 8K and Flydigi Apex 5, Misc 4 and Misc 5 on the Flydigi Vader 5 Pro, Left and Right Paddle 1 on the 8BitDo Pro 3 and Ultimate 2. The app has those SDL inputs under their own names (MISC2 to MISC5, the paddles), so bind them there.", kind: JsmCommandKind.Button,
                 valueKind: JsmValueKind.Binding,
                 category: "JSM-CC",
                 help: "Right mini shoulder button (JSM-CC only).",

@@ -172,10 +172,10 @@ namespace DS4MapperTest.Universal.Mapping
             yield return Button(UniversalInputId.LeftStickTouch, "LeftStickTouch", "Left Stick Touch");
             yield return Button(UniversalInputId.RightStickTouch, "RightStickTouch", "Right Stick Touch");
             yield return Button(UniversalInputId.MiscButton1, "MiscButton1", "Misc Button 1");
-            yield return Button(UniversalInputId.MiscButton2, "MiscButton2", "Misc Button 2");
-            yield return Button(UniversalInputId.MiscButton3, "MiscButton3", "Misc Button 3");
-            yield return Button(UniversalInputId.MiscButton4, "MiscButton4", "Misc Button 4");
-            yield return Button(UniversalInputId.MiscButton5, "MiscButton5", "Misc Button 5");
+            yield return Button(UniversalInputId.MiscButton2, "MiscButton2", "Misc Button 2 (LMINI on the G7 Pro 8K and Flydigi Apex 5)");
+            yield return Button(UniversalInputId.MiscButton3, "MiscButton3", "Misc Button 3 (RMINI on the G7 Pro 8K and Flydigi Apex 5)");
+            yield return Button(UniversalInputId.MiscButton4, "MiscButton4", "Misc Button 4 (LMINI on the Flydigi Vader 5 Pro)");
+            yield return Button(UniversalInputId.MiscButton5, "MiscButton5", "Misc Button 5 (RMINI on the Flydigi Vader 5 Pro)");
             yield return Button(UniversalInputId.MiscButton6, "MiscButton6", "Misc Button 6");
             yield return Button(UniversalInputId.MiscButton7, "MiscButton7", "Misc Button 7");
             yield return Button(UniversalInputId.MiscButton8, "MiscButton8", "Misc Button 8");
