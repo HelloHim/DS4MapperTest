@@ -236,6 +236,13 @@ namespace DS4MapperTest
         }
         public bool ShouldSerializeTouchStickMode() => tempProfile.TouchStickMode != TouchpadActions.JsmTouchStickMode.NoMouse;
 
+        public List<ProfileModeShift> ModeShifts
+        {
+            get => tempProfile.ModeShifts;
+            set => tempProfile.ModeShifts = value ?? new List<ProfileModeShift>();
+        }
+        public bool ShouldSerializeModeShifts() => tempProfile.ModeShifts.Count > 0;
+
         public double AngleToAxisDeadZoneInner
         {
             get => tempProfile.AngleToAxisDeadZoneInner;

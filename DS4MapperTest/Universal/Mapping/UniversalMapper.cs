@@ -527,6 +527,7 @@ namespace DS4MapperTest.Universal.Mapping
             UpdateJsmTouchpad(currentLayer);
             UpdateJsmMotionStick(currentLayer);
             UpdateJsmMiniButtons();
+            UpdateModeShifts(currentLayer);
 
             foreach (UniversalInputId input in UniversalLegacyBindingMap.VirtualButtons.Keys)
             {
@@ -808,6 +809,14 @@ namespace DS4MapperTest.Universal.Mapping
             if (output.Ring) virtualPressed.Add(UniversalInputId.MotionStickRing);
             if (output.LeanLeft) virtualPressed.Add(UniversalInputId.LeanLeft);
             if (output.LeanRight) virtualPressed.Add(UniversalInputId.LeanRight);
+        }
+
+        private readonly Jsm.ModeShifts.JsmModeShiftRuntime modeShifts = new Jsm.ModeShifts.JsmModeShiftRuntime();
+
+        // JoyShockMapper's mode shifts: settings that change while a button is held.
+        private void UpdateModeShifts(ActionLayer currentLayer)
+        {
+            modeShifts.Update(ActionProfile, currentLayer, IsButtonActive);
         }
 
         // LMINI and RMINI: pressed from the inputs the controller's mini shoulder buttons are on (JsmMiniButtons).

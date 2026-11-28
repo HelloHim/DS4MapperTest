@@ -108,6 +108,9 @@ namespace DS4MapperTest
         // JoyShockMapper's TOUCHPAD_DUAL_STAGE_MODE: how the touch (soft) and click (full) bindings of the touchpad work together.
         public TouchpadActions.JsmTouchpadDualStageMode TouchpadDualStageMode { get; set; } = TouchpadActions.JsmTouchpadDualStageMode.NoSkip;
 
+        // JoyShockMapper's mode shifts ("BUTTON,SETTING = value"): settings that change while a button is held (Jsm.ModeShifts).
+        public List<ProfileModeShift> ModeShifts { get; set; } = new List<ProfileModeShift>();
+
         // JSM-CC's _ANGLE_TO and _WIND_X stick modes (StickActions.JsmStickShapes): ANGLE_TO_AXIS_DEADZONE_INNER and _OUTER (degrees),
         // WIND_STICK_RANGE (degrees), WIND_STICK_POWER and UNWIND_RATE (degrees a second).
         public double AngleToAxisDeadZoneInner { get; set; } = 0.0;
