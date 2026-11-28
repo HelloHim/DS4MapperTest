@@ -27,6 +27,15 @@ namespace DS4MapperTest.TouchpadActions
         RightAngleToY,
         LeftWindX,
         RightWindX,
+
+        // The mouse modes: the touch stick runs a stick action of its own (the Touch Stick input).
+        Aim,
+        Flick,
+        FlickOnly,
+        RotateOnly,
+        MouseRing,
+        MouseArea,
+        HybridAim,
     }
 
     // The settings JsmTouchpad reads each poll (Profile).

@@ -153,7 +153,7 @@ namespace DS4MapperUnitTests.Jsm
         [TestMethod]
         public void Merge_AModeTheAppDoesNotRun_IsReported()
         {
-            JsmMergeResult result = JsmMergeTestKit.Merge(JsmMergeTestKit.Baseline(), "TOUCH_STICK_MODE = AIM");
+            JsmMergeResult result = JsmMergeTestKit.Merge(JsmMergeTestKit.Baseline(), "TOUCH_STICK_MODE = SCROLL_WHEEL");
             Assert.IsNull(result.Model.ProfileSettings?["TouchStickMode"]);
             Assert.IsTrue(result.Report.Of(JsmMergeEntryKind.NotMerged).Any(entry => entry.Subject == "TOUCH_STICK_MODE"));
         }

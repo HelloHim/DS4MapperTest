@@ -22,6 +22,15 @@ namespace DS4MapperTest.GyroActions
         RightWindX,
         LeftSteerX,
         RightSteerX,
+
+        // The mouse modes: the stick runs a stick action of its own (the Motion Stick input), as the left and right sticks do.
+        Aim,
+        Flick,
+        FlickOnly,
+        RotateOnly,
+        MouseRing,
+        MouseArea,
+        HybridAim,
     }
 
     public struct JsmMotionStickSettings

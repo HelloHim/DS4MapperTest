@@ -525,7 +525,7 @@ namespace DS4MapperTest.Universal.Mapping
             UpdateStickRing(currentLayer, "LeftStick", UniversalInputId.LeftStick, UniversalInputId.LeftStickRing);
             UpdateStickRing(currentLayer, "RightStick", UniversalInputId.RightStick, UniversalInputId.RightStickRing);
             UpdateJsmTouchpad(currentLayer);
-            UpdateJsmMotionStick();
+            UpdateJsmMotionStick(currentLayer);
 
             foreach (UniversalInputId input in UniversalLegacyBindingMap.VirtualButtons.Keys)
             {
@@ -617,6 +617,9 @@ namespace DS4MapperTest.Universal.Mapping
             (StickActions.JsmVirtualStickKind touchKind, StickActionCodes touchTarget) = VirtualDriveOf(profile.TouchStickMode.ToString());
             touchDrive0.Update(touchKind, touchTarget, output.Stick0, profile, (float)currentLatency, JsmVirtualSticks, WriteJsmVirtualStick);
             touchDrive1.Update(touchKind, touchTarget, output.Stick1, profile, (float)currentLatency, JsmVirtualSticks, WriteJsmVirtualStick);
+            currentLayer.stickActionDict.TryGetValue("TouchStick", out StickMapAction touchAction);
+            DriveVirtualMouseStick(touchAction, IsMouseMode(profile.TouchStickMode), output.Stick0);
+            DriveVirtualMouseStick(SecondTouchStickAction(touchAction), IsMouseMode(profile.TouchStickMode), output.Stick1);
             for (int i = 0; i < TouchpadActions.JsmTouchpad.MaxGridButtons; i++)
             {
                 if ((output.Grid & (1 << i)) != 0) virtualPressed.Add((UniversalInputId)((int)UniversalInputId.TouchGrid1 + i));
@@ -712,8 +715,53 @@ namespace DS4MapperTest.Universal.Mapping
         }
 
 
+
+        // The mouse modes of the motion stick and the touch stick: the stick runs the stick action stored for it (the Motion Stick and
+        // Touch Stick inputs), from the stick after the orientation and JoyShockMapper's dead zones, so the action has none of its own.
+        private readonly HashSet<StickMapAction> virtualMouseActive = new HashSet<StickMapAction>();
+        private StickMapAction touchStickSecondAction;
+        private StickMapAction touchStickSecondSource;
+
+        internal static bool IsMouseMode(GyroActions.JsmMotionStickMode mode) => mode >= GyroActions.JsmMotionStickMode.Aim;
+        internal static bool IsMouseMode(TouchpadActions.JsmTouchStickMode mode) => mode >= TouchpadActions.JsmTouchStickMode.Aim;
+
+        private void DriveVirtualMouseStick(StickMapAction action, bool mouseMode, in StickActions.JsmVirtualStickInput input)
+        {
+            if (action == null) return;
+            if (!mouseMode)
+            {
+                if (virtualMouseActive.Remove(action)) action.Release(this);
+                return;
+            }
+
+            PreviousStickAxes = (UniversalLegacyBindingMap.ScaleStickAxis(input.PreviousX), UniversalLegacyBindingMap.ScaleStickAxis(input.PreviousY));
+            action.Prepare(this, UniversalLegacyBindingMap.ScaleStickAxis(input.StickX), UniversalLegacyBindingMap.ScaleStickAxis(input.StickY));
+            if (action.active)
+            {
+                virtualMouseActive.Add(action);
+                action.Event(this);
+            }
+            else if (virtualMouseActive.Remove(action))
+            {
+                action.Release(this);
+            }
+        }
+
+        // JoyShockMapper gives each touch point its own stick: the second finger runs a copy of the Touch Stick action.
+        private StickMapAction SecondTouchStickAction(StickMapAction source)
+        {
+            if (source == null) return null;
+            if (!ReferenceEquals(touchStickSecondSource, source))
+            {
+                touchStickSecondSource = source;
+                touchStickSecondAction = source.DuplicateAction();
+            }
+
+            return touchStickSecondAction;
+        }
+
         // JoyShockMapper's motion stick directions and ring, and leaning (GyroActions.JsmMotionStick).
-        private void UpdateJsmMotionStick()
+        private void UpdateJsmMotionStick(ActionLayer currentLayer)
         {
             Profile profile = ActionProfile;
             if (profile == null || !(motionGravityThisPoll is (float X, float Y, float Z) rawGravity)) return;
@@ -738,6 +786,11 @@ namespace DS4MapperTest.Universal.Mapping
             GyroActions.JsmMotionStickOutput output = GyroActions.JsmMotionStick.Process(settings, gravity.X, gravity.Y, gravity.Z, motionPreviousCal.X, motionPreviousCal.Y);
             motionPreviousCal = (output.CalX, output.CalY);
             DriveMotionVirtualStick(profile, settings.Mode, output);
+            currentLayer.stickActionDict.TryGetValue("MotionStick", out StickMapAction motionAction);
+            DriveVirtualMouseStick(motionAction, IsMouseMode(settings.Mode), new StickActions.JsmVirtualStickInput
+            {
+                StickX = output.StickX, StickY = output.StickY, StickLength = output.StickLength, PreviousX = output.PreviousX, PreviousY = output.PreviousY,
+            });
             if (output.Up) virtualPressed.Add(UniversalInputId.MotionStickUp);
             if (output.Down) virtualPressed.Add(UniversalInputId.MotionStickDown);
             if (output.Left) virtualPressed.Add(UniversalInputId.MotionStickLeft);
