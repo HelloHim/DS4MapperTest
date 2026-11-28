@@ -236,6 +236,41 @@ namespace DS4MapperTest
         }
         public bool ShouldSerializeTouchStickMode() => tempProfile.TouchStickMode != TouchpadActions.JsmTouchStickMode.NoMouse;
 
+        public double AngleToAxisDeadZoneInner
+        {
+            get => tempProfile.AngleToAxisDeadZoneInner;
+            set => tempProfile.AngleToAxisDeadZoneInner = double.IsFinite(value) ? Math.Clamp(value, 0.0, 90.0) : 0.0;
+        }
+        public bool ShouldSerializeAngleToAxisDeadZoneInner() => tempProfile.AngleToAxisDeadZoneInner != 0.0;
+
+        public double AngleToAxisDeadZoneOuter
+        {
+            get => tempProfile.AngleToAxisDeadZoneOuter;
+            set => tempProfile.AngleToAxisDeadZoneOuter = double.IsFinite(value) ? Math.Clamp(value, 0.0, 90.0) : 10.0;
+        }
+        public bool ShouldSerializeAngleToAxisDeadZoneOuter() => tempProfile.AngleToAxisDeadZoneOuter != 10.0;
+
+        public double WindStickRange
+        {
+            get => tempProfile.WindStickRange;
+            set => tempProfile.WindStickRange = double.IsFinite(value) && value > 0.0 ? value : 900.0;
+        }
+        public bool ShouldSerializeWindStickRange() => tempProfile.WindStickRange != 900.0;
+
+        public double WindStickPower
+        {
+            get => tempProfile.WindStickPower;
+            set => tempProfile.WindStickPower = double.IsFinite(value) ? value : 1.0;
+        }
+        public bool ShouldSerializeWindStickPower() => tempProfile.WindStickPower != 1.0;
+
+        public double UnwindRate
+        {
+            get => tempProfile.UnwindRate;
+            set => tempProfile.UnwindRate = double.IsFinite(value) ? value : 1800.0;
+        }
+        public bool ShouldSerializeUnwindRate() => tempProfile.UnwindRate != 1800.0;
+
         public string TouchpadDualStageMode
         {
             get => tempProfile.TouchpadDualStageMode.ToString();

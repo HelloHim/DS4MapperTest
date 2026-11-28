@@ -9733,6 +9733,37 @@ namespace DS4MapperTest
                 return stickTransAct.ChangedProperties.Contains(StickTranslate.PropertyKeyStrings.JSM_OUTPUT);
             }
 
+            // JSM-CC's _ANGLE_TO_X, _ANGLE_TO_Y and _WIND_X stick modes.
+            public string JsmShape
+            {
+                get => stickTransAct.JsmShape.ToString();
+                set
+                {
+                    stickTransAct.JsmShape = Enum.TryParse(value, true, out JsmStickShape shape) && Enum.IsDefined(typeof(JsmStickShape), shape) ? shape : JsmStickShape.Stick;
+                    JsmShapeChanged?.Invoke(this, EventArgs.Empty);
+                }
+            }
+            public event EventHandler JsmShapeChanged;
+            public bool ShouldSerializeJsmShape()
+            {
+                return stickTransAct.ChangedProperties.Contains(StickTranslate.PropertyKeyStrings.JSM_SHAPE);
+            }
+
+            public double StickPower
+            {
+                get => stickTransAct.StickPower;
+                set
+                {
+                    stickTransAct.StickPower = double.IsFinite(value) ? Math.Clamp(value, 0.0, 10.0) : 1.0;
+                    StickPowerChanged?.Invoke(this, EventArgs.Empty);
+                }
+            }
+            public event EventHandler StickPowerChanged;
+            public bool ShouldSerializeStickPower()
+            {
+                return stickTransAct.ChangedProperties.Contains(StickTranslate.PropertyKeyStrings.STICK_POWER);
+            }
+
             public StickTranslateSettings(StickTranslate action)
             {
                 this.stickTransAct = action;
@@ -9775,6 +9806,8 @@ namespace DS4MapperTest
             settings.SquareStickRoundnessChanged += Settings_SquareStickRoundnessChanged;
             settings.DeadZoneTypeChanged += Settings_DeadZoneTypeChanged;
             settings.JsmOutputChanged += Settings_JsmOutputChanged;
+            settings.JsmShapeChanged += (sender, e) => stickTransAct.ChangedProperties.Add(StickTranslate.PropertyKeyStrings.JSM_SHAPE);
+            settings.StickPowerChanged += (sender, e) => stickTransAct.ChangedProperties.Add(StickTranslate.PropertyKeyStrings.STICK_POWER);
         }
 
         private void Settings_JsmOutputChanged(object sender, EventArgs e)

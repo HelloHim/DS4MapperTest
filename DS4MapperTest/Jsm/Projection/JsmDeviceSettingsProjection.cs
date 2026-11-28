@@ -123,6 +123,12 @@ namespace DS4MapperTest.Jsm.Projection
             new JsmDeviceSetting("TOUCH_STICK_AXIS", "TouchStick", JsmDeviceSettingKind.AxisPair, JsmProjectionSection.Output),
             new JsmDeviceSetting("TOUCH_STICK_RADIUS", "TouchStickRadius", JsmDeviceSettingKind.Float, JsmProjectionSection.Output, defaultX: 300.0, min: 1.0),
             new JsmDeviceSetting("TOUCH_DEADZONE_INNER", "TouchDeadZoneInner", JsmDeviceSettingKind.Float, JsmProjectionSection.Output, defaultX: 0.3, min: 0.0),
+            // The _ANGLE_TO and _WIND_X stick modes (StickActions.JsmStickShapes).
+            new JsmDeviceSetting("ANGLE_TO_AXIS_DEADZONE_INNER", "AngleToAxisDeadZoneInner", JsmDeviceSettingKind.Float, JsmProjectionSection.Sticks, defaultX: 0.0, min: 0.0, max: 90.0),
+            new JsmDeviceSetting("ANGLE_TO_AXIS_DEADZONE_OUTER", "AngleToAxisDeadZoneOuter", JsmDeviceSettingKind.Float, JsmProjectionSection.Sticks, defaultX: 10.0, min: 0.0, max: 90.0),
+            new JsmDeviceSetting("WIND_STICK_RANGE", "WindStickRange", JsmDeviceSettingKind.Float, JsmProjectionSection.Sticks, defaultX: 900.0, min: 1.0),
+            new JsmDeviceSetting("WIND_STICK_POWER", "WindStickPower", JsmDeviceSettingKind.Float, JsmProjectionSection.Sticks, defaultX: 1.0),
+            new JsmDeviceSetting("UNWIND_RATE", "UnwindRate", JsmDeviceSettingKind.Float, JsmProjectionSection.Sticks, defaultX: 1800.0),
             new JsmDeviceSetting("TOUCHPAD_DUAL_STAGE_MODE", "TouchpadDualStageMode", JsmDeviceSettingKind.Enum, JsmProjectionSection.Output,
                 new[] { ("NO_SKIP", "NoSkip"), ("NO_FULL", "NoFull"), ("NO_SKIP_EXCLUSIVE", "NoSkipExclusive"), ("MAY_SKIP", "MaySkip"), ("MUST_SKIP", "MustSkip"), ("MAY_SKIP_R", "MaySkipR"), ("MUST_SKIP_R", "MustSkipR") }),
 

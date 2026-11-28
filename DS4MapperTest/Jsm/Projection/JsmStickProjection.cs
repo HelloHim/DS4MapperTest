@@ -71,6 +71,22 @@ namespace DS4MapperTest.Jsm.Projection
         internal const string VirtualRight = "RIGHT_STICK";
         internal const string TranslateType = "StickTranslateAction";
 
+        // JSM-CC's modes that write one axis of a virtual stick (StickActions.JsmStickShapes): a Joystick with JsmOutput on and a
+        // JsmShape. The name says the virtual stick (LEFT_ or RIGHT_) and the shape.
+        internal static readonly string[] ShapeModes = { "LEFT_ANGLE_TO_X", "LEFT_ANGLE_TO_Y", "RIGHT_ANGLE_TO_X", "RIGHT_ANGLE_TO_Y", "LEFT_WIND_X", "RIGHT_WIND_X" };
+        internal static bool IsShapeMode(string mode) => Array.IndexOf(ShapeModes, mode) >= 0;
+        internal static bool IsVirtualMode(string mode) => mode == VirtualLeft || mode == VirtualRight || IsShapeMode(mode);
+        internal static bool IsAngleMode(string mode) => mode != null && mode.Contains("ANGLE_TO");
+        // LS or RS.
+        internal static string VirtualOutput(string mode) => mode != null && mode.StartsWith("LEFT_", StringComparison.Ordinal) ? "LS" : "RS";
+        // The stored JsmShape of a mode.
+        internal static string ShapeName(string mode) => mode == null || !IsShapeMode(mode) ? "Stick" : mode.EndsWith("WIND_X", StringComparison.Ordinal) ? "WindX" : mode.EndsWith("ANGLE_TO_X", StringComparison.Ordinal) ? "AngleToX" : "AngleToY";
+        private static string ShapeMode(string output, string shape)
+        {
+            string side = output == "LS" ? "LEFT_" : "RIGHT_";
+            return shape == "WindX" ? side + "WIND_X" : shape == "AngleToX" ? side + "ANGLE_TO_X" : shape == "AngleToY" ? side + "ANGLE_TO_Y" : output == "LS" ? VirtualLeft : VirtualRight;
+        }
+
         internal const string MouseType = "StickMouseAction";
         internal const string FlickType = "StickFlickStickAction";
         internal const string PadType = "StickPadAction";
@@ -151,6 +167,12 @@ namespace DS4MapperTest.Jsm.Projection
                 case RotateOnly: return setting == Inner || setting == Outer || setting == RotateSmooth || setting == FlickOutput;
                 case VirtualLeft:
                 case VirtualRight: return setting == Inner || setting == Outer;
+                case "LEFT_ANGLE_TO_X":
+                case "LEFT_ANGLE_TO_Y":
+                case "RIGHT_ANGLE_TO_X":
+                case "RIGHT_ANGLE_TO_Y": return setting == Inner || setting == Outer || setting == Power;
+                case "LEFT_WIND_X":
+                case "RIGHT_WIND_X": return setting == Inner || setting == Outer;
                 // JoyShock.cpp 1119-1137: only the direction after the inner dead zone is used.
                 case MouseRing: return setting == Inner || setting == ResolutionX || setting == ResolutionY || setting == RingRadius;
                 // JoyShock.cpp 1110-1118: the raw stick, no dead zones.
@@ -171,7 +193,13 @@ namespace DS4MapperTest.Jsm.Projection
                 case FlickOnly:
                 case RotateOnly: return FlickType;
                 case VirtualLeft:
-                case VirtualRight: return TranslateType;
+                case VirtualRight:
+                case "LEFT_ANGLE_TO_X":
+                case "LEFT_ANGLE_TO_Y":
+                case "RIGHT_ANGLE_TO_X":
+                case "RIGHT_ANGLE_TO_Y":
+                case "LEFT_WIND_X":
+                case "RIGHT_WIND_X": return TranslateType;
                 case MouseRing: return RingType;
                 case MouseArea: return AreaType;
                 case HybridAim: return HybridType;
@@ -696,7 +724,8 @@ namespace DS4MapperTest.Jsm.Projection
         {
             JObject settings = read.Settings ?? new JObject();
             string output = OutputStickOf(settings);
-            read.Mode = output == "LS" ? VirtualLeft : output == "RS" ? VirtualRight : null;
+            string shape = Text(settings, "JsmShape", "Stick");
+            read.Mode = output == "LS" || output == "RS" ? (Array.IndexOf(new[] { "Stick", "AngleToX", "AngleToY", "WindX" }, shape) >= 0 ? ShapeMode(output, shape) : null) : null;
             if (read.Mode == null)
             {
                 read.Reasons.Add(new JsmUiOnlyReason(string.Empty, "The " + Name(read.Stick) + " is a Joystick that drives no virtual stick", true));
@@ -1005,6 +1034,7 @@ namespace DS4MapperTest.Jsm.Projection
                 case TranslateType:
                     if (setting == Inner) return new[] { ("DeadZone", 0.3) };
                     if (setting == Outer) return new[] { ("MaxZone", 1.0) };
+                    if (setting == Power) return new[] { ("StickPower", 1.0) };
                     break;
                 case RingType:
                     if (setting == Inner) return new[] { ("DeadZone", 0.1) };
@@ -1097,6 +1127,12 @@ namespace DS4MapperTest.Jsm.Projection
                 case RotateOnly:
                 case VirtualLeft:
                 case VirtualRight:
+                case "LEFT_ANGLE_TO_X":
+                case "LEFT_ANGLE_TO_Y":
+                case "RIGHT_ANGLE_TO_X":
+                case "RIGHT_ANGLE_TO_Y":
+                case "LEFT_WIND_X":
+                case "RIGHT_WIND_X":
                 case ScrollWheel:
                 case HybridAim:
                 case MouseArea:
@@ -1243,12 +1279,17 @@ namespace DS4MapperTest.Jsm.Projection
                     {
                         // The other virtual stick: the Joystick is kept and sends to it. A stick whose mode the text
                         // states uses JoyShockMapper's virtual stick output (as the circular dead zone rule does).
-                        string outputStick = mode == VirtualLeft ? "LS" : "RS";
+                        string outputStick = VirtualOutput(mode);
+                        string shapeName = ShapeName(mode);
+                        if (Text(settings, "JsmShape", "Stick") != shapeName)
+                        {
+                            if (shapeName == "Stick") settings.Remove("JsmShape"); else settings["JsmShape"] = shapeName;
+                        }
                         if (OutputStickOf(settings) != outputStick)
                         {
                             settings["OutputStick"] = outputStick;
                             Report(new JsmMergeEntry(JsmMergeEntryKind.Changed, modeKey, input,
-                                Title(stick) + " now drives the virtual " + (mode == VirtualLeft ? "left" : "right") + " stick", 0, modeLine));
+                                Title(stick) + " now drives the virtual " + (outputStick == "LS" ? "left" : "right") + " stick", 0, modeLine));
                         }
 
                         if (hasModeLine && !Bool(settings, "JsmOutput", false))
@@ -1735,14 +1776,15 @@ namespace DS4MapperTest.Jsm.Projection
                         },
                     };
                 case TranslateType:
+                {
                     // JoyShockMapper's stick dead zones, then its virtual stick output, with none of the app's own shaping.
-                    return new JObject
+                    JObject translate = new JObject
                     {
                         ["Id"] = 0,
                         ["ActionMode"] = TranslateType,
                         ["Settings"] = new JObject
                         {
-                            ["OutputStick"] = mode == VirtualLeft ? "LS" : "RS",
+                            ["OutputStick"] = VirtualOutput(mode),
                             ["DeadZone"] = 0.15,
                             ["MaxZone"] = edge,
                             ["AntiDeadZone"] = 0.0,
@@ -1750,6 +1792,9 @@ namespace DS4MapperTest.Jsm.Projection
                             ["JsmOutput"] = true,
                         },
                     };
+                    if (ShapeName(mode) != "Stick") ((JObject)translate["Settings"])["JsmShape"] = ShapeName(mode);
+                    return translate;
+                }
                 case RingType:
                     return new JObject
                     {

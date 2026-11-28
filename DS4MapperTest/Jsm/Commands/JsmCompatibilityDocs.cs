@@ -101,6 +101,9 @@ namespace DS4MapperTest.Jsm.Commands
                 "so a trackball held right after the gyro comes on starts from rest. GYRO_ON, GYRO_OFF, GYRO_INV_X, GYRO_INV_Y and GYRO_INVERT as bindings override the gyro button and flip the gyro of the gyro mouse while held; the one pressed last of GYRO_ON and GYRO_OFF wins.",
             "TOUCHPAD_DUAL_STAGE_MODE runs the trigger dual stage machine on the touchpad: a touch is the soft stage (TOUCH) and a click the full stage (CAPTURE). NO_SKIP, the default, leaves both bindings as the touchpad reports them. " +
                 "The skip delay is TRIGGER_SKIP_DELAY as a trigger that uses a skip mode keeps it (150 ms when none does), counted in poll time. Chords and gyro buttons that read TOUCH or CAPTURE see the physical touch and click, not the staged ones.",
+            "LEFT_/RIGHT_ANGLE_TO_X, _ANGLE_TO_Y and _WIND_X use JSM-CC's maths in single precision (StickActions.JsmStickShapes), written straight to one axis of the virtual stick through that stick's UNDEADZONE and UNPOWER settings. " +
+                "They are a Joystick with JoyShockMapper's virtual stick output on and a shape. The stick's dead zones are applied in double precision before the maths, so a poll where the value sits exactly at 1 can fall either side of JSM-CC's \"below 1\" remap by a float rounding. " +
+                "The winding angle is kept per stick action and starts again at zero when the action is released; JSM-CC keeps it per stick.",
             "COUNTER_OS_MOUSE_SPEED divides the gyro, AIM stick, flick stick and hybrid aim mouse motion by Windows' pointer speed " +
                 "(read when the profile starts); the touchpad and the other mouse outputs are not divided, as in JoyShockMapper.",
             "STICK_ACCELERATION_RATE and STICK_ACCELERATION_CAP are the Joystick Mouse's (AIM) acceleration: while the stick is fully tilted " +
