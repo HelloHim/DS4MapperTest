@@ -282,7 +282,6 @@ namespace DS4MapperUnitTests.Jsm
             StringAssert.Contains(text, "NotMerged UP*RIGHT: a diagonal press needs a new func");
             Assert.IsFalse(text.Contains("RIGHT*UP"), "a diagonal is reported once");
             StringAssert.Contains(text, "Changed Gyro mode shifts [Gyroscope]: the button sensitivity override, held by ZLF: ZLF,GYRO_SENS = 0.5");
-            StringAssert.Contains(text, "NotMerged LMINI: no model slot yet");
             Assert.AreEqual("[" + F("ChordedPress", "{\"Type\":\"Keyboard\",\"Code\":\"N3\"}", "{\"Trigger\":\"X360_LB\"}") + "]",
                 Funcs(result.Model, UniversalInputId.FaceButtonWest), "the chord is W's Chorded press on L");
             Assert.IsFalse(result.Diagnostics.Any(d => d.Line == 1), "a merged chord is not flagged");

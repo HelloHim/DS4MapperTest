@@ -144,12 +144,12 @@ namespace DS4MapperUnitTests.Jsm
                 "ANGLE_TO_AXIS_DEADZONE_INNER", "ANGLE_TO_AXIS_DEADZONE_OUTER", "WIND_STICK_RANGE", "WIND_STICK_POWER", "UNWIND_RATE",
                 "MOTION_STICK_MODE", "MOTION_RING_MODE", "MOTION_STICK_AXIS", "MOTION_DEADZONE_INNER", "MOTION_DEADZONE_OUTER", "LEAN_THRESHOLD",
                 "MUP", "MDOWN", "MLEFT", "MRIGHT", "MRING", "LEAN_LEFT", "LEAN_RIGHT", "TUP", "TDOWN", "TLEFT", "TRIGHT", "TRING",
-                "LTOUCH", "RTOUCH", "MISC1", "MISC2", "MISC3", "MISC4", "MISC5", "MISC6",
+                "LMINI", "RMINI", "LTOUCH", "RTOUCH", "MISC1", "MISC2", "MISC3", "MISC4", "MISC5", "MISC6",
                 "ADAPTIVE_TRIGGER", "LEFT_TRIGGER_EFFECT", "RIGHT_TRIGGER_EFFECT", "LEFT_TRIGGER_OFFSET", "LEFT_TRIGGER_RANGE", "RIGHT_TRIGGER_OFFSET", "RIGHT_TRIGGER_RANGE",
                 "T1", "T2", "T3", "T4", "T5", "T6", "T7", "T8", "T9", "T10", "T11", "T12", "T13", "T14", "T15", "T16", "T17", "T18", "T19", "T20", "T21", "T22", "T23", "T24", "T25",
             };
             CollectionAssert.AreEqual(expected.OrderBy(name => name).ToArray(), implemented);
-            Assert.AreEqual(205, implemented.Length);
+            Assert.AreEqual(207, implemented.Length);
             Assert.AreEqual(JsmSupport.Implemented, Info("MOUSE_X_FROM_GYRO_AXIS").Support, "Part 2 (G6)");
             Assert.AreEqual(JsmSupport.Implemented, Info("MOUSE_Y_FROM_GYRO_AXIS").Support, "Part 2 (G6)");
             Assert.IsTrue(Table.All.Any(command => command.Info.Support == JsmSupport.Preserved));
@@ -459,7 +459,7 @@ namespace DS4MapperUnitTests.Jsm
             Assert.AreEqual(JsmSupport.Ignored, Info("IGNORE_GYRO_DEVICES").Support);
             Assert.AreEqual(JsmSupport.Implemented, Info("MOTION_STICK_MODE").Support);
             Assert.AreEqual(JsmSupport.Implemented, Info("TUP").Support);
-            Assert.AreEqual(JsmSupport.Preserved, Info("LMINI").Support);
+            Assert.AreEqual(JsmSupport.Implemented, Info("LMINI").Support);
             Assert.AreEqual(JsmSupport.Implemented, Info("ADAPTIVE_TRIGGER").Support);
             Assert.AreEqual(JsmSupport.Preserved, Info("CALIBRATE_TRIGGERS").Support);
 

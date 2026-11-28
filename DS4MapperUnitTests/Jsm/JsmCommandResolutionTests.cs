@@ -64,11 +64,11 @@ namespace DS4MapperUnitTests.Jsm
         [TestMethod]
         public void Status_Preserved_HasAWarningWithTheReason()
         {
-            JsmLine line = Line("LMINI = X");
+            JsmLine line = Line("CALIBRATE_TRIGGERS");
 
             Assert.AreEqual(JsmLineStatus.Preserved, line.Status);
-            StringAssert.Contains(line.StatusReason, "mini shoulder");
-            JsmDiagnostic diagnostic = Single("LMINI = X", JsmDiagnosticCodes.Preserved);
+            StringAssert.Contains(line.StatusReason, "alibrat");
+            JsmDiagnostic diagnostic = Single("CALIBRATE_TRIGGERS", JsmDiagnosticCodes.Preserved);
             Assert.AreEqual(JsmSeverity.Warning, diagnostic.Severity);
             Assert.AreEqual(line.StatusReason, diagnostic.Detail);
         }
@@ -132,7 +132,7 @@ namespace DS4MapperUnitTests.Jsm
 
             CollectionAssert.DoesNotContain(JsmTestHelpers.Codes(line.Diagnostics), JsmDiagnosticCodes.NameNotUpperCase);
             Assert.AreEqual(JsmLineStatus.Ok, Line("e = X").Status, "a lower case name still resolves");
-            Assert.AreEqual(JsmLineStatus.Preserved, Line("lmini = X").Status, "and keeps the support of the command");
+            Assert.AreEqual(JsmLineStatus.Preserved, Line("calibrate_triggers").Status, "and keeps the support of the command");
             CollectionAssert.Contains(Codes("e = X"), JsmDiagnosticCodes.NameNotUpperCase);
             CollectionAssert.Contains(JsmTestHelpers.Codes(line.Diagnostics), JsmDiagnosticCodes.TrailingTextIgnored);
             Assert.AreEqual(JsmLineStatus.Ok, line.Status);
@@ -175,7 +175,7 @@ namespace DS4MapperUnitTests.Jsm
         [TestMethod]
         public void Status_EveryLineOfADocumentHasAStatus()
         {
-            JsmDocument document = JsmDocument.Parse("# c\r\nGYRO_SENS = 1\r\n\r\nE = X\r\nFOO = 1\r\nTICK_TIME = 3\r\nLMINI = X\r\nTEST_PENDING = 2\r\n", Table);
+            JsmDocument document = JsmDocument.Parse("# c\r\nGYRO_SENS = 1\r\n\r\nE = X\r\nFOO = 1\r\nTICK_TIME = 3\r\nCALIBRATE_TRIGGERS\r\nTEST_PENDING = 2\r\n", Table);
 
             CollectionAssert.AreEqual(
                 new[] { JsmLineStatus.Ok, JsmLineStatus.Ok, JsmLineStatus.Ok, JsmLineStatus.Ok, JsmLineStatus.Error, JsmLineStatus.Ignored, JsmLineStatus.Preserved, JsmLineStatus.Pending },

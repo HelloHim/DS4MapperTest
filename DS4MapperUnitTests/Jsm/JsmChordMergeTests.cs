@@ -184,8 +184,6 @@ namespace DS4MapperUnitTests.Jsm
                 Assert.AreEqual(0, ChordedFuncs(refused.Model, E).Count, chord);
             }
 
-            CollectionAssert.AreEqual(new[] { "This button cannot be used in the app yet, so this chord has no effect." },
-                MessagesOn(Merge(Baseline(), "L,LMINI = X"), 1));
             CollectionAssert.AreEqual(new[] { "This chord has no effect while LEFT_STICK_MODE is AIM." },
                 MessagesOn(Merge(Baseline(), "LEFT_STICK_MODE = AIM\nL,LUP = X"), 2));
         }

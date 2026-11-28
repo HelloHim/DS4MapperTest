@@ -27,7 +27,7 @@ namespace DS4MapperUnitTests.Jsm
             }
 
             Assert.AreEqual(JsmButtonMap.Targets.Count, JsmButtonMap.Targets.Select(t => t.Button).Distinct().Count());
-            Assert.AreEqual(81, JsmButtonMap.Targets.Count);
+            Assert.AreEqual(83, JsmButtonMap.Targets.Count);
         }
 
         // The slot kinds, one row per button.
@@ -95,8 +95,8 @@ namespace DS4MapperUnitTests.Jsm
         [TestMethod]
         public void UnmappedButtons_SayWhy()
         {
-            Assert.IsFalse(string.IsNullOrEmpty(JsmButtonMap.Unmapped(JsmButton.LMINI)));
-            Assert.IsFalse(string.IsNullOrEmpty(JsmButtonMap.Unmapped(JsmButton.RMINI)));
+            Assert.IsNull(JsmButtonMap.Unmapped(JsmButton.LMINI), "the mini shoulder buttons are virtual buttons now");
+            Assert.IsNull(JsmButtonMap.Unmapped(JsmButton.RMINI));
             foreach (JsmButton button in Enum.GetValues<JsmButton>().Where(b => b != JsmButton.NONE))
             {
                 Assert.AreEqual(JsmButtonMap.TryGet(button, out _), JsmButtonMap.Unmapped(button) == null, button.ToString());

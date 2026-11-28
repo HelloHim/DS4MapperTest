@@ -276,16 +276,15 @@ namespace DS4MapperUnitTests.Jsm
         public void Hover_OfALineTheAppDoesNotRun_IsAQuietNote()
         {
             Editor editor = new Editor(Profile());
-            editor.Type("LMINI = X\r\nTICK_TIME = 3\r\nL,GYRO_SPACE = WORLD_TURN\r\nL,E = X\r\n");
+            editor.Type("TICK_TIME = 3\r\nL,GYRO_SPACE = WORLD_TURN\r\nL,E = X\r\n");
             Assert.AreEqual("No problems", editor.Vm.StatusText, "nothing is marked");
 
-            JsmHoverInfo pending = editor.Vm.Hover(1, 1);
-            Assert.AreEqual(0, pending.Problems.Count);
-            Assert.AreEqual("The app cannot do this yet, so this line has no effect. It is kept as you wrote it.", pending.Notes.Single());
-            Assert.AreEqual("", pending.Details, "no codes for a quiet note");
-            Assert.AreEqual("The app handles this setting itself, so this line has no effect here.", editor.Vm.Hover(2, 1).Notes.Single());
-            Assert.AreEqual("The app cannot change this setting while a button is held yet, so this line has no effect.", editor.Vm.Hover(3, 1).Notes.Single());
-            Assert.AreEqual(0, editor.Vm.Hover(4, 1).Notes.Count, "a button chord is applied as a Chorded press");
+            JsmHoverInfo ignored = editor.Vm.Hover(1, 1);
+            Assert.AreEqual(0, ignored.Problems.Count);
+            Assert.AreEqual("", ignored.Details, "no codes for a quiet note");
+            Assert.AreEqual("The app handles this setting itself, so this line has no effect here.", ignored.Notes.Single());
+            Assert.AreEqual("The app cannot change this setting while a button is held yet, so this line has no effect.", editor.Vm.Hover(2, 1).Notes.Single());
+            Assert.AreEqual(0, editor.Vm.Hover(3, 1).Notes.Count, "a button chord is applied as a Chorded press");
         }
 
         [TestMethod]
