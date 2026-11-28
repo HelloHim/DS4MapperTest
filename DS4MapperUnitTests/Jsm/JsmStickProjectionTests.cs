@@ -446,11 +446,9 @@ namespace DS4MapperUnitTests.Jsm
             Assert.AreEqual("StickPadAction", Type(result.Model, UniversalInputId.LeftStick));
             Assert.AreEqual("W", (string)JsmMergeTestKit.PayloadOf(result.Model, UniversalInputId.LeftStick)["Bindings"]["Up"]["Functions"][0]["OutputActions"][0]["Code"]);
             List<string> shown = result.Diagnostics.Where(d => d.Line == 12 || d.Line == 13).Select(d => JsmEditorText.Message(new JsmDiagnosticRow(d))).ToList();
-            CollectionAssert.AreEqual(new[]
-            {
-                "Stick mode shifts are not supported in the app yet. This line is not applied.",
-                "Stick mode shifts are not supported in the app yet. This line is not applied.",
-            }, shown);
+            // R,STICK_SENS is a mode shift the app runs now; the stick mode shift is the one that is reported.
+            CollectionAssert.AreEqual(new[] { "Stick mode shifts are not supported in the app yet. This line is not applied." }, shown);
+            Assert.AreEqual("180", (string)result.Model.ProfileSettings["ModeShifts"][0]["Lines"][0]["Value"]);
 
             // The model reads back as the same lines (generation round trip).
             JsmExportTestKit.RoundTrip trip = JsmExportTestKit.Check(result.Model);

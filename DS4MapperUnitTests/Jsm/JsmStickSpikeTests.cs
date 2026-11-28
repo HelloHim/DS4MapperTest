@@ -450,10 +450,9 @@ namespace DS4MapperUnitTests.Jsm
         [TestMethod]
         public void SpikeG_StickModeShiftsHaveNoLightweightFeature()
         {
-            string text = "RIGHT_STICK_MODE = AIM\nR,RIGHT_STICK_MODE = FLICK\nR,STICK_SENS = 100\nL,LEFT_STICK_DEADZONE_INNER = 0.3";
+            string text = "RIGHT_STICK_MODE = AIM\nR,RIGHT_STICK_MODE = FLICK\nL,LEFT_STICK_DEADZONE_INNER = 0.3";
             JsmScriptState state = JsmMergeTestKit.State(text);
             Assert.IsTrue(state.Settings.HasChord("RIGHT_STICK_MODE", JsmButton.R));
-            Assert.IsTrue(state.Settings.HasChord("STICK_SENS", JsmButton.R));
 
             UniversalProfile start = JsmBaseline.CreateProfile("g");
             JsmMergeResult with = JsmMergeTestKit.Merge(start.Clone(), text);
@@ -463,7 +462,6 @@ namespace DS4MapperUnitTests.Jsm
             string report = with.Report.Render();
             // A later step words the stick lines as the owner asked.
             StringAssert.Contains(report, "R,RIGHT_STICK_MODE: Stick mode shifts are not supported in the app yet. This line is not applied.");
-            StringAssert.Contains(report, "R,STICK_SENS: Stick mode shifts are not supported in the app yet. This line is not applied.");
             StringAssert.Contains(report, "L,LEFT_STICK_DEADZONE_INNER: Stick mode shifts are not supported in the app yet. This line is not applied.");
         }
     }

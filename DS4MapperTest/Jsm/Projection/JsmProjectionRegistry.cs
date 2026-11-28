@@ -411,6 +411,13 @@ namespace DS4MapperTest.Jsm.Projection
                 JsmGyroProjection.ModeshiftRegion,
                 removesLines: true);
 
+            // "BUTTON,SETTING = value" for the settings the app can change while a button is held (Jsm.ModeShifts).
+            yield return new JsmProjectionEntry(ModeShifts.JsmModeShiftProjection.ProjectionName, "Mode shifts", "ProfileSettings ModeShifts", JsmProjectionSection.Sticks,
+                ModeShifts.JsmModeShiftProjection.Keys(),
+                (model, context) => JsmProjectionRead.From(ModeShifts.JsmModeShiftProjection.Read(model)),
+                ModeShifts.JsmModeShiftProjection.Region,
+                removesLines: true);
+
             // The sticks' modes and settings.
             foreach (JsmProjectionEntry entry in JsmStickProjection.Entries())
             {

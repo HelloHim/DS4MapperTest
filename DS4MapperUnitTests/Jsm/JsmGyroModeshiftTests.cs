@@ -140,7 +140,7 @@ namespace DS4MapperUnitTests.Jsm
             CollectionAssert.AreEqual(new[] { "This mode shift needs a gyro sensitivity that JoyShockMapper can describe, so it is not applied." },
                 MessagesOn(Merge(cubic, "L,GYRO_SENS = 2"), 1));
 
-            JsmMergeResult other = Merge(Baseline(), "L,GYRO_SPACE = WORLD_TURN\nL,STICK_SENS = 2");
+            JsmMergeResult other = Merge(Baseline(), "L,GYRO_SPACE = WORLD_TURN\nL,LEFT_STICK_MODE = AIM");
             Assert.AreEqual(2, other.Diagnostics.Count(d => d.Code == JsmDiagnosticCodes.Pending));
             foreach (JsmDiagnostic diagnostic in other.Diagnostics)
             {

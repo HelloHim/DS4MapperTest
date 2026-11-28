@@ -2,6 +2,7 @@ using DS4MapperTest.Jsm.Commands;
 using DS4MapperTest.Jsm.Document;
 using DS4MapperTest.Jsm.Interpretation;
 using DS4MapperTest.Jsm.Parsing;
+using DS4MapperTest.Jsm.ModeShifts;
 using DS4MapperTest.Jsm.Projection;
 using DS4MapperTest.MapperUtil;
 using DS4MapperTest.Universal;
@@ -169,11 +170,13 @@ namespace DS4MapperTest.Jsm.Translation
 
             // Whether the override is the text's is read before the base gyro merge can change the base.
             JsmSettingRead modeshifts = JsmGyroProjection.ReadModeshifts(model);
+            JsmSettingRead modeShiftsBefore = JsmModeShiftProjection.Read(model);
             JsmGyroProjection.Merge(model, state, report, diagnostics);
             JsmGyroProjection.MergeModeshifts(model, state, modeshifts, report, diagnostics);
             JsmVirtualStickProjection.Merge(model, state, report);
             JsmProfileSettingsProjection.Merge(model, state, report, diagnostics, options);
             JsmDeviceSettingsProjection.Merge(model, state, report);
+            JsmModeShiftProjection.Merge(model, state, modeShiftsBefore, report, diagnostics);
             JsmOutputCapabilities.Report(model, state, diagnostics);
 
             UniversalProfileValidationResult validation = UniversalProfileValidator.Validate(model);
@@ -542,7 +545,7 @@ namespace DS4MapperTest.Jsm.Translation
                 // Setting modeshifts other than the gyro sensitivity ones (JsmGyroProjection.MergeModeshifts)
                 // are not supported yet: each line is reported once, in plain words.
                 HashSet<(string, int)> noted = new HashSet<(string, int)>();
-                foreach (string key in state.Settings.Keys.Where(key => !JsmGyroProjection.ModeshiftKeys.Contains(key)).OrderBy(key => key, StringComparer.Ordinal))
+                foreach (string key in state.Settings.Keys.Where(key => !JsmGyroProjection.ModeshiftKeys.Contains(key) && !JsmModeShiftSettings.IsSupported(key)).OrderBy(key => key, StringComparer.Ordinal))
                 {
                     foreach (JsmButton chord in state.Settings.ChordsOf(key).Where(chord => chord != JsmButton.NONE).OrderBy(chord => chord))
                     {

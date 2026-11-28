@@ -314,11 +314,12 @@ namespace DS4MapperUnitTests.Jsm
         }
 
         [TestMethod]
-        public void Apply_ARingSettingAsAModeShift_IsReportedNotApplied()
+        public void Apply_ARingSettingAsAModeShift_IsAModeShiftAndTheRingKeepsItsRadius()
         {
             JsmMergeResult result = JsmMergeTestKit.Merge(JsmMergeTestKit.Baseline(), "RIGHT_STICK_MODE = MOUSE_RING\r\nR,MOUSE_RING_RADIUS = 50\r\n");
             Assert.AreEqual(128.0, (double)Settings(result.Model, UniversalInputId.RightStick)["RadiusPixels"]);
-            Assert.IsTrue(result.Report.Of(JsmMergeEntryKind.NotMerged).Any(entry => entry.Subject.Contains("MOUSE_RING_RADIUS")), result.Report.Render());
+            Assert.AreEqual("MOUSE_RING_RADIUS", (string)result.Model.ProfileSettings["ModeShifts"][0]["Lines"][0]["Command"]);
+            Assert.AreEqual("50", (string)result.Model.ProfileSettings["ModeShifts"][0]["Lines"][0]["Value"]);
         }
 
         [TestMethod]
