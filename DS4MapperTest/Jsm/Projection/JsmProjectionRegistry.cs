@@ -326,6 +326,17 @@ namespace DS4MapperTest.Jsm.Projection
                 }
             }
 
+            // A hold time is accepted only above the SIM_PRESS_WINDOW the script has at that point (filterHoldPressDelay), and the consensus
+            // chose it knowing its own window. When no written binding uses that window the line would not be written, and the hold time
+            // would be refused against the default: the window goes with it.
+            string window = "SIM_PRESS_WINDOW";
+            if (lines.ContainsKey("HOLD_PRESS_TIME") && !lines.ContainsKey(window) &&
+                consensus.SimPressWindowMs != JsmTimingSettings.JsmDefaults.SimPressWindowMs &&
+                consensus.HoldPressTimeMs <= JsmTimingSettings.JsmDefaults.SimPressWindowMs)
+            {
+                lines[window] = new JsmSettingLine(window, JsmFormat.Integer(consensus.SimPressWindowMs));
+            }
+
             return lines;
         }
 
@@ -444,7 +455,9 @@ namespace DS4MapperTest.Jsm.Projection
             // A timing command is written when a binding that is written uses a time other than
             // JoyShockMapper's default (the consensus, 8.6(a)). It owns no part of the model: its value
             // is in the bindings' funcs, which their own projections own.
-            foreach (string name in JsmTimingSettings.Commands)
+            // SIM_PRESS_WINDOW comes first: JoyShockMapper rejects a HOLD_PRESS_TIME that is not above the window it has at that moment,
+            // so a hold time of 25 ms next to a window of 1 ms must be read after the window.
+            foreach (string name in JsmTimingSettings.Commands.OrderBy(name => name == "SIM_PRESS_WINDOW" ? 0 : 1))
             {
                 string command = name;
                 yield return new JsmProjectionEntry(command, command, "the time of every exact binding func",
