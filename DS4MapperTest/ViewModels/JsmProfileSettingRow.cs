@@ -22,6 +22,9 @@ namespace DS4MapperTest.ViewModels
         private readonly Action changed;
 
         public string Command { get; }
+
+        // The Profile property the row reads and writes.
+        public string PropertyName => property.Name;
         public string Title { get; }
         public string Help { get; }
         public RowKind Kind { get; }

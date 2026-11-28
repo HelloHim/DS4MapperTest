@@ -1,20 +1,20 @@
 using DS4MapperTest;
+using DS4MapperTest.StickActions;
 using DS4MapperTest.ViewModels;
 using System.Windows;
 using System.Windows.Controls;
-using System.Windows.Data;
 using System.Windows.Interop;
 using System.Windows.Media;
 
 namespace DS4MapperUnitTests
 {
-    // The JoyShockMapper settings card of the Other page, built from real rows in the real window: its row template has to work for
-    // a number, a switch and a choice.
+    // The JoyShockMapper settings sit on the page each belongs to, drawn by one control (JsmSettingRowsControl) whose row template has to work
+    // for a number, a switch and a choice; and the Sticks page takes the stick settings (JSM_custom_curve's pages are the model).
     [TestClass]
     public class JsmSettingsCardTests
     {
         [TestMethod]
-        public void TheCard_BuildsARowForEverySetting_WithTheRightControl()
+        public void TheRows_BuildAControlForEverySetting_WithTheRightControl()
         {
             int rowCount = 0, numbers = 0, toggles = 0, choices = 0;
             WpfStaRunner.Run(() => (rowCount, numbers, toggles, choices) = Probe());
@@ -34,86 +34,112 @@ namespace DS4MapperUnitTests
                 Assert.IsNotNull(new DS4MapperTest.Views.GyroModeShiftOverrides());
                 Assert.IsNotNull(new DS4MapperTest.Views.StickSideModeSettingsControl());
                 Assert.IsNotNull(new DS4MapperTest.Views.StickActionPropControls.StickTranslatePropControl());
+                Assert.IsNotNull(new DS4MapperTest.Views.JsmSettingRowsControl());
+                Assert.IsNotNull(new DS4MapperTest.Views.SticksShapesSettingsControl());
+                Assert.IsNotNull(new DS4MapperTest.Views.SticksMotionSettingsControl());
             });
+        }
+
+        [TestMethod]
+        public void TheSticksPage_TakesTheStickSettings_AndTheOtherPageNoLongerListsThem()
+        {
+            Profile profile = new Profile { Name = "sticks" };
+            profile.ActionSets[0].ActionLayers[0].Name = "Layer 1";
+            ProfileEditorTestViewModel viewModel = new ProfileEditorTestViewModel(new TestMapper(profile),
+                new ProfileEntity(string.Empty, "sticks", InputDeviceType.None), profile);
+
+            string[] left = viewModel.LeftStickJsmSettings.Select(row => row.PropertyName).ToArray();
+            CollectionAssert.AreEqual(new[] { "LeftStickInvertX", "LeftStickInvertY", "LeftStickRingMode" }, left);
+            CollectionAssert.AreEqual(new[] { "RightStickInvertX", "RightStickInvertY", "RightStickRingMode" },
+                viewModel.RightStickJsmSettings.Select(row => row.PropertyName).ToArray());
+            Assert.AreEqual(5, viewModel.StickShapeJsmSettings.Count);
+            Assert.AreEqual(7, viewModel.MotionStickJsmSettings.Count);
+
+            HashSet<string> unplaced = viewModel.UnplacedJsmSettings.Select(row => row.PropertyName).ToHashSet();
+            foreach (JsmProfileSettingRow row in viewModel.LeftStickJsmSettings.Concat(viewModel.RightStickJsmSettings)
+                .Concat(viewModel.StickShapeJsmSettings).Concat(viewModel.MotionStickJsmSettings))
+            {
+                Assert.IsFalse(unplaced.Contains(row.PropertyName), row.PropertyName + " is on the Sticks page, not listed twice");
+            }
+
+            Assert.AreEqual(viewModel.JsmProfileSettings.Count, unplaced.Count + 3 + 3 + 5 + 7, "every setting is on exactly one page");
+        }
+
+        [TestMethod]
+        public void TheJoysticksOwnInvert_BecomesTheSticksAxesSetting_WithTheSameNetEffect()
+        {
+            Profile profile = new Profile();
+            List<JsmProfileSettingRow> rows = JsmProfileSettingRow.All(() => profile, () => { })
+                .Where(row => row.PropertyName.StartsWith("LeftStickInvert", StringComparison.Ordinal)).ToList();
+            StickTranslate joystick = new StickTranslate { InvertX = true, InvertY = false };
+
+            StickSideViewModel.MoveJoystickInvert(joystick, rows);
+            Assert.IsTrue(profile.LeftStickInvertX, "the stick setting took the X invert");
+            Assert.IsFalse(profile.LeftStickInvertY);
+            Assert.IsFalse(joystick.InvertX || joystick.InvertY, "the action no longer inverts, so the axis is turned once, not twice");
+
+            // A stick already inverted on X, with a Joystick that inverts X as well: the two cancelled before, and still do.
+            joystick.InvertX = true;
+            StickSideViewModel.MoveJoystickInvert(joystick, rows);
+            Assert.IsFalse(profile.LeftStickInvertX);
         }
 
         private static (int, int, int, int) Probe()
         {
-            MainWindow window = new MainWindow();
-            UIElement content = (UIElement)window.Content;
-            window.Content = null;
-            using (HwndSource host = new HwndSource(new HwndSourceParameters("settingsCardTest") { Width = 1100, Height = 720, WindowStyle = 0x00800000 }) { RootVisual = content })
+            Profile profile = new Profile();
+            List<JsmProfileSettingRow> rows = JsmProfileSettingRow.All(() => profile, () => { });
+            DS4MapperTest.Views.JsmSettingRowsControl control = new DS4MapperTest.Views.JsmSettingRowsControl { Rows = rows };
+            using (HwndSource host = new HwndSource(new HwndSourceParameters("settingsRows") { Width = 1100, Height = 8000, WindowStyle = 0x00800000 }) { RootVisual = control })
             {
-                ItemsControl card = FindCard(content);
-                Assert.IsNotNull(card, "the settings card is in the window");
+                control.Measure(new Size(1100, 8000));
+                control.Arrange(new Rect(0, 0, 1100, 8000));
+                control.UpdateLayout();
 
-                Profile profile = new Profile();
-                List<JsmProfileSettingRow> rows = JsmProfileSettingRow.All(() => profile, () => { });
-                // The card sits in a page that is not shown, so its rows are not generated; build each from the card's own template.
-                DataTemplate template = card.ItemTemplate;
-                Assert.IsNotNull(template, "the card has a row template");
-                StackPanel panel = new StackPanel();
-                using (HwndSource rowHost = new HwndSource(new HwndSourceParameters("settingsCardRows") { Width = 1100, Height = 5000, WindowStyle = 0x00800000 }) { RootVisual = panel })
+                List<ContentPresenter> presenters = new List<ContentPresenter>();
+                CollectPresenters(control, presenters);
+                int numbers = 0, toggles = 0, choices = 0;
+                foreach (JsmProfileSettingRow row in rows)
                 {
-                    List<ContentPresenter> presenters = new List<ContentPresenter>();
-                    foreach (JsmProfileSettingRow row in rows)
+                    ContentPresenter presenter = presenters.FirstOrDefault(item => ReferenceEquals(item.Content, row));
+                    Assert.IsNotNull(presenter, row.Title + " has a control");
+                    List<Control> controls = new List<Control>();
+                    Collect(presenter, controls);
+                    bool NumberShown(Control c) => c.GetType().Name == "NumericUpDown" && c.Visibility == Visibility.Visible;
+                    bool ComboShown(Control c) => c is ComboBox && c.Visibility == Visibility.Visible;
+                    bool CheckShown(Control c) => c is CheckBox && c.Visibility == Visibility.Visible;
+                    switch (row.Kind)
                     {
-                        ContentPresenter presenter = new ContentPresenter { Content = row, ContentTemplate = template };
-                        presenters.Add(presenter);
-                        panel.Children.Add(presenter);
+                        case JsmProfileSettingRow.RowKind.Number:
+                            Assert.IsTrue(controls.Any(NumberShown), row.Title);
+                            Assert.IsFalse(controls.Any(ComboShown) || controls.Any(CheckShown), row.Title);
+                            numbers++;
+                            break;
+                        case JsmProfileSettingRow.RowKind.Toggle:
+                            Assert.IsTrue(controls.Any(CheckShown), row.Title);
+                            Assert.IsFalse(controls.Any(NumberShown) || controls.Any(ComboShown), row.Title);
+                            toggles++;
+                            break;
+                        default:
+                            Assert.IsTrue(controls.Any(ComboShown), row.Title);
+                            Assert.IsFalse(controls.Any(NumberShown) || controls.Any(CheckShown), row.Title);
+                            choices++;
+                            break;
                     }
-
-                    panel.Measure(new Size(1100, 5000));
-                    panel.Arrange(new Rect(0, 0, 1100, 5000));
-                    panel.UpdateLayout();
-
-                    int numbers = 0, toggles = 0, choices = 0;
-                    for (int i = 0; i < rows.Count; i++)
-                    {
-                        DependencyObject container = presenters[i];
-                        List<Control> controls = new List<Control>();
-                        Collect(container, controls);
-                        bool NumberShown(Control c) => c.GetType().Name == "NumericUpDown" && c.Visibility == Visibility.Visible;
-                        bool ComboShown(Control c) => c is ComboBox && c.Visibility == Visibility.Visible;
-                        bool CheckShown(Control c) => c is CheckBox && c.Visibility == Visibility.Visible;
-                        switch (rows[i].Kind)
-                        {
-                            case JsmProfileSettingRow.RowKind.Number:
-                                Assert.IsTrue(controls.Any(NumberShown), rows[i].Title);
-                                Assert.IsFalse(controls.Any(ComboShown) || controls.Any(CheckShown), rows[i].Title);
-                                numbers++;
-                                break;
-                            case JsmProfileSettingRow.RowKind.Toggle:
-                                Assert.IsTrue(controls.Any(CheckShown), rows[i].Title);
-                                Assert.IsFalse(controls.Any(NumberShown) || controls.Any(ComboShown), rows[i].Title);
-                                toggles++;
-                                break;
-                            default:
-                                Assert.IsTrue(controls.Any(ComboShown), rows[i].Title);
-                                Assert.IsFalse(controls.Any(NumberShown) || controls.Any(CheckShown), rows[i].Title);
-                                choices++;
-                                break;
-                        }
-                    }
-
-                    return (rows.Count, numbers, toggles, choices);
                 }
+
+                return (rows.Count, numbers, toggles, choices);
             }
         }
 
-        private static ItemsControl FindCard(DependencyObject root)
+        private static void CollectPresenters(DependencyObject root, List<ContentPresenter> presenters)
         {
-            if (root is ItemsControl items && BindingOperations.GetBinding(items, ItemsControl.ItemsSourceProperty)?.Path?.Path == "JsmProfileSettings")
+            int count = VisualTreeHelper.GetChildrenCount(root);
+            for (int i = 0; i < count; i++)
             {
-                return items;
+                DependencyObject child = VisualTreeHelper.GetChild(root, i);
+                if (child is ContentPresenter presenter && presenter.Content is JsmProfileSettingRow) presenters.Add(presenter);
+                CollectPresenters(child, presenters);
             }
-
-            foreach (object child in LogicalTreeHelper.GetChildren(root))
-            {
-                if (child is DependencyObject dependency && FindCard(dependency) is ItemsControl found) return found;
-            }
-
-            return null;
         }
 
         private static void Collect(DependencyObject root, List<Control> controls)

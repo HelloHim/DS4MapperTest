@@ -59,6 +59,9 @@ namespace DS4MapperTest.ViewModels
         public event PropertyChangedEventHandler PropertyChanged;
 
         public ProfileEditorTestViewModel Owner => owner;
+
+        // This stick's JoyShockMapper settings, which apply in every stick mode: the axes and the ring button.
+        public IReadOnlyList<JsmProfileSettingRow> JsmSettings => side == "LS" ? owner.LeftStickJsmSettings : owner.RightStickJsmSettings;
         public string Side => side;
         public string SideLabel => side == "LS" ? "Left Stick" : "Right Stick";
         public List<StickModeItem> ModeItems => sharedModeItems;
@@ -368,6 +371,19 @@ namespace DS4MapperTest.ViewModels
             setRotation(srcRotation);
         }
 
+        // The Joystick's own Invert option is the stick's axes setting now (JoyShockMapper's LEFT_STICK_AXIS and RIGHT_STICK_AXIS, which turn the
+        // axes in every stick mode). A profile saved with the option on keeps its net effect: the stick setting takes it over, and the action's is cleared.
+        private void MoveJoystickInvertToTheStick(StickMapAction action) => MoveJoystickInvert(action, JsmSettings);
+
+        internal static void MoveJoystickInvert(StickMapAction action, IReadOnlyList<JsmProfileSettingRow> rows)
+        {
+            if (!(action is StickTranslate translate) || (!translate.InvertX && !translate.InvertY)) return;
+            if (translate.InvertX) rows[0].BoolValue = !rows[0].BoolValue;
+            if (translate.InvertY) rows[1].BoolValue = !rows[1].BoolValue;
+            translate.InvertX = false;
+            translate.InvertY = false;
+        }
+
         private void RebuildSettingsViewModel()
         {
             if (padSettingsVM != null)
@@ -382,6 +398,7 @@ namespace DS4MapperTest.ViewModels
             }
 
             StickMapAction action = CurrentAction;
+            MoveJoystickInvertToTheStick(action);
             SettingsViewModel = action switch
             {
                 StickTranslate => new StickTranslatePropViewModel(owner.DeviceMapper, action),

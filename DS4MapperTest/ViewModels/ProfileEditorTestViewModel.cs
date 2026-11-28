@@ -674,6 +674,33 @@ namespace DS4MapperTest.ViewModels
         public IReadOnlyList<JsmProfileSettingRow> JsmProfileSettings =>
             jsmProfileSettings ?? (jsmProfileSettings = JsmProfileSettingRow.All(() => tempProfile, JsmProfileSettingChanged));
 
+        // The settings no page has taken yet (the Other page's card lists these until each has its page). Grows smaller as pages are done.
+        public IReadOnlyList<JsmProfileSettingRow> UnplacedJsmSettings
+        {
+            get
+            {
+                HashSet<string> placed = new HashSet<string>(
+                    LeftStickJsmSettings.Concat(RightStickJsmSettings).Concat(StickShapeJsmSettings).Concat(MotionStickJsmSettings).Select(row => row.PropertyName));
+                return JsmProfileSettings.Where(row => !placed.Contains(row.PropertyName)).ToList();
+            }
+        }
+
+        // The rows of the named Profile properties, in that order: how each page picks the JoyShockMapper settings that belong on it.
+        public IReadOnlyList<JsmProfileSettingRow> JsmSettings(params string[] propertyNames) =>
+            propertyNames.Select(name => JsmProfileSettings.First(row => row.PropertyName == name)).ToList();
+
+        // The Sticks page: each stick's axes and ring, the shared stick shapes, and the motion stick.
+        public IReadOnlyList<JsmProfileSettingRow> LeftStickJsmSettings => JsmSettings(
+            nameof(Profile.LeftStickInvertX), nameof(Profile.LeftStickInvertY), nameof(Profile.LeftStickRingMode));
+        public IReadOnlyList<JsmProfileSettingRow> RightStickJsmSettings => JsmSettings(
+            nameof(Profile.RightStickInvertX), nameof(Profile.RightStickInvertY), nameof(Profile.RightStickRingMode));
+        public IReadOnlyList<JsmProfileSettingRow> StickShapeJsmSettings => JsmSettings(
+            nameof(Profile.AngleToAxisDeadZoneInner), nameof(Profile.AngleToAxisDeadZoneOuter), nameof(Profile.WindStickRange),
+            nameof(Profile.WindStickPower), nameof(Profile.UnwindRate));
+        public IReadOnlyList<JsmProfileSettingRow> MotionStickJsmSettings => JsmSettings(
+            nameof(Profile.MotionStickMode), nameof(Profile.MotionRingMode), nameof(Profile.MotionStickInvertX), nameof(Profile.MotionStickInvertY),
+            nameof(Profile.MotionDeadZoneInner), nameof(Profile.MotionDeadZoneOuter), nameof(Profile.LeanThreshold));
+
         // A mouse mode of the motion stick or the touch stick needs the stick action that holds its speed; any other mode needs none.
         private void JsmProfileSettingChanged()
         {

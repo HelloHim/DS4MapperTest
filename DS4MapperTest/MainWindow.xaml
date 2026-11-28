@@ -1122,6 +1122,12 @@
                                             </StackPanel>
                                         </ScrollViewer>
                                     </TabItem>
+                                    <TabItem Header="Stick Shapes">
+                                        <views:SticksShapesSettingsControl/>
+                                    </TabItem>
+                                    <TabItem Header="Motion Stick">
+                                        <views:SticksMotionSettingsControl/>
+                                    </TabItem>
                                 </TabControl>
                             </StackPanel>
                         </Border>
@@ -1303,72 +1309,6 @@
 
                                 <Border Style="{StaticResource JsmccCardBorder}">
                                     <StackPanel>
-                                        <TextBlock Text="Virtual Sticks (JoyShockMapper)" Style="{StaticResource JsmccSectionTitle}"/>
-                                        <TextBlock Text="Shapes the Joysticks that use JoyShockMapper output and the gyro when it drives a virtual stick. Set the inner and outer dead zones to the game's own, so the game's dead zones are skipped; unpower undoes the game's response curve; scale changes the stick's share (not the gyro's)."
-                                                   Style="{StaticResource JsmccMutedText}"
-                                                   Margin="0,6,16,0"
-                                                   TextWrapping="Wrap"/>
-
-                                        <Grid Margin="0,10,0,0">
-                                            <Grid.ColumnDefinitions>
-                                                <ColumnDefinition Width="*"/>
-                                                <ColumnDefinition Width="140"/>
-                                            </Grid.ColumnDefinitions>
-                                            <StackPanel>
-                                                <TextBlock Text="Virtual Stick Calibration" Style="{StaticResource OtherSettingLabel}"/>
-                                                <TextBlock Text="How fast the game turns at full stick, in degrees a second (VIRTUAL_STICK_CALIBRATION)."
-                                                           Style="{StaticResource JsmccMutedText}" Margin="0,3,16,0" TextWrapping="Wrap"/>
-                                            </StackPanel>
-                                            <hc:NumericUpDown Grid.Column="1" Minimum="0" Maximum="100000" Increment="10" DecimalPlaces="2"
-                                                              Value="{Binding VirtualStickCalibration, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
-                                                              VerticalAlignment="Center"/>
-                                        </Grid>
-
-                                        <Grid Margin="0,12,0,0">
-                                            <Grid.ColumnDefinitions>
-                                                <ColumnDefinition Width="*"/>
-                                                <ColumnDefinition Width="140"/>
-                                                <ColumnDefinition Width="140"/>
-                                            </Grid.ColumnDefinitions>
-                                            <Grid.RowDefinitions>
-                                                <RowDefinition Height="Auto"/>
-                                                <RowDefinition Height="Auto"/>
-                                                <RowDefinition Height="Auto"/>
-                                                <RowDefinition Height="Auto"/>
-                                                <RowDefinition Height="Auto"/>
-                                            </Grid.RowDefinitions>
-                                            <TextBlock Grid.Row="0" Grid.Column="1" Text="Left stick" Style="{StaticResource OtherSettingLabel}" Margin="0,0,0,4"/>
-                                            <TextBlock Grid.Row="0" Grid.Column="2" Text="Right stick" Style="{StaticResource OtherSettingLabel}" Margin="8,0,0,4"/>
-
-                                            <TextBlock Grid.Row="1" Text="Undeadzone Inner" Style="{StaticResource OtherSettingLabel}" VerticalAlignment="Center"/>
-                                            <hc:NumericUpDown Grid.Row="1" Grid.Column="1" Minimum="0" Maximum="1" Increment="0.01" DecimalPlaces="3" Margin="0,2,0,2"
-                                                              Value="{Binding LeftStickUndeadzoneInner, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"/>
-                                            <hc:NumericUpDown Grid.Row="1" Grid.Column="2" Minimum="0" Maximum="1" Increment="0.01" DecimalPlaces="3" Margin="8,2,0,2"
-                                                              Value="{Binding RightStickUndeadzoneInner, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"/>
-
-                                            <TextBlock Grid.Row="2" Text="Undeadzone Outer" Style="{StaticResource OtherSettingLabel}" VerticalAlignment="Center"/>
-                                            <hc:NumericUpDown Grid.Row="2" Grid.Column="1" Minimum="0" Maximum="1" Increment="0.01" DecimalPlaces="3" Margin="0,2,0,2"
-                                                              Value="{Binding LeftStickUndeadzoneOuter, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"/>
-                                            <hc:NumericUpDown Grid.Row="2" Grid.Column="2" Minimum="0" Maximum="1" Increment="0.01" DecimalPlaces="3" Margin="8,2,0,2"
-                                                              Value="{Binding RightStickUndeadzoneOuter, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"/>
-
-                                            <TextBlock Grid.Row="3" Text="Unpower (0 = none)" Style="{StaticResource OtherSettingLabel}" VerticalAlignment="Center"/>
-                                            <hc:NumericUpDown Grid.Row="3" Grid.Column="1" Minimum="-100" Maximum="100" Increment="0.1" DecimalPlaces="3" Margin="0,2,0,2"
-                                                              Value="{Binding LeftStickUnpower, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"/>
-                                            <hc:NumericUpDown Grid.Row="3" Grid.Column="2" Minimum="-100" Maximum="100" Increment="0.1" DecimalPlaces="3" Margin="8,2,0,2"
-                                                              Value="{Binding RightStickUnpower, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"/>
-
-                                            <TextBlock Grid.Row="4" Text="Virtual Scale" Style="{StaticResource OtherSettingLabel}" VerticalAlignment="Center"/>
-                                            <hc:NumericUpDown Grid.Row="4" Grid.Column="1" Minimum="-100" Maximum="100" Increment="0.05" DecimalPlaces="3" Margin="0,2,0,2"
-                                                              Value="{Binding LeftStickVirtualScale, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"/>
-                                            <hc:NumericUpDown Grid.Row="4" Grid.Column="2" Minimum="-100" Maximum="100" Increment="0.05" DecimalPlaces="3" Margin="8,2,0,2"
-                                                              Value="{Binding RightStickVirtualScale, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"/>
-                                        </Grid>
-                                    </StackPanel>
-                                </Border>
-
-                                <Border Style="{StaticResource JsmccCardBorder}">
-                                    <StackPanel>
                                         <TextBlock Text="JoyShockMapper Settings" Style="{StaticResource JsmccSectionTitle}"/>
                                         <TextBlock Text="The profile wide JoyShockMapper settings that have no page of their own: the stick axes and rings, the touchpad, the touch and motion sticks, the wind and angle-to stick modes and the DualSense triggers. They are the same settings the JoyShockMapper text editor reads and writes."
                                                    Style="{StaticResource JsmccMutedText}"
@@ -1384,7 +1324,7 @@
                                             </StackPanel>
                                             <TextBlock Text="{Binding TriggerCalibrationStatus}" Style="{StaticResource JsmccMutedText}" Margin="0,6,0,0" TextWrapping="Wrap"/>
                                         </StackPanel>
-                                        <ItemsControl ItemsSource="{Binding JsmProfileSettings}" Margin="0,6,0,0">
+                                        <ItemsControl ItemsSource="{Binding UnplacedJsmSettings}" Margin="0,6,0,0">
                                             <ItemsControl.ItemTemplate>
                                                 <DataTemplate>
                                                     <Grid Margin="0,8,0,0" ToolTip="{Binding Command}">
@@ -1408,28 +1348,6 @@
                                                         <CheckBox Grid.Column="1" VerticalAlignment="Center" HorizontalAlignment="Right"
                                                                   IsChecked="{Binding BoolValue, Mode=TwoWay}"
                                                                   Visibility="{Binding IsToggle, Converter={StaticResource BoolToVis}}"/>
-                                                    </Grid>
-                                                </DataTemplate>
-                                            </ItemsControl.ItemTemplate>
-                                        </ItemsControl>
-                                        <TextBlock Text="Motion and touch stick mouse modes" Style="{StaticResource OtherSettingLabel}" Margin="0,16,0,0"/>
-                                        <TextBlock Text="The speed and the other numbers of the mouse mode chosen for the motion stick or the touch stick above (Aim, Flick, Scroll wheel and so on). They appear once such a mode is chosen."
-                                                   Style="{StaticResource JsmccMutedText}" Margin="0,3,16,0" TextWrapping="Wrap"/>
-                                        <ItemsControl ItemsSource="{Binding VirtualStickSettings}" Margin="0,6,0,0">
-                                            <ItemsControl.ItemTemplate>
-                                                <DataTemplate>
-                                                    <Grid Margin="0,8,0,0" ToolTip="{Binding Command}">
-                                                        <Grid.ColumnDefinitions>
-                                                            <ColumnDefinition Width="*"/>
-                                                            <ColumnDefinition Width="180"/>
-                                                        </Grid.ColumnDefinitions>
-                                                        <StackPanel>
-                                                            <TextBlock Text="{Binding Title}" Style="{StaticResource OtherSettingLabel}"/>
-                                                            <TextBlock Text="{Binding Help}" Style="{StaticResource JsmccMutedText}" Margin="0,3,16,0" TextWrapping="Wrap"/>
-                                                        </StackPanel>
-                                                        <hc:NumericUpDown Grid.Column="1" VerticalAlignment="Center"
-                                                                          Minimum="{Binding Minimum}" Maximum="{Binding Maximum}" Increment="{Binding Increment}" DecimalPlaces="2"
-                                                                          Value="{Binding NumberValue, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"/>
                                                     </Grid>
                                                 </DataTemplate>
                                             </ItemsControl.ItemTemplate>

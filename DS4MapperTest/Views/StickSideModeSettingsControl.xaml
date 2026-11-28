@@ -2257,6 +2257,15 @@
             </StackPanel>
         </Border>
 
+        <Border Style="{StaticResource JsmccCardBorder}" Margin="0,8,0,0">
+            <StackPanel>
+                <TextBlock Text="Axes and ring" Style="{StaticResource JsmccLabelText}" FontWeight="Bold"/>
+                <TextBlock Text="JoyShockMapper's stick axes and ring button. They apply in every stick mode, so changing the mode keeps them."
+                           Style="{StaticResource JsmccMutedText}" TextWrapping="Wrap" Margin="0,3,0,0"/>
+                <views:JsmSettingRowsControl Rows="{Binding JsmSettings}"/>
+            </StackPanel>
+        </Border>
+
         <Border Style="{StaticResource JsmccCardBorder}" Margin="0,8,0,18">
             <StackPanel>
                 <ContentControl Content="{Binding SettingsViewModel}"/>
