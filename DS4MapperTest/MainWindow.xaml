@@ -1290,6 +1290,28 @@
                                                 </DataTemplate>
                                             </ItemsControl.ItemTemplate>
                                         </ItemsControl>
+                                        <TextBlock Text="Motion and touch stick mouse modes" Style="{StaticResource OtherSettingLabel}" Margin="0,16,0,0"/>
+                                        <TextBlock Text="The speed and the other numbers of the mouse mode chosen for the motion stick or the touch stick above (Aim, Flick, Scroll wheel and so on). They appear once such a mode is chosen."
+                                                   Style="{StaticResource JsmccMutedText}" Margin="0,3,16,0" TextWrapping="Wrap"/>
+                                        <ItemsControl ItemsSource="{Binding VirtualStickSettings}" Margin="0,6,0,0">
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate>
+                                                    <Grid Margin="0,8,0,0" ToolTip="{Binding Command}">
+                                                        <Grid.ColumnDefinitions>
+                                                            <ColumnDefinition Width="*"/>
+                                                            <ColumnDefinition Width="180"/>
+                                                        </Grid.ColumnDefinitions>
+                                                        <StackPanel>
+                                                            <TextBlock Text="{Binding Title}" Style="{StaticResource OtherSettingLabel}"/>
+                                                            <TextBlock Text="{Binding Help}" Style="{StaticResource JsmccMutedText}" Margin="0,3,16,0" TextWrapping="Wrap"/>
+                                                        </StackPanel>
+                                                        <hc:NumericUpDown Grid.Column="1" VerticalAlignment="Center"
+                                                                          Minimum="{Binding Minimum}" Maximum="{Binding Maximum}" Increment="{Binding Increment}" DecimalPlaces="2"
+                                                                          Value="{Binding NumberValue, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"/>
+                                                    </Grid>
+                                                </DataTemplate>
+                                            </ItemsControl.ItemTemplate>
+                                        </ItemsControl>
                                     </StackPanel>
                                 </Border>
 

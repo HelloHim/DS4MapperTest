@@ -679,7 +679,22 @@ namespace DS4MapperTest.ViewModels
         {
             JsmVirtualStickActions.Sync(tempProfile, JsmVirtualStickActions.MotionBindingId, tempProfile.MotionStickMode.ToString());
             JsmVirtualStickActions.Sync(tempProfile, JsmVirtualStickActions.TouchBindingId, tempProfile.TouchStickMode.ToString());
+            RaisePropertyChanged(nameof(VirtualStickSettings));
             MarkProfileDirty();
+        }
+
+        // The numbers of the stick actions behind the mouse modes of the motion stick and the touch stick (speed, flick time and so on).
+        public IReadOnlyList<JsmVirtualStickSettingRow> VirtualStickSettings
+        {
+            get
+            {
+                List<JsmVirtualStickSettingRow> rows = new List<JsmVirtualStickSettingRow>();
+                ActionLayer layer = tempProfile?.ActionSets.Count > 0 ? tempProfile.ActionSets[0].DefaultActionLayer : null;
+                if (layer == null) return rows;
+                if (layer.stickActionDict.TryGetValue(JsmVirtualStickActions.MotionBindingId, out StickMapAction motion)) rows.AddRange(JsmVirtualStickSettingRow.For(motion, "Motion stick", MarkProfileDirty));
+                if (layer.stickActionDict.TryGetValue(JsmVirtualStickActions.TouchBindingId, out StickMapAction touch)) rows.AddRange(JsmVirtualStickSettingRow.For(touch, "Touch stick", MarkProfileDirty));
+                return rows;
+            }
         }
 
         // JoyShockMapper's virtual stick settings (VIRTUAL_STICK_CALIBRATION, LEFT_/RIGHT_STICK_UNDEADZONE_INNER,

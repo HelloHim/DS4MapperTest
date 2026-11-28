@@ -28,6 +28,26 @@ namespace DS4MapperUnitTests
         }
 
         [TestMethod]
+        public void TheRows_EditTheActionsNumbers()
+        {
+            Profile profile = new Profile();
+            JsmVirtualStickActions.Sync(profile, JsmVirtualStickActions.MotionBindingId, "Aim");
+            int changes = 0;
+            StickMouse aim = (StickMouse)BaseLayer(profile).stickActionDict["MotionStick"];
+            List<JsmVirtualStickSettingRow> rows = JsmVirtualStickSettingRow.For(aim, "Motion stick", () => changes++);
+            JsmVirtualStickSettingRow speed = rows.Single(row => row.Command == "STICK_SENS" && row.Title.EndsWith("Speed"));
+            speed.NumberValue = 720;
+            Assert.AreEqual(720.0, aim.DegreesPerSecond);
+            Assert.AreEqual(1, changes);
+            speed.NumberValue = 99999;
+            Assert.AreEqual(7200.0, aim.DegreesPerSecond, "clamped");
+
+            JsmVirtualStickActions.Sync(profile, JsmVirtualStickActions.TouchBindingId, "ScrollWheel");
+            Assert.AreEqual(1, JsmVirtualStickSettingRow.For(BaseLayer(profile).stickActionDict["TouchStick"], "Touch stick", () => { }).Count);
+            Assert.AreEqual(0, JsmVirtualStickSettingRow.For(null, "Touch stick", () => { }).Count);
+        }
+
+        [TestMethod]
         public void TheFlickSubMode_FollowsTheMode()
         {
             Profile profile = new Profile();
