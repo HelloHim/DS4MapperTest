@@ -131,13 +131,23 @@ namespace DS4MapperUnitTests
                             if (line.IsAxisPair) Assert.AreEqual(2, combos, line.Command);
                             if (line.IsChoice || line.IsAxisPair) Assert.AreEqual(0, numbers, line.Command);
                             if (line.IsNumber || line.IsPair) Assert.AreEqual(0, combos, line.Command);
-                            int boxes = controls.Count(c => c is TextBox && IsShown(c));
+                            int boxes = controls.Count(c => c is TextBox && IsShown(c) && !InsideNumeric(c));
                             if (line.IsText) Assert.AreEqual((1, 0, 0), (boxes, numbers, combos), line.Command);
                             else Assert.AreEqual(0, boxes, line.Command);
                         }
                     }
                 }
             });
+        }
+
+        private static bool InsideNumeric(DependencyObject control)
+        {
+            for (DependencyObject current = VisualTreeHelper.GetParent(control); current != null; current = VisualTreeHelper.GetParent(current))
+            {
+                if (current.GetType().Name == "NumericUpDown") return true;
+            }
+
+            return false;
         }
 
         // A control is shown when it and every parent up to the host are visible.
