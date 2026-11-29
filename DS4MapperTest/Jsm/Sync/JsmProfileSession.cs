@@ -195,7 +195,7 @@ namespace DS4MapperTest.Jsm.Sync
             bool untouched = !IsDraftDirty && !HasUnappliedChanges && string.Equals(appliedTextHash, JsmProfileTextStore.Hash(AppliedText), StringComparison.Ordinal);
             if (!untouched) return this;
 
-            string complete = JsmTextTidy.Complete(DraftText, Baseline);
+            string complete = JsmTextTidy.Tidy(JsmTextTidy.Complete(DraftText, Baseline), Baseline);
             if (!string.Equals(complete, DraftText, StringComparison.Ordinal))
             {
                 DraftText = complete;

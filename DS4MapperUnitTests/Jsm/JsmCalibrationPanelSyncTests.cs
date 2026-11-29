@@ -101,7 +101,7 @@ namespace DS4MapperUnitTests.Jsm
             {
                 // The editor is open before the panels are edited.
                 JsmProfileSession session = JsmProfileSession.Open(stored, host, host);
-                Assert.AreEqual(JsmTextTidy.Complete(Text, stored), session.DraftText, "the text a profile opens with lists every setting");
+                Assert.AreEqual(JsmTextTidy.Tidy(JsmTextTidy.Complete(Text, stored), stored), session.DraftText, "the text a profile opens with lists every setting");
 
                 // ---- the supplied example, typed into the panels -----------------------------------
                 GyroCalibrationViewModel calibration = Panel(host);
@@ -122,10 +122,10 @@ namespace DS4MapperUnitTests.Jsm
 
                 session.SyncWithApp();
                 Assert.AreEqual(
-                    JsmTextTidy.Complete("# mine\r\n" +
+                    JsmTextTidy.Tidy(JsmTextTidy.Complete("# mine\r\n" +
                     "REAL_WORLD_CALIBRATION = 22.5\r\n" +
                     "IN_GAME_SENS = 0.27\r\n" +
-                    "GYRO_SENS = 6.25 3 # aim\r\n", stored), session.DraftText);
+                    "GYRO_SENS = 6.25 3 # aim\r\n", stored), stored), session.DraftText);
 
                 // ---- the vertical multiplier --------------------------------------------------------
                 gyro.VerticalScaleIsMultiplierMode = true;

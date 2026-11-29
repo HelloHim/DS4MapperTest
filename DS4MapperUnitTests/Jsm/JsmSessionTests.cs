@@ -107,7 +107,7 @@ namespace DS4MapperUnitTests.Jsm
 
             JsmProfileSession session = JsmProfileSession.Open(stored, runtime, runtime);
             Assert.AreEqual(JsmStoredTextStatus.Present, session.StoredText.Status);
-            Assert.AreEqual(JsmTextTidy.Complete(text, stored), session.DraftText, "a text written before gets the lines it lacks");
+            Assert.AreEqual(JsmTextTidy.Tidy(JsmTextTidy.Complete(text, stored), stored), session.DraftText, "a text written before gets the lines it lacks");
             Assert.IsFalse(session.IsGeneratedUnsaved);
         }
 

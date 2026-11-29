@@ -63,7 +63,9 @@ namespace DS4MapperUnitTests.Jsm
             Assert.AreEqual(text, plain.DraftText, "a session made from a profile loads the text as it is");
 
             JsmProfileSession opened = JsmProfileSession.Open(profile, null, null);
-            StringAssert.StartsWith(opened.DraftText, text.TrimEnd(), "the user's lines and comment stay where they were");
+            StringAssert.StartsWith(opened.DraftText, "# Required Settings\r\nRESET_MAPPINGS\r\nTELEMETRY_ENABLED = ON\r\nTELEMETRY_PORT = 8974\r\n", "the text opens laid out, with the required lines first");
+            StringAssert.Contains(opened.DraftText, "GYRO_SENS = 2 # aim");
+            StringAssert.Contains(opened.DraftText, "E = R E");
             Assert.IsTrue(opened.DraftText.Length > text.Length + 500, "the lines it lacked are listed");
             Assert.IsFalse(opened.IsDraftDirty);
             Assert.IsFalse(opened.HasUnappliedChanges);
