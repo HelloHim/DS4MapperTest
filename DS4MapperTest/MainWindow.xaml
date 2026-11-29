@@ -1137,7 +1137,7 @@
                                 Style="{StaticResource JsmccPanelBorder}">
                             <StackPanel>
                                 <TextBlock Text="Mode Shifts" Style="{StaticResource JsmccPageTitle}"/>
-                                <TextBlock Text="Change settings while a button is held, like JoyShockMapper's BUTTON,SETTING = value lines. Holding a button changes only the settings listed under it; everything else stays as it is. When you hold more than one, the one pressed last wins a setting they both change. These are the same mode shifts the JoyShockMapper text editor reads and writes."
+                                <TextBlock Text="Change settings while buttons are held. Pick the buttons, then the settings that change while one of them is held; everything else stays as it is. When you hold more than one, the one pressed last wins a setting they both change."
                                            Style="{StaticResource JsmccBodyText}" TextWrapping="Wrap"
                                            Margin="0,0,0,12"/>
 
@@ -1148,24 +1148,62 @@
                                                 <StackPanel>
                                                     <Grid>
                                                         <Grid.ColumnDefinitions>
-                                                            <ColumnDefinition Width="Auto"/>
-                                                            <ColumnDefinition Width="Auto"/>
                                                             <ColumnDefinition Width="*"/>
                                                             <ColumnDefinition Width="Auto"/>
                                                         </Grid.ColumnDefinitions>
-                                                        <TextBlock Text="While" Style="{StaticResource JsmccSectionTitle}" VerticalAlignment="Center"/>
-                                                        <ComboBox Grid.Column="1" Width="110" Margin="10,0,10,0"
-                                                                  ItemsSource="{Binding ButtonChoices}"
-                                                                  SelectedItem="{Binding Button, Mode=TwoWay}"
-                                                                  Style="{StaticResource JsmccComboBoxStyle}"/>
-                                                        <TextBlock Grid.Column="2" Text="is held" Style="{StaticResource JsmccSectionTitle}" VerticalAlignment="Center"/>
-                                                        <Button Grid.Column="3" Content="Remove" Command="{Binding RemoveCommand}"
+                                                        <TextBlock Text="While one of these buttons is held" Style="{StaticResource JsmccSectionTitle}" VerticalAlignment="Center"/>
+                                                        <Button Grid.Column="1" Content="Remove" Command="{Binding RemoveCommand}"
                                                                 Style="{StaticResource JsmccDangerButtonStyle}" Padding="10,6" MinHeight="30" FontSize="12"/>
                                                     </Grid>
 
-                                                    <TextBlock Text="No settings yet. Add the settings that should change while this button is held."
+                                                    <ItemsControl ItemsSource="{Binding Chips}" Margin="0,8,0,0">
+                                                        <ItemsControl.ItemsPanel>
+                                                            <ItemsPanelTemplate>
+                                                                <WrapPanel Orientation="Horizontal"/>
+                                                            </ItemsPanelTemplate>
+                                                        </ItemsControl.ItemsPanel>
+                                                        <ItemsControl.ItemTemplate>
+                                                            <DataTemplate>
+                                                                <ToggleButton Content="{Binding DisplayString}"
+                                                                              IsChecked="{Binding Enabled, Mode=TwoWay}"
+                                                                              IsEnabled="{Binding IsAvailable}"
+                                                                              Style="{StaticResource JsmccChipToggleStyle}"
+                                                                              Margin="0,0,6,6"/>
+                                                            </DataTemplate>
+                                                        </ItemsControl.ItemTemplate>
+                                                    </ItemsControl>
+                                                    <TextBlock Text="Pick at least one button, otherwise nothing changes."
+                                                               Style="{StaticResource JsmccMutedText}" Margin="0,0,0,4"
+                                                               Visibility="{Binding HasNoButtons, Converter={StaticResource BoolToVis}}"/>
+
+                                                    <TextBlock Text="No settings yet. Add the settings that should change while these buttons are held."
                                                                Style="{StaticResource JsmccMutedText}" Margin="0,8,0,0"
                                                                Visibility="{Binding HasNoLines, Converter={StaticResource BoolToVis}}"/>
+
+                                                    <Border Style="{StaticResource JsmccSettingRowBorder}" Margin="0,10,0,0"
+                                                            Visibility="{Binding HasGyroSensitivity, Converter={StaticResource BoolToVis}}">
+                                                        <StackPanel>
+                                                            <Grid>
+                                                                <Grid.ColumnDefinitions>
+                                                                    <ColumnDefinition Width="*"/>
+                                                                    <ColumnDefinition Width="Auto"/>
+                                                                </Grid.ColumnDefinitions>
+                                                                <TextBlock Text="Gyro sensitivity" Style="{StaticResource OtherSettingLabel}" VerticalAlignment="Center"/>
+                                                                <Button Grid.Column="1" Content="&#x2715;" ToolTip="Stop changing this setting" Command="{Binding RemoveGyroSensitivityCommand}"
+                                                                        Style="{StaticResource JsmccOutputButtonStyle}" MinWidth="30" Margin="8,0,0,0" VerticalAlignment="Center"/>
+                                                            </Grid>
+                                                            <ContentControl Content="{Binding GyroPanel}" Margin="0,6,0,0">
+                                                                <ContentControl.ContentTemplate>
+                                                                    <DataTemplate>
+                                                                        <views:GyroSensitivityOverrideControl/>
+                                                                    </DataTemplate>
+                                                                </ContentControl.ContentTemplate>
+                                                            </ContentControl>
+                                                            <TextBlock Text="The gyro has no sensitivity to change here: its mode is not Gyro Mouse."
+                                                                       Style="{StaticResource JsmccMutedText}" TextWrapping="Wrap"
+                                                                       Visibility="{Binding GyroPanelMissing, Converter={StaticResource BoolToVis}}"/>
+                                                        </StackPanel>
+                                                    </Border>
 
                                                     <ItemsControl ItemsSource="{Binding Lines}" Margin="0,6,0,0">
                                                         <ItemsControl.ItemTemplate>
@@ -1233,16 +1271,11 @@
                                     </ItemsControl.ItemTemplate>
                                 </ItemsControl>
 
-                                <TextBlock Text="No mode shifts yet. Add one, pick the button, then the settings that change while it is held."
+                                <TextBlock Text="No mode shifts yet. Add one, pick the buttons, then the settings that change while one of them is held."
                                            Style="{StaticResource JsmccMutedText}" Margin="0,0,0,8"
                                            Visibility="{Binding ModeShifts.HasNoShifts, Converter={StaticResource BoolToVis}}"/>
                                 <Button Content="Add mode shift" Command="{Binding ModeShifts.AddShiftCommand}"
                                         HorizontalAlignment="Left" Style="{StaticResource JsmccButtonStyle}" Margin="0,4,0,16"/>
-
-                                <TextBlock Text="Gyro sensitivity" Style="{StaticResource JsmccSectionTitle}"/>
-                                <TextBlock Text="The gyro sensitivity can change while chosen buttons are held, with all the settings the Sensitivity tab has."
-                                           Style="{StaticResource JsmccMutedText}" TextWrapping="Wrap" Margin="0,4,0,8"/>
-                                <views:GyroModeShiftOverrides/>
                             </StackPanel>
                         </Border>
 
@@ -1338,7 +1371,7 @@
                                         </Grid.ColumnDefinitions>
                                         <StackPanel>
                                             <TextBlock Text="Vibration/Haptic Feedback" Style="{StaticResource JsmccSectionTitle}"/>
-                                            <TextBlock Text="Passes the game's rumble on to the controller (JoyShockMapper's RUMBLE)."
+                                            <TextBlock Text="Passes the game's rumble on to the controller."
                                                        Style="{StaticResource JsmccMutedText}"
                                                        Margin="0,6,16,0"/>
                                             <TextBlock Text="{Binding VibrationLimitation}"
@@ -1681,18 +1714,18 @@
                                     <DockPanel>
                                         <Button DockPanel.Dock="Right"
                                                 Content="Import .txt..."
-                                                AutomationProperties.Name="Import a JoyShockMapper text file into the JSM Editor for the new profile"
-                                                ToolTip="Start the new profile from a JoyShockMapper .txt file."
+                                                AutomationProperties.Name="Import a text file for the new profile"
+                                                ToolTip="Start the new profile from a .txt file."
                                                 Click="NewProfileImportJsmBtn_Click"
                                                 Style="{StaticResource JsmccButtonStyle}"/>
                                         <StackPanel Orientation="Horizontal"
                                                     VerticalAlignment="Center">
                                             <CheckBox x:Name="newProfileJsmToggle"
-                                                      AutomationProperties.Name="Create the profile in the JSM Editor"
+                                                      AutomationProperties.Name="Create the profile from text"
                                                       IsChecked="{Binding CreateFromJsmText, Mode=TwoWay}"
                                                       VerticalAlignment="Center"
                                                       Style="{StaticResource JsmccToggleStyle}"/>
-                                            <TextBlock Text="Create in the JSM Editor"
+                                            <TextBlock Text="Create from text"
                                                        Style="{StaticResource JsmccLabelText}"
                                                        Margin="8,0,0,0"/>
                                         </StackPanel>
@@ -1708,7 +1741,7 @@
                                              Margin="0,8,0,0"/>
                                     <TextBlock Text="{Binding JsmTextNotice, Mode=OneWay}"
                                                Visibility="{Binding HasJsmTextNotice, Converter={StaticResource BoolToVis}}"
-                                               AutomationProperties.Name="JSM Editor notice"
+                                               AutomationProperties.Name="Text notice"
                                                TextWrapping="Wrap"
                                                Foreground="{DynamicResource JsmccWarningTextBrush}"
                                                Margin="0,6,0,0"/>

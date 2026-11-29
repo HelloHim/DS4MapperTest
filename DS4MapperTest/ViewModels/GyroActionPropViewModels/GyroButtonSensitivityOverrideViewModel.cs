@@ -100,6 +100,9 @@ namespace DS4MapperTest.ViewModels.GyroActionPropViewModels
 
         public bool NoButtonsSelected => !Settings.HasButtons;
 
+        // Several buttons choose whether any or all of them has to be held.
+        public bool HasSeveralButtons => Settings.triggerButtons != null && Settings.triggerButtons.Length > 1;
+
         public bool IsCustomised => Settings.customised;
 
         public string StatusText => Settings.customised
@@ -394,7 +397,7 @@ namespace DS4MapperTest.ViewModels.GyroActionPropViewModels
             }
 
             Settings.triggerButtons = codes.ToArray();
-            Commit(nameof(NoButtonsSelected));
+            Commit(nameof(NoButtonsSelected), nameof(HasSeveralButtons));
         }
 
         private void Commit(params string[] extraProperties)

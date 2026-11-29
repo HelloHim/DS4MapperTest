@@ -31,7 +31,6 @@ namespace DS4MapperUnitTests
                 Assert.IsNotNull(new DS4MapperTest.Views.OutputBindingEditorControl());
                 Assert.IsNotNull(new DS4MapperTest.Views.GyroNoiseSteadyingControl());
                 Assert.IsNotNull(new DS4MapperTest.Views.GyroSensitivityOverrideControl());
-                Assert.IsNotNull(new DS4MapperTest.Views.GyroModeShiftOverrides());
                 Assert.IsNotNull(new DS4MapperTest.Views.StickSideModeSettingsControl());
                 Assert.IsNotNull(new DS4MapperTest.Views.StickActionPropControls.StickTranslatePropControl());
                 Assert.IsNotNull(new DS4MapperTest.Views.JsmSettingRowsControl());

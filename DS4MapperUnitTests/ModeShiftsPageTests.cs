@@ -1,6 +1,8 @@
 using DS4MapperTest;
 using DS4MapperTest.Jsm.ModeShifts;
+using DS4MapperTest.GyroActions;
 using DS4MapperTest.ViewModels;
+using DS4MapperTest.ViewModels.GyroActionPropViewModels;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Data;
@@ -46,18 +48,90 @@ namespace DS4MapperUnitTests
         }
 
         [TestMethod]
-        public void TheButton_CannotBeOneAnotherShiftHas()
+        public void TheButtons_ArePickedAsChips_AndNoButtonHoldsTwoShifts()
         {
             Profile profile = new Profile();
             ModeShiftsViewModel page = new ModeShiftsViewModel(() => profile, () => { });
             page.AddShiftCommand.Execute(null);
             page.AddShiftCommand.Execute(null);
-            Assert.AreNotEqual(profile.ModeShifts[0].Button, profile.ModeShifts[1].Button);
             string first = profile.ModeShifts[0].Button;
-            page.Shifts[1].Button = first;
             Assert.AreNotEqual(first, profile.ModeShifts[1].Button);
-            page.Shifts[1].Button = "L3";
-            Assert.AreEqual("L3", profile.ModeShifts[1].Button);
+
+            ModeShiftButtonChip taken = page.Shifts[1].Chips.First(chip => chip.Name == first);
+            Assert.IsFalse(taken.IsAvailable, "another shift has the button");
+            taken.Enabled = true;
+            Assert.IsFalse(page.Shifts[1].Holds(first));
+
+            // A second button is one more entry with the same settings, and the card edits them together.
+            page.Shifts[1].AddSettingCommand.Execute(JsmModeShiftSettings.Find("STICK_SENS"));
+            ModeShiftButtonChip l3 = page.Shifts[1].Chips.First(chip => chip.Name == "L3");
+            l3.Enabled = true;
+            Assert.AreEqual(3, profile.ModeShifts.Count);
+            Assert.AreEqual("L3", profile.ModeShifts[2].Button);
+            Assert.AreEqual("STICK_SENS", profile.ModeShifts[2].Lines.Single().Command);
+            page.Shifts[1].Lines[0].NumberValue = 720;
+            Assert.IsTrue(profile.ModeShifts.Skip(1).All(shift => shift.Lines.Single().Value == "720"));
+            Assert.IsFalse(page.Shifts[0].Chips.First(chip => chip.Name == "L3").IsAvailable);
+
+            l3.Enabled = false;
+            Assert.AreEqual(2, profile.ModeShifts.Count);
+            Assert.IsTrue(page.Shifts[0].Chips.First(chip => chip.Name == "L3").IsAvailable);
+        }
+
+        [TestMethod]
+        public void ShiftsWithTheSameSettings_AreOneCard_WhenThePageOpens()
+        {
+            Profile profile = new Profile();
+            foreach (string button in new[] { "L3", "R3", "ZR" })
+            {
+                ProfileModeShift shift = new ProfileModeShift { Button = button };
+                shift.Lines.Add(new ProfileModeShiftLine { Command = button == "ZR" ? "STICK_POWER" : "STICK_SENS", Value = "2" });
+                profile.ModeShifts.Add(shift);
+            }
+
+            ModeShiftsViewModel page = new ModeShiftsViewModel(() => profile, () => { });
+            Assert.AreEqual(2, page.Shifts.Count);
+            Assert.IsTrue(page.Shifts[0].Holds("L3") && page.Shifts[0].Holds("R3"));
+            Assert.IsTrue(page.Shifts[1].Holds("ZR"));
+        }
+
+        // The gyro sensitivity is the first thing the list adds; the gyro's own held button override keeps the buttons of the card.
+        [TestMethod]
+        public void TheGyroSensitivity_IsFirstInTheList_AndTheGyroKeepsTheCardsButtons()
+        {
+            WpfStaRunner.Run(TheGyroSensitivityCheck);
+        }
+
+        private static void TheGyroSensitivityCheck()
+        {
+            Profile profile = new Profile();
+            TestMapper mapper = new TestMapper(profile);
+            GyroMouseActionPropViewModel gyro = new GyroMouseActionPropViewModel(mapper, new GyroMouse());
+            Func<DS4MapperTest.MapperUtil.JoypadActionCodes, string> names = code => mapper.ActionTriggerItems.FirstOrDefault(item => item.Code == code)?.DisplayName;
+            ModeShiftsViewModel page = new ModeShiftsViewModel(() => profile, () => { }, () => gyro, names);
+            page.AddShiftCommand.Execute(null);
+            ModeShiftViewModel card = page.Shifts[0];
+
+            JsmModeShiftSetting first = card.AvailableSettings.Cast<JsmModeShiftSetting>().First();
+            Assert.AreEqual("Gyro sensitivity", first.Title);
+            card.AddSettingCommand.Execute(first);
+            Assert.IsTrue(card.HasGyroSensitivity);
+            Assert.IsFalse(card.AvailableSettings.Cast<JsmModeShiftSetting>().Any(setting => setting.Title == "Gyro sensitivity"));
+            Assert.IsTrue(gyro.ButtonSensitivityOverride.Enabled);
+            Assert.AreEqual(1, gyro.ButtonSensitivityOverride.ButtonItems.Count(item => item.Enabled));
+            Assert.AreSame(gyro, card.GyroPanel);
+
+            ModeShiftsViewModel reopened = new ModeShiftsViewModel(() => profile, () => { }, () => gyro, names);
+            Assert.AreEqual(1, reopened.Shifts.Count);
+            Assert.IsTrue(reopened.Shifts[0].HasGyroSensitivity, "the page opens with the gyro sensitivity of the override");
+
+            card.Chips.First(chip => !chip.Enabled && chip.IsAvailable).Enabled = true;
+            Assert.AreEqual(2, gyro.ButtonSensitivityOverride.ButtonItems.Count(item => item.Enabled));
+            Assert.IsTrue(gyro.ButtonSensitivityOverride.HasSeveralButtons);
+
+            card.RemoveGyroSensitivityCommand.Execute(null);
+            Assert.IsFalse(gyro.ButtonSensitivityOverride.Enabled);
+            Assert.AreEqual(0, gyro.ButtonSensitivityOverride.ButtonItems.Count(item => item.Enabled));
         }
 
         [TestMethod]
@@ -71,17 +145,18 @@ namespace DS4MapperUnitTests
             Assert.AreEqual(JsmModeShiftSettings.All.Count, shift.Lines.Count);
             foreach (ModeShiftLineViewModel line in shift.Lines)
             {
-                ProfileModeShiftLine stored = profile.ModeShifts[0].Lines.Single(item => item.Command == line.Command);
+                ProfileModeShiftLine Stored() => profile.ModeShifts[0].Lines.Single(item => item.Command == line.Command);
+                ProfileModeShiftLine stored = Stored();
                 Assert.IsNotNull(JsmModeShiftSettings.Parse(line.Command, stored.Value), line.Command + " = " + stored.Value);
                 if (line.IsChoice)
                 {
                     line.ChoiceValue = line.Choices.Last();
-                    Assert.IsNotNull(JsmModeShiftSettings.Parse(line.Command, stored.Value), line.Command + " = " + stored.Value);
+                    Assert.IsNotNull(JsmModeShiftSettings.Parse(line.Command, Stored().Value), line.Command + " = " + Stored().Value);
                 }
                 else if (line.IsAxisPair)
                 {
                     line.AxisX = "INVERTED";
-                    Assert.AreEqual("INVERTED STANDARD", stored.Value);
+                    Assert.AreEqual("INVERTED STANDARD", Stored().Value);
                 }
             }
         }

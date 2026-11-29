@@ -40,7 +40,7 @@ namespace DS4MapperUnitTests
         public Dictionary<string, TouchpadDefinition> KnownTouchpadDefinitions => knownTouchpadDefinitions;
         public Dictionary<string, GyroSensDefinition> KnownGyroSensDefinitions => knownGyroSensDefinitions;
 
-        public override DeviceReaderBase BaseReader => throw new NotImplementedException();
+        public override DeviceReaderBase BaseReader => null;
 
         // Lets tests exercise device-type-gated Mapper behaviour (e.g. the Steam Controller 2
         // touchpad pressure migration pass) without needing a real device backend. Defaults to

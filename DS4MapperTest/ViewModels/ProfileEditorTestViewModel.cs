@@ -730,7 +730,48 @@ namespace DS4MapperTest.ViewModels
 
         // The Mode Shifts page: the profile's mode shifts (settings that change while a button is held).
         private ModeShiftsViewModel modeShiftsPage;
-        public ModeShiftsViewModel ModeShifts => modeShiftsPage ?? (modeShiftsPage = new ModeShiftsViewModel(() => tempProfile, MarkProfileDirty));
+        public ModeShiftsViewModel ModeShifts => modeShiftsPage ?? (modeShiftsPage = NewModeShiftsPage());
+
+        private ModeShiftsViewModel NewModeShiftsPage()
+        {
+            void Watch(GyroBindingItemsTest item) => item.PropertyChanged += (sender, e) =>
+            {
+                if (e.PropertyName == nameof(GyroBindingItemsTest.MappedAction)) modeShiftsPage?.Refresh();
+            };
+            foreach (GyroBindingItemsTest item in gyroBindings) Watch(item);
+            gyroBindings.CollectionChanged += (sender, e) =>
+            {
+                if (e.NewItems != null) foreach (GyroBindingItemsTest item in e.NewItems) Watch(item);
+                modeShiftsPage?.Refresh();
+            };
+            return new ModeShiftsViewModel(() => tempProfile, MarkProfileDirty, GyroSensitivityHost,
+                code => mapper?.ActionTriggerItems.FirstOrDefault(item => item.Code == code)?.DisplayName);
+        }
+
+        // The gyro mouse's settings, which hold the gyro sensitivity a held button changes (null without a gyro mouse). Made again when the gyro
+        // action is another one.
+        private GyroActionPropViewModels.GyroMouseActionPropViewModel gyroSensitivityHost;
+        private GyroMapAction gyroSensitivityAction;
+
+        private GyroActionPropViewModels.GyroMouseActionPropViewModel GyroSensitivityHost()
+        {
+            GyroBindingItemsTest item = gyroBindings.FirstOrDefault(binding => binding.IsGyroMouseAction);
+            if (item == null)
+            {
+                gyroSensitivityHost = null;
+                gyroSensitivityAction = null;
+                return null;
+            }
+
+            if (!ReferenceEquals(item.MappedAction, gyroSensitivityAction))
+            {
+                PopulateMapperEditActionRefs(item.Mapper);
+                gyroSensitivityAction = item.MappedAction;
+                gyroSensitivityHost = new GyroActionPropViewModels.GyroMouseActionPropViewModel(item.Mapper, item.MappedAction);
+            }
+
+            return gyroSensitivityHost;
+        }
 
         // The numbers of the stick actions behind the mouse modes of the motion stick and the touch stick (speed, flick time and so on).
         public IReadOnlyList<JsmVirtualStickSettingRow> VirtualStickSettings
