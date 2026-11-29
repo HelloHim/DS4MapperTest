@@ -161,8 +161,8 @@
 
                 <Border Style="{StaticResource JsmccCardBorder}">
                     <StackPanel>
-                        <TextBlock Text="JoyShockMapper Smoothing and Cutoff" Style="{StaticResource JsmccCardTitle}" Margin="0,0,0,6"
-                                   ToolTip="The gyro smoothing window and gyro cutoff that JoyShockMapper has (GYRO_SMOOTH_TIME, GYRO_SMOOTH_THRESHOLD, GYRO_CUTOFF_SPEED, GYRO_CUTOFF_RECOVERY). They are applied to the gyro speed before the sensitivity."/>
+                        <TextBlock Text="Smoothing and Cutoff" Style="{StaticResource JsmccCardTitle}" Margin="0,0,0,6"
+                                   ToolTip="The gyro smoothing window and gyro cutoff (GYRO_SMOOTH_TIME, GYRO_SMOOTH_THRESHOLD, GYRO_CUTOFF_SPEED, GYRO_CUTOFF_RECOVERY). They are applied to the gyro speed before the sensitivity."/>
 
                         <Border Style="{StaticResource NoiseRowBorder}">
                             <Grid>
@@ -205,9 +205,9 @@
                                     <ColumnDefinition Width="Auto"/>
                                 </Grid.ColumnDefinitions>
                                 <TextBlock Grid.Column="0" Text="Speed Dependent Smoothing" Style="{StaticResource NoiseRowLabel}"
-                                           ToolTip="GYRO_SMOOTHING_DECAY. Replaces the smoothing window with JoyShockMapper custom curve's speed dependent smoothing: the time constant shrinks as the gyro speeds up, using the smoothing time and threshold above."/>
+                                           ToolTip="GYRO_SMOOTHING_DECAY. Replaces the smoothing window with speed dependent smoothing: the time constant shrinks as the gyro speeds up, using the smoothing time and threshold above."/>
                                 <CheckBox Grid.Column="1" Style="{StaticResource JsmccToggleStyle}"
-                                          ToolTip="GYRO_SMOOTHING_DECAY. Replaces the smoothing window with JoyShockMapper custom curve's speed dependent smoothing: the time constant shrinks as the gyro speeds up, using the smoothing time and threshold above."
+                                          ToolTip="GYRO_SMOOTHING_DECAY. Replaces the smoothing window with speed dependent smoothing: the time constant shrinks as the gyro speeds up, using the smoothing time and threshold above."
                                           IsChecked="{Binding GyroSmoothingDecay}"/>
                             </Grid>
                         </Border>
@@ -250,8 +250,8 @@
 
                 <Border Style="{StaticResource JsmccCardBorder}">
                     <StackPanel>
-                        <TextBlock Text="JoyShockMapper One Euro Filter" Style="{StaticResource JsmccCardTitle}" Margin="0,0,0,6"
-                                   ToolTip="JoyShockMapper custom curve's One Euro filter on the gyro (ONE_EURO_FILTER, ONE_EURO_MIN_CUTOFF, ONE_EURO_SPEED_COEFF). It runs on the gyro speed before the cutoff and the sensitivity, and is not the app's own smoothing filter."/>
+                        <TextBlock Text="One Euro Filter" Style="{StaticResource JsmccCardTitle}" Margin="0,0,0,6"
+                                   ToolTip="One Euro filter on the gyro (ONE_EURO_FILTER, ONE_EURO_MIN_CUTOFF, ONE_EURO_SPEED_COEFF). It runs on the gyro speed before the cutoff and the sensitivity, and is not the app's own smoothing filter."/>
                         <Border Style="{StaticResource NoiseRowBorder}">
                             <Grid>
                                 <Grid.ColumnDefinitions>
@@ -302,7 +302,7 @@
                 <Border Style="{StaticResource JsmccCardBorder}">
                     <StackPanel>
                         <TextBlock Text="Deceleration Brake" Style="{StaticResource JsmccCardTitle}" Margin="0,0,0,6"
-                                   ToolTip="JoyShockMapper custom curve's deceleration brake (DECEL_BRAKE_STRENGTH, DECEL_BRAKE_THRESHOLD): it scales the gyro down while the gyro slows quickly, between 2 and 60 deg/s."/>
+                                   ToolTip="deceleration brake (DECEL_BRAKE_STRENGTH, DECEL_BRAKE_THRESHOLD): it scales the gyro down while the gyro slows quickly, between 2 and 60 deg/s."/>
                         <Border Style="{StaticResource NoiseRowBorder}">
                             <Grid>
                                 <Grid.ColumnDefinitions>
@@ -339,7 +339,7 @@
                 <Border Style="{StaticResource JsmccCardBorder}">
                     <StackPanel>
                         <TextBlock Text="Trackball" Style="{StaticResource JsmccCardTitle}" Margin="0,0,0,6"
-                                   ToolTip="JoyShockMapper custom curve's gyro trackball (TRACKBALL_DECAY with the GYRO_TRACKBALL, GYRO_TRACK_X and GYRO_TRACK_Y bindings): while a trackball binding is held the cursor keeps rolling with the last gyro speed and slows down."/>
+                                   ToolTip="gyro trackball (TRACKBALL_DECAY with the GYRO_TRACKBALL, GYRO_TRACK_X and GYRO_TRACK_Y bindings): while a trackball binding is held the cursor keeps rolling with the last gyro speed and slows down."/>
                         <Border Style="{StaticResource NoiseRowBorder}">
                             <Grid>
                                 <Grid.ColumnDefinitions>

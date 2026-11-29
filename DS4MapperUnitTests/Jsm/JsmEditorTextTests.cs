@@ -375,6 +375,44 @@ namespace DS4MapperUnitTests.Jsm
             StringAssert.Contains(File.ReadAllText(Path.Combine(app, "Views", "Jsm", "JsmEditorServices.cs")), "\"Import into JSM Editor\"");
         }
 
+        // Only the editor's tab and page say what it matches: every other page, tooltip and message leaves the other program's name out.
+        [TestMethod]
+        public void NothingButTheEditorNamesTheOtherProgram()
+        {
+            string app = Path.Combine(RepoRoot(), "DS4MapperTest");
+            Regex attribute = new Regex("(Text|ToolTip|Content|Header|Title|AutomationProperties\\.Name)=\"([^\"]*(JSM|JoyShockMapper)[^\"]*)\"");
+            Regex literal = new Regex("\"[^\"\\r\\n]*(JSM|JoyShockMapper)[^\"\\r\\n]*\"");
+            List<string> found = new List<string>();
+            IEnumerable<string> xaml = Directory.GetFiles(Path.Combine(app, "Views"), "*.xaml", SearchOption.AllDirectories)
+                .Where(file => !file.Contains(Path.DirectorySeparatorChar + "Jsm" + Path.DirectorySeparatorChar) && !file.Contains(Path.DirectorySeparatorChar + "Styles" + Path.DirectorySeparatorChar))
+                .Append(Path.Combine(app, "MainWindow.xaml"));
+            foreach (string file in xaml)
+            {
+                foreach (Match match in attribute.Matches(File.ReadAllText(file)))
+                {
+                    if (match.Groups[2].Value != "JSM Editor") found.Add(Path.GetFileName(file) + ": " + match.Value);
+                }
+            }
+
+            IEnumerable<string> code = Directory.GetFiles(Path.Combine(app, "ViewModels"), "*.cs", SearchOption.AllDirectories)
+                .Where(file => !file.Contains(Path.DirectorySeparatorChar + "Jsm" + Path.DirectorySeparatorChar))
+                .Append(Path.Combine(app, "MainWindow.xaml.cs"));
+            foreach (string file in code)
+            {
+                foreach (string line in File.ReadAllLines(file))
+                {
+                    if (line.TrimStart().StartsWith("//")) continue;
+                    foreach (Match match in literal.Matches(line))
+                    {
+                        // Names of properties and keys, not text shown to the user.
+                        if (!match.Value.Contains("JSM_") && !match.Value.StartsWith("\"JSM Editor", StringComparison.Ordinal)) found.Add(Path.GetFileName(file) + ": " + match.Value);
+                    }
+                }
+            }
+
+            Assert.AreEqual(0, found.Count, string.Join(Environment.NewLine, found.Take(20)));
+        }
+
         private static string RepoRoot()
         {
             string directory = AppContext.BaseDirectory;

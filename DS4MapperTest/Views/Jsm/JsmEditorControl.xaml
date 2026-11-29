@@ -87,7 +87,7 @@
         <StackPanel Grid.Row="0" Margin="0,0,0,10">
             <TextBlock Text="JSM Editor"
                        Style="{StaticResource JsmccPageTitle}"/>
-            <TextBlock Text="Write this profile as JoyShockMapper text. Your changes run when you press Apply."
+            <TextBlock Text="JoyShockMapper compatible text. Press Apply to use your changes."
                        Style="{StaticResource JsmccBodyText}"
                        TextWrapping="Wrap"/>
         </StackPanel>

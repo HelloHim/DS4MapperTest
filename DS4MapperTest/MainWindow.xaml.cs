@@ -2109,8 +2109,8 @@ namespace DS4MapperTest
 
             OpenFileDialog dialog = new OpenFileDialog
             {
-                Filter = "JoyShockMapper text file (*.txt)|*.txt|All files (*.*)|*.*",
-                Title = "Import into JSM Editor",
+                Filter = "Text file (*.txt)|*.txt|All files (*.*)|*.*",
+                Title = "Import a text file",
             };
             if (dialog.ShowDialog(this) != true) return;
 
@@ -2121,7 +2121,7 @@ namespace DS4MapperTest
             }
             catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException)
             {
-                MessageBox.Show($"The file could not be read:\n{ex.Message}", "Import into JSM Editor",
+                MessageBox.Show($"The file could not be read:\n{ex.Message}", "Import a text file",
                     MessageBoxButton.OK, MessageBoxImage.Error);
             }
         }

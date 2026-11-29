@@ -131,7 +131,7 @@ namespace DS4MapperTest.Jsm.ModeShifts
                 double step = 1;
                 double.TryParse(info.DefaultText.Split(' ')[0], NumberStyles.Float, CultureInfo.InvariantCulture, out double sample);
                 if (kind == JsmModeShiftKind.Number || kind == JsmModeShiftKind.NumberPair) step = Math.Abs(sample) >= 10 ? 1 : Math.Abs(sample) >= 1 ? 0.1 : 0.01;
-                string group = info.Category == "JSM-CC" ? "Gyro curves and JSM-CC" : info.Category;
+                string group = info.Category == "JSM-CC" ? "Gyro curves" : info.Category;
                 string title = Titles.TryGetValue(info.Name, out string friendly) ? friendly : Titled(info.Name);
                 list.Add(new JsmModeShiftSetting(info.Name, title, group, info.Help, kind, choices, -100000, 100000, step, DefaultOf(info, choices)));
             }

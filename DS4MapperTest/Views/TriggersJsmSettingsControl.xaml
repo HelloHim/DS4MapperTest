@@ -8,7 +8,7 @@
     <Border Style="{StaticResource JsmccCardBorder}" Margin="0,12,0,0">
         <StackPanel>
             <TextBlock Text="Adaptive triggers" Style="{StaticResource JsmccSectionTitle}"/>
-            <TextBlock Text="Lets a DualSense's triggers resist the way the trigger mode says. A profile written as JoyShockMapper text turns this on."
+            <TextBlock Text="Lets a DualSense's triggers resist the way the trigger mode says. A profile written as text turns this on."
                        Style="{StaticResource JsmccMutedText}" Margin="0,6,16,0" TextWrapping="Wrap"/>
             <StackPanel Margin="0,10,0,0" Visibility="{Binding CanCalibrateTriggers, Converter={StaticResource BoolToVis}}">
                 <TextBlock Text="Calibrate DualSense triggers" Style="{StaticResource JsmccLabelText}"/>

@@ -153,7 +153,7 @@ namespace DS4MapperTest.ViewModels
                 Number(p, c, nameof(Profile.MotionDeadZoneOuter), "MOTION_DEADZONE_OUTER", "Motion stick outer dead zone", "Degrees from fully tilted that count as fully tilted.", 0, 180, 1),
                 Number(p, c, nameof(Profile.LeanThreshold), "LEAN_THRESHOLD", "Lean threshold", "Degrees of sideways lean before the lean buttons are pressed.", 0, 90, 1),
 
-                Toggle(p, c, nameof(Profile.AdaptiveTrigger), "ADAPTIVE_TRIGGER", "DualSense adaptive triggers", "Lets the triggers resist like the trigger mode says (a profile written as JoyShockMapper text turns this on)."),
+                Toggle(p, c, nameof(Profile.AdaptiveTrigger), "ADAPTIVE_TRIGGER", "DualSense adaptive triggers", "Lets the triggers resist like the trigger mode says (a profile written as text turns this on)."),
                 Number(p, c, nameof(Profile.LeftTriggerOffset), "LEFT_TRIGGER_OFFSET", "Left trigger offset", "Where the left trigger's resistance starts, in trigger units (0 to 255).", 0, 255, 1),
                 Number(p, c, nameof(Profile.LeftTriggerRange), "LEFT_TRIGGER_RANGE", "Left trigger range", "How far the left trigger's resistance travels, in trigger units (0 to 255).", 0, 255, 1),
                 Number(p, c, nameof(Profile.RightTriggerOffset), "RIGHT_TRIGGER_OFFSET", "Right trigger offset", "Where the right trigger's resistance starts, in trigger units (0 to 255).", 0, 255, 1),

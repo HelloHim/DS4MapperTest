@@ -22,7 +22,7 @@
                             <ColumnDefinition Width="Auto"/>
                         </Grid.ColumnDefinitions>
                         <TextBlock Grid.Column="0" Text="Gyro Output" Style="{StaticResource JsmccLabelText}"
-                                   ToolTip="JoyShockMapper's GYRO_OUTPUT."/>
+                                   ToolTip="GYRO_OUTPUT."/>
                         <ComboBox Grid.Column="1" ItemsSource="{Binding GyroOutputModeItems}" DisplayMemberPath="DisplayName"
                                   SelectedValuePath="ChoiceValue" SelectedValue="{Binding GyroOutputMode}"
                                   Style="{StaticResource JsmccComboBoxStyle}" MinWidth="180"/>

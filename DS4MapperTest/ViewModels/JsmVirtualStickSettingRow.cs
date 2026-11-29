@@ -60,7 +60,7 @@ namespace DS4MapperTest.ViewModels
             if (action == null) return rows;
             void Add(string property, string command, string title, string help, double min, double max, double step) =>
                 rows.Add(new JsmVirtualStickSettingRow(action, changed, property, stick, command, title, help, min, max, step));
-            const string Shared = " JoyShockMapper keeps one value for every stick: a different one here is kept in the profile but cannot be written as JoyShockMapper text.";
+            const string Shared = " The text keeps one value for every stick: a different one here is kept in the profile but cannot be written as text.";
             switch (action)
             {
                 case StickMouse _:

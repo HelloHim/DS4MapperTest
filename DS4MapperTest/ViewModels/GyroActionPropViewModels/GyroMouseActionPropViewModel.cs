@@ -885,7 +885,7 @@ namespace DS4MapperTest.ViewModels.GyroActionPropViewModels
                     case GyroMouseOutputMode.LeftStick:
                     case GyroMouseOutputMode.RightStick:
                         return "The gyro turns the virtual controller's stick at its sensitivity, in degrees a second; full stick is the " +
-                            "virtual stick calibration on the Other page (JoyShockMapper's VIRTUAL_STICK_CALIBRATION). A stick on the same " +
+                            "virtual stick calibration on the Sticks page (VIRTUAL_STICK_CALIBRATION). A stick on the same " +
                             "virtual stick adds to it. Needs output to a virtual controller.";
                     case GyroMouseOutputMode.PsMotion:
                         return "The controller's motion sensors are passed to the virtual controller as they are, whatever the gyro buttons " +

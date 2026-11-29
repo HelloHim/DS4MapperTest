@@ -10,7 +10,7 @@
             <Border Style="{StaticResource JsmccCardBorder}">
                 <StackPanel>
                     <TextBlock Text="Angle to axis and wind sticks" Style="{StaticResource JsmccSectionTitle}"/>
-                    <TextBlock Text="The numbers of JoyShockMapper's angle-to-axis and wind stick shapes, which a Joystick can take (its Virtual stick shape). They are shared by both sticks."
+                    <TextBlock Text="The numbers of the angle-to-axis and wind stick shapes, which a Joystick can take (its Virtual stick shape). They are shared by both sticks."
                                Style="{StaticResource JsmccMutedText}" Margin="0,6,16,0" TextWrapping="Wrap"/>
                     <views:JsmSettingRowsControl Rows="{Binding StickShapeJsmSettings}"/>
                 </StackPanel>
@@ -18,8 +18,8 @@
 
             <Border Style="{StaticResource JsmccCardBorder}">
                 <StackPanel>
-                    <TextBlock Text="Virtual Sticks (JoyShockMapper)" Style="{StaticResource JsmccSectionTitle}"/>
-                    <TextBlock Text="Shapes the Joysticks that use JoyShockMapper output and the gyro when it drives a virtual stick. Set the inner and outer dead zones to the game's own, so the game's dead zones are skipped; unpower undoes the game's response curve; scale changes the stick's share (not the gyro's)."
+                    <TextBlock Text="Virtual Sticks" Style="{StaticResource JsmccSectionTitle}"/>
+                    <TextBlock Text="Shapes the Joysticks that use virtual stick output and the gyro when it drives a virtual stick. Set the inner and outer dead zones to the game's own, so the game's dead zones are skipped; unpower undoes the game's response curve; scale changes the stick's share (not the gyro's)."
                                Style="{StaticResource JsmccMutedText}"
                                Margin="0,6,16,0"
                                TextWrapping="Wrap"/>

@@ -4,7 +4,7 @@
              xmlns:views="clr-namespace:DS4MapperTest.Views">
     <Border Style="{StaticResource JsmccCardBorder}">
         <StackPanel>
-            <TextBlock Text="Gyro behaviour (JoyShockMapper)" Style="{StaticResource JsmccSectionTitle}"/>
+            <TextBlock Text="Gyro behaviour" Style="{StaticResource JsmccSectionTitle}"/>
             <TextBlock Text="How the controller is held, and whether Windows' pointer speed changes how far the gyro and the stick mouse modes turn."
                        Style="{StaticResource JsmccMutedText}" Margin="0,6,16,0" TextWrapping="Wrap"/>
             <views:JsmSettingRowsControl Rows="{Binding GyroBehaviourJsmSettings}"/>
