@@ -390,6 +390,10 @@
                     </Grid>
                 </Border>
 
+                <Border Style="{StaticResource ModeRowBorder}">
+                    <views:JsmSettingRowsControl Rows="{Binding DataContext.AxisSettings, RelativeSource={RelativeSource AncestorType=views:StickSideModeSettingsControl}}"/>
+                </Border>
+
                 <Border Style="{StaticResource ModeRowBorder}" Visibility="{Binding ShowShapeSettings, Converter={StaticResource BoolToVis}}">
                     <Grid>
                         <Grid.ColumnDefinitions>
@@ -779,6 +783,10 @@
                             </ItemsControl>
                         </StackPanel>
                     </Grid>
+                </Border>
+
+                <Border Style="{StaticResource ModeRowBorder}">
+                    <views:JsmSettingRowsControl Rows="{Binding DataContext.RingSettings, RelativeSource={RelativeSource AncestorType=views:StickSideModeSettingsControl}}"/>
                 </Border>
 
                 <Border Style="{StaticResource ModeRowBorder}">
@@ -2192,15 +2200,6 @@
                            Style="{StaticResource JsmccBodyText}"
                            TextWrapping="Wrap"
                            Margin="0,8,0,0"/>
-            </StackPanel>
-        </Border>
-
-        <Border Style="{StaticResource JsmccCardBorder}" Margin="0,8,0,0">
-            <StackPanel>
-                <TextBlock Text="Axes and ring" Style="{StaticResource JsmccLabelText}" FontWeight="Bold"/>
-                <TextBlock Text="The stick axes and ring button. They apply in every stick mode, so changing the mode keeps them."
-                           Style="{StaticResource JsmccMutedText}" TextWrapping="Wrap" Margin="0,3,0,0"/>
-                <views:JsmSettingRowsControl Rows="{Binding JsmSettings}"/>
             </StackPanel>
         </Border>
 

@@ -79,6 +79,10 @@ namespace DS4MapperTest.ViewModels
 
         // This stick's JoyShockMapper settings, which apply in every stick mode: the axes and the ring button.
         public IReadOnlyList<JsmProfileSettingRow> JsmSettings => side == "LS" ? owner.LeftStickJsmSettings : owner.RightStickJsmSettings;
+
+        // The axes go with the Joystick's settings, where its own Invert was, and the ring button's ring with the rings of the Directional Pad.
+        public IReadOnlyList<JsmProfileSettingRow> AxisSettings => JsmSettings.Take(2).ToList();
+        public IReadOnlyList<JsmProfileSettingRow> RingSettings => JsmSettings.Skip(2).ToList();
         public string Side => side;
         public string SideLabel => side == "LS" ? "Left Stick" : "Right Stick";
         public List<StickModeItem> ModeItems => sharedModeItems;
