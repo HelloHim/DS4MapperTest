@@ -390,44 +390,16 @@
                     </Grid>
                 </Border>
 
-                <Border Style="{StaticResource ModeRowBorder}">
-                    <StackPanel>
-                        <Grid>
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="170"/>
-                                <ColumnDefinition Width="Auto"/>
-                            </Grid.ColumnDefinitions>
-                            <TextBlock Grid.Column="0" Text="Virtual Stick Shape" Style="{StaticResource JsmccLabelText}"/>
-                            <ComboBox Grid.Column="1" ItemsSource="{Binding JsmShapeChoices}" SelectedItem="{Binding JsmShape}"
-                                      Style="{StaticResource JsmccComboBoxStyle}" MinWidth="160"/>
-                        </Grid>
-                        <Grid Margin="0,6,0,0">
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="170"/>
-                                <ColumnDefinition Width="Auto"/>
-                            </Grid.ColumnDefinitions>
-                            <TextBlock Grid.Column="0" Text="Stick Power" Style="{StaticResource JsmccLabelText}"/>
-                            <hc:NumericUpDown Grid.Column="1" Minimum="0" Maximum="10" DecimalPlaces="2" Increment="0.1" Width="110"
-                                              Value="{Binding StickPower, Mode=TwoWay}"/>
-                        </Grid>
-                        <TextBlock Text="With JoyShockMapper Output on: Stick is LEFT_STICK or RIGHT_STICK; AngleToX and AngleToY turn the stick's angle into one axis (the angle settings are on the Other page); WindX winds up an axis as the stick is turned round (the wind settings are on the Other page)."
-                                   Style="{StaticResource JsmccMutedText}" TextWrapping="Wrap" Margin="0,4,0,0"/>
-                    </StackPanel>
-                </Border>
-
-                <Border Style="{StaticResource ModeRowBorder}">
-                    <StackPanel>
-                        <Grid>
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="170"/>
-                                <ColumnDefinition Width="Auto"/>
-                            </Grid.ColumnDefinitions>
-                            <TextBlock Grid.Column="0" Text="JoyShockMapper Output" Style="{StaticResource JsmccLabelText}"/>
-                            <CheckBox Grid.Column="1" IsChecked="{Binding JsmOutput}" Style="{StaticResource JsmccToggleStyle}" VerticalAlignment="Center"/>
-                        </Grid>
-                        <TextBlock Text="JoyShockMapper's LEFT_STICK and RIGHT_STICK stick modes: the stick is shaped by the Virtual Sticks settings on the Other page, and a gyro or flick stick on the same virtual stick adds to it instead of replacing it."
-                                   Style="{StaticResource JsmccMutedText}" TextWrapping="Wrap" Margin="0,4,0,0"/>
-                    </StackPanel>
+                <Border Style="{StaticResource ModeRowBorder}" Visibility="{Binding ShowShapeSettings, Converter={StaticResource BoolToVis}}">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="170"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Grid.Column="0" Text="Stick Power" Style="{StaticResource JsmccLabelText}"/>
+                        <hc:NumericUpDown Grid.Column="1" Minimum="0" Maximum="10" DecimalPlaces="2" Increment="0.1" Width="110"
+                                          Value="{Binding StickPower, Mode=TwoWay}"/>
+                    </Grid>
                 </Border>
 
                 <Border Style="{StaticResource ModeRowBorder}">
@@ -818,7 +790,7 @@
                                 <ColumnDefinition Width="Auto"/>
                             </Grid.ColumnDefinitions>
                             <TextBlock Grid.Column="0" Text="Outer Ring Zone" Style="{StaticResource JsmccLabelText}"
-                                       ToolTip="Outer Ring Zone: 0 is the edge of the Dead Zone and 1 is the stick pushed fully over, like JoyShockMapper. Default 0.7."/>
+                                       ToolTip="Outer Ring Zone: 0 is the edge of the Dead Zone and 1 is the stick pushed fully over. Default 0.7."/>
                             <hc:NumericUpDown Grid.Column="1" Minimum="0" Maximum="1" DecimalPlaces="2" Increment="0.02"
                                               Width="90" Style="{StaticResource JsmccNumericUpDownStyle}"
                                               Value="{Binding OuterRingDeadZone, UpdateSourceTrigger=LostFocus}"/>
@@ -848,7 +820,7 @@
                                 <ColumnDefinition Width="Auto"/>
                             </Grid.ColumnDefinitions>
                             <TextBlock Grid.Column="0" Text="Inner Ring Zone" Style="{StaticResource JsmccLabelText}"
-                                       ToolTip="Inner Ring Zone: 0 is the edge of the Dead Zone and 1 is the stick pushed fully over, like JoyShockMapper. Default 0.7."/>
+                                       ToolTip="Inner Ring Zone: 0 is the edge of the Dead Zone and 1 is the stick pushed fully over. Default 0.7."/>
                             <hc:NumericUpDown Grid.Column="1" Minimum="0" Maximum="1" DecimalPlaces="2" Increment="0.02"
                                               Width="90" Style="{StaticResource JsmccNumericUpDownStyle}"
                                               Value="{Binding InnerRingDeadZone, UpdateSourceTrigger=LostFocus}"/>
@@ -859,7 +831,7 @@
                                 <ColumnDefinition Width="Auto"/>
                             </Grid.ColumnDefinitions>
                             <TextBlock Grid.Column="0" Text="Invert" Style="{StaticResource JsmccLabelText}"
-                                       ToolTip="On (default): held between the Dead Zone and the Zone, like JoyShockMapper's inner ring. Off: held at or beyond the Zone."/>
+                                       ToolTip="On (default): held between the Dead Zone and the Zone's inner ring. Off: held at or beyond the Zone."/>
                             <CheckBox Grid.Column="1" IsChecked="{Binding InnerRingInvert}" Style="{StaticResource JsmccToggleStyle}" VerticalAlignment="Center"/>
                         </Grid>
                         <TextBlock Text="A second, independent ring that works the same way, with its own Inner Ring Zone. By default (Invert on) it is held on a light push, between the Dead Zone and the Inner Ring Zone. Turn Invert off to hold it past the Inner Ring Zone instead."
@@ -1061,7 +1033,7 @@
                             <ColumnDefinition Width="Auto"/>
                         </Grid.ColumnDefinitions>
                         <TextBlock Grid.Column="0" Text="Stick Power" Style="{StaticResource JsmccLabelText}"
-                                   ToolTip="JoyShockMapper's STICK_POWER: the stick's distance from the centre (after the dead zone) is raised to this power. 1 is linear; higher values give finer control near the centre; 0 is full speed as soon as the stick leaves the dead zone. Applied after the Output Curve."/>
+                                   ToolTip="STICK_POWER: the stick's distance from the centre (after the dead zone) is raised to this power. 1 is linear; higher values give finer control near the centre; 0 is full speed as soon as the stick leaves the dead zone. Applied after the Output Curve."/>
                         <hc:NumericUpDown Grid.Column="1" Minimum="0" Maximum="10" DecimalPlaces="2" Increment="0.1"
                                           Width="90" Style="{StaticResource JsmccNumericUpDownStyle}"
                                           Value="{Binding StickPower, UpdateSourceTrigger=LostFocus}"/>
@@ -1264,22 +1236,6 @@
 
         <DataTemplate DataType="{x:Type propvm:StickCircularPropViewModel}">
             <StackPanel>
-                <Border Style="{StaticResource ModeRowBorder}">
-                    <Grid>
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="170"/>
-                            <ColumnDefinition Width="Auto"/>
-                        </Grid.ColumnDefinitions>
-                        <TextBlock Grid.Column="0" Text="Output" Style="{StaticResource JsmccLabelText}"
-                                   ToolTip="Ticks: the app's own, a tick every 30 degrees divided by Sensitivity, several in one poll when turned fast. Pulses: JoyShockMapper's SCROLL_WHEEL, one pulse of the counter-clockwise or clockwise binding per Degrees per Pulse, each held 40 ms."/>
-                        <ComboBox Grid.Column="1" SelectedIndex="{Binding OutputModeIndex}" Style="{StaticResource JsmccComboBoxStyle}" MinWidth="220"
-                                  HorizontalAlignment="Left">
-                            <ComboBoxItem>Ticks</ComboBoxItem>
-                            <ComboBoxItem>Pulses (JoyShockMapper)</ComboBoxItem>
-                        </ComboBox>
-                    </Grid>
-                </Border>
-
                 <Border Style="{StaticResource ModeRowBorder}" Visibility="{Binding UsesTicks, Converter={StaticResource BoolToVis}}">
                     <Grid>
                         <Grid.ColumnDefinitions>
@@ -1300,7 +1256,7 @@
                             <ColumnDefinition Width="Auto"/>
                         </Grid.ColumnDefinitions>
                         <TextBlock Grid.Column="0" Text="Degrees per Pulse" Style="{StaticResource JsmccLabelText}"
-                                   ToolTip="How far the stick must turn for one pulse (JoyShockMapper's SCROLL_SENS). A larger value gives fewer pulses."/>
+                                   ToolTip="How far the stick must turn for one pulse (SCROLL_SENS). A larger value gives fewer pulses."/>
                         <hc:NumericUpDown Grid.Column="1" Minimum="0.1" Maximum="3600" DecimalPlaces="1" Increment="5"
                                           Width="90" Style="{StaticResource JsmccNumericUpDownStyle}"
                                           Value="{Binding DegreesPerPulse, UpdateSourceTrigger=LostFocus}"/>
@@ -1423,7 +1379,7 @@
                                 <ColumnDefinition Width="Auto"/>
                             </Grid.ColumnDefinitions>
                             <TextBlock Grid.Column="0" Text="Flick Output" Style="{StaticResource JsmccLabelText}"
-                                       ToolTip="JoyShockMapper's FLICK_STICK_OUTPUT."/>
+                                       ToolTip="FLICK_STICK_OUTPUT."/>
                             <ComboBox Grid.Column="1" SelectedIndex="{Binding SelectedOutputModeIndex}"
                                       Style="{StaticResource JsmccComboBoxStyle}" MinWidth="180">
                                 <ComboBoxItem>Mouse</ComboBoxItem>
@@ -1431,28 +1387,10 @@
                                 <ComboBoxItem>Virtual right stick</ComboBoxItem>
                             </ComboBox>
                         </Grid>
-                        <TextBlock Text="On a virtual stick a flick holds the stick at full speed (the virtual stick calibration on the Other page) until the flick's angle is turned, and a sweep turns it at the sweep's speed; flick time does not apply."
+                        <TextBlock Text="On a virtual stick a flick holds the stick at full speed (the virtual stick calibration on the Sticks page (Stick Shapes tab)) until the flick's angle is turned, and a sweep turns it at the sweep's speed; flick time does not apply."
                                    Style="{StaticResource JsmccMutedText}" TextWrapping="Wrap" Margin="0,4,0,0"/>
                     </StackPanel>
                 </Border>
-                <Border Style="{StaticResource ModeRowBorder}">
-                    <Grid>
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="170"/>
-                            <ColumnDefinition Width="Auto"/>
-                        </Grid.ColumnDefinitions>
-                        <TextBlock Grid.Column="0" Text="Flick Mode" Style="{StaticResource JsmccLabelText}"/>
-                        <ComboBox Grid.Column="1" SelectedIndex="{Binding SelectedSubModeIndex}"
-                                  Style="{StaticResource JsmccComboBoxStyle}"
-                                  HorizontalAlignment="Left"
-                                  MinWidth="180">
-                            <ComboBoxItem>Standard</ComboBoxItem>
-                            <ComboBoxItem>Flick Only</ComboBoxItem>
-                            <ComboBoxItem>Rotate Only</ComboBoxItem>
-                        </ComboBox>
-                    </Grid>
-                </Border>
-
                 <Border Style="{StaticResource ModeRowBorder}">
                     <Grid>
                         <Grid.ColumnDefinitions>
@@ -1676,11 +1614,11 @@
                             <ColumnDefinition Width="Auto"/>
                         </Grid.ColumnDefinitions>
                         <TextBlock Grid.Column="0" Text="Speed Units" Style="{StaticResource JsmccLabelText}"
-                                   ToolTip="Degrees: Turn Speed and Mouselike Factor are camera degrees, converted through the Angle Calibration. Mouse counts: JoyShockMapper's HYBRID_AIM, where they are raw mouse counts with no calibration (STICK_SENS and MOUSELIKE_FACTOR)."/>
+                                   ToolTip="Degrees: Turn Speed and Mouselike Factor are camera degrees, converted through the Angle Calibration. Mouse counts: HYBRID_AIM, where they are raw mouse counts with no calibration (STICK_SENS and MOUSELIKE_FACTOR)."/>
                         <ComboBox Grid.Column="1" SelectedIndex="{Binding UnitsIndex}" Style="{StaticResource JsmccComboBoxStyle}" MinWidth="220"
                                   HorizontalAlignment="Left">
                             <ComboBoxItem>Degrees (calibrated)</ComboBoxItem>
-                            <ComboBoxItem>Mouse counts (JoyShockMapper)</ComboBoxItem>
+                            <ComboBoxItem>Mouse counts</ComboBoxItem>
                         </ComboBox>
                     </Grid>
                 </Border>
@@ -1776,7 +1714,7 @@
                             <ColumnDefinition Width="Auto"/>
                         </Grid.ColumnDefinitions>
                         <TextBlock Grid.Column="0" Text="Stick Power" Style="{StaticResource JsmccLabelText}"
-                                   ToolTip="JoyShockMapper's STICK_POWER: the stick's travel is raised to this power. 1 is linear; higher values give finer control near the centre; 0 is full speed as soon as the stick leaves the dead zone. Applied after the Output Curve."/>
+                                   ToolTip="STICK_POWER: the stick's travel is raised to this power. 1 is linear; higher values give finer control near the centre; 0 is full speed as soon as the stick leaves the dead zone. Applied after the Output Curve."/>
                         <hc:NumericUpDown Grid.Column="1" Minimum="0" Maximum="10" DecimalPlaces="2" Increment="0.1"
                                           Width="90" Style="{StaticResource JsmccNumericUpDownStyle}"
                                           Value="{Binding StickPower, UpdateSourceTrigger=LostFocus}"/>
@@ -1880,7 +1818,7 @@
                             <ColumnDefinition Width="Auto"/>
                         </Grid.ColumnDefinitions>
                         <TextBlock Grid.Column="0" Text="Ring Radius (px)" Style="{StaticResource JsmccLabelText}"
-                                   ToolTip="How far from the centre of the screen the cursor sits, in pixels of the screen size below (JoyShockMapper's MOUSE_RING_RADIUS)."/>
+                                   ToolTip="How far from the centre of the screen the cursor sits, in pixels of the screen size below (MOUSE_RING_RADIUS)."/>
                         <hc:NumericUpDown Grid.Column="1" Minimum="0" Maximum="100000" DecimalPlaces="0" Increment="8"
                                           Width="90" Style="{StaticResource JsmccNumericUpDownStyle}"
                                           Value="{Binding RadiusPixels, UpdateSourceTrigger=LostFocus}"/>
@@ -1896,12 +1834,12 @@
                             <ColumnDefinition Width="Auto"/>
                         </Grid.ColumnDefinitions>
                         <TextBlock Grid.Column="0" Text="Screen Width (px)" Style="{StaticResource JsmccLabelText}"
-                                   ToolTip="The screen size the ring is worked out in (JoyShockMapper's SCREEN_RESOLUTION_X). Use your monitor's resolution; on another size the ring scales with the screen."/>
+                                   ToolTip="The screen size the ring is worked out in (SCREEN_RESOLUTION_X). Use your monitor's resolution; on another size the ring scales with the screen."/>
                         <hc:NumericUpDown Grid.Column="1" Minimum="1" Maximum="100000" DecimalPlaces="0" Increment="1"
                                           Width="90" Style="{StaticResource JsmccNumericUpDownStyle}"
                                           Value="{Binding ScreenResolutionX, UpdateSourceTrigger=LostFocus}"/>
                         <TextBlock Grid.Column="2" Text="Screen Height (px)" Style="{StaticResource JsmccLabelText}"
-                                   ToolTip="JoyShockMapper's SCREEN_RESOLUTION_Y."/>
+                                   ToolTip="SCREEN_RESOLUTION_Y."/>
                         <hc:NumericUpDown Grid.Column="3" Minimum="1" Maximum="100000" DecimalPlaces="0" Increment="1"
                                           Width="90" Style="{StaticResource JsmccNumericUpDownStyle}"
                                           Value="{Binding ScreenResolutionY, UpdateSourceTrigger=LostFocus}"/>
@@ -1924,7 +1862,7 @@
                             <ColumnDefinition Width="Auto"/>
                         </Grid.ColumnDefinitions>
                         <TextBlock Grid.Column="0" Text="Area Radius (px)" Style="{StaticResource JsmccLabelText}"
-                                   ToolTip="How many pixels the cursor moves when the stick travels from the centre to the edge (JoyShockMapper's MOUSE_RING_RADIUS)."/>
+                                   ToolTip="How many pixels the cursor moves when the stick travels from the centre to the edge (MOUSE_RING_RADIUS)."/>
                         <hc:NumericUpDown Grid.Column="1" Minimum="0" Maximum="100000" DecimalPlaces="0" Increment="8"
                                           Width="90" Style="{StaticResource JsmccNumericUpDownStyle}"
                                           Value="{Binding RadiusPixels, UpdateSourceTrigger=LostFocus}"/>
@@ -2260,7 +2198,7 @@
         <Border Style="{StaticResource JsmccCardBorder}" Margin="0,8,0,0">
             <StackPanel>
                 <TextBlock Text="Axes and ring" Style="{StaticResource JsmccLabelText}" FontWeight="Bold"/>
-                <TextBlock Text="JoyShockMapper's stick axes and ring button. They apply in every stick mode, so changing the mode keeps them."
+                <TextBlock Text="The stick axes and ring button. They apply in every stick mode, so changing the mode keeps them."
                            Style="{StaticResource JsmccMutedText}" TextWrapping="Wrap" Margin="0,3,0,0"/>
                 <views:JsmSettingRowsControl Rows="{Binding JsmSettings}"/>
             </StackPanel>

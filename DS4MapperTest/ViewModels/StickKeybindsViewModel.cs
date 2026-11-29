@@ -38,6 +38,23 @@ namespace DS4MapperTest.ViewModels
             new StickModeItem("Mouse Area", 10),
             new StickModeItem("Circular", 4),
             new StickModeItem("Absolute Mouse", 5),
+            new StickModeItem("Virtual Stick", 14),
+            new StickModeItem("Angle To X", 15),
+            new StickModeItem("Angle To Y", 16),
+            new StickModeItem("Wind X", 17),
+            new StickModeItem("Flick Only", 11),
+            new StickModeItem("Rotate Only", 12),
+            new StickModeItem("Scroll Wheel", 13),
+        };
+
+        // The modes that are one action with a setting set: a Joystick with the virtual stick output (and its shape), a Flick Stick with its
+        // flick mode, a Circular with its output. Each is a mode of the list; the action they share is the family.
+        private static int FamilyOf(int modeIndex) => modeIndex switch
+        {
+            11 or 12 => 6,
+            13 => 4,
+            14 or 15 or 16 or 17 => 1,
+            _ => modeIndex,
         };
 
         // The original Steam Controller registers its single stick as "Stick";
@@ -117,16 +134,24 @@ namespace DS4MapperTest.ViewModels
         public string CurrentModeDescription =>
             settingsViewModel switch
             {
-                StickTranslatePropViewModel => "Outputs standard analog joystick movement.",
+                StickTranslatePropViewModel translate => !translate.JsmOutput ? "Outputs standard analog joystick movement." :
+                    translate.JsmShape == "AngleToX" ? "Turns the stick's angle into the virtual stick's X axis." :
+                    translate.JsmShape == "AngleToY" ? "Turns the stick's angle into the virtual stick's Y axis." :
+                    translate.JsmShape == "WindX" ? "Winds up the virtual stick's X axis as the stick is turned round." :
+                    "Drives the virtual stick, shaped by the virtual stick settings.",
                 StickPadActionPropViewModel => "Maps stick position to directional button outputs.",
                 StickAnalogEmulationPropViewModel => "Maps stick position to directional button outputs.",
                 StickMousePropViewModel => "Uses stick tilt for relative mouse output, similar to gyro mouse.",
-                StickCircularPropViewModel => "Uses circular stick movement for scroll-style clockwise and counter-clockwise output.",
-                StickAbsMousePropViewModel => "Places the cursor inside a box by the stick's position (the app's own mode; JoyShockMapper's MOUSE_AREA is Mouse Area).",
-                StickFlickStickPropViewModel => "Flicks the camera to a stick angle instantly, with optional continued rotation while held.",
+                StickCircularPropViewModel circular => circular.OutputModeIndex == 1
+                    ? "Pulses the clockwise or counter-clockwise binding each time the stick has turned far enough."
+                    : "Uses circular stick movement for scroll-style clockwise and counter-clockwise output.",
+                StickAbsMousePropViewModel => "Places the cursor inside a box by the stick's position (the app's own mode; MOUSE_AREA is Mouse Area).",
+                StickFlickStickPropViewModel flick => flick.SelectedSubModeIndex == (int)FlickStickSubMode.FlickOnly ? "Flicks the camera to a stick angle instantly, with no turning while held."
+                    : flick.SelectedSubModeIndex == (int)FlickStickSubMode.RotateOnly ? "Turns the camera as the stick is turned round, with no flick."
+                    : "Flicks the camera to a stick angle instantly, with optional continued rotation while held.",
                 StickHybridAimPropViewModel => "Combines aim-stick turn rate near centre with mouse-drag-like motion at the stick's edge.",
-                StickMouseRingPropViewModel => "Places the mouse cursor on a ring around the centre of the screen in the stick's direction (JoyShockMapper's MOUSE_RING).",
-                StickMouseAreaPropViewModel => "Moves the mouse by how far the stick moves: pushing it out moves the cursor, bringing it back moves the cursor back (JoyShockMapper's MOUSE_AREA).",
+                StickMouseRingPropViewModel => "Places the mouse cursor on a ring around the centre of the screen in the stick's direction (MOUSE_RING).",
+                StickMouseAreaPropViewModel => "Moves the mouse by how far the stick moves: pushing it out moves the cursor, bringing it back moves the cursor back (MOUSE_AREA).",
                 _ => "This stick does not produce any output.",
             };
 
@@ -145,6 +170,7 @@ namespace DS4MapperTest.ViewModels
                 selectedModeIndex = value;
                 OnPropertyChanged(nameof(SelectedModeIndex));
                 OnPropertyChanged(nameof(CurrentModeDisplayName));
+                OnPropertyChanged(nameof(CurrentModeDescription));
 
                 if (suppressModeChange) return;
                 SwitchMode(value);
@@ -182,12 +208,23 @@ namespace DS4MapperTest.ViewModels
         {
             return action switch
             {
-                StickTranslate => 1,
+                StickTranslate translate => !translate.JsmOutput ? 1 : translate.JsmShape switch
+                {
+                    JsmStickShape.AngleToX => 15,
+                    JsmStickShape.AngleToY => 16,
+                    JsmStickShape.WindX => 17,
+                    _ => 14,
+                },
                 StickPadAction => 2,
                 StickMouse => 3,
-                StickCircular => 4,
+                StickCircular circular => circular.OutputMode == StickCircular.CircularOutputMode.JsmPulses ? 13 : 4,
                 StickAbsMouse => 5,
-                StickFlickStick => 6,
+                StickFlickStick flick => flick.SubMode switch
+                {
+                    FlickStickSubMode.FlickOnly => 11,
+                    FlickStickSubMode.RotateOnly => 12,
+                    _ => 6,
+                },
                 StickHybridAim => 8,
                 StickMouseRing => 9,
                 StickMouseArea => 10,
@@ -202,8 +239,15 @@ namespace DS4MapperTest.ViewModels
             StickMapAction oldAction = CurrentAction;
             if (oldAction == null || ResolveModeIndex(oldAction) == modeIndex) return;
 
+            // Another mode of the same action: its setting is set, the action stays.
+            if (FamilyOf(ResolveModeIndex(oldAction)) == FamilyOf(modeIndex))
+            {
+                ApplySubMode(modeIndex);
+                return;
+            }
+
             StickBindEditViewModel editVM = new StickBindEditViewModel(owner.DeviceMapper, oldAction);
-            StickMapAction newAction = editVM.PrepareNewAction(modeIndex);
+            StickMapAction newAction = editVM.PrepareNewAction(FamilyOf(modeIndex));
             if (newAction == null) return;
 
             newAction.CopyBaseMapProps(oldAction);
@@ -214,7 +258,29 @@ namespace DS4MapperTest.ViewModels
             BindingItem?.UpdateAction(newAction);
 
             RebuildSettingsViewModel();
+            ApplySubMode(modeIndex);
             RebuildExtraBindings();
+        }
+
+        // Sets what makes the mode of the list within its action: the virtual stick output and shape of a Joystick, the flick mode of a Flick Stick,
+        // the output of a Circular.
+        private void ApplySubMode(int modeIndex)
+        {
+            switch (settingsViewModel)
+            {
+                case StickTranslatePropViewModel translate:
+                    translate.JsmOutput = modeIndex != 1;
+                    if (modeIndex != 1) translate.JsmShape = modeIndex == 15 ? "AngleToX" : modeIndex == 16 ? "AngleToY" : modeIndex == 17 ? "WindX" : "Stick";
+                    break;
+                case StickFlickStickPropViewModel flick:
+                    flick.SelectedSubModeIndex = modeIndex == 11 ? (int)FlickStickSubMode.FlickOnly : modeIndex == 12 ? (int)FlickStickSubMode.RotateOnly : (int)FlickStickSubMode.Standard;
+                    break;
+                case StickCircularPropViewModel circular:
+                    circular.OutputModeIndex = modeIndex == 13 ? (int)StickCircular.CircularOutputMode.JsmPulses : (int)StickCircular.CircularOutputMode.Ticks;
+                    break;
+            }
+
+            OnPropertyChanged(nameof(CurrentModeDescription));
         }
 
         // DPad and Analog Emulation both use the same four Up/Down/Left/Right bindings, the

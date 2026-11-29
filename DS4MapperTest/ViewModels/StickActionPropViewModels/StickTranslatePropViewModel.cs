@@ -10,8 +10,10 @@ using DS4MapperTest.ViewModels.Common;
 
 namespace DS4MapperTest.ViewModels.StickActionPropViewModels
 {
-    public class StickTranslatePropViewModel
+    public class StickTranslatePropViewModel : System.ComponentModel.INotifyPropertyChanged
     {
+        public event System.ComponentModel.PropertyChangedEventHandler PropertyChanged;
+
         private Mapper mapper;
         public Mapper Mapper
         {
@@ -288,10 +290,14 @@ namespace DS4MapperTest.ViewModels.StickActionPropViewModels
 
                 action.RaiseNotifyPropertyChange(mapper, StickTranslate.PropertyKeyStrings.JSM_OUTPUT);
                 JsmOutputChanged?.Invoke(this, EventArgs.Empty);
+                PropertyChanged?.Invoke(this, new System.ComponentModel.PropertyChangedEventArgs(nameof(ShowShapeSettings)));
                 ActionPropertyChanged?.Invoke(this, EventArgs.Empty);
             }
         }
         public event EventHandler JsmOutputChanged;
+
+        // The shapes that are not the stick itself have a stick power (STICK_POWER) and the angle settings of the virtual sticks.
+        public bool ShowShapeSettings => action.JsmOutput && action.JsmShape != JsmStickShape.Stick;
 
         // JSM-CC's stick modes on the virtual stick output: the stick itself, or the angle to one axis, or winding.
         public IReadOnlyList<string> JsmShapeChoices { get; } = new[] { "Stick", "AngleToX", "AngleToY", "WindX" };
@@ -310,6 +316,7 @@ namespace DS4MapperTest.ViewModels.StickActionPropViewModels
 
                 action.RaiseNotifyPropertyChange(mapper, StickTranslate.PropertyKeyStrings.JSM_SHAPE);
                 JsmShapeChanged?.Invoke(this, EventArgs.Empty);
+                PropertyChanged?.Invoke(this, new System.ComponentModel.PropertyChangedEventArgs(nameof(ShowShapeSettings)));
                 ActionPropertyChanged?.Invoke(this, EventArgs.Empty);
             }
         }
