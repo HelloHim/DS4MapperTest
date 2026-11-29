@@ -37,6 +37,7 @@ namespace DS4MapperTest.Jsm.Sync
         private string undoTextHash;
         private bool undoHadUnappliedChanges;
         private bool draftEdited;
+        private bool listsEverySetting;
         private bool appliedOnce;
         private List<JsmSyncConflict> conflicts = new List<JsmSyncConflict>();
         private UniversalProfile undoReference;
@@ -132,7 +133,7 @@ namespace DS4MapperTest.Jsm.Sync
             UniversalProfile model = live?.GetLiveModel();
             if (model == null)
             {
-                return FromProfile(storedProfile, live, runtime);
+                return FromProfile(storedProfile, live, runtime).ListEverySetting();
             }
 
             model.ExtensionData ??= new JObject();
@@ -145,7 +146,7 @@ namespace DS4MapperTest.Jsm.Sync
                 model.ExtensionData.Remove(JsmProfileTextStore.ExtensionKey);
             }
 
-            return FromProfile(model, live, runtime);
+            return FromProfile(model, live, runtime).ListEverySetting();
         }
 
         // A profile with stored text loads it as it is; one without (or with a "jsm" node this version
@@ -167,6 +168,48 @@ namespace DS4MapperTest.Jsm.Sync
             return new JsmProfileSession(coordinator, stored, text, text, failed ? null : JsmProfileTextStore.Hash(text), model, generated,
                 isGeneratedUnsaved: !failed, hasUnappliedChanges: false, isNewProfile: false, generationFailed: failed);
         }
+
+        // What the editor shows: a line for every setting the app and the text share, also at its default value, as JSM_custom_curve's editor lists
+        // them. A text written before gets the lines it lacks (a default line says what its absence says, so the profile does not change), text
+        // generated on first open has them, and so does text generated again. Text with unapplied typing, or that has no applied hash, is left as it is.
+        internal JsmProfileSession ListEverySetting()
+        {
+            listsEverySetting = true;
+            if (IsNewProfile || GenerationFailed) return this;
+
+            if (IsGeneratedUnsaved && !draftEdited && !appliedOnce)
+            {
+                (string text, JsmGenerationReport generated) = JsmExporter.GenerateComplete(Baseline);
+                if (generated.Succeeded)
+                {
+                    DraftText = text;
+                    AppliedText = text;
+                    appliedTextHash = JsmProfileTextStore.Hash(text);
+                    report = generated;
+                    document = null;
+                }
+
+                return this;
+            }
+
+            bool untouched = !IsDraftDirty && !HasUnappliedChanges && string.Equals(appliedTextHash, JsmProfileTextStore.Hash(AppliedText), StringComparison.Ordinal);
+            if (!untouched) return this;
+
+            string complete = JsmTextTidy.Complete(DraftText, Baseline);
+            if (!string.Equals(complete, DraftText, StringComparison.Ordinal))
+            {
+                DraftText = complete;
+                AppliedText = complete;
+                appliedTextHash = JsmProfileTextStore.Hash(complete);
+                document = null;
+            }
+
+            return this;
+        }
+
+        // The text of a profile: with a line for every setting when the editor lists them.
+        private (string Text, JsmGenerationReport Report) Generate(UniversalProfile model) =>
+            listsEverySetting ? JsmExporter.GenerateComplete(model) : JsmExporter.Generate(model);
 
         public static JsmProfileSession CreateNew(string name, string text, IJsmLiveModelSource live, IJsmRuntimeSwitch runtime)
         {
@@ -400,7 +443,7 @@ namespace DS4MapperTest.Jsm.Sync
         {
             UniversalProfile model = now.Clone();
             model.ExtensionData?.Remove(JsmProfileTextStore.ExtensionKey);
-            (string text, JsmGenerationReport generated) = JsmExporter.Generate(model);
+            (string text, JsmGenerationReport generated) = Generate(model);
             if (!generated.Succeeded)
             {
                 logger.Error("JSM sync could not generate the text again, it was kept as it was: {0}",
@@ -504,7 +547,7 @@ namespace DS4MapperTest.Jsm.Sync
         // text, so saving does not make it look unapplied.
         private void LayOutDraft(UniversalProfile target)
         {
-            string tidy = JsmTextTidy.Tidy(DraftText, target);
+            string tidy = JsmTextTidy.Tidy(listsEverySetting ? JsmTextTidy.Complete(DraftText, target) : DraftText, target);
             if (string.Equals(tidy, DraftText, StringComparison.Ordinal)) return;
 
             bool wasApplied = string.Equals(DraftText, AppliedText, StringComparison.Ordinal);
@@ -528,7 +571,7 @@ namespace DS4MapperTest.Jsm.Sync
         {
             UniversalProfile model = target.Clone();
             model.ExtensionData?.Remove(JsmProfileTextStore.ExtensionKey);
-            (string text, JsmGenerationReport generated) = JsmExporter.Generate(model);
+            (string text, JsmGenerationReport generated) = Generate(model);
             if (!generated.Succeeded)
             {
                 report = NotStored(generated);

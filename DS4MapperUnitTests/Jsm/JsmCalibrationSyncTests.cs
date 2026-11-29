@@ -432,7 +432,7 @@ namespace DS4MapperUnitTests.Jsm
             UniversalProfile reloaded = UniversalProfileSerializer.Deserialize(UniversalProfileSerializer.Serialize(saved));
 
             JsmProfileSession reopened = JsmProfileSession.Open(reloaded, new FakeRuntime(reloaded), null);
-            Assert.AreEqual(session.DraftText, reopened.DraftText);
+            Assert.AreEqual(JsmTextTidy.Complete(session.DraftText, reloaded), reopened.DraftText, "opened again, the text lists every setting");
             Assert.IsFalse(reopened.IsDraftDirty);
             Assert.IsNull(Settings(reloaded)["CalibMode"]);
             Assert.AreEqual(30000.0, Number(Settings(reloaded), "CalibCounts"));

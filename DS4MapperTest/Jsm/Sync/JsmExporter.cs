@@ -40,6 +40,21 @@ namespace DS4MapperTest.Jsm.Sync
             return Generate(model, JsmProjectionRegistry.Default);
         }
 
+        // The text a profile opens with: every setting the app and the text share has its line, also at the default value, as JSM_custom_curve's
+        // editor lists them. A default line says what its absence says, so a line that cannot be merged back is left out, quietly.
+        public static (string Text, JsmGenerationReport Report) GenerateComplete(UniversalProfile model)
+        {
+            return Generate(model, JsmProjectionRegistry.Default, true, null);
+        }
+
+        // The default value lines the complete text has and a text lacks, for a profile whose text was written before: only those.
+        internal static List<string> CompleteLines(UniversalProfile model)
+        {
+            List<string> fillers = new List<string>();
+            Generate(model, JsmProjectionRegistry.Default, true, fillers);
+            return fillers;
+        }
+
         // 'intercept' may replace any projection before generation (tests only).
         internal static (string Text, JsmGenerationReport Report) Generate(UniversalProfile model,
             Func<JsmProjectionEntry, JsmProjectionEntry> intercept)
@@ -51,6 +66,12 @@ namespace DS4MapperTest.Jsm.Sync
         // with no other change).
         internal static (string Text, JsmGenerationReport Report) Generate(UniversalProfile model, JsmProjectionRegistry registry)
         {
+            return Generate(model, registry, false, null);
+        }
+
+        private static (string Text, JsmGenerationReport Report) Generate(UniversalProfile model, JsmProjectionRegistry registry, bool complete,
+            List<string> fillers)
+        {
             try
             {
                 if (model == null)
@@ -58,7 +79,14 @@ namespace DS4MapperTest.Jsm.Sync
                     return (string.Empty, Failed("there is no profile", Array.Empty<JsmUiOnlyItem>(), 0));
                 }
 
-                return GenerateCore(model.Clone(), registry ?? JsmProjectionRegistry.Default);
+                var result = GenerateCore(model.Clone(), registry ?? JsmProjectionRegistry.Default, complete, fillers);
+                if (complete && !result.Item2.Succeeded)
+                {
+                    fillers?.Clear();
+                    result = GenerateCore(model.Clone(), registry ?? JsmProjectionRegistry.Default, false, null);
+                }
+
+                return result;
             }
             catch (Exception exception)
             {
@@ -104,7 +132,7 @@ namespace DS4MapperTest.Jsm.Sync
 
         // ---- generation ---------------------------------------------------------------------------
 
-        private static (string, JsmGenerationReport) GenerateCore(UniversalProfile model, JsmProjectionRegistry registry)
+        private static (string, JsmGenerationReport) GenerateCore(UniversalProfile model, JsmProjectionRegistry registry, bool complete, List<string> fillers)
         {
             JsmProjectionContext context = new JsmProjectionContext(model);
             JsmTimingSettings consensus = context.Consensus;
@@ -115,10 +143,11 @@ namespace DS4MapperTest.Jsm.Sync
 
             List<JsmUiOnlyItem> demoted = new List<JsmUiOnlyItem>();
             HashSet<string> demotedNames = new HashSet<string>(StringComparer.Ordinal);
+            HashSet<string> leftOut = new HashSet<string>(StringComparer.Ordinal);
             string lastProblem = null;
             for (int pass = 1; pass <= MaxSelfCheckPasses; pass++)
             {
-                Composition composition = Compose(model, projections, reads, demotedNames, consensus);
+                Composition composition = Compose(model, projections, reads, demotedNames, consensus, complete ? leftOut : null);
                 JsmDocument document = JsmDocument.Parse(composition.Text, JsmCommandTable.Default);
                 JsmInterpretResult run = JsmInterpreter.Run(document, null, null);
                 JsmMergeResult merged = JsmMergeCompiler.Merge(model, run.State);
@@ -133,7 +162,8 @@ namespace DS4MapperTest.Jsm.Sync
                 {
                     foreach ((JsmProjectionEntry owner, string why) in flagged)
                     {
-                        Demote(owner, why, demoted, demotedNames);
+                        if (composition.Fillers.Contains(owner.Name)) leftOut.Add(owner.Name);
+                        else Demote(owner, why, demoted, demotedNames);
                     }
 
                     lastProblem = flagged[0].Why;
@@ -151,6 +181,7 @@ namespace DS4MapperTest.Jsm.Sync
                 {
                     JsmGenerationReport report = BuildReport(model, projections, reads, demotedNames, demoted,
                         composition.LinesWritten, pass);
+                    fillers?.AddRange(composition.FillerLines);
                     return (composition.Text, report);
                 }
 
@@ -166,6 +197,12 @@ namespace DS4MapperTest.Jsm.Sync
 
                 foreach (JsmProjectionEntry projection in responsible)
                 {
+                    if (composition.Fillers.Contains(projection.Name))
+                    {
+                        leftOut.Add(projection.Name);
+                        continue;
+                    }
+
                     string where = JsmModelEquivalence.FirstDifference(SafeRegion(projection, after), SafeRegion(projection, model));
                     Demote(projection, "does not round trip: merging its line back changes " + where, demoted, demotedNames);
                 }
@@ -212,10 +249,14 @@ namespace DS4MapperTest.Jsm.Sync
             public Dictionary<int, JsmProjectionEntry> Owners { get; } = new Dictionary<int, JsmProjectionEntry>();
 
             public HashSet<string> Written { get; } = new HashSet<string>(StringComparer.Ordinal);
+
+            // The projections whose lines are default value lines, and those lines (normalised).
+            public HashSet<string> Fillers { get; } = new HashSet<string>(StringComparer.Ordinal);
+            public List<string> FillerLines { get; } = new List<string>();
         }
 
         private static Composition Compose(UniversalProfile model, List<JsmProjectionEntry> projections,
-            Dictionary<string, JsmProjectionRead> reads, HashSet<string> demoted, JsmTimingSettings consensus)
+            Dictionary<string, JsmProjectionRead> reads, HashSet<string> demoted, JsmTimingSettings consensus, HashSet<string> leftOut)
         {
             Composition composition = new Composition();
             List<string> lines = new List<string>();
@@ -255,6 +296,15 @@ namespace DS4MapperTest.Jsm.Sync
                     {
                         block.AddRange(reads[projection.Name].Lines.Select(line => (projection, line)));
                     }
+                    else if (leftOut != null && !leftOut.Contains(projection.Name) && reads[projection.Name].Kind == JsmReadKind.Default &&
+                        section != JsmProjectionSection.Bindings)
+                    {
+                        foreach (JsmSettingLine line in DefaultLines(projection))
+                        {
+                            block.Add((projection, line));
+                            composition.Fillers.Add(projection.Name);
+                        }
+                    }
                 }
 
                 if (block.Count == 0)
@@ -267,6 +317,7 @@ namespace DS4MapperTest.Jsm.Sync
                     string text = JsmFormat.Line(line.Command, line.Value);
                     lines.Add(text);
                     owned.Add((JsmccLayout.NormaliseLine(text), owner));
+                    if (composition.Fillers.Contains(owner.Name) && reads[owner.Name].Kind == JsmReadKind.Default) composition.FillerLines.Add(JsmccLayout.NormaliseLine(text));
                     composition.Written.Add(owner.Name);
                     composition.LinesWritten++;
                 }
@@ -293,6 +344,25 @@ namespace DS4MapperTest.Jsm.Sync
 
             return composition;
         }
+
+        // The lines that say a projection is at the default: one per command it writes that has a value.
+        private static IEnumerable<JsmSettingLine> DefaultLines(JsmProjectionEntry projection)
+        {
+            foreach (JsmEntryKey key in projection.Keys)
+            {
+                if (key.Chord.Kind != JsmChordKind.None || !JsmCommandTable.Default.TryGet(key.Command, out JsmCommand command) ||
+                    command.Info.Kind == JsmCommandKind.Button || command.Info.Kind == JsmCommandKind.Macro || LeftOutOfDefaults.Contains(key.Command))
+                {
+                    continue;
+                }
+
+                string value = JsmProjectionEntry.NeutralText(key);
+                if (!string.IsNullOrEmpty(value)) yield return new JsmSettingLine(key.Command, value);
+            }
+        }
+
+        // Older names of other lines (STICK_AXIS_X sets both sticks): their default lines would say a thing twice.
+        private static readonly HashSet<string> LeftOutOfDefaults = new HashSet<string>(StringComparer.Ordinal) { "STICK_AXIS_X", "STICK_AXIS_Y" };
 
         // A comment line must not carry control characters (JSM0002).
         private static string Sanitise(string name)

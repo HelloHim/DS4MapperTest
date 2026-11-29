@@ -83,7 +83,7 @@ namespace DS4MapperUnitTests.Jsm
             FakeRuntime runtime = new FakeRuntime(live);
 
             JsmProfileSession session = JsmProfileSession.Open(stored, runtime, runtime);
-            Assert.AreEqual(JsmExporter.Generate(live).Text, session.DraftText);
+            Assert.AreEqual(JsmExporter.GenerateComplete(live).Text, session.DraftText);
             StringAssert.Contains(session.DraftText, "GYRO_SENS = 3");
             Assert.IsTrue(session.IsGeneratedUnsaved);
             Assert.AreEqual(storedBefore, Text(stored), "opening changes nothing");
@@ -107,7 +107,7 @@ namespace DS4MapperUnitTests.Jsm
 
             JsmProfileSession session = JsmProfileSession.Open(stored, runtime, runtime);
             Assert.AreEqual(JsmStoredTextStatus.Present, session.StoredText.Status);
-            Assert.AreEqual(text, session.DraftText);
+            Assert.AreEqual(JsmTextTidy.Complete(text, stored), session.DraftText, "a text written before gets the lines it lacks");
             Assert.IsFalse(session.IsGeneratedUnsaved);
         }
 
@@ -117,10 +117,10 @@ namespace DS4MapperUnitTests.Jsm
             UniversalProfile stored = UiProfile();
             FakeRuntime runtime = new FakeRuntime(null, connected: false);
             JsmProfileSession session = JsmProfileSession.Open(stored, runtime, runtime);
-            Assert.AreEqual(JsmExporter.Generate(stored).Text, session.DraftText);
+            Assert.AreEqual(JsmExporter.GenerateComplete(stored).Text, session.DraftText);
 
             JsmProfileSession noSource = JsmProfileSession.Open(stored, null, null);
-            Assert.AreEqual(JsmExporter.Generate(stored).Text, noSource.DraftText);
+            Assert.AreEqual(JsmExporter.GenerateComplete(stored).Text, noSource.DraftText);
         }
 
         // ---- stored text ----------------------------------------------------------------------------

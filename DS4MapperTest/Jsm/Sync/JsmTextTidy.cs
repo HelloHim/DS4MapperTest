@@ -5,6 +5,7 @@ using DS4MapperTest.Jsm.Translation;
 using DS4MapperTest.Universal.Profiles;
 using Newtonsoft.Json.Linq;
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using System.Text.RegularExpressions;
 
@@ -30,6 +31,35 @@ namespace DS4MapperTest.Jsm.Sync
             string laidOut = JsmccLayout.Normalise(text);
             if (string.Equals(laidOut, text, StringComparison.Ordinal)) return text;
             return SameMeaning(text, laidOut, model) ? laidOut : WithRequiredLines(text);
+        }
+
+        // A text written before the app listed every setting: the lines for the settings it lacks, at their default value, are added and the text is laid out. Only
+        // when that says the same to JoyShockMapper (a default line says what its absence says); otherwise the text is left as it is.
+        internal static string Complete(string text, UniversalProfile model)
+        {
+            text = text ?? string.Empty;
+            try
+            {
+                HashSet<string> present = new HashSet<string>(
+                    JsmDocument.Parse(text, JsmCommandTable.Default).Lines.Select(line => line.CommandKey).Where(key => key != null), StringComparer.OrdinalIgnoreCase);
+                List<string> missing = new List<string>();
+                foreach (string line in JsmExporter.CompleteLines(model))
+                {
+                    string key = JsmDocument.Parse(line, JsmCommandTable.Default).Lines.FirstOrDefault()?.CommandKey;
+                    if (key != null && present.Add(key)) missing.Add(line);
+                }
+
+                if (missing.Count == 0) return text;
+                // A text that is already laid out stays laid out; one with the user's own order and comments keeps them, and the lines go at
+                // its end until the next Apply or save lays it out.
+                string joined = text.TrimEnd() + "\r\n" + string.Join("\r\n", missing) + "\r\n";
+                string candidate = string.Equals(JsmccLayout.Normalise(text), text, StringComparison.Ordinal) ? JsmccLayout.Normalise(joined) : joined;
+                return SameMeaning(text, candidate, model) ? candidate : text;
+            }
+            catch (Exception exception) when (exception is InvalidOperationException || exception is ArgumentException || exception is NullReferenceException)
+            {
+                return text;
+            }
         }
 
         // The required lines that are missing, ahead of the text as it is.
