@@ -825,5 +825,7 @@
                 </DataTemplate>
             </ItemsControl.ItemTemplate>
         </ItemsControl>
+
+        <views:TriggersJsmSettingsControl/>
     </StackPanel>
 </UserControl>

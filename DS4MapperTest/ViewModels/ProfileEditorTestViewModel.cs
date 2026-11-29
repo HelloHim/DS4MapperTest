@@ -680,7 +680,9 @@ namespace DS4MapperTest.ViewModels
             get
             {
                 HashSet<string> placed = new HashSet<string>(
-                    LeftStickJsmSettings.Concat(RightStickJsmSettings).Concat(StickShapeJsmSettings).Concat(MotionStickJsmSettings).Select(row => row.PropertyName));
+                    LeftStickJsmSettings.Concat(RightStickJsmSettings).Concat(StickShapeJsmSettings).Concat(MotionStickJsmSettings)
+                        .Concat(TouchpadJsmSettings).Concat(TouchGridJsmSettings).Concat(TouchStickJsmSettings)
+                        .Concat(GyroBehaviourJsmSettings).Concat(TriggerJsmSettings).Select(row => row.PropertyName));
                 return JsmProfileSettings.Where(row => !placed.Contains(row.PropertyName)).ToList();
             }
         }
@@ -700,6 +702,22 @@ namespace DS4MapperTest.ViewModels
         public IReadOnlyList<JsmProfileSettingRow> MotionStickJsmSettings => JsmSettings(
             nameof(Profile.MotionStickMode), nameof(Profile.MotionRingMode), nameof(Profile.MotionStickInvertX), nameof(Profile.MotionStickInvertY),
             nameof(Profile.MotionDeadZoneInner), nameof(Profile.MotionDeadZoneOuter), nameof(Profile.LeanThreshold));
+
+        // Gyro & Sensitivity: how the controller is held and the OS pointer speed. The Triggers tab: the adaptive triggers.
+        public IReadOnlyList<JsmProfileSettingRow> GyroBehaviourJsmSettings => JsmSettings(
+            nameof(Profile.ControllerOrientation), nameof(Profile.CounterOsMouseSpeed));
+        public IReadOnlyList<JsmProfileSettingRow> TriggerJsmSettings => JsmSettings(
+            nameof(Profile.AdaptiveTrigger), nameof(Profile.LeftTriggerOffset), nameof(Profile.LeftTriggerRange),
+            nameof(Profile.RightTriggerOffset), nameof(Profile.RightTriggerRange));
+
+        // The Touchpad page: the touchpad as a mouse, the touch grid and the touch stick.
+        public IReadOnlyList<JsmProfileSettingRow> TouchpadJsmSettings => JsmSettings(
+            nameof(Profile.TouchpadMode), nameof(Profile.TouchpadSensX), nameof(Profile.TouchpadSensY), nameof(Profile.TouchpadDualStageMode));
+        public IReadOnlyList<JsmProfileSettingRow> TouchGridJsmSettings => JsmSettings(
+            nameof(Profile.TouchGridSizeX), nameof(Profile.TouchGridSizeY));
+        public IReadOnlyList<JsmProfileSettingRow> TouchStickJsmSettings => JsmSettings(
+            nameof(Profile.TouchStickMode), nameof(Profile.TouchRingMode), nameof(Profile.TouchStickInvertX), nameof(Profile.TouchStickInvertY),
+            nameof(Profile.TouchStickRadius), nameof(Profile.TouchDeadZoneInner));
 
         // A mouse mode of the motion stick or the touch stick needs the stick action that holds its speed; any other mode needs none.
         private void JsmProfileSettingChanged()

@@ -37,6 +37,9 @@ namespace DS4MapperUnitTests
                 Assert.IsNotNull(new DS4MapperTest.Views.JsmSettingRowsControl());
                 Assert.IsNotNull(new DS4MapperTest.Views.SticksShapesSettingsControl());
                 Assert.IsNotNull(new DS4MapperTest.Views.SticksMotionSettingsControl());
+                Assert.IsNotNull(new DS4MapperTest.Views.TouchpadJsmSettingsControl());
+                Assert.IsNotNull(new DS4MapperTest.Views.TriggersJsmSettingsControl());
+                Assert.IsNotNull(new DS4MapperTest.Views.GyroJsmSettingsControl());
             });
         }
 
@@ -56,13 +59,21 @@ namespace DS4MapperUnitTests
             Assert.AreEqual(7, viewModel.MotionStickJsmSettings.Count);
 
             HashSet<string> unplaced = viewModel.UnplacedJsmSettings.Select(row => row.PropertyName).ToHashSet();
-            foreach (JsmProfileSettingRow row in viewModel.LeftStickJsmSettings.Concat(viewModel.RightStickJsmSettings)
-                .Concat(viewModel.StickShapeJsmSettings).Concat(viewModel.MotionStickJsmSettings))
+            List<JsmProfileSettingRow> placed = viewModel.LeftStickJsmSettings.Concat(viewModel.RightStickJsmSettings)
+                .Concat(viewModel.StickShapeJsmSettings).Concat(viewModel.MotionStickJsmSettings)
+                .Concat(viewModel.TouchpadJsmSettings).Concat(viewModel.TouchGridJsmSettings).Concat(viewModel.TouchStickJsmSettings)
+                .Concat(viewModel.GyroBehaviourJsmSettings).Concat(viewModel.TriggerJsmSettings).ToList();
+            foreach (JsmProfileSettingRow row in placed)
             {
-                Assert.IsFalse(unplaced.Contains(row.PropertyName), row.PropertyName + " is on the Sticks page, not listed twice");
+                Assert.IsFalse(unplaced.Contains(row.PropertyName), row.PropertyName + " is on its page, not listed twice");
             }
 
-            Assert.AreEqual(viewModel.JsmProfileSettings.Count, unplaced.Count + 3 + 3 + 5 + 7, "every setting is on exactly one page");
+            Assert.AreEqual(placed.Count, placed.Select(row => row.PropertyName).Distinct().Count(), "no setting is on two pages");
+            Assert.AreEqual(viewModel.JsmProfileSettings.Count, unplaced.Count + placed.Count, "every setting is on exactly one page");
+            Assert.AreEqual(0, unplaced.Count, "nothing is left for a dump card: " + string.Join(", ", unplaced));
+            Assert.AreEqual(4, viewModel.TouchpadJsmSettings.Count);
+            Assert.AreEqual(2, viewModel.TouchGridJsmSettings.Count);
+            Assert.AreEqual(6, viewModel.TouchStickJsmSettings.Count);
         }
 
         [TestMethod]

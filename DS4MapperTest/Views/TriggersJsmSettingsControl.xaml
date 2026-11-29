@@ -1,0 +1,26 @@
+<UserControl x:Class="DS4MapperTest.Views.TriggersJsmSettingsControl"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:views="clr-namespace:DS4MapperTest.Views">
+    <UserControl.Resources>
+        <BooleanToVisibilityConverter x:Key="BoolToVis"/>
+    </UserControl.Resources>
+    <Border Style="{StaticResource JsmccCardBorder}" Margin="0,12,0,0">
+        <StackPanel>
+            <TextBlock Text="Adaptive triggers" Style="{StaticResource JsmccSectionTitle}"/>
+            <TextBlock Text="Lets a DualSense's triggers resist the way the trigger mode says. A profile written as JoyShockMapper text turns this on."
+                       Style="{StaticResource JsmccMutedText}" Margin="0,6,16,0" TextWrapping="Wrap"/>
+            <StackPanel Margin="0,10,0,0" Visibility="{Binding CanCalibrateTriggers, Converter={StaticResource BoolToVis}}">
+                <TextBlock Text="Calibrate DualSense triggers" Style="{StaticResource JsmccLabelText}"/>
+                <TextBlock Text="Press each trigger softly until you just feel the resistance, then through its range, and the offsets and ranges below are set. Press HOME on the controller to abandon."
+                           Style="{StaticResource JsmccMutedText}" Margin="0,3,16,0" TextWrapping="Wrap"/>
+                <StackPanel Orientation="Horizontal" Margin="0,6,0,0">
+                    <Button Content="Calibrate triggers" Click="CalibrateButton_Click" Style="{StaticResource JsmccButtonStyle}"/>
+                    <Button Content="Stop" Click="StopButton_Click" Style="{StaticResource JsmccButtonStyle}" Margin="8,0,0,0"/>
+                </StackPanel>
+                <TextBlock Text="{Binding TriggerCalibrationStatus}" Style="{StaticResource JsmccMutedText}" Margin="0,6,0,0" TextWrapping="Wrap"/>
+            </StackPanel>
+            <views:JsmSettingRowsControl Rows="{Binding TriggerJsmSettings}"/>
+        </StackPanel>
+    </Border>
+</UserControl>

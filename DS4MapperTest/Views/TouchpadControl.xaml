@@ -329,6 +329,9 @@
                         UseClickTerminology="{Binding UsesPlayStationTouchpadClickNames}"/>
                 </StackPanel>
             </TabItem>
+            <TabItem Header="Grid &amp; Touch Stick">
+                <views:TouchpadJsmSettingsControl/>
+            </TabItem>
         </TabControl>
     </ScrollViewer>
 </UserControl>

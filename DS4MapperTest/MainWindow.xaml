@@ -965,6 +965,7 @@
                                                                         PanelTitle="Gyro Action"
                                                                         PanelDescription="Choose what the gyro outputs. Output direction, invert, sensitivity, and noise steadying are tuned below and in the neighbouring tabs."/>
                                                 <views:GyroOutputControl Margin="0,10,0,0"/>
+                                                <views:GyroJsmSettingsControl/>
                                             </StackPanel>
                                         </ScrollViewer>
                                     </TabItem>
@@ -1304,54 +1305,6 @@
                                                     Click="ApplyOutputControllerButton_Click"
                                                     Style="{StaticResource JsmccButtonStyle}"/>
                                         </StackPanel>
-                                    </StackPanel>
-                                </Border>
-
-                                <Border Style="{StaticResource JsmccCardBorder}">
-                                    <StackPanel>
-                                        <TextBlock Text="JoyShockMapper Settings" Style="{StaticResource JsmccSectionTitle}"/>
-                                        <TextBlock Text="The profile wide JoyShockMapper settings that have no page of their own: the stick axes and rings, the touchpad, the touch and motion sticks, the wind and angle-to stick modes and the DualSense triggers. They are the same settings the JoyShockMapper text editor reads and writes."
-                                                   Style="{StaticResource JsmccMutedText}"
-                                                   Margin="0,6,16,0"
-                                                   TextWrapping="Wrap"/>
-                                        <StackPanel Margin="0,10,0,0" Visibility="{Binding CanCalibrateTriggers, Converter={StaticResource BoolToVis}}">
-                                            <TextBlock Text="Calibrate DualSense triggers" Style="{StaticResource OtherSettingLabel}"/>
-                                            <TextBlock Text="JoyShockMapper's CALIBRATE_TRIGGERS: press each trigger softly until you just feel the resistance, then through its range, and the offsets and ranges below are set. Press HOME on the controller to abandon."
-                                                       Style="{StaticResource JsmccMutedText}" Margin="0,3,16,0" TextWrapping="Wrap"/>
-                                            <StackPanel Orientation="Horizontal" Margin="0,6,0,0">
-                                                <Button Content="Calibrate triggers" Click="CalibrateTriggersButton_Click" Style="{StaticResource JsmccButtonStyle}"/>
-                                                <Button Content="Stop" Click="StopCalibrateTriggersButton_Click" Style="{StaticResource JsmccButtonStyle}" Margin="8,0,0,0"/>
-                                            </StackPanel>
-                                            <TextBlock Text="{Binding TriggerCalibrationStatus}" Style="{StaticResource JsmccMutedText}" Margin="0,6,0,0" TextWrapping="Wrap"/>
-                                        </StackPanel>
-                                        <ItemsControl ItemsSource="{Binding UnplacedJsmSettings}" Margin="0,6,0,0">
-                                            <ItemsControl.ItemTemplate>
-                                                <DataTemplate>
-                                                    <Grid Margin="0,8,0,0" ToolTip="{Binding Command}">
-                                                        <Grid.ColumnDefinitions>
-                                                            <ColumnDefinition Width="*"/>
-                                                            <ColumnDefinition Width="180"/>
-                                                        </Grid.ColumnDefinitions>
-                                                        <StackPanel>
-                                                            <TextBlock Text="{Binding Title}" Style="{StaticResource OtherSettingLabel}"/>
-                                                            <TextBlock Text="{Binding Help}" Style="{StaticResource JsmccMutedText}" Margin="0,3,16,0" TextWrapping="Wrap"/>
-                                                        </StackPanel>
-                                                        <hc:NumericUpDown Grid.Column="1" VerticalAlignment="Center"
-                                                                          Minimum="{Binding Minimum}" Maximum="{Binding Maximum}" Increment="{Binding Increment}" DecimalPlaces="2"
-                                                                          Visibility="{Binding IsNumber, Converter={StaticResource BoolToVis}}"
-                                                                          Value="{Binding NumberValue, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"/>
-                                                        <ComboBox Grid.Column="1" VerticalAlignment="Center"
-                                                                  ItemsSource="{Binding Choices}"
-                                                                  SelectedItem="{Binding ChoiceValue, Mode=TwoWay}"
-                                                                  Style="{StaticResource JsmccComboBoxStyle}"
-                                                                  Visibility="{Binding IsChoice, Converter={StaticResource BoolToVis}}"/>
-                                                        <CheckBox Grid.Column="1" VerticalAlignment="Center" HorizontalAlignment="Right"
-                                                                  IsChecked="{Binding BoolValue, Mode=TwoWay}"
-                                                                  Visibility="{Binding IsToggle, Converter={StaticResource BoolToVis}}"/>
-                                                    </Grid>
-                                                </DataTemplate>
-                                            </ItemsControl.ItemTemplate>
-                                        </ItemsControl>
                                     </StackPanel>
                                 </Border>
 
