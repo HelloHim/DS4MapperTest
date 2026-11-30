@@ -19,7 +19,8 @@ namespace DS4MapperTest.Views
         private bool snapshotHadFunctionsChange;
         private bool profileWasDirty;
 
-        public event EventHandler Applied;
+        // Edits made here go live as they are made, like a quick bind, so there is no
+        // Apply step: closing the editor keeps them and only Cancel (or Escape) undoes them.
         public event EventHandler Cancelled;
 
         public InlineOutputBindingEditorControl()
@@ -62,11 +63,6 @@ namespace DS4MapperTest.Views
         {
             RestoreSnapshot();
             Cancelled?.Invoke(this, EventArgs.Empty);
-        }
-
-        private void ApplyButton_Click(object sender, RoutedEventArgs e)
-        {
-            Applied?.Invoke(this, EventArgs.Empty);
         }
 
         private void CancelButton_Click(object sender, RoutedEventArgs e)

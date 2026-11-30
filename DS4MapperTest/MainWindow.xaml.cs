@@ -3180,7 +3180,7 @@ namespace DS4MapperTest
             HideSaveStatusPill(animate: false);
             EditorViewState viewState = EditorViewState.Capture(this);
             int reopenInlineEditorIndex = InlineBindingEditorService.GetOpenQuickBindIndex(this);
-            InlineBindingEditorService.CloseAny();
+            InlineBindingEditorService.CloseAny(cancel: true);
             ExitRenameSetMode();
             ExitRenameLayerMode();
 

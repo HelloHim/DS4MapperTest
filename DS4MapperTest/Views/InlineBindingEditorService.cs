@@ -19,18 +19,19 @@ namespace DS4MapperTest.Views
         {
             if (host == null || context == null) return;
 
+            // Closing the editor keeps what was set in it, the same as a quick bind does.
+            // Only the editor's Cancel button or Escape undoes the edit.
             if (activeHost == host)
             {
-                CloseActive(refresh, cancel: true);
+                CloseActive(refresh, cancel: false);
                 return;
             }
 
-            CloseActive(null, cancel: true);
+            CloseActive(null, cancel: false);
 
             InlineOutputBindingEditorControl editor = new InlineOutputBindingEditorControl();
             editor.PostInit(context.Mapper, context.Action, context.Func, title,
                 context.OutputIndex ?? 0);
-            editor.Applied += (_, _) => CloseHost(host, refresh);
             editor.Cancelled += (_, _) => CloseHost(host, refresh);
 
             host.Content = editor;
@@ -40,9 +41,11 @@ namespace DS4MapperTest.Views
             activeOpener = opener;
         }
 
-        public static void CloseAny()
+        // Keeps the open editor's edits unless cancel is set, which discarding the
+        // profile's changes needs.
+        public static void CloseAny(bool cancel = false)
         {
-            CloseActive(null, cancel: true);
+            CloseActive(null, cancel);
         }
 
         // Saving rebuilds the whole editor, which closes any open inline editor. These let the
