@@ -71,6 +71,7 @@ namespace DS4MapperTest
         private bool isSavingProfile;
         private bool isTogglingService;
         private DispatcherTimer gyroCalibrationStatusTimer;
+        private DispatcherTimer physicalMouseCountersTimer;
         private bool isDirtyClosePromptActive;
         private DispatcherTimer saveStatusHideTimer;
         private DispatcherTimer deleteActiveProfileWarningHideTimer;
@@ -167,6 +168,11 @@ namespace DS4MapperTest
             manager.PhysicalMouseStatusChanged += BackendManager_PhysicalMouseStatusChanged;
             LoadPhysicalMouseSettings();
             _ = RefreshPhysicalMouseListAsync();
+            // Shows how many reports of the selected mouse were captured and how many were passed to the mouse output,
+            // so a game that stops the forwarding shows which side stopped.
+            physicalMouseCountersTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
+            physicalMouseCountersTimer.Tick += (_, _) => UpdatePhysicalMouseCounters();
+            physicalMouseCountersTimer.Start();
             noDeviceHint.Visibility = Visibility.Visible;
             actionContextRow.IsEnabled = false;
             gyroCalibrationStatusTimer = new DispatcherTimer
@@ -575,6 +581,15 @@ namespace DS4MapperTest
                 _ => manager?.IsRunning == true ? "Status: Disabled" : "Status: Capture stopped",
             };
             physicalMouseStatusText.Text = status;
+        }
+
+        private void UpdatePhysicalMouseCounters()
+        {
+            BackendManager manager = (App.Current as App)?.Manager;
+            bool show = manager != null && manager.PhysicalMouseStatus != PhysicalMouseServiceStatus.Disabled;
+            physicalMouseCountersText.Visibility = show ? Visibility.Visible : Visibility.Collapsed;
+            if (!show) return;
+            physicalMouseCountersText.Text = $"Reports received: {manager.PhysicalMouseReportsReceived:N0}    Forwarded: {manager.PhysicalMouseReportsForwarded:N0}";
         }
 
         public async void StartCheckProcess()

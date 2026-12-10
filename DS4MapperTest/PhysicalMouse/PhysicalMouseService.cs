@@ -38,6 +38,8 @@ namespace DS4MapperTest.PhysicalMouse
     {
         public PhysicalMouseServiceStatus Status { get; private set; } = PhysicalMouseServiceStatus.Disabled;
         public event EventHandler StatusChanged;
+        public long ReportsReceived => forwarder.ReportsReceived;
+        public long ReportsForwarded => forwarder.ReportsForwarded;
 
         private readonly RawMouseCaptureDevice capture = new RawMouseCaptureDevice();
         private readonly PhysicalMouseForwarder forwarder;

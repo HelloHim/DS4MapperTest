@@ -75,6 +75,8 @@ namespace DS4MapperTest
         // capture -> FakerInput wiring.
         private readonly PhysicalMouseService physicalMouseService = new PhysicalMouseService();
         public PhysicalMouseServiceStatus PhysicalMouseStatus => physicalMouseService.Status;
+        public long PhysicalMouseReportsReceived => physicalMouseService.ReportsReceived;
+        public long PhysicalMouseReportsForwarded => physicalMouseService.ReportsForwarded;
         private readonly HidHideVisibilityManager hidHideVisibilityManager;
         private UniversalMappingRuntime universalMappingRuntime;
         private Thread universalMappingThread;

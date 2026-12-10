@@ -730,6 +730,12 @@
                                                                    Style="{StaticResource JsmccMutedText}"
                                                                    TextWrapping="Wrap"
                                                                    Margin="0,10,0,0"/>
+                                                        <TextBlock x:Name="physicalMouseCountersText"
+                                                                   Style="{StaticResource JsmccMutedText}"
+                                                                   TextWrapping="Wrap"
+                                                                   Visibility="Collapsed"
+                                                                   ToolTip="Received: reports of the selected mouse that were captured. Forwarded: reports passed on to the mouse output. If both stop while a game is open, the game is hiding the mouse from capture."
+                                                                   Margin="0,4,0,0"/>
                                                         <TextBlock x:Name="physicalMouseValidationText"
                                                                    Foreground="{DynamicResource JsmccDangerTextBrush}"
                                                                    TextWrapping="Wrap"
