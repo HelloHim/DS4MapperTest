@@ -57,9 +57,10 @@ namespace DS4MapperUnitTests.Jsm
         }
 
         [TestMethod]
-        public void Press_Turbo_IsUiOnly()
+        public void Press_Turbo_IsExact_AtTurboPeriod()
         {
-            AssertUiOnly(P(F("NormalPress", K("A"), "{\"TurboEnabled\":true,\"TurboDurationMs\":80}")), "turbo starts at the press");
+            AssertExact(P(F("NormalPress", K("A"), "{\"TurboEnabled\":true,\"TurboDurationMs\":80}")), "A+");
+            AssertUiOnly(P(F("NormalPress", K("A"), "{\"TurboEnabled\":true,\"TurboDurationMs\":100}")), "differs from TURBO_PERIOD 80");
         }
 
         [TestMethod]
@@ -117,12 +118,13 @@ namespace DS4MapperUnitTests.Jsm
         }
 
         [TestMethod]
-        public void Hold_Turbo_IsExact_AtTurboPeriod()
+        public void Hold_Turbo_IsUiOnly_AndInstantTapIsExact()
         {
-            // Hold Press turbo now follows JSM K+ with Repeat Time as TURBO_PERIOD (JsmTurboParityTests).
-            AssertExact(P(F("HoldPress", K("E"), "{\"HoldTime\":150,\"TurboEnabled\":true,\"TurboDurationMs\":80}")), "E+");
-            AssertUiOnly(P(F("HoldPress", K("E"), "{\"HoldTime\":150,\"TurboEnabled\":true,\"TurboDurationMs\":100}")), "differs from TURBO_PERIOD 80");
-            AssertUiOnly(P(F("HoldPress", K("E"), "{\"HoldTime\":150,\"TurboEnabled\":true,\"TurboDurationMs\":80,\"Toggle\":true}")), "toggled turbo hold");
+            // K+ is the regular press with turbo now (an intended difference from JSM: it starts at the press), so a
+            // Hold Press with turbo has no JSM form.
+            AssertUiOnly(P(F("HoldPress", K("E"), "{\"HoldTime\":150,\"TurboEnabled\":true,\"TurboDurationMs\":80}")), "a hold press with turbo has no JSM form");
+            AssertExact(P(F("HoldPress", K("E"), "{\"HoldTime\":150,\"InstantTap\":true}")), "!E_");
+            AssertUiOnly(P(F("HoldPress", K("E"), "{\"HoldTime\":150,\"InstantTap\":true,\"Toggle\":true}")), "toggled instant tap");
         }
 
         [TestMethod]
@@ -193,7 +195,14 @@ namespace DS4MapperUnitTests.Jsm
         [TestMethod]
         public void Start_OtherDuration_IsUiOnly()
         {
-            AssertUiOnly(P(F("StartPress", K("K"))), "instant press lasts 30 ms");
+            AssertUiOnly(P(F("StartPress", K("K"), "{\"DurationMs\":30}")), "instant press lasts 30 ms");
+        }
+
+        [TestMethod]
+        public void Start_NewlyCreated_IsBangWithNoDurationSetting()
+        {
+            // A Start/Instant Press made in the UI has JSM's fixed 40 ms, so it is exact.
+            AssertExact(P(F("StartPress", K("K"))), "!K\\");
         }
 
         [TestMethod]
@@ -438,11 +447,15 @@ namespace DS4MapperUnitTests.Jsm
                 slot.ToString());
 
             JsmButtonSlot turbo = JsmButtonSlot.FromBinding(JsmBindingValueParser.Parse("F+").Value, null, out problems);
-            Assert.AreEqual("Hold[F] turbo time jsm period jsm", turbo.ToString());
-            Assert.AreEqual("Hold[F] turbo time 150 period 80", turbo.Resolve(JsmTimingSettings.JsmDefaults).ToString());
+            Assert.AreEqual("Press[F] turbo period jsm", turbo.ToString());
+            Assert.AreEqual("Press[F] turbo period 80", turbo.Resolve(JsmTimingSettings.JsmDefaults).ToString());
 
-            // D_ and F+ would need one HoldPress with and without turbo.
-            JsmButtonSlot.FromBinding(JsmBindingValueParser.Parse("D_ F+").Value, null, out problems);
+            JsmButtonSlot instant = JsmButtonSlot.FromBinding(JsmBindingValueParser.Parse("!G+ !H_").Value, null, out problems);
+            Assert.AreEqual(0, problems.Count, string.Join("; ", problems));
+            Assert.AreEqual("Start[G] turbo time jsm period jsm | Hold[H] instant time jsm", instant.ToString());
+
+            // D_ and !D_ would need one HoldPress with and without instant tap.
+            JsmButtonSlot.FromBinding(JsmBindingValueParser.Parse("D_ !E_").Value, null, out problems);
             Assert.AreEqual(1, problems.Count);
         }
 
@@ -450,7 +463,7 @@ namespace DS4MapperUnitTests.Jsm
         public void FromBinding_ReportsWhatHasNoAppFunc()
         {
             JsmButtonSlot.FromBinding(JsmBindingValueParser.Parse("CALIBRATE -K !L_ GYRO_OFF").Value, null, out IReadOnlyList<string> problems);
-            Assert.AreEqual(4, problems.Count, string.Join("; ", problems));
+            Assert.AreEqual(3, problems.Count, string.Join("; ", problems));
         }
 
         // Every exact read parses back, through the text, to the value it came

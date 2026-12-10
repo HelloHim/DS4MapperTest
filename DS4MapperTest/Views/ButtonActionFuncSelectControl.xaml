@@ -13,7 +13,7 @@
                 <ComboBoxItem>None - Remove</ComboBoxItem>
                 <ComboBoxItem>Normal Press</ComboBoxItem>
                 <ComboBoxItem>Hold Press</ComboBoxItem>
-                <ComboBoxItem>Start Press</ComboBoxItem>
+                <ComboBoxItem>Start/Instant Press</ComboBoxItem>
                 <ComboBoxItem>Distance</ComboBoxItem>
                 <ComboBoxItem>Chorded Press</ComboBoxItem>
                 <ComboBoxItem>Release Press</ComboBoxItem>

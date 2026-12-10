@@ -52,7 +52,7 @@ namespace DS4MapperTest.Jsm.Commands
             text.Append("- Triggers: any negative threshold enables hair trigger. The app does not turn hair trigger off on DualSense when adaptive triggers are on, because adaptive trigger commands are not supported.\n");
             text.Append("- Triggers: text thresholds from 0 up to (but not including) 0.02 apply as 0.02, with Info JSM0404; the typed text stays unchanged. Lower non-negative UI values stay UI-only.\n");
             text.Append("- Triggers: threshold and skip delay are global in the text. Apply writes every text-readable trigger that uses the setting. Unequal UI values keep their left-first consensus for reporting, but generation omits the shared line so applying the generated text cannot change either trigger.\n");
-            text.Append("- Trigger setting mode shifts are not applied yet. CALIBRATE_TRIGGERS is preserved without a text mapping.\n");
+            text.Append("- CALIBRATE_TRIGGERS is preserved without a text mapping.\n");
             text.Append("\n");
             foreach (string note in KnownDifferences)
             {
@@ -107,7 +107,7 @@ namespace DS4MapperTest.Jsm.Commands
             "MOTION_STICK_MODE and TOUCH_STICK_MODE run the virtual stick modes: LEFT_STICK and RIGHT_STICK, the angle-to and wind modes and, for the motion stick, LEFT_STEER_X and RIGHT_STEER_X (leaning steers). " +
                 "STICK_POWER is 1 for them (the two sticks have no action to keep it). The directions (MUP and the like) belong to NO_MOUSE, INNER_RING and OUTER_RING only, as in JSM-CC; a stick in another mode keeps its direction lines aside, so that a mode shift into NO_MOUSE finds them. " +
                 "A touch stick whose finger is not down adds nothing to LEFT_STICK or RIGHT_STICK; JSM-CC's idle second touch stick would centre the virtual stick every poll, so one finger could never drive it. " +
-                "The mouse modes (AIM, FLICK, MOUSE_RING and the others) of the motion and touch sticks are not run; they have no stick action to take the sensitivity from.",
+                "",
             "COUNTER_OS_MOUSE_SPEED divides the gyro, AIM stick, flick stick and hybrid aim mouse motion by Windows' pointer speed " +
                 "(read when the profile starts); the touchpad and the other mouse outputs are not divided, as in JoyShockMapper.",
             "STICK_ACCELERATION_RATE and STICK_ACCELERATION_CAP are the Joystick Mouse's (AIM) acceleration: while the stick is fully tilted " +
@@ -204,8 +204,7 @@ namespace DS4MapperTest.Jsm.Commands
                 "(PS_PAD_CLICK). GRID_AND_STICK and MOUSE are JoyShockMapper's touchpad (see Touchpad).",
             "RUMBLE: the app's vibration option. The game's rumble on the virtual controller (Xbox 360, DualShock 4, DualSense Edge, Switch " +
                 "Pro Controller 2) is relayed to the physical controller through SDL; a controller SDL reports without rumble motors, and the " +
-                "Steam Controller's own backend (trackpad haptics, no motors), cannot rumble, and the Other page says why. The ANGLE_TO, WIND and STEER " +
-                "stick modes are not supported yet.",
+                "Steam Controller's own backend (trackpad haptics, no motors), cannot rumble, and the Other page says why.",
             "Text layout: an Apply, a save and a generated text lay the script out as JSM_custom_curve's editor does (JsmccLayout, a port of " +
                 "JSM_GUI's configSerializer.ts): RESET_MAPPINGS, TELEMETRY_ENABLED = ON and TELEMETRY_PORT = 8974 first in every text, then each " +
                 "line under its fixed heading, whatever order it was typed in. The two TELEMETRY lines do nothing in the app. A comment on a line " +
@@ -227,8 +226,8 @@ namespace DS4MapperTest.Jsm.Commands
                 "and 1000 Hz).",
             "NO_MOUSE: the app holds two directions over a whole number of degrees (37), JoyShockMapper over 36.87; the two " +
                 "directions start 0.065 degrees earlier at each of the eight edges.",
-            "Buttons: toggles (^), turbo (K+), simultaneous presses (A+B) and double presses (N,N) follow JoyShockMapper's " +
-                "digital button state machine. Within one input poll: a hold, and a turbo's first lift, happen when a poll sees " +
+            "Buttons: toggles (^), simultaneous presses (A+B) and double presses (N,N) follow JoyShockMapper's " +
+                "digital button state machine. Within one input poll: a hold happens when a poll sees " +
                 "HOLD_PRESS_TIME rather than more than it; a tap or instant pulse lasts 40 ms rather than 41; a simultaneous pair " +
                 "is decided in the poll of the second press, where JoyShockMapper (which polls L before R) can take one more poll.",
             "Buttons: JoyShockMapper lets go of a toggled key whenever any binding lets go of that key. The app does this within " +
@@ -244,6 +243,39 @@ namespace DS4MapperTest.Jsm.Commands
                 "typed the other way round applies the same; a later change made in the app is written to a new line.",
             "Buttons: \"A+B = NONE\" removes the pair from both buttons. JoyShockMapper removes it from A but leaves B a pair " +
                 "that does nothing, which still holds B's own binding back for SIM_PRESS_WINDOW.",
+            "INTENDED DIFFERENCE, turbo (K+, ^K+, !K+): JoyShockMapper waits HOLD_PRESS_TIME after the press and then lifts the key for 40 ms every " +
+                "TURBO_PERIOD. The app starts at the press and TURBO_PERIOD is the length of each phase: the key is down for TURBO_PERIOD ms, up for " +
+                "TURBO_PERIOD ms, and so on, and it goes up the moment the button is released, in either phase. K+ is the app's regular press with " +
+                "turbo, !K+ its Start/Instant Press with turbo (each period begins with a 40 ms tap, then the key stays up), and a chord can carry K+ " +
+                "(\"-,S = SPACE+\"). ^K+ does not latch, as in JoyShockMapper (it flips the key on every turbo tick while the button is held): the " +
+                "toggle is only kept in the spelling and nothing is left held after the release. A Hold Press with turbo (the app's own, which starts " +
+                "after the hold) has no text form any more; it stays in the app.",
+            "Buttons: !K_ is the Hold Press with Instant Tap: after HOLD_PRESS_TIME the key gets one 40 ms tap instead of being held. A toggled " +
+                "!K_ has no JoyShockMapper spelling and stays in the app. The Instant Tap switch is on the Hold Press settings of the Shared " +
+                "Keybinds page and of the D-pad, stick and trigger Keybinds pages.",
+            "Defaults: a Hold Press made in the editor starts at HOLD_PRESS_TIME 150 ms and a turbo at TURBO_PERIOD 80 ms (the loader's default of a saved " +
+                "profile that left the hold time out stays 450 ms, so existing profiles keep their hold time). A Start/Instant Press lasts 40 ms.",
+            "INTENDED DIFFERENCE, per-button times: JoyShockMapper has one HOLD_PRESS_TIME and one TURBO_PERIOD and a chord line of them changes the " +
+                "global value while that button is held. The app keeps a time on each button's own funcs, so \"S,HOLD_PRESS_TIME = 300\" and " +
+                "\"S,TURBO_PERIOD = 40\" also set the hold time and the turbo time of S's own binding, and they apply to S's own press whether or not " +
+                "S was held when the press began. The lines go directly below the binding, and on a bind that is itself chorded (\"R,S = SPACE+\") the " +
+                "chord button's line (\"R,TURBO_PERIOD = 40\") is the time. Holding S does not change any other button's timing: a line of a button " +
+                "whose own binding uses that time is its own time only, and the mode shift engine skips it (a line of a button whose binding does " +
+                "not use the time is still JoyShockMapper's mode shift). The Keybinds page writes a button's line whenever its Hold Press or Turbo is " +
+                "on (150 and 80 by default) and removes it when it is off; deleting the line in the text puts the button back on the global time. " +
+                "Buttons that cannot hold a mode shift (the D-pad, the stick directions and rings, TOUCH, MIC and T1 to T25) have no line: their " +
+                "times stay in the app and the page says so. Only the Shared Keybinds page (face buttons, bumpers, stick clicks, Back, Start, Home) " +
+                "writes the line from the UI today; on the D-pad, stick and trigger pages a time typed in the text is applied but a time set in the " +
+                "UI is not written to the text. A hold time must be above SIM_PRESS_WINDOW.",
+            "Buttons: -K (Release only) sends only a key up for each of its keys when its button is pressed and clears every toggle of those keys, " +
+                "on any button, as JoyShockMapper's release action does. It never presses, and a key another button still holds goes up and stays " +
+                "up until something presses it again. It is its own binding on the Keybinds pages (\"Release only\") and is not the release press " +
+                "(\"/\"), which fires when the button is released. A \"-\" is the release modifier only in front of a key name: \"-,S\" is the Back " +
+                "button as a chord. It cannot be combined with an event other than the start press.",
+            "Not supported yet (valid JoyShockMapper that is reported and not applied): a diagonal press (A*B), the tap, hold, " +
+                "instant and turbo items of a chord, a double press and a simultaneous press, more than one chord on a button, chords started by the " +
+                "D-pad, a stick direction, TOUCH, MIC, T1 to T25 or a ring, includes and OnReset.txt, and a different set of held-button gyro " +
+                "sensitivity values for each of two buttons.",
         };
 
         private static string StepOrReason(JsmCommandInfo info)

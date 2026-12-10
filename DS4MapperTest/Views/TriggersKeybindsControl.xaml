@@ -38,6 +38,10 @@
                         <Border Style="{StaticResource TriggerChipBorder}" Visibility="{Binding SupportsToggle, Converter={StaticResource BoolToVis}}">
                             <StackPanel Orientation="Horizontal"><TextBlock Text="Toggle" Style="{StaticResource TriggerControlLabel}"/><CheckBox IsChecked="{Binding ToggleEnabled}" Style="{StaticResource JsmccToggleStyle}" VerticalAlignment="Center"/></StackPanel>
                         </Border>
+                        <Border Style="{StaticResource TriggerChipBorder}" Visibility="{Binding SupportsInstantTap, Converter={StaticResource BoolToVis}}">
+                            <StackPanel Orientation="Horizontal"><TextBlock Text="Instant Tap" Style="{StaticResource TriggerControlLabel}"/><CheckBox IsChecked="{Binding InstantTap}" Style="{StaticResource JsmccToggleStyle}" VerticalAlignment="Center"/></StackPanel>
+                        </Border>
+
                         <Border Style="{StaticResource TriggerChipBorder}" Visibility="{Binding SupportsTurbo, Converter={StaticResource BoolToVis}}">
                             <StackPanel Orientation="Horizontal"><TextBlock Text="Turbo" Style="{StaticResource TriggerControlLabel}"/><CheckBox IsChecked="{Binding TurboEnabled}" Style="{StaticResource JsmccToggleStyle}" VerticalAlignment="Center"/></StackPanel>
                         </Border>
@@ -197,9 +201,13 @@
                                                           Tag="SimultaneousPress"
                                                           IsEnabled="{Binding PlacementTarget.DataContext.CanAddSimultaneousPress, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
                                                           Click="AddExtraBindingMenuItem_Click"/>
-                                                <MenuItem Header="Start Press"
+                                                <MenuItem Header="Start/Instant Press"
                                                           Tag="Start"
                                                           IsEnabled="{Binding PlacementTarget.DataContext.CanAddStartPress, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
+                                                          Click="AddExtraBindingMenuItem_Click"/>
+                                                <MenuItem Header="Release only"
+                                                          Tag="ReleaseOnly"
+                                                          IsEnabled="{Binding PlacementTarget.DataContext.CanAddReleaseOnly, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
                                                           Click="AddExtraBindingMenuItem_Click"/>
                                                 <MenuItem Header="Release Press"
                                                           Tag="Release"
@@ -268,6 +276,16 @@
                                                             <StackPanel Orientation="Horizontal">
                                                                 <TextBlock Text="Toggle" Style="{StaticResource TriggerControlLabel}"/>
                                                                 <CheckBox IsChecked="{Binding ToggleEnabled}"
+                                                                          Style="{StaticResource JsmccToggleStyle}"
+                                                                          VerticalAlignment="Center"/>
+                                                            </StackPanel>
+                                                        </Border>
+
+                                                        <Border Style="{StaticResource TriggerChipBorder}"
+                                                                Visibility="{Binding SupportsInstantTap, Converter={StaticResource BoolToVis}}">
+                                                            <StackPanel Orientation="Horizontal">
+                                                                <TextBlock Text="Instant Tap" Style="{StaticResource TriggerControlLabel}"/>
+                                                                <CheckBox IsChecked="{Binding InstantTap}"
                                                                           Style="{StaticResource JsmccToggleStyle}"
                                                                           VerticalAlignment="Center"/>
                                                             </StackPanel>
@@ -524,7 +542,8 @@
                                                             <MenuItem Header="Double Press" Tag="Double" Click="AddExtraBindingMenuItem_Click" IsEnabled="{Binding PlacementTarget.DataContext.CanAddDoublePress, RelativeSource={RelativeSource AncestorType=ContextMenu}}"/>
                                                             <MenuItem Header="Chorded Press" Tag="Chorded" Click="AddExtraBindingMenuItem_Click" IsEnabled="{Binding PlacementTarget.DataContext.CanAddChordedPress, RelativeSource={RelativeSource AncestorType=ContextMenu}}"/>
                                                             <MenuItem Header="Simultaneous Press" Tag="SimultaneousPress" Click="AddExtraBindingMenuItem_Click" IsEnabled="{Binding PlacementTarget.DataContext.CanAddSimultaneousPress, RelativeSource={RelativeSource AncestorType=ContextMenu}}"/>
-                                                            <MenuItem Header="Start Press" Tag="Start" Click="AddExtraBindingMenuItem_Click" IsEnabled="{Binding PlacementTarget.DataContext.CanAddStartPress, RelativeSource={RelativeSource AncestorType=ContextMenu}}"/>
+                                                            <MenuItem Header="Start/Instant Press" Tag="Start" Click="AddExtraBindingMenuItem_Click" IsEnabled="{Binding PlacementTarget.DataContext.CanAddStartPress, RelativeSource={RelativeSource AncestorType=ContextMenu}}"/>
+                                                            <MenuItem Header="Release only" Tag="ReleaseOnly" Click="AddExtraBindingMenuItem_Click" IsEnabled="{Binding PlacementTarget.DataContext.CanAddReleaseOnly, RelativeSource={RelativeSource AncestorType=ContextMenu}}"/>
                                                             <MenuItem Header="Release Press" Tag="Release" Click="AddExtraBindingMenuItem_Click" IsEnabled="{Binding PlacementTarget.DataContext.CanAddReleasePress, RelativeSource={RelativeSource AncestorType=ContextMenu}}"/>
                                                         </ContextMenu></Button.ContextMenu>
                                                     </Button>
@@ -543,7 +562,8 @@
                                                             <MenuItem Header="Double Press" Tag="Double" Click="AddExtraBindingMenuItem_Click" IsEnabled="{Binding PlacementTarget.DataContext.CanAddDoublePress, RelativeSource={RelativeSource AncestorType=ContextMenu}}"/>
                                                             <MenuItem Header="Chorded Press" Tag="Chorded" Click="AddExtraBindingMenuItem_Click" IsEnabled="{Binding PlacementTarget.DataContext.CanAddChordedPress, RelativeSource={RelativeSource AncestorType=ContextMenu}}"/>
                                                             <MenuItem Header="Simultaneous Press" Tag="SimultaneousPress" Click="AddExtraBindingMenuItem_Click" IsEnabled="{Binding PlacementTarget.DataContext.CanAddSimultaneousPress, RelativeSource={RelativeSource AncestorType=ContextMenu}}"/>
-                                                            <MenuItem Header="Start Press" Tag="Start" Click="AddExtraBindingMenuItem_Click" IsEnabled="{Binding PlacementTarget.DataContext.CanAddStartPress, RelativeSource={RelativeSource AncestorType=ContextMenu}}"/>
+                                                            <MenuItem Header="Start/Instant Press" Tag="Start" Click="AddExtraBindingMenuItem_Click" IsEnabled="{Binding PlacementTarget.DataContext.CanAddStartPress, RelativeSource={RelativeSource AncestorType=ContextMenu}}"/>
+                                                            <MenuItem Header="Release only" Tag="ReleaseOnly" Click="AddExtraBindingMenuItem_Click" IsEnabled="{Binding PlacementTarget.DataContext.CanAddReleaseOnly, RelativeSource={RelativeSource AncestorType=ContextMenu}}"/>
                                                             <MenuItem Header="Release Press" Tag="Release" Click="AddExtraBindingMenuItem_Click" IsEnabled="{Binding PlacementTarget.DataContext.CanAddReleasePress, RelativeSource={RelativeSource AncestorType=ContextMenu}}"/>
                                                         </ContextMenu></Button.ContextMenu>
                                                     </Button>

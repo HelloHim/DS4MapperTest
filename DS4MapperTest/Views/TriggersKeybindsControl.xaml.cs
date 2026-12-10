@@ -51,6 +51,7 @@ namespace DS4MapperTest.Views
                 "Chorded" => FaceBindingFuncKind.Chorded,
                 "SimultaneousPress" => FaceBindingFuncKind.SimultaneousPress,
                 "Start" => FaceBindingFuncKind.Start,
+                "ReleaseOnly" => FaceBindingFuncKind.ReleaseOnly,
                 "Release" => FaceBindingFuncKind.Release,
                 _ => null,
             };

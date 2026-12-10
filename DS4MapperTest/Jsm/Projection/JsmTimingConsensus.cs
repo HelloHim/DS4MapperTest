@@ -66,7 +66,7 @@ namespace DS4MapperTest.Jsm.Projection
                 Vote(slot, value, residue, JsmTimingField.DblPressWindow, dbl,
                     item => item.Role.Kind == JsmFuncKind.Double ? item.TimeMs : null);
                 Vote(slot, value, residue, JsmTimingField.TurboPeriod, turbo,
-                    item => item.Role.Kind == JsmFuncKind.Hold && item.Turbo ? item.PeriodMs : null);
+                    item => item.Turbo && (item.Role.Kind == JsmFuncKind.Press || item.Role.Kind == JsmFuncKind.Start) ? item.PeriodMs : null);
                 Vote(slot, value, residue, JsmTimingField.SimPressWindow, sim,
                     item => item.Role.Kind == JsmFuncKind.Simultaneous ? item.TimeMs : null);
             }

@@ -71,12 +71,13 @@ namespace DS4MapperTest.Jsm.Projection
         // Reads a func on the button 'target' as a text chord; false for anything that is not exactly
         // the text's shape. A func whose trigger is the button itself is not a chord ("E,E" is a
         // double press in JoyShockMapper).
-        public static bool TryRead(JObject func, JsmButton target, out JsmChordValue chord)
+        public static bool TryRead(JObject func, JsmButton target, out JsmChordValue chord, Func<JsmButtonTarget, JsmTimingSettings> timingOf = null)
         {
             chord = null;
             if (func == null || func["Type"]?.Type != JTokenType.String || (string)func["Type"] != FuncType) return false;
             if (func.Properties().Any(property => property.Name != "Type" && property.Name != "OutputActions" && property.Name != "Settings")) return false;
-            if (!(func["Settings"] is JObject settings) || settings.Count != 1 || settings["Trigger"] == null) return false;
+            if (!(func["Settings"] is JObject settings) || settings["Trigger"] == null ||
+                settings.Properties().Any(property => property.Name != "Trigger" && property.Name != "TurboEnabled" && property.Name != "TurboDurationMs")) return false;
             if (!(func["OutputActions"] is JArray outputs) || outputs.Count == 0) return false;
             if (!TryChordButton(JsmFuncRoles.ReadTrigger(func), out JsmButtonTarget button) || button.Button == target) return false;
 
@@ -86,10 +87,10 @@ namespace DS4MapperTest.Jsm.Projection
                 {
                     ["Type"] = JsmFuncRoles.NormalPress,
                     ["OutputActions"] = outputs.DeepClone(),
-                    ["Settings"] = new JObject { ["Interruptable"] = false },
+                    ["Settings"] = PressSettings(settings),
                 }),
             };
-            JsmButtonSplit split = JsmButtonSlot.Split(press);
+            JsmButtonSplit split = JsmButtonSlot.Split(press, timingOf?.Invoke(button) ?? JsmTimingSettings.JsmDefaults);
             if (split.Read.Kind != JsmReadKind.Exact || split.ResidueNotes.Count > 0 || !IsChordValue(split.Value) ||
                 !split.Value.TryFormatBase(out string text))
             {
@@ -101,13 +102,13 @@ namespace DS4MapperTest.Jsm.Projection
         }
 
         // The index of the text's chord func in a slot (the first func of the exact shape), or -1.
-        public static int OwnedIndex(JObject slot, JsmButton target, out JsmChordValue chord)
+        public static int OwnedIndex(JObject slot, JsmButton target, out JsmChordValue chord, Func<JsmButtonTarget, JsmTimingSettings> timingOf = null)
         {
             chord = null;
             int index = 0;
             foreach (JToken token in slot?["Functions"] as JArray ?? new JArray())
             {
-                if (TryRead(token as JObject, target, out chord)) return index;
+                if (TryRead(token as JObject, target, out chord, timingOf)) return index;
                 index++;
             }
 
@@ -169,9 +170,9 @@ namespace DS4MapperTest.Jsm.Projection
                 return null;
             }
 
-            if (value.Items[0].Toggle || value.Items[0].Turbo)
+            if (value.Items[0].Toggle)
             {
-                problem = "This chord uses a toggle or turbo, which the app cannot run yet.";
+                problem = "This chord uses a toggle, which the app cannot run yet.";
                 return null;
             }
 
@@ -188,19 +189,43 @@ namespace DS4MapperTest.Jsm.Projection
         private static bool IsChordValue(JsmButtonSlot value)
         {
             return value.Items.Count == 1 && value.Items[0].Role.Kind == JsmFuncKind.Press && !value.Items[0].Toggle &&
-                !value.Items[0].Turbo && value.Items[0].Outputs.Count > 0;
+                value.Items[0].Outputs.Count > 0;
         }
 
         // The func the text writes for a chord.
-        public static JObject CreateFunc(JsmButtonTarget chord, JsmButtonSlot value)
+        public static JObject CreateFunc(JsmButtonTarget chord, JsmButtonSlot value, JsmTimingSettings timing = null)
         {
-            JObject press = JsmRoleResidue.Create(value.Items[0], JsmTimingSettings.JsmDefaults);
+            timing = timing ?? JsmTimingSettings.JsmDefaults;
+            JObject press = JsmRoleResidue.Create(value.Items[0], timing);
             return new JObject
             {
                 ["Type"] = FuncType,
                 ["OutputActions"] = press["OutputActions"].DeepClone(),
-                ["Settings"] = new JObject { ["Trigger"] = TriggerName(chord.ActivationCode.Value) },
+                ["Settings"] = ChordSettings(chord, press, timing),
             };
+        }
+
+        // The chord func's settings: its trigger, and K+ (turbo and its phase time) when the value has it.
+        private static JObject ChordSettings(JsmButtonTarget chord, JObject press, JsmTimingSettings timing)
+        {
+            JObject settings = new JObject { ["Trigger"] = TriggerName(chord.ActivationCode.Value) };
+            JObject from = press["Settings"] as JObject;
+            if (from?["TurboEnabled"] != null && (bool)from["TurboEnabled"])
+            {
+                settings["TurboEnabled"] = true;
+                settings["TurboDurationMs"] = from["TurboDurationMs"] != null ? (int)from["TurboDurationMs"] : timing.TurboPeriodMs;
+            }
+
+            return settings;
+        }
+
+        // The settings of the regular press a chord is read as: no interrupt wait, and the chord's turbo.
+        private static JObject PressSettings(JObject chordSettings)
+        {
+            JObject settings = new JObject { ["Interruptable"] = false };
+            if (chordSettings["TurboEnabled"] != null) settings["TurboEnabled"] = chordSettings["TurboEnabled"].DeepClone();
+            if (chordSettings["TurboDurationMs"] != null) settings["TurboDurationMs"] = chordSettings["TurboDurationMs"].DeepClone();
+            return settings;
         }
 
         // The name the app's serializer writes for a code (several names share a value).

@@ -125,7 +125,7 @@ namespace DS4MapperUnitTests.Jsm
         public void Row_UiOnlyAndNoLine_IsLeftAlone_UiOnlyAndALine_KeepsTheResidue()
         {
             UniversalProfile profile = UiProfile();
-            SetButton(profile, UniversalInputId.FaceButtonWest, F("NormalPress", K("A"), "{\"TurboEnabled\":true,\"TurboDurationMs\":30}"));
+            SetButton(profile, UniversalInputId.FaceButtonWest, F("HoldPress", K("A"), "{\"HoldTime\":150,\"TurboEnabled\":true,\"TurboDurationMs\":30}"));
             SetButton(profile, UniversalInputId.FaceButtonNorth, F("NormalPress", K("N"), "{\"FireDelayMs\":20}") + "," + F("HoldPress", K("M"), "{\"HoldTime\":150}"));
             string west = Show(JsmMergeTestKit.PayloadOf(profile, UniversalInputId.FaceButtonWest));
             (JsmProfileSession session, FakeRuntime runtime) = Open(profile);

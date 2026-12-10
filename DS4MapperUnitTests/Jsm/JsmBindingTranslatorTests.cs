@@ -27,7 +27,10 @@ namespace DS4MapperUnitTests.Jsm
         [DataRow("A_", "Hold[A] time 150", DisplayName = "K_: hold")]
         [DataRow("!A/", "Release[A] delay 40", DisplayName = "!K/: release")]
         [DataRow("^A/", "Release[A] toggle delay 40", DisplayName = "^K/: toggled release")]
-        [DataRow("A+", "Hold[A] turbo time 150 period 80", DisplayName = "K+: turbo")]
+        [DataRow("A+", "Press[A] turbo period 80", DisplayName = "K+: turbo")]
+        [DataRow("^A+", "Press[A] toggle turbo period 80", DisplayName = "^K+: toggled turbo")]
+        [DataRow("!A+", "Start[A] turbo time 40 period 80", DisplayName = "!K+: instant turbo")]
+        [DataRow("!A_", "Hold[A] instant time 150", DisplayName = "!K_: instant tap on hold")]
         [DataRow("^A", "Press[A] toggle", DisplayName = "^K: toggle")]
         [DataRow("^A\\", "Press[A] toggle", DisplayName = "^K\\: toggle")]
         [DataRow("!A", "Start[A] time 40", DisplayName = "!K: instant, start event by default")]
@@ -52,9 +55,9 @@ namespace DS4MapperUnitTests.Jsm
             JsmTranslation translation = Base("!1\\ LMOUSE+ !Q/");
             Assert.AreEqual(0, translation.Problems.Count, string.Join("; ", translation.Problems));
             Assert.AreEqual(3, translation.Value.Items.Count);
-            CollectionAssert.AreEqual(new[] { JsmFuncKind.Start, JsmFuncKind.Hold, JsmFuncKind.Release },
+            CollectionAssert.AreEqual(new[] { JsmFuncKind.Press, JsmFuncKind.Start, JsmFuncKind.Release },
                 translation.Value.Items.Select(item => item.Role.Kind).ToArray());
-            Assert.IsTrue(translation.Value.Items[1].Turbo);
+            Assert.IsTrue(translation.Value.Items[0].Turbo, "LMOUSE+ is a regular press with turbo");
         }
 
         [TestMethod]

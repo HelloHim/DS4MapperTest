@@ -26,7 +26,7 @@ namespace DS4MapperUnitTests.Jsm
         {
             UniversalProfile profile = JsmMergeTestKit.Baseline();
             SetPayload(profile, UniversalInputId.FaceButtonEast, JObject.Parse(
-                @"{""ActionMode"":""ButtonAction"",""Functions"":[{""Type"":""NormalPress"",""Settings"":{""TurboEnabled"":true,""TurboDurationMs"":40},
+                @"{""ActionMode"":""ButtonAction"",""Functions"":[{""Type"":""HoldPress"",""Settings"":{""HoldTime"":150,""TurboEnabled"":true,""TurboDurationMs"":40},
                    ""OutputActions"":[{""Type"":""Keyboard"",""Code"":""Q""}]}]}"));
             SetPayload(profile, UniversalInputId.FaceButtonSouth, JObject.Parse(
                 @"{""ActionMode"":""ButtonAction"",""Functions"":[{""Type"":""NormalPress"",""OutputActions"":[{""Type"":""Keyboard"",""Code"":""Space""}]}]}"));

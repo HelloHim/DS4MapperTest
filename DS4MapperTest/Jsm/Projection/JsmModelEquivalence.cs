@@ -28,7 +28,7 @@ namespace DS4MapperTest.Jsm.Projection
     //                    TurboDurationMs 0, Interruptable true
     //       DoublePress  DurationMs 150, Toggle false, Interruptable true,
     //                    FirstPressLimitMs 0
-    //       StartPress   DurationMs 30, Toggle false
+    //       StartPress   DurationMs 40, Toggle false
     //       Release      DelayDuration 100, Toggle false, MaxHoldTimeEnabled false,
     //                    MaxHoldTimeMs 250
     //       SimultaneousPress  SimultaneousPressTimeMs 50, Interruptable true,

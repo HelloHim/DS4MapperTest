@@ -324,6 +324,45 @@ namespace DS4MapperTest.Jsm.Sync
 
         private const long NoRank = 9007199254740991L;
 
+        private static readonly Regex OwnTimingLine = new Regex(@"^\s*([^,=\s+*]+)\s*,\s*(HOLD_PRESS_TIME|TURBO_PERIOD)\s*=", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+
+        // "S,HOLD_PRESS_TIME = 300" and "S,TURBO_PERIOD = 40" are the time of the binding "S = ...": the lines go right below it (or
+        // below the "S,X = ..." chord lines when S has only those). A line with no binding of its button stays where it is.
+        private static void PlaceOwnTimingLines(List<string> output)
+        {
+            for (int i = 0; i < output.Count; i++)
+            {
+                Match timing = OwnTimingLine.Match(output[i]);
+                if (!timing.Success) continue;
+                string button = timing.Groups[1].Value;
+
+                int target = -1;
+                for (int j = 0; j < output.Count; j++)
+                {
+                    if (j == i || OwnTimingLine.IsMatch(output[j]) || !output[j].Contains("=") || output[j].TrimStart().StartsWith("#")) continue;
+                    string left = output[j].Split('=')[0].Trim();
+                    if (string.Equals(left, button, StringComparison.OrdinalIgnoreCase)) target = j;
+                    else if (target < 0 && left.StartsWith(button + ",", StringComparison.OrdinalIgnoreCase)) target = j;
+                }
+
+                if (target < 0) continue;
+                string line = output[i];
+                output.RemoveAt(i);
+                if (target > i) target--;
+                int at = target + 1;
+                while (at < output.Count && OwnTimingLine.Match(output[at]) is Match next && next.Success &&
+                    string.Equals(next.Groups[1].Value, button, StringComparison.OrdinalIgnoreCase))
+                {
+                    at++;
+                }
+
+                output.Insert(at, line);
+
+                // A line moved up leaves the unread lines where they were; one moved down leaves the next unread one in its place.
+                if (at > i) i--;
+            }
+        }
+
         // serializeConfig, with "\n" line ends as there
         private static string Serialise(ParsedConfig parsed)
         {
@@ -452,6 +491,8 @@ namespace DS4MapperTest.Jsm.Sync
                 output.AddRange(miscKeymapLines);
                 output.Add(string.Empty);
             }
+
+            PlaceOwnTimingLines(output);
 
             // Trailing blank lines go.
             while (output.Count > 0 && output[output.Count - 1].Trim().Length == 0) output.RemoveAt(output.Count - 1);

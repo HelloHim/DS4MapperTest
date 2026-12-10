@@ -268,7 +268,7 @@ namespace DS4MapperUnitTests.Jsm
             // Vibration on: JoyShockMapper's RUMBLE default, so it writes no line either.
             profile.ProfileSettings["OutputGamepadSettings"] = new JObject { ["Enabled"] = true, ["OutputGamepad"] = "DualSense", ["ForceFeedbackEnabled"] = true };
             profile.ProfileSettings["LightbarSettings"] = new JObject { ["Mode"] = "Rainbow", ["RainbowSecondsCycle"] = 5 };
-            AddButton(profile, UniversalInputId.FaceButtonEast, F("NormalPress", K("A"), "{\"TurboEnabled\":true,\"TurboDurationMs\":30}"));
+            AddButton(profile, UniversalInputId.FaceButtonEast, F("HoldPress", K("A"), "{\"HoldTime\":150,\"TurboEnabled\":true,\"TurboDurationMs\":30}"));
             Assert.AreEqual(0, JsmExporter.Generate(profile).Report.LinesWritten, "everything reads UiOnly or Default");
 
             JObject before = Json(profile);
@@ -331,7 +331,7 @@ namespace DS4MapperUnitTests.Jsm
                 "GYRO_SENS = 2\nGYRO_SPACE = PLAYER_TURN\nGYRO_ON = R\nHOLD_PRESS_TIME = 200\nE = R E\nS = X_A\nUP = SCROLLUP\nZL = RMOUSE\nZRF = LMOUSE\nLUP = W\nN,N = Q").Model;
             JObject gyro = Gyro(profile);
             foreach (JProperty property in JObject.Parse("{" + GyroResidue + "}").Properties()) gyro[property.Name] = property.Value;
-            AddButton(profile, UniversalInputId.FaceButtonWest, F("NormalPress", K("T"), "{\"TurboEnabled\":true,\"TurboDurationMs\":30}"));
+            AddButton(profile, UniversalInputId.FaceButtonWest, F("HoldPress", K("T"), "{\"HoldTime\":150,\"TurboEnabled\":true,\"TurboDurationMs\":30}"));
             // A Chorded press the text cannot say (its trigger has no JSM name) stays UI only; one it can
             // say is the line "S,R = C".
             AddButton(profile, UniversalInputId.LeftShoulder, F("NormalPress", K("A")) + "," + F("ChordedPress", K("C"), "{\"Trigger\":\"BtnLGrip\"}"));

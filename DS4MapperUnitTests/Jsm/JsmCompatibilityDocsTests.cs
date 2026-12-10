@@ -28,5 +28,28 @@ namespace DS4MapperUnitTests.Jsm
             StringAssert.Contains(text, "| `TRACKBALL_DECAY` | Setting | Implemented |");
             StringAssert.Contains(text, "| **Total** | " + JsmCommandTable.Default.Count + " |");
         }
+
+        // docs/jsm-compatibility.md is generated: this fails when it differs from the command table. To rewrite
+        // it, set JSM_UPDATE_DOCS=1 and run this test.
+        [TestMethod]
+        public void Docs_CompatibilityMatrix_IsUpToDate()
+        {
+            string expected = JsmCompatibilityDocs.Generate(JsmCommandTable.Default);
+            string folder = AppContext.BaseDirectory;
+            while (folder != null && !File.Exists(Path.Combine(folder, "DS4MapperTest.sln")))
+            {
+                folder = Path.GetDirectoryName(folder);
+            }
+
+            Assert.IsNotNull(folder, "DS4MapperTest.sln not found above " + AppContext.BaseDirectory);
+            string path = Path.Combine(folder, "docs", "jsm-compatibility.md");
+            if (Environment.GetEnvironmentVariable("JSM_UPDATE_DOCS") == "1")
+            {
+                File.WriteAllText(path, expected, new System.Text.UTF8Encoding(false));
+            }
+
+            Assert.IsTrue(File.Exists(path), "docs/jsm-compatibility.md is missing; run with JSM_UPDATE_DOCS=1");
+            Assert.AreEqual(expected, File.ReadAllText(path).Replace("\r\n", "\n"), "docs/jsm-compatibility.md is out of date; run with JSM_UPDATE_DOCS=1");
+        }
     }
 }

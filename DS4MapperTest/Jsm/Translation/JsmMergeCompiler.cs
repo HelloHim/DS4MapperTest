@@ -230,6 +230,8 @@ namespace DS4MapperTest.Jsm.Translation
             }
 
             timing = timing ?? Consensus(layer);
+            // The button's own lines (S,HOLD_PRESS_TIME and S,TURBO_PERIOD) set the times its own funcs are read against.
+            JsmTimingSettings own = JsmPerButtonTiming.FromModel(model, target, timing);
             List<JsmButtonSplit> splits = new List<JsmButtonSplit>();
             foreach (Slot slot in Slot.All(layer, target))
             {
@@ -245,7 +247,7 @@ namespace DS4MapperTest.Jsm.Translation
                 }
 
                 // The text's chord func is the "A,B" line's (ReadChord), not part of this binding.
-                splits.Add(JsmButtonSlot.Split(JsmChordProjection.WithoutOwned(slot.Current ?? slot.Empty, button), timing));
+                splits.Add(JsmButtonSlot.Split(JsmChordProjection.WithoutOwned(slot.Current ?? slot.Empty, button), own));
             }
 
             JsmButtonSplit first = splits[0];
@@ -283,7 +285,7 @@ namespace DS4MapperTest.Jsm.Translation
             string doubleText = first.Value.TryFormatDoublePress(out string formattedDouble) ? formattedDouble : null;
             return new JsmButtonRead(button, JsmReadKind.Exact, baseText, doubleText, null,
                 residueNotes: splits.SelectMany(split => split.ResidueNotes).Distinct(new ReasonComparer()).ToList(),
-                value: first.Value, timing: timing,
+                value: first.Value, timing: own,
                 simultaneous: simultaneous);
         }
 
@@ -627,7 +629,7 @@ namespace DS4MapperTest.Jsm.Translation
                     simultaneous.Add(new JsmSimultaneousSource(pair.Key, pair.Value, (uint)partnerCode.Code.Value));
                 }
 
-                JsmTranslation translation = JsmBindingTranslator.Translate(baseBinding, doublePress, simultaneous, timing,
+                JsmTranslation translation = JsmBindingTranslator.Translate(baseBinding, doublePress, simultaneous, JsmPerButtonTiming.FromText(state, target, timing),
                     state.VirtualController != JsmVirtualController.NONE);
                 foreach (JsmTranslationProblem problem in translation.Problems)
                 {
@@ -688,7 +690,7 @@ namespace DS4MapperTest.Jsm.Translation
                     return false;
                 }
 
-                JsmButtonSplit split = JsmButtonSlot.Split(slot.Current ?? slot.Empty, consensus);
+                JsmButtonSplit split = JsmButtonSlot.Split(slot.Current ?? slot.Empty, JsmPerButtonTiming.FromModel(layer.Model, target, consensus));
                 JsmButtonSlot value;
                 JsmMergeEntryKind kind;
                 switch (split.Read.Kind)
@@ -735,7 +737,7 @@ namespace DS4MapperTest.Jsm.Translation
                         break;
                 }
 
-                JObject joined = JsmButtonSlot.Join(value, split.Residue, timing);
+                JObject joined = JsmButtonSlot.Join(value, split.Residue, JsmPerButtonTiming.FromText(state, target, timing));
                 if (slot.Current != null && JToken.DeepEquals(joined, slot.Current))
                 {
                     return false;

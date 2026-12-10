@@ -14,6 +14,7 @@ namespace DS4MapperTest.Jsm.Projection
     {
         Press,        // NormalPress                         K or K\
         Start,        // StartPress                          !K\
+        ReleaseOnly,  // StartPress with ReleaseOnly           -K (JSM release: a key up only, and the key's toggles cleared)
         Tap,          // Release with MaxHoldTimeEnabled     K'
         Hold,         // HoldPress                           K_ (K+ with turbo)
         Release,      // Release without max hold            !K/ or ^K/
@@ -60,6 +61,7 @@ namespace DS4MapperTest.Jsm.Projection
     {
         public const string NormalPress = "NormalPress";
         public const string StartPress = "StartPress";
+        public const string ReleaseOnlyType = "ReleaseOnly";
         public const string ReleaseType = "Release";
         public const string HoldPress = "HoldPress";
         public const string DoublePress = "DoublePress";
@@ -76,9 +78,10 @@ namespace DS4MapperTest.Jsm.Projection
         private static readonly Dictionary<JsmFuncKind, string[]> ownedKeys = new Dictionary<JsmFuncKind, string[]>
         {
             [JsmFuncKind.Press] = new[] { "Toggle", "TurboEnabled" },
-            [JsmFuncKind.Start] = new[] { "DurationMs", "Toggle" },
+            [JsmFuncKind.Start] = new[] { "DurationMs", "Toggle", "TurboEnabled" },
+            [JsmFuncKind.ReleaseOnly] = Array.Empty<string>(),
             [JsmFuncKind.Tap] = new[] { "MaxHoldTimeEnabled", "MaxHoldTimeMs", "DelayDuration", "Toggle" },
-            [JsmFuncKind.Hold] = new[] { "HoldTime", "Toggle", "TurboEnabled" },
+            [JsmFuncKind.Hold] = new[] { "HoldTime", "Toggle", "TurboEnabled", "InstantTap" },
             [JsmFuncKind.Release] = new[] { "MaxHoldTimeEnabled", "DelayDuration", "Toggle" },
             [JsmFuncKind.Double] = new[] { "DurationMs", "Toggle" },
             [JsmFuncKind.Simultaneous] = new[] { "Trigger", "SimultaneousPressTimeMs" },
@@ -94,6 +97,7 @@ namespace DS4MapperTest.Jsm.Projection
         public static readonly int MaxHoldTimeDefault = new ReleaseFunc().MaxHoldTimeMs;
         public static readonly int SimWindowDefault = new SimultaneousPressFunc().SimultaneousPressTimeMs;
         public static readonly int TurboDurationDefault = new NormalPressFunc().TurboDurationMs;
+        public static readonly int StartTurboDurationDefault = new StartPressFunc().TurboDurationMs;
         public static readonly int FireDelayDefault = new NormalPressFunc().FireDelayMs;
         public static readonly bool InterruptableDefault = new NormalPressFunc().Interruptable;
 
@@ -108,6 +112,7 @@ namespace DS4MapperTest.Jsm.Projection
             {
                 case JsmFuncKind.Press: return NormalPress;
                 case JsmFuncKind.Start: return StartPress;
+                case JsmFuncKind.ReleaseOnly: return ReleaseOnlyType;
                 case JsmFuncKind.Tap: return ReleaseType;
                 case JsmFuncKind.Hold: return HoldPress;
                 case JsmFuncKind.Release: return ReleaseType;
@@ -126,6 +131,8 @@ namespace DS4MapperTest.Jsm.Projection
                     return new JsmFuncRole(JsmFuncKind.Press);
                 case StartPress:
                     return new JsmFuncRole(JsmFuncKind.Start);
+                case ReleaseOnlyType:
+                    return new JsmFuncRole(JsmFuncKind.ReleaseOnly);
                 case HoldPress:
                     return new JsmFuncRole(JsmFuncKind.Hold);
                 case DoublePress:

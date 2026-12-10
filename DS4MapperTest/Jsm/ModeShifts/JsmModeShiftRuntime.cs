@@ -4,6 +4,7 @@ using DS4MapperTest.GyroActions;
 using DS4MapperTest.Jsm.Commands;
 using DS4MapperTest.Jsm.Document;
 using DS4MapperTest.Jsm.Interpretation;
+using DS4MapperTest.Jsm.Projection;
 using DS4MapperTest.Jsm.Sync;
 using DS4MapperTest.Jsm.Translation;
 using DS4MapperTest.MapperUtil;
@@ -240,6 +241,17 @@ namespace DS4MapperTest.Jsm.ModeShifts
             {
                 return null;
             }
+        }
+
+        // "S,HOLD_PRESS_TIME" and "S,TURBO_PERIOD" on a button whose own binding uses that time are the button's own time (JsmPerButtonTiming):
+        // they are written into its funcs, and holding the button does not change any other button's timing.
+        private static bool IsOwnButtonTiming(UniversalProfile model, ProfileModeShift shift, ProfileModeShiftLine line)
+        {
+            if (!JsmPerButtonTiming.IsTimingCommand(line.Command)) return false;
+            JsmButtonTarget target = JsmButtonMap.ForName(shift.Button).FirstOrDefault(item => item.ActivationCode != null);
+            if (target == null) return false;
+            JsmButtonRead read = JsmMergeCompiler.Read(model, target.Button);
+            return read.Kind == JsmReadKind.Exact && read.Value != null && read.Value.Items.Any(item => JsmTimingSettings.Uses(line.Command, item));
         }
 
         private static readonly PropertyInfo[] ShiftableProperties = typeof(Profile).GetProperties(BindingFlags.Public | BindingFlags.Instance)

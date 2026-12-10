@@ -16,7 +16,11 @@ namespace DS4MapperTest.ActionUtil
         private bool inputStatus;
         // Toggle only: whether the outputs are toggled on. Each press flips it.
         private bool toggledOn;
-        public override bool IsToggledOn => toggleEnabled && toggledOn;
+        public override bool IsToggledOn => Latching && toggledOn;
+
+        // ^K+ is not a latch: with turbo on, the toggle flag is kept (it is the JSM spelling) but the
+        // outputs follow the button, pulsing while it is held and let go when it is released.
+        private bool Latching => toggleEnabled && !turboEnabled;
 
         public override void ClearToggle()
         {
@@ -115,7 +119,7 @@ namespace DS4MapperTest.ActionUtil
                     releasePulseStage = 0;
                     deferredTapSw.Reset();
                     bool fireDelayEnabled = fireDelayMs > FIRE_DELAY_MS_DEFAULT;
-                    if (!toggleEnabled)
+                    if (!Latching)
                     {
                         active = true;
                         outputActive = active;
@@ -168,7 +172,7 @@ namespace DS4MapperTest.ActionUtil
                 }
                 else
                 {
-                    if (interruptDelayMs > 0 && !interruptDelayPassed && pulseAtEarlyRelease && !toggleEnabled)
+                    if (interruptDelayMs > 0 && !interruptDelayPassed && pulseAtEarlyRelease && !Latching)
                     {
                         active = true;
                         outputActive = true;
@@ -189,7 +193,7 @@ namespace DS4MapperTest.ActionUtil
                         return;
                     }
                     bool fireDelayEnabled = fireDelayMs > FIRE_DELAY_MS_DEFAULT;
-                    if (!toggleEnabled)
+                    if (!Latching)
                     {
                         active = false;
                         outputActive = active;
@@ -232,7 +236,7 @@ namespace DS4MapperTest.ActionUtil
 
         public override void Event(Mapper mapper, ActionFuncStateData stateData)
         {
-            if (toggleEnabled && !toggledOn)
+            if (Latching && !toggledOn)
             {
                 // Toggled off by this press: outputs stay up until it is released.
                 outputActive = false;

@@ -1493,6 +1493,45 @@ namespace DS4MapperTest
             }
         }
 
+        // JoyShockMapper's "-K": lets go of the key or mouse button whoever holds it. Another button that still holds it
+        // does not keep it down; it stays up until something presses it again.
+        public void ForceReleaseOutput(OutputActionData data)
+        {
+            switch (data.OutputType)
+            {
+                case OutputActionData.ActionType.Keyboard:
+                    {
+                        uint vk = data.OutputCodeAlias;
+                        if (keyReferenceCountDict.Remove(vk))
+                        {
+#if !MAKE_TESTS
+                            eventInputHandler?.PerformKeyRelease(vk);
+#endif
+                        }
+
+                        break;
+                    }
+                case OutputActionData.ActionType.MouseButton:
+                    {
+                        int mouseCode = (int)data.OutputCode;
+                        if (mouseOutputDispatcher != null)
+                        {
+                            if (dispatcherMouseButtonHolds.Remove(mouseCode))
+                            {
+                                mouseOutputDispatcher.SetButton(mouseOutputProducerId, MouseOutputRoute.Gyro, mouseCode, false);
+                            }
+                        }
+                        else if (mouseButtonReferenceCountDict.ContainsKey(mouseCode))
+                        {
+                            mouseButtonReferenceCountDict[mouseCode] = 1;
+                            ReleaseSharedMouseButton(eventInputHandler, eventInputMapping, mouseCode);
+                        }
+
+                        break;
+                    }
+            }
+        }
+
         public void SyncKeyboard()
         {
             foreach ((uint vk, int net) in NetChanges(activeKeys, releasedKeys))

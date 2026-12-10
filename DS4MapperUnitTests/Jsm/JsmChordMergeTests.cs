@@ -172,7 +172,7 @@ namespace DS4MapperUnitTests.Jsm
                 Assert.AreEqual(before, Show(PayloadOf(result.Model, E)), line + ": the slot keeps its chord");
             }
 
-            CollectionAssert.AreEqual(new[] { "This chord uses a toggle or turbo, which the app cannot run yet." },
+            CollectionAssert.AreEqual(new[] { "This chord uses a toggle, which the app cannot run yet." },
                 MessagesOn(Merge(Baseline(), "L,E = ^X\\"), 1));
             CollectionAssert.AreEqual(new[] { "This chord uses an action the app cannot run in a chord yet, so it is not applied." },
                 MessagesOn(Merge(Baseline(), "L,E = SMALL_RUMBLE"), 1));
@@ -562,7 +562,7 @@ namespace DS4MapperUnitTests.Jsm
             foreach (string message in new[]
             {
                 OneChordMessage, TapHoldMessage, ChordButtonMessage,
-                "This chord uses a toggle or turbo, which the app cannot run yet.",
+                "This chord uses a toggle, which the app cannot run yet.",
                 "This chord uses an action the app cannot run in a chord yet, so it is not applied.",
                 "This chord sends nothing, so it is not applied.",
                 "This button cannot be used in the app yet, so this chord has no effect.",

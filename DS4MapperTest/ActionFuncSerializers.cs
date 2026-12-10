@@ -220,6 +220,16 @@ namespace DS4MapperTest
                 return holdPressFunc.TurboEnabled == true;
             }
 
+            public bool InstantTap
+            {
+                get => holdPressFunc.InstantTap;
+                set => holdPressFunc.InstantTap = value;
+            }
+            public bool ShouldSerializeInstantTap()
+            {
+                return holdPressFunc.InstantTap;
+            }
+
             public int TurboDurationMs
             {
                 get => holdPressFunc.TurboDurationMs;
@@ -503,7 +513,7 @@ namespace DS4MapperTest
                 set => startPressFuncInstance.DurationMs = value;
             }
             // Always written. It used to be left out when it was 0, which is not
-            // the default (30 ms), so a 0 ms start press came back as 30 ms.
+            // the default (40 ms), so a 0 ms start press came back as 30 ms.
             public bool ShouldSerializeDurationMs()
             {
                 return true;
@@ -518,6 +528,27 @@ namespace DS4MapperTest
             {
                 return startPressFuncInstance.toggleEnabled == true;
             }
+
+            public bool TurboEnabled
+            {
+                get => startPressFuncInstance.TurboEnabled;
+                set => startPressFuncInstance.TurboEnabled = value;
+            }
+            public bool ShouldSerializeTurboEnabled()
+            {
+                return startPressFuncInstance.TurboEnabled;
+            }
+
+            public int TurboDurationMs
+            {
+                get => startPressFuncInstance.TurboDurationMs;
+                set => startPressFuncInstance.TurboDurationMs = value;
+            }
+            public bool ShouldSerializeTurboDurationMs()
+            {
+                return startPressFuncInstance.TurboDurationMs != StartPressFunc.DEFAULT_TURBO_DURATION_MS;
+            }
+
 
             // DurationMs is always written, so the settings are never left out.
             public bool IsDefault()
@@ -575,6 +606,41 @@ namespace DS4MapperTest
         }
     }
 
+
+    // "-K": Release only. It has no settings, only its outputs.
+    public class ReleaseOnlyFuncSerializer : ActionFuncSerializer
+    {
+        private const string typeString = "ReleaseOnly";
+        private ReleaseOnlyFunc releaseOnlyFuncInstance = new ReleaseOnlyFunc();
+
+        [JsonIgnore]
+        public ReleaseOnlyFunc ReleaseOnlyFuncInstance
+        {
+            get => releaseOnlyFuncInstance;
+            set => releaseOnlyFuncInstance = value;
+        }
+
+        // Deserialize
+        public ReleaseOnlyFuncSerializer() : base()
+        {
+            this.type = typeString;
+            actionFunc = releaseOnlyFuncInstance;
+        }
+
+        // Pre-serialize
+        public ReleaseOnlyFuncSerializer(ActionFunc tempFunc) : base(tempFunc)
+        {
+            if (tempFunc is ReleaseOnlyFunc temp)
+            {
+                this.releaseOnlyFuncInstance = temp;
+                this.type = typeString;
+                actionFunc = releaseOnlyFuncInstance;
+
+                PopulateOutputActionData();
+            }
+        }
+    }
+
     public class ChordedPressFuncSerializer : ActionFuncSerializer
     {
         public class ChordedPressSettings
@@ -595,9 +661,29 @@ namespace DS4MapperTest
                 return chordedPressFunc.TriggerButton != JoypadActionCodes.Empty;
             }
 
+            public bool TurboEnabled
+            {
+                get => chordedPressFunc.TurboEnabled;
+                set => chordedPressFunc.TurboEnabled = value;
+            }
+            public bool ShouldSerializeTurboEnabled()
+            {
+                return chordedPressFunc.TurboEnabled;
+            }
+
+            public int TurboDurationMs
+            {
+                get => chordedPressFunc.TurboDurationMs;
+                set => chordedPressFunc.TurboDurationMs = value;
+            }
+            public bool ShouldSerializeTurboDurationMs()
+            {
+                return chordedPressFunc.TurboEnabled || chordedPressFunc.TurboDurationMs != ChordedPressFunc.DEFAULT_TURBO_DURATION_MS;
+            }
+
             public bool IsDefault()
             {
-                return chordedPressFunc.TriggerButton == JoypadActionCodes.Empty;
+                return chordedPressFunc.TriggerButton == JoypadActionCodes.Empty && !chordedPressFunc.TurboEnabled && chordedPressFunc.TurboDurationMs == ChordedPressFunc.DEFAULT_TURBO_DURATION_MS;
             }
 
             public ChordedPressSettings(ChordedPressFunc actionFunc)
@@ -951,6 +1037,12 @@ namespace DS4MapperTest
                     releaseInstance.ActionDataSerializers.RemoveAll((item) => item == null);
                     resultInstance = releaseInstance;
                     break;
+                case "ReleaseOnly":
+                    ReleaseOnlyFuncSerializer releaseOnlyInstance = new ReleaseOnlyFuncSerializer();
+                    JsonConvert.PopulateObject(j.ToString(), releaseOnlyInstance);
+                    releaseOnlyInstance.ActionDataSerializers.RemoveAll((item) => item == null);
+                    resultInstance = releaseOnlyInstance;
+                    break;
                 case "StartPress":
                     StartPressFuncSerializer startPressInstance = new StartPressFuncSerializer();
                     JsonConvert.PopulateObject(j.ToString(), startPressInstance);
@@ -1019,6 +1111,13 @@ namespace DS4MapperTest
                     if (current is ReleaseFuncSerializer releaseFuncSerializer)
                     {
                         serializer.Serialize(writer, releaseFuncSerializer);
+                    }
+
+                    break;
+                case "ReleaseOnly":
+                    if (current is ReleaseOnlyFuncSerializer releaseOnlyFuncSerializer)
+                    {
+                        serializer.Serialize(writer, releaseOnlyFuncSerializer);
                     }
 
                     break;

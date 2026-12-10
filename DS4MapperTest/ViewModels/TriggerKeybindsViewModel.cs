@@ -72,6 +72,7 @@ namespace DS4MapperTest.ViewModels
         public bool HasChordedPress => HasFunc<ChordedPressFunc>();
         public bool HasSimultaneousPress => HasFunc<SimultaneousPressFunc>();
         public bool HasStartPress => HasFunc<StartPressFunc>();
+        public bool HasReleaseOnly => HasFunc<ReleaseOnlyFunc>();
         public bool HasReleasePress => HasFunc<ReleaseFunc>();
         public bool CanAddHoldPress => IsButtonMode && !HasHoldPress;
         public bool CanAddDoublePress => IsButtonMode && !HasDoublePress;
@@ -79,6 +80,7 @@ namespace DS4MapperTest.ViewModels
         public bool CanAddChordedPress => IsButtonMode && !HasChordedPress;
         public bool CanAddSimultaneousPress => IsButtonMode && !HasSimultaneousPress;
         public bool CanAddStartPress => IsButtonMode && !HasStartPress;
+        public bool CanAddReleaseOnly => IsButtonMode && !HasReleaseOnly;
         public bool CanAddReleasePress => IsButtonMode && !HasReleasePress;
 
         public Func<string, bool> ConfirmModeChange { get; set; }
@@ -527,6 +529,7 @@ namespace DS4MapperTest.ViewModels
                 FaceBindingFuncKind.Chorded => buttonAction.ActionFuncs.OfType<ChordedPressFunc>().FirstOrDefault(),
                 FaceBindingFuncKind.SimultaneousPress => buttonAction.ActionFuncs.OfType<SimultaneousPressFunc>().FirstOrDefault(),
                 FaceBindingFuncKind.Start => buttonAction.ActionFuncs.OfType<StartPressFunc>().FirstOrDefault(),
+                FaceBindingFuncKind.ReleaseOnly => buttonAction.ActionFuncs.OfType<ReleaseOnlyFunc>().FirstOrDefault(),
                 FaceBindingFuncKind.Release => buttonAction.ActionFuncs.OfType<ReleaseFunc>().FirstOrDefault(),
                 _ => null,
             };
@@ -581,6 +584,9 @@ namespace DS4MapperTest.ViewModels
                             break;
                         case StartPressFunc:
                             functionItems.Add(new TriggerButtonFuncItem(this, FaceBindingFuncKind.Start, func));
+                            break;
+                        case ReleaseOnlyFunc:
+                            functionItems.Add(new TriggerButtonFuncItem(this, FaceBindingFuncKind.ReleaseOnly, func));
                             break;
                         case ReleaseFunc:
                             functionItems.Add(new TriggerButtonFuncItem(this, FaceBindingFuncKind.Release, func));
@@ -704,6 +710,7 @@ namespace DS4MapperTest.ViewModels
                 FaceBindingFuncKind.Chorded => HasChordedPress,
                 FaceBindingFuncKind.SimultaneousPress => HasSimultaneousPress,
                 FaceBindingFuncKind.Start => HasStartPress,
+                FaceBindingFuncKind.ReleaseOnly => HasReleaseOnly,
                 FaceBindingFuncKind.Release => HasReleasePress,
                 _ => false,
             };
@@ -722,7 +729,7 @@ namespace DS4MapperTest.ViewModels
             return kind switch
             {
                 FaceBindingFuncKind.Regular => new NormalPressFunc(emptyOutput),
-                FaceBindingFuncKind.Hold => CreateOutputFunc(new HoldPressFunc(), emptyOutput),
+                FaceBindingFuncKind.Hold => CreateOutputFunc(HoldPressFunc.CreateForEditor(), emptyOutput),
                 FaceBindingFuncKind.Double => CreateOutputFunc(new DoublePressFunc()
                 {
                     DurationMs = DoublePressFunc.DEFAULT_TAP_WINDOW_MS,
@@ -731,6 +738,7 @@ namespace DS4MapperTest.ViewModels
                 FaceBindingFuncKind.Chorded => CreateOutputFunc(new ChordedPressFunc(), emptyOutput),
                 FaceBindingFuncKind.SimultaneousPress => CreateOutputFunc(new SimultaneousPressFunc(), emptyOutput),
                 FaceBindingFuncKind.Start => CreateOutputFunc(new StartPressFunc(), emptyOutput),
+                FaceBindingFuncKind.ReleaseOnly => CreateOutputFunc(new ReleaseOnlyFunc(), emptyOutput),
                 FaceBindingFuncKind.Release => CreateOutputFunc(new ReleaseFunc(), emptyOutput),
                 _ => null,
             };
@@ -807,6 +815,7 @@ namespace DS4MapperTest.ViewModels
             OnPropertyChanged(nameof(HasChordedPress));
             OnPropertyChanged(nameof(HasSimultaneousPress));
             OnPropertyChanged(nameof(HasStartPress));
+            OnPropertyChanged(nameof(HasReleaseOnly));
             OnPropertyChanged(nameof(HasReleasePress));
             OnPropertyChanged(nameof(CanAddHoldPress));
             OnPropertyChanged(nameof(CanAddDoublePress));
@@ -814,6 +823,7 @@ namespace DS4MapperTest.ViewModels
             OnPropertyChanged(nameof(CanAddChordedPress));
             OnPropertyChanged(nameof(CanAddSimultaneousPress));
             OnPropertyChanged(nameof(CanAddStartPress));
+            OnPropertyChanged(nameof(CanAddReleaseOnly));
             OnPropertyChanged(nameof(CanAddReleasePress));
         }
 
@@ -852,6 +862,7 @@ namespace DS4MapperTest.ViewModels
         public bool CanAddChordedPress => !HasFunc<ChordedPressFunc>();
         public bool CanAddSimultaneousPress => !HasFunc<SimultaneousPressFunc>();
         public bool CanAddStartPress => !HasFunc<StartPressFunc>();
+        public bool CanAddReleaseOnly => !HasFunc<ReleaseOnlyFunc>();
         public bool CanAddReleasePress => !HasFunc<ReleaseFunc>();
 
         public string DisplayBind
@@ -951,6 +962,7 @@ namespace DS4MapperTest.ViewModels
             OnPropertyChanged(nameof(CanAddChordedPress));
             OnPropertyChanged(nameof(CanAddSimultaneousPress));
             OnPropertyChanged(nameof(CanAddStartPress));
+            OnPropertyChanged(nameof(CanAddReleaseOnly));
             OnPropertyChanged(nameof(CanAddReleasePress));
         }
 
@@ -991,6 +1003,7 @@ namespace DS4MapperTest.ViewModels
             FaceBindingFuncKind.Chorded => StageAction?.ActionFuncs.OfType<ChordedPressFunc>().FirstOrDefault(),
             FaceBindingFuncKind.SimultaneousPress => StageAction?.ActionFuncs.OfType<SimultaneousPressFunc>().FirstOrDefault(),
             FaceBindingFuncKind.Start => StageAction?.ActionFuncs.OfType<StartPressFunc>().FirstOrDefault(),
+            FaceBindingFuncKind.ReleaseOnly => StageAction?.ActionFuncs.OfType<ReleaseOnlyFunc>().FirstOrDefault(),
             FaceBindingFuncKind.Release => StageAction?.ActionFuncs.OfType<ReleaseFunc>().FirstOrDefault(),
             _ => null,
         };
@@ -1041,6 +1054,7 @@ namespace DS4MapperTest.ViewModels
                     ChordedPressFunc => FaceBindingFuncKind.Chorded,
                     SimultaneousPressFunc => FaceBindingFuncKind.SimultaneousPress,
                     StartPressFunc => FaceBindingFuncKind.Start,
+                    ReleaseOnlyFunc => FaceBindingFuncKind.ReleaseOnly,
                     ReleaseFunc => FaceBindingFuncKind.Release,
                     _ => null,
                 };
@@ -1161,7 +1175,7 @@ namespace DS4MapperTest.ViewModels
         public bool IsTurboEnabled => SupportsTurbo && TurboEnabled;
         public bool SupportsToggle => Func is NormalPressFunc || Func is HoldPressFunc ||
             Func is DoublePressFunc || Func is StartPressFunc || Func is ReleaseFunc;
-        public bool SupportsTurbo => Func is NormalPressFunc || Func is HoldPressFunc;
+        public bool SupportsTurbo => Func is NormalPressFunc || Func is HoldPressFunc || Func is StartPressFunc;
         public bool SupportsFireDelay => Func is NormalPressFunc;
         public bool SupportsHoldTime => Func is HoldPressFunc;
         public bool SupportsTapWindow => Func is DoublePressFunc;
@@ -1184,7 +1198,8 @@ namespace DS4MapperTest.ViewModels
             FaceBindingFuncKind.Double => "Double Press",
             FaceBindingFuncKind.Chorded => "Chorded Press",
             FaceBindingFuncKind.SimultaneousPress => "Simultaneous Press",
-            FaceBindingFuncKind.Start => "Start Press",
+            FaceBindingFuncKind.Start => "Start/Instant Press",
+            FaceBindingFuncKind.ReleaseOnly => "Release only",
             FaceBindingFuncKind.Release => "Release Press",
             _ => "Binding",
         };
@@ -1198,12 +1213,25 @@ namespace DS4MapperTest.ViewModels
             set => UpdateFunc(func => func.toggleEnabled = value, nameof(ToggleEnabled));
         }
 
+        public bool SupportsInstantTap => Func is HoldPressFunc;
+
+        // Hold Press only: one short tap when the hold time passes, instead of holding the key until the release.
+        public bool InstantTap
+        {
+            get => Func is HoldPressFunc hold && hold.InstantTap;
+            set => UpdateFunc(func =>
+            {
+                if (func is HoldPressFunc hold) hold.InstantTap = value;
+            }, nameof(InstantTap));
+        }
+
         public bool TurboEnabled
         {
             get => Func switch
             {
                 NormalPressFunc normal => normal.TurboEnabled,
                 HoldPressFunc hold => hold.TurboEnabled,
+                StartPressFunc start => start.TurboEnabled,
                 _ => false,
             };
             set => UpdateFunc(func =>
@@ -1215,6 +1243,10 @@ namespace DS4MapperTest.ViewModels
                         break;
                     case HoldPressFunc hold:
                         hold.TurboEnabled = value;
+                        break;
+                    case StartPressFunc start:
+                        if (value && start.TurboDurationMs <= 0) start.TurboDurationMs = StartPressFunc.DEFAULT_TURBO_DURATION_MS;
+                        start.TurboEnabled = value;
                         break;
                 }
             }, nameof(TurboEnabled), nameof(IsTurboEnabled));
@@ -1440,7 +1472,7 @@ namespace DS4MapperTest.ViewModels
         public bool CanRemove => IsExtraBinding;
         public bool IsTurboEnabled => SupportsTurbo && TurboEnabled;
         public bool SupportsToggle => func is NormalPressFunc || func is HoldPressFunc || func is DoublePressFunc || func is StartPressFunc || func is ReleaseFunc;
-        public bool SupportsTurbo => func is NormalPressFunc || func is HoldPressFunc;
+        public bool SupportsTurbo => func is NormalPressFunc || func is HoldPressFunc || func is StartPressFunc;
         public bool SupportsFireDelay => func is NormalPressFunc;
         public bool SupportsHoldTime => func is HoldPressFunc;
         public bool SupportsTapWindow => func is DoublePressFunc;
@@ -1457,7 +1489,8 @@ namespace DS4MapperTest.ViewModels
             FaceBindingFuncKind.Distance => "Distance",
             FaceBindingFuncKind.Chorded => "Chorded Press",
             FaceBindingFuncKind.SimultaneousPress => "Simultaneous Press",
-            FaceBindingFuncKind.Start => "Start Press",
+            FaceBindingFuncKind.Start => "Start/Instant Press",
+            FaceBindingFuncKind.ReleaseOnly => "Release only",
             FaceBindingFuncKind.Release => "Release Press",
             _ => "Binding",
         };
@@ -1489,6 +1522,27 @@ namespace DS4MapperTest.ViewModels
             }
         }
 
+        public bool SupportsInstantTap => func is HoldPressFunc;
+
+        // Hold Press only: one short tap when the hold time passes, instead of holding the key until the release.
+        public bool InstantTap
+        {
+            get => func is HoldPressFunc hold && hold.InstantTap;
+            set
+            {
+                if (!SupportsInstantTap || InstantTap == value) return;
+                TriggerButtonAction triggerAction = owner.EnsureEditableButtonActionForFunctionEdits();
+                ActionFunc editFunc = owner.FindButtonFunc(Kind) ?? func;
+                owner.Owner.DeviceMapper.ProcessMappingChangeAction(() =>
+                {
+                    triggerAction?.EventButton.Release(owner.Owner.DeviceMapper, ignoreReleaseActions: true);
+                    if (editFunc is HoldPressFunc target) target.InstantTap = value;
+                    MarkButtonChanged();
+                });
+                OnPropertyChanged(nameof(InstantTap));
+            }
+        }
+
         public bool TurboEnabled
         {
             get
@@ -1497,6 +1551,7 @@ namespace DS4MapperTest.ViewModels
                 {
                     NormalPressFunc normalPress => normalPress.TurboEnabled,
                     HoldPressFunc holdPress => holdPress.TurboEnabled,
+                    StartPressFunc startPress => startPress.TurboEnabled,
                     _ => false,
                 };
             }
@@ -1511,10 +1566,16 @@ namespace DS4MapperTest.ViewModels
                     switch (editFunc)
                     {
                         case NormalPressFunc normalPress:
+                            if (value && normalPress.TurboDurationMs <= 0) normalPress.TurboDurationMs = StartPressFunc.DEFAULT_TURBO_DURATION_MS;
                             normalPress.TurboEnabled = value;
                             break;
                         case HoldPressFunc holdPress:
+                            if (value && holdPress.TurboDurationMs <= 0) holdPress.TurboDurationMs = StartPressFunc.DEFAULT_TURBO_DURATION_MS;
                             holdPress.TurboEnabled = value;
+                            break;
+                        case StartPressFunc startPress:
+                            if (value && startPress.TurboDurationMs <= 0) startPress.TurboDurationMs = StartPressFunc.DEFAULT_TURBO_DURATION_MS;
+                            startPress.TurboEnabled = value;
                             break;
                     }
                     MarkButtonChanged();
@@ -1532,6 +1593,7 @@ namespace DS4MapperTest.ViewModels
                 {
                     NormalPressFunc normalPress => normalPress.TurboDurationMs,
                     HoldPressFunc holdPress => holdPress.TurboDurationMs,
+                    StartPressFunc startPress => startPress.TurboDurationMs,
                     _ => 0,
                 };
             }
@@ -1550,6 +1612,9 @@ namespace DS4MapperTest.ViewModels
                             break;
                         case HoldPressFunc holdPress:
                             holdPress.TurboDurationMs = value;
+                            break;
+                        case StartPressFunc startPress:
+                            startPress.TurboDurationMs = value;
                             break;
                     }
                     MarkButtonChanged();

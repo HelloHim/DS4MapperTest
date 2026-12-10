@@ -12,6 +12,16 @@ namespace DS4MapperTest.ActionUtil
     {
         public const int DEFAULT_DURATION_MS = 450;
 
+        // What a Hold Press made in the editor starts at: JSM's HOLD_PRESS_TIME and TURBO_PERIOD. The
+        // loader default above stays 450 so a saved profile that left the time out keeps its hold time.
+        public const int EDITOR_DEFAULT_DURATION_MS = 150;
+        public const int EDITOR_DEFAULT_TURBO_MS = 80;
+
+        public static HoldPressFunc CreateForEditor()
+        {
+            return new HoldPressFunc { DurationMs = EDITOR_DEFAULT_DURATION_MS, TurboDurationMs = EDITOR_DEFAULT_TURBO_MS };
+        }
+
         private bool status;
 
         // Toggle only: whether the outputs are toggled on. Each hold flips it.
@@ -41,6 +51,12 @@ namespace DS4MapperTest.ActionUtil
         private int turboDurationMs;
         public int TurboDurationMs { get => turboDurationMs; set => turboDurationMs = value; }
 
+        // !K_ (instant tap on hold): when the hold time passes, the outputs get one short tap
+        // (down, then up after INSTANT_TAP_MS) instead of being held until the release.
+        public const int INSTANT_TAP_MS = 40;
+        private bool instantTap;
+        public bool InstantTap { get => instantTap; set => instantTap = value; }
+
         // JoyShockMapper turbo (K+, ActiveHoldPress in DigitalButton.cpp): from the hold,
         // each TURBO_PERIOD (TurboDurationMs) starts by letting the outputs go and presses
         // them again once more than 40 ms (MAGIC_INSTANT_DURATION) of the period have
@@ -67,6 +83,7 @@ namespace DS4MapperTest.ActionUtil
             durationMs = srcFunc.durationMs;
             turboEnabled = srcFunc.turboEnabled;
             turboDurationMs = srcFunc.turboDurationMs;
+            instantTap = srcFunc.instantTap;
         }
 
         public override void Prepare(Mapper mapper, bool state, ActionFuncStateData stateData)
@@ -151,6 +168,14 @@ namespace DS4MapperTest.ActionUtil
             if (toggleEnabled && !toggledOn)
             {
                 outputActive = false;
+                activeEvent = false;
+                return;
+            }
+
+            if (instantTap && !turboEnabled && !toggleEnabled)
+            {
+                outputActive = active && status && stateData != null &&
+                    stateData.elapsed.ElapsedMilliseconds < durationMs + INSTANT_TAP_MS;
                 activeEvent = false;
                 return;
             }

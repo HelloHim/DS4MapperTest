@@ -45,6 +45,12 @@ namespace DS4MapperTest.ActionUtil
                         result = temp;
                         break;
                     }
+                case ReleaseOnlyFunc releaseOnlyFunc:
+                    {
+                        ReleaseOnlyFunc temp = new ReleaseOnlyFunc(releaseOnlyFunc);
+                        result = temp;
+                        break;
+                    }
                 case ChordedPressFunc chordedFunc:
                     {
                         ChordedPressFunc temp = new ChordedPressFunc(chordedFunc);

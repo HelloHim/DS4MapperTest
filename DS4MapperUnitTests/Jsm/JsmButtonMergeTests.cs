@@ -100,7 +100,7 @@ namespace DS4MapperUnitTests.Jsm
         [TestMethod]
         public void UiOnlyWithoutALine_IsLeftAlone()
         {
-            UniversalProfile profile = WithEast(F("NormalPress", K("A"), "{\"TurboEnabled\":true,\"TurboDurationMs\":30}"));
+            UniversalProfile profile = WithEast(F("HoldPress", K("A"), "{\"HoldTime\":150,\"TurboEnabled\":true,\"TurboDurationMs\":30}"));
             string before = Json(profile).ToString(Formatting.None);
             JsmMergeResult result = Merge(profile, "");
             Assert.AreEqual(before, Json(result.Model).ToString(Formatting.None));

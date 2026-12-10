@@ -4,119 +4,134 @@ using static DS4MapperUnitTests.Jsm.JsmButtonSlotTests;
 
 namespace DS4MapperUnitTests.Jsm
 {
-    // Turbo (K+) against JoyShockMapper at bb69784 (JsmDigitalButtonReference). From the hold,
-    // each TURBO_PERIOD starts by letting the key go and presses it again once more than 40 ms
-    // of the period have passed. The app's HoldPress turbo follows the same arithmetic on the
-    // press time, so the timelines are equal: the app's hold fires one poll before JSM's
-    // (deviation D5), but that poll only lifts a key that is not down yet.
+    // Turbo (K+, !K+, ^K+) is an INTENDED DIFFERENCE from JoyShockMapper (docs: jsm-compatibility). JSM waits
+    // HOLD_PRESS_TIME, then lifts the key for 40 ms every TURBO_PERIOD. The app starts at the press: the key
+    // is down for TURBO_PERIOD ms, up for TURBO_PERIOD ms, and so on, and goes up the moment the button is
+    // released. !K+ taps for 40 ms at the start of each period. The Hold Press func keeps JSM's own turbo
+    // (UiHoldTurbo_RepeatTimeIsThePeriod), but it no longer has a JSM text form.
     [TestClass]
     public class JsmTurboParityTests
     {
         private const UniversalInputId S = UniversalInputId.FaceButtonSouth;
-
-        private static string Reference(string value, int periodMs, int endMs, int dtMs, params (string, int, int)[] presses)
-        {
-            return new JsmDigitalButtonReference { TurboPeriod = periodMs }.Bind("S", value).Run(endMs, dtMs, presses).Describe();
-        }
 
         private static string App(string text, int endMs, int dtMs, params (string, int, int)[] presses)
         {
             return JsmRig.FromText(text).Run(endMs, dtMs, presses.Select(press => (S, press.Item2, press.Item3)).ToArray()).Describe();
         }
 
-        [TestMethod]
-        public void Turbo_DefaultPeriod_LiftsTheKey40MsEveryPeriod()
+        // The events of a timeline as (down time, up time) pairs of one key, for phase checks.
+        private static List<(int Down, int Up)> Pulses(string timeline, string key)
         {
-            string jsm = Reference("SPACE+", 80, 600, 1, ("S", 10, 510));
-            Assert.AreEqual("Space down@201, Space up@240, Space down@281, Space up@320, Space down@361, Space up@400, Space down@441, Space up@480", jsm);
-            Assert.AreEqual(jsm, App("S = SPACE+", 600, 1, ("S", 10, 510)));
+            List<(int, int)> result = new List<(int, int)>();
+            int down = -1;
+            foreach (string part in timeline.Split(new[] { ", " }, StringSplitOptions.RemoveEmptyEntries))
+            {
+                string[] pieces = part.Split(' ');
+                if (pieces[0] != key) continue;
+                string[] at = pieces[1].Split('@');
+                int time = int.Parse(at[1]);
+                if (at[0] == "down") down = time;
+                else result.Add((down, time));
+            }
 
-            // Negative control: the old app turbo, down at the hold and flipping every period.
-            Assert.AreNotEqual("Space down@160, Space up@240, Space down@320, Space up@400, Space down@480, Space up@510",
-                App("S = SPACE+", 600, 1, ("S", 10, 510)));
+            return result;
         }
 
-        // TURBO_PERIOD from the text, including periods shorter than the 40 ms lift and 0.
         [TestMethod]
-        public void Turbo_FollowsTurboPeriod()
+        public void Turbo_StartsAtThePress_AndEveryPhaseIsTheTurboTime()
         {
-            foreach (int period in new[] { 50, 120, 41, 40, 30, 1, 0 })
+            // JSM would send nothing before 201 ms (the hold time) and lift for only 40 ms of each 80.
+            List<(int Down, int Up)> pulses = Pulses(App("S = SPACE+", 700, 1, ("S", 10, 610)), "Space");
+            Assert.IsTrue(pulses.Count >= 4, "pulses: " + pulses.Count);
+            Assert.IsTrue(pulses[0].Down <= 12, "starts at the press, not after the hold time: " + pulses[0].Down);
+            foreach ((int down, int up) in pulses.Take(pulses.Count - 1))
             {
-                string jsm = Reference("SPACE+", period, 700, 1, ("S", 10, 610));
-                Assert.AreEqual(jsm, App("TURBO_PERIOD = " + period + "\nS = SPACE+", 700, 1, ("S", 10, 610)), "TURBO_PERIOD " + period);
+                Assert.IsTrue(Math.Abs((up - down) - 80) <= 2, "down phase " + (up - down));
+            }
+
+            for (int i = 1; i < pulses.Count; i++)
+            {
+                Assert.IsTrue(Math.Abs((pulses[i].Down - pulses[i - 1].Up) - 80) <= 2, "up phase " + (pulses[i].Down - pulses[i - 1].Up));
             }
         }
 
-        // A release in the down phase lets go at the release; a release in the lift never
-        // presses again (the queued press is dropped).
         [TestMethod]
-        public void Turbo_ReleaseInEitherPhase()
+        public void Turbo_FollowsTurboPeriod_AsThePhaseLength()
         {
-            foreach (int release in new[] { 161, 200, 201, 230, 239, 240, 241, 260, 280, 281 })
+            foreach (int period in new[] { 50, 120, 200 })
             {
-                string jsm = Reference("SPACE+", 80, 500, 1, ("S", 10, release));
-                Assert.AreEqual(jsm, App("S = SPACE+", 500, 1, ("S", 10, release)), "released at " + release);
-            }
-
-            Assert.AreEqual("Space down@201, Space up@230", App("S = SPACE+", 500, 1, ("S", 10, 230)));
-            Assert.AreEqual("Space down@201, Space up@240", App("S = SPACE+", 500, 1, ("S", 10, 260)));
-            Assert.AreEqual("", App("S = SPACE+", 500, 1, ("S", 10, 160)), "released before the hold");
-        }
-
-        // Mouse buttons and several keys follow the same waveform.
-        [TestMethod]
-        public void Turbo_MouseAndSeveralOutputs()
-        {
-            Assert.AreEqual(Reference("LMOUSE+", 80, 600, 1, ("S", 10, 510)), App("S = LMOUSE+", 600, 1, ("S", 10, 510)));
-            Assert.AreEqual(Reference("A+ B+", 80, 600, 1, ("S", 10, 510)), App("S = A+ B+", 600, 1, ("S", 10, 510)));
-            StringAssert.StartsWith(App("S = A+ B+", 600, 1, ("S", 10, 510)), "A down@201, B down@201, A up@240, B up@240");
-        }
-
-        // A virtual pad button: the pad state follows the same phases.
-        [TestMethod]
-        public void Turbo_VirtualPadButton()
-        {
-            JsmRig rig = JsmRig.FromText("VIRTUAL_CONTROLLER = XBOX\nS = X_A+");
-            bool At(int t)
-            {
-                rig.Run(t, (S, 10, 510));
-                return rig.PadState.BtnSouth;
-            }
-
-            Assert.IsFalse(At(199));
-            Assert.IsFalse(At(200));
-            Assert.IsTrue(At(201));
-            Assert.IsTrue(At(239));
-            Assert.IsFalse(At(240));
-            Assert.IsFalse(At(280));
-            Assert.IsTrue(At(281));
-            Assert.IsFalse(At(520), "released with the button");
-        }
-
-        // Tap and turbo on one button (W = R E+): a short press taps R, a long one turbos E.
-        [TestMethod]
-        public void TapAndTurbo()
-        {
-            string jsmTap = new JsmDigitalButtonReference().Bind("S", "R E+").Run(400, ("S", 10, 100)).Describe();
-            Assert.AreEqual("R down@100, R up@141", jsmTap);
-            Assert.AreEqual("R down@100, R up@140", App("S = R E+", 400, 1, ("S", 10, 100)), "D6: the tap pulse is one poll shorter");
-
-            Assert.AreEqual(new JsmDigitalButtonReference().Bind("S", "R E+").Run(600, ("S", 10, 400)).Describe(),
-                App("S = R E+", 600, 1, ("S", 10, 400)));
-        }
-
-        // At 125 Hz (8 ms reports) every lift and press lands on the same report as in JSM.
-        [TestMethod]
-        public void Turbo_At125Hz()
-        {
-            foreach (int period in new[] { 80, 50, 30 })
-            {
-                string jsm = Reference("SPACE+", period, 800, 8, ("S", 8, 600));
-                Assert.AreEqual(jsm, App("TURBO_PERIOD = " + period + "\nS = SPACE+", 800, 8, ("S", 8, 600)), "TURBO_PERIOD " + period);
+                List<(int Down, int Up)> pulses = Pulses(App("TURBO_PERIOD = " + period + "\nS = SPACE+", 1500, 1, ("S", 10, 1210)), "Space");
+                Assert.IsTrue(pulses.Count >= 3, "TURBO_PERIOD " + period);
+                Assert.IsTrue(Math.Abs((pulses[0].Up - pulses[0].Down) - period) <= 2, "TURBO_PERIOD " + period + ": down " + (pulses[0].Up - pulses[0].Down));
+                Assert.IsTrue(Math.Abs((pulses[1].Down - pulses[0].Up) - period) <= 2, "TURBO_PERIOD " + period + ": up " + (pulses[1].Down - pulses[0].Up));
             }
         }
 
-        // The UI's Hold Press turbo is the same func: Repeat Time is the period.
+        // A release in the down phase lets go at the release; a release in the up phase has nothing left to release.
+        [TestMethod]
+        public void Turbo_LetsGoTheMomentTheButtonIsReleased()
+        {
+            List<(int Down, int Up)> inDown = Pulses(App("S = SPACE+", 500, 1, ("S", 10, 50)), "Space");
+            Assert.AreEqual(1, inDown.Count);
+            Assert.IsTrue(Math.Abs(inDown[0].Up - 50) <= 2, "up at " + inDown[0].Up);
+
+            string inUp = App("S = SPACE+", 500, 1, ("S", 10, 120));
+            Assert.IsFalse(inUp.Contains("down@170"), "no press after the release: " + inUp);
+            Assert.IsTrue(inUp.EndsWith("up@90"), inUp);
+        }
+
+        [TestMethod]
+        public void ToggleTurbo_DoesNotLatch_AndLetsGoOnRelease()
+        {
+            string timeline = App("S = ^SPACE+", 700, 1, ("S", 10, 230), ("S", 400, 420));
+            List<(int Down, int Up)> pulses = Pulses(timeline, "Space");
+            Assert.IsTrue(pulses.Count >= 2, timeline);
+            Assert.IsTrue(pulses.All(pulse => pulse.Up > pulse.Down), "every down has an up: " + timeline);
+            Assert.IsTrue(pulses.Last().Up <= 425, "nothing is left held after the release: " + timeline);
+            Assert.IsFalse(pulses.Any(pulse => pulse.Down > 230 && pulse.Down < 400), "no turbo between the presses: " + timeline);
+        }
+
+        [TestMethod]
+        public void InstantTurbo_TapsFor40MsAtTheStartOfEveryPeriod()
+        {
+            List<(int Down, int Up)> pulses = Pulses(App("S = !SPACE+", 600, 1, ("S", 10, 450)), "Space");
+            Assert.IsTrue(pulses.Count >= 4, "pulses: " + pulses.Count);
+            Assert.IsTrue(pulses[0].Down <= 12, "starts at the press");
+            foreach ((int down, int up) in pulses.Take(pulses.Count - 1))
+            {
+                Assert.IsTrue(Math.Abs((up - down) - 40) <= 2, "tap " + (up - down));
+            }
+
+            for (int i = 1; i < pulses.Count; i++)
+            {
+                Assert.IsTrue(Math.Abs((pulses[i].Down - pulses[i - 1].Down) - 80) <= 2, "period " + (pulses[i].Down - pulses[i - 1].Down));
+            }
+        }
+
+        [TestMethod]
+        public void InstantTapOnHold_OneShortTapAfterTheHoldTime()
+        {
+            // "S = !SPACE_": nothing at the press; at HOLD_PRESS_TIME one 40 ms tap, even if the button stays down.
+            List<(int Down, int Up)> pulses = Pulses(App("S = !SPACE_", 800, 1, ("S", 10, 700)), "Space");
+            Assert.AreEqual(1, pulses.Count);
+            Assert.IsTrue(pulses[0].Down >= 155 && pulses[0].Down <= 165, "down " + pulses[0].Down);
+            Assert.IsTrue(Math.Abs((pulses[0].Up - pulses[0].Down) - 40) <= 2, "tap " + (pulses[0].Up - pulses[0].Down));
+
+            Assert.AreEqual("", App("S = !SPACE_", 800, 1, ("S", 10, 100)), "released before the hold time");
+        }
+
+        [TestMethod]
+        public void ChordTurbo_RunsWhileTheChordIsHeld()
+        {
+            JsmRig rig = JsmRig.FromText("-,S = SPACE+");
+            string timeline = rig.Run(700, (UniversalInputId.View, 10, 600), (UniversalInputId.FaceButtonSouth, 50, 500)).Describe();
+            Assert.IsFalse(rig.Merge.Report.Render().Contains("NotMerged -,S"), rig.Merge.Report.Render());
+            List<(int Down, int Up)> pulses = Pulses(timeline, "Space");
+            Assert.IsTrue(pulses.Count >= 3, timeline);
+            Assert.IsTrue(Math.Abs((pulses[0].Up - pulses[0].Down) - 80) <= 3, timeline);
+        }
+
+        // The UI's Hold Press turbo keeps JSM's own timing (it no longer has a text form).
         [TestMethod]
         public void UiHoldTurbo_RepeatTimeIsThePeriod()
         {

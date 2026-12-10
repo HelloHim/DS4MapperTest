@@ -55,7 +55,7 @@ namespace DS4MapperTest.Jsm.Projection
             switch (command)
             {
                 case "HOLD_PRESS_TIME": return item.Role.Kind == JsmFuncKind.Hold || item.Role.Kind == JsmFuncKind.Tap || item.Role.Kind == JsmFuncKind.Double;
-                case "TURBO_PERIOD": return item.Turbo && item.Role.Kind == JsmFuncKind.Hold;
+                case "TURBO_PERIOD": return item.Turbo && (item.Role.Kind == JsmFuncKind.Press || item.Role.Kind == JsmFuncKind.Start);
                 case "SIM_PRESS_WINDOW": return item.Role.Kind == JsmFuncKind.Simultaneous;
                 case "DBL_PRESS_WINDOW": return item.Role.Kind == JsmFuncKind.Double;
                 default: throw new ArgumentException("not a timing command: " + command, nameof(command));

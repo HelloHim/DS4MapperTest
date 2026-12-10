@@ -411,8 +411,8 @@ namespace DS4MapperUnitTests.Jsm
             JObject pressTurbo = P(F("NormalPress", K("K"), "{\"TurboEnabled\":true,\"TurboDurationMs\":80}"));
             Assert.AreEqual("K down@10, K up@90, K down@170, K up@250, K down@330, K up@410, K down@490, K up@510", Run(pressTurbo, 600, ("A", 10, 510)));
 
-            Assert.AreEqual(JsmReadKind.Exact, JsmButtonSlot.Split(holdTurbo).Read.Kind, "JSM K+ after the turbo alignment");
-            Assert.AreEqual(JsmReadKind.UiOnly, JsmButtonSlot.Split(pressTurbo).Read.Kind);
+            Assert.AreEqual(JsmReadKind.UiOnly, JsmButtonSlot.Split(holdTurbo).Read.Kind, "a hold with turbo has no JSM form now");
+            Assert.AreEqual(JsmReadKind.Exact, JsmButtonSlot.Split(pressTurbo).Read.Kind, "K+ is the regular press with turbo (starts at the press)");
         }
 
         // SPIKE 9. Toggle on each func against JSM "^K\", "^K_", "^K/" (and "^K'").

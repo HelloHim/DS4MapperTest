@@ -184,7 +184,7 @@ namespace DS4MapperTest.ViewModels
                     result = new NormalPressFunc(tempData);
                     break;
                 case 2:
-                    result = new HoldPressFunc();
+                    result = HoldPressFunc.CreateForEditor();
                     result.OutputActions.Add(tempData);
                     break;
                 case 3:

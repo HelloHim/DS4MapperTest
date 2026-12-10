@@ -40,7 +40,7 @@ namespace DS4MapperUnitTests.Jsm
                 ("W = ^R/", new[] { "W = ^R/" }),
                 ("S = SPACE+", new[] { "S = SPACE+" }),
                 ("TURBO_PERIOD = 50\nS = SPACE+", new[] { "TURBO_PERIOD = 50", "S = SPACE+" }),
-                ("HOLD_PRESS_TIME = 200\nS = R E+", new[] { "HOLD_PRESS_TIME = 200", "S = R E+" }),
+                ("HOLD_PRESS_TIME = 200\nS = R E+", new[] { "HOLD_PRESS_TIME = 200", "S = E+ R'" }),   // the regular press (turbo) is written before the tap now
                 ("L+R = Q", new[] { "L+R = Q" }),
                 ("L = A\nR = B\nL+R = Q", new[] { "L = A", "R = B", "L+R = Q" }),
                 (@"L+R = Q\ E\", new[] { @"L+R = Q\ E\" }),
@@ -119,7 +119,7 @@ namespace DS4MapperUnitTests.Jsm
             UniversalProfile model = FromText("W = R");
             JObject waiting = P(F("NormalPress", K("R")), F("DoublePress", K("X"), "{\"DurationMs\":150,\"FirstPressLimitMs\":150}"));
             JObject noLimit = P(F("NormalPress", K("R"), "{\"Interruptable\":false}"), F("DoublePress", K("X"), "{\"DurationMs\":150}"));
-            JObject pressTurbo = P(F("NormalPress", K("T"), "{\"TurboEnabled\":true,\"TurboDurationMs\":80}"));
+            JObject pressTurbo = P(F("HoldPress", K("T"), "{\"HoldTime\":150,\"TurboEnabled\":true,\"TurboDurationMs\":80}"));
             JsmExportTestKit.SetPayload(model, N, waiting);
             JsmExportTestKit.SetPayload(model, S, noLimit);
             JsmExportTestKit.SetPayload(model, UniversalInputId.FaceButtonEast, pressTurbo);
@@ -130,7 +130,7 @@ namespace DS4MapperUnitTests.Jsm
             string uiOnly = string.Join("\n", report.UiOnly.Select(item => item.ToString()));
             StringAssert.Contains(uiOnly, "Interruptable is on");
             StringAssert.Contains(uiOnly, "First Press Limit is off");
-            StringAssert.Contains(uiOnly, "turbo starts at the press");
+            StringAssert.Contains(uiOnly, "a hold press with turbo has no JSM form");
 
             UniversalProfile merged = JsmMergeTestKit.Merge(model, "W = Q").Model;
             foreach (UniversalInputId input in new[] { N, S, UniversalInputId.FaceButtonEast })

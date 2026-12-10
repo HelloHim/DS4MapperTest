@@ -63,7 +63,7 @@ namespace DS4MapperTest.Jsm.Translation
                     return new JsmChordRead(JsmReadKind.Default, null, null);
                 }
 
-                JsmChordProjection.OwnedIndex(slot.Current, button, out JsmChordValue chord);
+                JsmChordProjection.OwnedIndex(slot.Current, button, out JsmChordValue chord, ChordTimingOf(model));
                 chords.Add(chord);
             }
 
@@ -105,15 +105,25 @@ namespace DS4MapperTest.Jsm.Translation
             JArray slots = new JArray();
             foreach (Slot slot in Slot.All(layer, target))
             {
-                int index = slot.Blocked != null ? -1 : JsmChordProjection.OwnedIndex(slot.Current, button, out _);
+                int index = slot.Blocked != null ? -1 : JsmChordProjection.OwnedIndex(slot.Current, button, out _, ChordTimingOf(model));
                 slots.Add(index < 0 ? JValue.CreateNull() : slot.Current["Functions"][index].DeepClone());
             }
 
             return slots;
         }
 
+        // A chord on R reads its turbo time against the layer's with R's own "R,TURBO_PERIOD" line.
+        private static Func<JsmButtonTarget, JsmTimingSettings> ChordTimingOf(UniversalProfile model)
+        {
+            // Worked out only when a chord with a turbo is read: the consensus reads every slot.
+            Lazy<JsmTimingSettings> layer = new Lazy<JsmTimingSettings>(() => Consensus(model));
+            return chord => JsmPerButtonTiming.FromModel(model, chord, layer.Value);
+        }
+
         private sealed partial class Merger
         {
+            private Func<JsmButtonTarget, JsmTimingSettings> ChordTimingOfModel => chord => JsmPerButtonTiming.FromModel(layer.Model, chord, consensus);
+
             public void MergeChord(JsmButtonTarget target)
             {
                 JsmButton button = target.Button;
@@ -214,7 +224,7 @@ namespace DS4MapperTest.Jsm.Translation
                 }
 
                 JObject current = slot.Current ?? slot.Empty;
-                int index = JsmChordProjection.OwnedIndex(slot.Current, target.Button, out JsmChordValue owned);
+                int index = JsmChordProjection.OwnedIndex(slot.Current, target.Button, out JsmChordValue owned, ChordTimingOfModel);
                 if (wanted == null && index < 0) return;
                 if (wanted != null && owned != null && owned.SameAs(wanted)) return;
 
@@ -233,7 +243,7 @@ namespace DS4MapperTest.Jsm.Translation
                 }
                 else
                 {
-                    JObject func = JsmChordProjection.CreateFunc(wanted.Chord, wanted.Value);
+                    JObject func = JsmChordProjection.CreateFunc(wanted.Chord, wanted.Value, JsmPerButtonTiming.FromText(state, wanted.Chord, timing));
                     if (index >= 0) funcs[index] = func;
                     else funcs.Add(func);
                     subject = wanted.Chord.Name + "," + target.Name;

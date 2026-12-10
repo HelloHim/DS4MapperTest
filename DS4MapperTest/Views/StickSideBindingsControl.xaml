@@ -61,9 +61,13 @@
                                           Tag="SimultaneousPress"
                                           IsEnabled="{Binding PlacementTarget.DataContext.CanAddSimultaneousPress, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
                                           Click="ClickAddExtraBindingMenuItem_Click"/>
-                                <MenuItem Header="Start Press"
+                                <MenuItem Header="Start/Instant Press"
                                           Tag="Start"
                                           IsEnabled="{Binding PlacementTarget.DataContext.CanAddStartPress, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
+                                          Click="ClickAddExtraBindingMenuItem_Click"/>
+                                <MenuItem Header="Release only"
+                                          Tag="ReleaseOnly"
+                                          IsEnabled="{Binding PlacementTarget.DataContext.CanAddReleaseOnly, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
                                           Click="ClickAddExtraBindingMenuItem_Click"/>
                                 <MenuItem Header="Release Press"
                                           Tag="Release"
@@ -137,6 +141,21 @@
                                             <StackPanel Orientation="Horizontal">
                                                 <TextBlock Text="Toggle" Style="{StaticResource StickControlLabel}"/>
                                                 <CheckBox IsChecked="{Binding ToggleEnabled}"
+                                                          Style="{StaticResource JsmccToggleStyle}"
+                                                          VerticalAlignment="Center"/>
+                                            </StackPanel>
+                                        </Border>
+
+                                        <Border Background="{DynamicResource JsmccBgFieldGroupBrush}"
+                                                BorderBrush="{DynamicResource JsmccBorderBrush}"
+                                                BorderThickness="1"
+                                                CornerRadius="4"
+                                                Padding="6,4"
+                                                Margin="0,0,8,4"
+                                                Visibility="{Binding SupportsInstantTap, Converter={StaticResource BoolToVis}}">
+                                            <StackPanel Orientation="Horizontal">
+                                                <TextBlock Text="Instant Tap" Style="{StaticResource StickControlLabel}"/>
+                                                <CheckBox IsChecked="{Binding InstantTap}"
                                                           Style="{StaticResource JsmccToggleStyle}"
                                                           VerticalAlignment="Center"/>
                                             </StackPanel>
