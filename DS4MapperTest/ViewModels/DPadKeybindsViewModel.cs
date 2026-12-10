@@ -540,6 +540,9 @@ namespace DS4MapperTest.ViewModels
             }
         }
 
+        // These buttons cannot carry the "S,HOLD_PRESS_TIME" and "S,TURBO_PERIOD" lines: their times stay in the app, and the page says so.
+        public string PerButtonTimingWarning => (Func is HoldPressFunc || IsTurboEnabled) ? PerButtonTimingEditor.NoTextForm(JoypadActionCodes.Empty) : null;
+        public bool HasPerButtonTimingWarning => PerButtonTimingWarning != null;
         public bool SupportsInstantTap => Func is HoldPressFunc;
 
         // Hold Press only: one short tap when the hold time passes, instead of holding the key until the release.
@@ -599,6 +602,8 @@ namespace DS4MapperTest.ViewModels
                 });
                 OnPropertyChanged(nameof(TurboEnabled));
                 OnPropertyChanged(nameof(IsTurboEnabled));
+                OnPropertyChanged(nameof(PerButtonTimingWarning));
+                OnPropertyChanged(nameof(HasPerButtonTimingWarning));
             }
         }
 

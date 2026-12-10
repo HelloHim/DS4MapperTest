@@ -2344,6 +2344,13 @@
                                                                 </StackPanel>
                                                             </Border>
 
+                                                            <TextBlock Text="{Binding PerButtonTimingWarning}"
+                                                                       Style="{StaticResource JsmccMutedText}"
+                                                                       TextWrapping="Wrap"
+                                                                       Margin="0,0,8,4"
+                                                                       VerticalAlignment="Center"
+                                                                       Visibility="{Binding HasPerButtonTimingWarning, Converter={StaticResource BoolToVis}}"/>
+
                                                             <Border Background="{DynamicResource JsmccBgFieldGroupBrush}"
                                                                     BorderBrush="{DynamicResource JsmccBorderBrush}"
                                                                     BorderThickness="1"

@@ -48,6 +48,14 @@ namespace DS4MapperTest.ViewModels
         // This trigger's own JoypadActionCodes identity (L2/R2), used to mirror a Sim Press
         // pairing onto whichever button is picked as its trigger (and back).
         internal JoypadActionCodes OwnTriggerCode => owner.FindTriggerCodeForBindingName(BindingName);
+
+        // The full pull of this trigger as a button of its own (ZLF, ZRF), which carries its own time lines.
+        internal JoypadActionCodes FullPullTriggerCode => OwnTriggerCode switch
+        {
+            JoypadActionCodes.AxisLTrigger => JoypadActionCodes.LTFullPull,
+            JoypadActionCodes.AxisRTrigger => JoypadActionCodes.RTFullPull,
+            _ => JoypadActionCodes.Empty,
+        };
         public ObservableCollection<TriggerButtonFuncItem> FunctionItems => functionItems;
         public IReadOnlyList<TriggerModeChoice> ModeItems => TriggerModeOptions.All;
         public List<OutputTriggerItem> OutputTriggerItems => outputTriggerItems;
@@ -428,6 +436,7 @@ namespace DS4MapperTest.ViewModels
                 buttonAction.ActionFuncs.Add(func);
                 MarkChanged(triggerAction, TriggerButtonAction.PropertyKeyStrings.OUTPUT_BINDING);
                 FaceButtonBindingItem.MarkFunctionsChanged(buttonAction);
+                PerButtonTimingEditor.Sync(owner, OwnTriggerCode, buttonAction);
             });
 
             RefreshFunctions();
@@ -452,6 +461,7 @@ namespace DS4MapperTest.ViewModels
                 buttonAction.ActionFuncs.RemoveAt(index);
                 MarkChanged(triggerAction, TriggerButtonAction.PropertyKeyStrings.OUTPUT_BINDING);
                 FaceButtonBindingItem.MarkFunctionsChanged(buttonAction);
+                PerButtonTimingEditor.Sync(owner, OwnTriggerCode, buttonAction);
             });
 
             RefreshFunctions();
@@ -479,6 +489,7 @@ namespace DS4MapperTest.ViewModels
                     buttonAction.ActionFuncs.Add(func);
                     MarkChanged(triggerAction, TriggerButtonAction.PropertyKeyStrings.OUTPUT_BINDING);
                     FaceButtonBindingItem.MarkFunctionsChanged(buttonAction);
+                    PerButtonTimingEditor.Sync(owner, OwnTriggerCode, buttonAction);
                 });
 
                 RefreshFunctions();
@@ -1138,6 +1149,7 @@ namespace DS4MapperTest.ViewModels
             owner.DualStageAction.RaiseNotifyPropertyChange(
                 owner.Owner.DeviceMapper, PropertyName);
             FaceButtonBindingItem.MarkFunctionsChanged(action);
+            PerButtonTimingEditor.Sync(owner.Owner, fullPull ? owner.FullPullTriggerCode : owner.OwnTriggerCode, action);
         }
 
         private void OnPropertyChanged(string propertyName)
@@ -1991,6 +2003,7 @@ namespace DS4MapperTest.ViewModels
             owner.ButtonAction?.RaiseNotifyPropertyChange(owner.Owner.DeviceMapper,
                 TriggerButtonAction.PropertyKeyStrings.OUTPUT_BINDING);
             FaceButtonBindingItem.MarkFunctionsChanged(owner.ButtonAction?.EventButton);
+            PerButtonTimingEditor.Sync(owner.Owner, owner.OwnTriggerCode, owner.ButtonAction?.EventButton);
         }
 
         private void OnPropertyChanged(string propertyName)

@@ -216,6 +216,26 @@ namespace DS4MapperUnitTests.Jsm
                 "a button with no text form says so");
         }
 
+        // The trigger page writes the lines too: the soft pull (or a trigger in button mode) is ZL, the full pull ZLF.
+        [TestMethod]
+        public void TriggerHoldAndTurbo_WriteTheTriggersTimeLines()
+        {
+            DS4MapperTest.Profile profile = new DS4MapperTest.Profile();
+            DS4MapperTest.ButtonActions.ButtonAction soft = new DS4MapperTest.ButtonActions.ButtonAction();
+            HoldPressFunc hold = HoldPressFunc.CreateForEditor();
+            hold.DurationMs = 250;
+            soft.ActionFuncs.Add(hold);
+            Assert.IsTrue(DS4MapperTest.ViewModels.PerButtonTimingEditor.Apply(profile, DS4MapperTest.MapperUtil.JoypadActionCodes.AxisLTrigger, soft));
+
+            DS4MapperTest.ButtonActions.ButtonAction full = new DS4MapperTest.ButtonActions.ButtonAction();
+            full.ActionFuncs.Add(new NormalPressFunc { TurboEnabled = true, TurboDurationMs = 60 });
+            Assert.IsTrue(DS4MapperTest.ViewModels.PerButtonTimingEditor.Apply(profile, DS4MapperTest.MapperUtil.JoypadActionCodes.LTFullPull, full));
+
+            Assert.AreEqual("250", profile.ModeShifts.Single(shift => shift.Button == "ZL").Lines.Single(line => line.Command == "HOLD_PRESS_TIME").Value);
+            Assert.AreEqual("60", profile.ModeShifts.Single(shift => shift.Button == "ZLF").Lines.Single(line => line.Command == "TURBO_PERIOD").Value);
+            Assert.IsNull(DS4MapperTest.ViewModels.PerButtonTimingEditor.NoTextForm(DS4MapperTest.MapperUtil.JoypadActionCodes.AxisRTrigger));
+        }
+
         // The time lines of a button sit directly below its binding, whatever order they were typed in.
         [TestMethod]
         public void PerButtonTimingLines_AreLaidOutBelowTheBinding()

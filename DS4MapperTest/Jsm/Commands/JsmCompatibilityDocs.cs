@@ -264,9 +264,8 @@ namespace DS4MapperTest.Jsm.Commands
                 "not use the time is still JoyShockMapper's mode shift). The Keybinds page writes a button's line whenever its Hold Press or Turbo is " +
                 "on (150 and 80 by default) and removes it when it is off; deleting the line in the text puts the button back on the global time. " +
                 "Buttons that cannot hold a mode shift (the D-pad, the stick directions and rings, TOUCH, MIC and T1 to T25) have no line: their " +
-                "times stay in the app and the page says so. Only the Shared Keybinds page (face buttons, bumpers, stick clicks, Back, Start, Home) " +
-                "writes the line from the UI today; on the D-pad, stick and trigger pages a time typed in the text is applied but a time set in the " +
-                "UI is not written to the text. A hold time must be above SIM_PRESS_WINDOW.",
+                "times stay in the app and the page says so. The Shared Keybinds page (face buttons, bumpers, stick clicks, Back, Start, Home) and the trigger page (ZL, ZR, and " +
+                "ZLF or ZRF for a full pull) write the line from the UI. A hold time must be above SIM_PRESS_WINDOW.",
             "Buttons: -K (Release only) sends only a key up for each of its keys when its button is pressed and clears every toggle of those keys, " +
                 "on any button, as JoyShockMapper's release action does. It never presses, and a key another button still holds goes up and stays " +
                 "up until something presses it again. It is its own binding on the Keybinds pages (\"Release only\") and is not the release press " +
