@@ -10,10 +10,21 @@ namespace DS4MapperTest.ActionUtil
 {
     public class StartPressFunc : ActionFunc
     {
-        private const int DEFAULT_DURATION_MS = 30;
+        private const int DEFAULT_DURATION_MS = 40;
 
         private bool status;
-        private bool inToggleState;
+
+        // Toggle only: whether the outputs are toggled on. Each press flips it.
+        private bool toggledOn;
+        public override bool IsToggledOn => Latching && toggledOn;
+
+        public override void ClearToggle()
+        {
+            toggledOn = false;
+            active = false;
+            outputActive = false;
+            finished = true;
+        }
 
         private int durationMs = DEFAULT_DURATION_MS;
         public int DurationMs
@@ -24,6 +35,22 @@ namespace DS4MapperTest.ActionUtil
 
         private bool waited;
 
+        public const int DEFAULT_TURBO_DURATION_MS = 80;
+
+        // !K+ (instant turbo): from the press until the release, a short tap (DurationMs, down then
+        // up) at the start of every TurboDurationMs, and the outputs up for the rest of the period.
+        // It starts at the press and lets go the moment the button is released.
+        private bool turboEnabled;
+        public bool TurboEnabled { get => turboEnabled; set => turboEnabled = value; }
+
+        private int turboDurationMs = DEFAULT_TURBO_DURATION_MS;
+        public int TurboDurationMs { get => turboDurationMs; set => turboDurationMs = value; }
+
+        // A toggled instant press latches; with turbo on the toggle is only the spelling (^!K+) and
+        // the outputs follow the button, so nothing is left held after the release.
+        private bool Latching => toggleEnabled && !turboEnabled;
+
+
         public StartPressFunc()
         {
         }
@@ -33,6 +60,21 @@ namespace DS4MapperTest.ActionUtil
             srcFunc.CopyTo(this);
 
             durationMs = srcFunc.durationMs;
+            turboEnabled = srcFunc.turboEnabled;
+            turboDurationMs = srcFunc.turboDurationMs;
+        }
+
+        private void TurboStep(ActionFuncStateData stateData)
+        {
+            if (!status || finished || stateData == null)
+            {
+                return;
+            }
+
+            // A period shorter than the tap would never let the key up.
+            int period = Math.Max(turboDurationMs, durationMs + 1);
+            active = true;
+            outputActive = stateData.elapsed.ElapsedMilliseconds % period < durationMs;
         }
 
         public override void Prepare(Mapper mapper, bool state,
@@ -44,36 +86,43 @@ namespace DS4MapperTest.ActionUtil
                 waited = false;
                 activeEvent = true;
 
+
                 if (status)
                 {
-                    if (!toggleEnabled)
+                    if (!Latching)
                     {
                         active = false;
                         outputActive = false;
                         finished = false;
                     }
+                    else
+                    {
+                        // A toggled start press is on from one press to the next, like a
+                        // toggled regular press; its duration does not apply. Turning off
+                        // keeps the func active with its outputs up until the release.
+                        toggledOn = !toggledOn;
+                        waited = true;
+                        active = true;
+                        outputActive = toggledOn;
+                        finished = false;
+                    }
                 }
                 else
                 {
-                    if (!toggleEnabled)
+                    if (!Latching || !toggledOn)
                     {
                         // End Func
                         active = false;
                         outputActive = active;
                         finished = true;
                     }
-                    else if (inToggleState)
-                    {
-                        active = false;
-                        outputActive = active;
-                        finished = true;
-                        inToggleState = false;
-                    }
-                    else if (active)
-                    {
-                        inToggleState = true;
-                    }
                 }
+            }
+
+            if (turboEnabled)
+            {
+                TurboStep(stateData);
+                return;
             }
 
             if (status && !finished && !waited)
@@ -89,7 +138,7 @@ namespace DS4MapperTest.ActionUtil
                 {
                     waited = true;
 
-                    if (!toggleEnabled)
+                    if (!Latching)
                     {
                         // Event passed
                         active = false;
@@ -102,6 +151,12 @@ namespace DS4MapperTest.ActionUtil
 
         public override void Event(Mapper mapper, ActionFuncStateData stateData)
         {
+            if (turboEnabled)
+            {
+                TurboStep(stateData);
+                return;
+            }
+
             if (status && !finished && !waited)
             {
                 if (stateData.elapsed.ElapsedMilliseconds > durationMs)
@@ -109,7 +164,7 @@ namespace DS4MapperTest.ActionUtil
                     waited = true;
 
                     // Only change state if Toggle is not in use
-                    if (!toggleEnabled)
+                    if (!Latching)
                     {
                         active = false;
                         outputActive = false;
@@ -127,7 +182,7 @@ namespace DS4MapperTest.ActionUtil
             activeEvent = false;
             waited = false;
             finished = false;
-            inToggleState = false;
+            toggledOn = false;
         }
 
         public override string Describe(Mapper mapper)

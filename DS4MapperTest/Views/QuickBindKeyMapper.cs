@@ -16,8 +16,8 @@ namespace DS4MapperTest.Views
         // (VirtualKeys, profile alias string) pairs, mirroring the literal
         // strings baked into KeyboardCodeItem construction in
         // ButtonActionEditViewModel.PopulateComboBoxAliases. Numpad0-9 are a
-        // Quick-Bind-only addition; the backend (VirtualKeys, serialization)
-        // already supports them even though the old dropdown list never did.
+        // Quick-Bind-only addition; the profile loader
+        // (OutputActionDataSerializer.ParseKeyboardCodeString) knows their names.
         private static readonly Dictionary<Key, (VirtualKeys Code, string Alias)> keyMap =
             new Dictionary<Key, (VirtualKeys, string)>
         {

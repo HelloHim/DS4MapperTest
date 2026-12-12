@@ -5,8 +5,8 @@ using System.Linq;
 
 namespace DS4MapperUnitTests
 {
-    // Step 9 restores the classic MainWindow editor surface and removes the
-    // temporary Step 8 Universal Profile Editor preview entry point. This is a
+    // A later step restores the classic MainWindow editor surface and removes the
+    // temporary a later step Universal Profile Editor preview entry point. This is a
     // structural source-text check rather than a live WPF test, since
     // instantiating a Window in this test host is not practical.
     [TestClass]
@@ -18,9 +18,9 @@ namespace DS4MapperUnitTests
             string xaml = ReadSourceFile("DS4MapperTest", "MainWindow.xaml");
 
             Assert.IsFalse(xaml.Contains("x:Name=\"primaryEditorBanner\""),
-                "The temporary Step 8 preview banner must be removed.");
+                "The temporary preview banner must be removed.");
             Assert.IsFalse(xaml.Contains("Universal Profiles (Preview)"),
-                "The temporary Step 8 launch button must be removed.");
+                "The temporary launch button must be removed.");
 
             AssertElementOpeningTagDoesNotContain(xaml, "actionContextRow", "Visibility=\"Collapsed\"");
             AssertElementOpeningTagDoesNotContain(xaml, "actionContextRow", "IsEnabled=\"False\"");

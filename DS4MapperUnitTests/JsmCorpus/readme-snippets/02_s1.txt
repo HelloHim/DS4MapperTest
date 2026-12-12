@@ -1,0 +1,26 @@
+0-9: number keys across the top of the keyboard
+N0-N9: numpad number keys
+ADD, SUBTRACT, DIVIDE, MULTIPLY, DECIMAL: numpad operator and decimal keys
+F1-F29: F1, F2, F3... etc
+A-Z: letter keys
+UP, DOWN, LEFT, RIGHT: the arrow keys
+LCONTROL, RCONTROL, CONTROL: left Ctrl, right Ctrl, generic Ctrl, respectively
+LALT, RALT, ALT: left Alt, right Alt, generic Alt, respectively
+LSHIFT, RSHIFT, SHIFT: left Shift, right Shift, generic Shift, respectively
+LWINDOWS, RWINDOWS, CONTEXT: Both Windows keys and the context menu key
+TAB, ESC, ENTER, SPACE, BACKSPACE, CAPS_LOCK, SCROLL_LOCK, NUM_LOCK, 
+PAGEUP, PAGEDOWN, HOME, END, INSERT, DELETE
+LMOUSE, MMOUSE, RMOUSE: mouse left click, middle click and right click respectively
+BMOUSE, FMOUSE: mouse back (button 4) click and mouse forward (button 5) click respectively
+SCROLLUP, SCROLLDOWN: scroll the mouse wheel up, down, respectively
+VOLUME_UP, VOLUME_DOWN, MUTE: Volume controls
+NEXT_TRACK, PREV_TRACK, STOP_TRACK, PLAY_PAUSE: media control
+SCREENSHOT: print screen button
+NONE, DEFAULT: No input
+CALIBRATE: recalibrate gyro when pressing this input
+GYRO_ON, GYRO_OFF: Enable or disable gyro
+GYRO_INVERT, GYRO_INV_X, GYRO_INV_Y: Invert gyro, or in just the x or y axes, respectively
+GYRO_TRACKBALL, GYRO_TRACK_X, GYRO_TRACK_Y: Keep last gyro input, or in just the x or y axes, respectively
+; ' , . / \ [ ] + - `
+"any console command": Any console command can be run on button press, including loading a file
+SMALL_RUMBLE, BIG_RUMBLE, Rhhhh: rumble commands. The 'h' are capital hex digits, such as 'R8000' or 'RFFFF'

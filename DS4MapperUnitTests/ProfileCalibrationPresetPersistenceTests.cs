@@ -25,7 +25,7 @@ namespace DS4MapperUnitTests
                 ("Halo Infinite",         0.533,     30018.7617),
                 ("Marvel Rivals",         0.69,      29813.6646),
                 ("Quake Live",            0.545612,  29991.3425),
-                ("Rainbow Six Siege X",   50.0,      29991.338),
+                ("Rainbow Six Siege X",   50.0,      1249.9992),
                 ("THE FINALS",            12.0,      30000.0),
                 ("ULTRAKILL",             2.4,       30000.0),
                 ("VALORANT",              0.171,     30075.188),

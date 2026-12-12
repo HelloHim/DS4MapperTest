@@ -1,0 +1,25 @@
+[settings]
+GYRO_OFF = E                                 # line 15
+GYRO_CUTOFF_RECOVERY = 5                     # line 4 of _2dmouse
+GYRO_SMOOTH_THRESHOLD = 5                    # line 7 of _2dmouse
+IN_GAME_SENS = 1                             # line 10
+MAX_GYRO_SENS = 16                           # line 3 of _2dmouse
+MAX_GYRO_THRESHOLD = 75                      # line 6 of _2dmouse
+MIN_GYRO_SENS = 8                            # line 2 of _2dmouse
+MIN_GYRO_THRESHOLD = 5                       # line 5 of _2dmouse
+REAL_WORLD_CALIBRATION = 5.3333              # line 8
+RIGHT_STICK_MODE = AIM                       # line 10 of _2dmouse
+STICK_ACCELERATION_CAP = 4                   # line 14 of _2dmouse
+STICK_ACCELERATION_RATE = 2                  # line 13 of _2dmouse
+STICK_POWER = 1                              # line 12 of _2dmouse
+STICK_SENS = 360                             # line 11 of _2dmouse
+[buttons]
+L = RMOUSE                                   # line 17
+ZL = LSHIFT                                  # line 18
+- = TAB                                      # line 22
+S = SPACE                                    # line 20
+R = LMOUSE                                   # line 16
+ZR = LCONTROL                                # line 19
++ = ESC                                      # line 21
+[macros]
+COUNTER_OS_MOUSE_SPEED                       # line 12

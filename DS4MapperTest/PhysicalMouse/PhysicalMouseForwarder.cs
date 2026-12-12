@@ -43,6 +43,15 @@ namespace DS4MapperTest.PhysicalMouse
         private double verticalWheelRemainder;
         private double horizontalWheelRemainder;
 
+        // Diagnostics shown on the Physical Mouse settings: reports the capture raised for the selected mouse, and
+        // reports handed on to the mouse output. When a game stops the forwarding, these say which side stopped:
+        // both still means capture is lost, received climbing with forwarded still means the forwarding is failing.
+        private long reportsReceived;
+        private long reportsForwarded;
+
+        public long ReportsReceived => System.Threading.Interlocked.Read(ref reportsReceived);
+        public long ReportsForwarded => System.Threading.Interlocked.Read(ref reportsForwarded);
+
         public PhysicalMouseForwarder(RawMouseCaptureDevice capture)
         {
             this.capture = capture ?? throw new ArgumentNullException(nameof(capture));
@@ -86,9 +95,9 @@ namespace DS4MapperTest.PhysicalMouse
             }
         }
 
-        private void OnCaptureMouseMove(object sender, RawMouseMoveEventArgs e) => HandleMouseMove(e.DeltaX, e.DeltaY);
-        private void OnCaptureMouseButton(object sender, RawMouseButtonEventArgs e) => HandleMouseButton(e.Button, e.IsPressed);
-        private void OnCaptureMouseWheel(object sender, RawMouseWheelEventArgs e) => HandleMouseWheel(e.Delta, e.Horizontal);
+        private void OnCaptureMouseMove(object sender, RawMouseMoveEventArgs e) { System.Threading.Interlocked.Increment(ref reportsReceived); HandleMouseMove(e.DeltaX, e.DeltaY); }
+        private void OnCaptureMouseButton(object sender, RawMouseButtonEventArgs e) { System.Threading.Interlocked.Increment(ref reportsReceived); HandleMouseButton(e.Button, e.IsPressed); }
+        private void OnCaptureMouseWheel(object sender, RawMouseWheelEventArgs e) { System.Threading.Interlocked.Increment(ref reportsReceived); HandleMouseWheel(e.Delta, e.Horizontal); }
         private void OnCaptureSelectedDeviceRemoved(object sender, EventArgs e) => HandleDeviceRemoved();
 
         // Public (rather than the event-handler signatures directly) so
@@ -108,6 +117,7 @@ namespace DS4MapperTest.PhysicalMouse
             router.QueueRelative(currentProducerId.Value,
                 MouseOutputRoute.UnifiedVirtualMouse, deltaX, deltaY);
             router.FlushProducer(currentProducerId.Value, flushSharedFakerInput: true);
+            System.Threading.Interlocked.Increment(ref reportsForwarded);
         }
 
         public void HandleMouseButton(RawMouseButton button, bool isPressed)
@@ -142,6 +152,7 @@ namespace DS4MapperTest.PhysicalMouse
             router.SetButton(currentProducerId.Value,
                 MouseOutputRoute.UnifiedVirtualMouse, mouseCode, isPressed);
             router.FlushProducer(currentProducerId.Value, flushSharedFakerInput: true);
+            System.Threading.Interlocked.Increment(ref reportsForwarded);
         }
 
         public void HandleMouseWheel(int delta, bool horizontal)
@@ -183,6 +194,7 @@ namespace DS4MapperTest.PhysicalMouse
                 vertical: horizontal ? 0 : scaled,
                 horizontal: horizontal ? scaled : 0);
             router.FlushProducer(currentProducerId.Value, flushSharedFakerInput: true);
+            System.Threading.Interlocked.Increment(ref reportsForwarded);
         }
 
         public void HandleDeviceRemoved()

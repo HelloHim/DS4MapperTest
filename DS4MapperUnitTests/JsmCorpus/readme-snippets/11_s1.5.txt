@@ -1,0 +1,10 @@
+W = R E # Reload / Use
+S = SPACE # Jump
+E = CONTROL # Crouch
+N = T # Voice Chat
+
+L = Q NONE # Other weapon, hold to select with face button.
+L,W = 3 # Explosives
+L,S = 4 # Pills
+L,E = 5 # Medpack
+L,N = F # Flashlight

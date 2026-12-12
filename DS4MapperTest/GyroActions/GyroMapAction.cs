@@ -84,7 +84,13 @@ namespace DS4MapperTest.GyroActions
     {
         public bool active;
         public bool activeEvent;
-        public virtual bool OutputsNativeGyro => true;
+        // The action passes the controller's motion sensors to the virtual controller (a passthrough). Only the Gyro
+        // Passthrough action and the gyro mouse's PsMotion output (JoyShockMapper's GYRO_OUTPUT = PS_MOTION) or its
+        // "Also pass motion" option do; other gyro output never sends sensor data on the side.
+        public virtual bool OutputsNativeGyro => false;
+
+        // Whether the motion goes through this poll (after Prepare): the passthrough's own activation by default.
+        public virtual bool PassesMotion => active;
         protected GyroSensDefinition gyroSensDefinition = new GyroSensDefinition();
         public GyroSensDefinition GyroSensDefinition
         {

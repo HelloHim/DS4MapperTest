@@ -6,6 +6,16 @@ namespace DS4MapperUnitTests
     [TestClass]
     public class StickHybridAimTests
     {
+        // The mapper sends and clears the route every poll; these tests call Prepare and Event directly, so they
+        // clear it themselves to read one poll's output (Hybrid Aim adds to the route, as two sticks share it).
+        // As the mapper does each poll: the route starts empty and the previous stick position is the last poll's.
+        private static void Poll(TestMapper mapper, StickHybridAim action, int x, int y)
+        {
+            mapper.SetRouteRelativeMouseMotion(DS4MapperTest.MouseOutputRoute.JoystickMouse, 0.0, 0.0);
+            action.Prepare(mapper, x, y);
+            mapper.PreviousStickAxes = (x, y);
+        }
+
         private static bool TryGetJoystickRouteState(TestMapper mapper,
             out Mapper.RouteMouseStateSnapshot snapshot) =>
             mapper.TryGetRouteMouseStateForTest(MouseOutputRoute.JoystickMouse, out snapshot);
@@ -92,14 +102,15 @@ namespace DS4MapperUnitTests
 
             // First frame carries the stick's own movement into position; the second
             // is a steady hold, which is what the turn-rate term describes.
-            action.Prepare(mapper, 30000, 0);
+            Poll(mapper, action, 30000, 0);
             action.Event(mapper);
-            action.Prepare(mapper, 30000, 0);
+            Poll(mapper, action, 30000, 0);
             action.Event(mapper);
 
             double expected = mapper.ActionProfile.CalibCounts * 0.004;
             Assert.IsTrue(TryGetJoystickRouteState(mapper, out Mapper.RouteMouseStateSnapshot snapshot));
-            Assert.AreEqual(expected, snapshot.X, 1e-9);
+            // Whole counts are sent; the fraction carries to the next poll.
+            Assert.AreEqual(expected, snapshot.X, 1.0);
             Assert.AreEqual(0.0, snapshot.Y, 1e-9);
         }
 
@@ -118,25 +129,26 @@ namespace DS4MapperUnitTests
             mapper.SetCurrentLatencyForTest(0.004);
 
             // Half a sweep out from centre in one frame.
-            action.Prepare(mapper, 15000, 0);
+            Poll(mapper, action, 15000, 0);
             action.Event(mapper);
 
             double expected = 180.0 / 360.0 * mapper.ActionProfile.CalibCounts * 0.5;
             Assert.IsTrue(TryGetJoystickRouteState(mapper, out Mapper.RouteMouseStateSnapshot snapshot));
-            Assert.AreEqual(expected, snapshot.X, 1e-9);
+            Assert.AreEqual(expected, snapshot.X, 1.0);
         }
 
         // Edge push must engage on a straight horizontal push at the default max
         // zone: that combination exercises both the max zone default and the radial
         // projection, either of which previously killed edge push outright.
         [TestMethod]
-        public void EdgePushSustainsMotionWhilePeggedOnAPureAxisPush()
+        public void EdgePushSustainsMotionWhilePegged_ButNotOnAPureAxisPush()
         {
             TestMapper mapper = new TestMapper();
             mapper.SetCurrentLatencyForTest(0.004);
 
-            double WithEdgePush(bool enabled)
+            double WithEdgePush(bool enabled, int sideways)
             {
+                mapper.PreviousStickAxes = (0, 0);
                 StickHybridAim action = new StickHybridAim(mapper.KnownStickDefinitions["Stick"]);
                 action.EdgePushEnabled = enabled;
                 action.ReturnDeadzoneEnabled = false;
@@ -145,7 +157,7 @@ namespace DS4MapperUnitTests
                 // only the turn rate and any edge push remain.
                 foreach (int axisValue in new[] { 8000, 16000, 24000, 30000, 30000, 30000 })
                 {
-                    action.Prepare(mapper, axisValue, 0);
+                    Poll(mapper, action, axisValue, axisValue * sideways / 30000);
                     action.Event(mapper);
                 }
 
@@ -153,8 +165,12 @@ namespace DS4MapperUnitTests
                 return state.X;
             }
 
-            double withoutPush = WithEdgePush(false);
-            double withPush = WithEdgePush(true);
+            double withoutPush = WithEdgePush(false, 3000);
+            double withPush = WithEdgePush(true, 3000);
+
+            // JoyShockMapper's radial() is 0 when the stick is exactly on an axis (JoyShock.cpp 15), so a pure axis push
+            // builds no edge push there; the app does the same.
+            Assert.AreEqual(WithEdgePush(false, 0), WithEdgePush(true, 0), "no edge push on a pure axis push, as in JoyShockMapper");
 
             Assert.IsTrue(withoutPush > 0.0);
             Assert.IsTrue(withPush > withoutPush,
@@ -173,9 +189,9 @@ namespace DS4MapperUnitTests
             action.ReturnDeadzoneEnabled = false;
             mapper.SetCurrentLatencyForTest(0.004);
 
-            action.Prepare(mapper, 30000, 30000);
+            Poll(mapper, action, 30000, 30000);
             action.Event(mapper);
-            action.Prepare(mapper, 30000, 30000);
+            Poll(mapper, action, 30000, 30000);
             action.Event(mapper);
 
             Assert.IsTrue(TryGetJoystickRouteState(mapper, out Mapper.RouteMouseStateSnapshot snapshot));
@@ -194,13 +210,13 @@ namespace DS4MapperUnitTests
             action.VerticalScale = 0.5;
             mapper.SetCurrentLatencyForTest(0.004);
 
-            action.Prepare(mapper, 30000, 30000);
+            Poll(mapper, action, 30000, 30000);
             action.Event(mapper);
-            action.Prepare(mapper, 30000, 30000);
+            Poll(mapper, action, 30000, 30000);
             action.Event(mapper);
 
             Assert.IsTrue(TryGetJoystickRouteState(mapper, out Mapper.RouteMouseStateSnapshot snapshot));
-            Assert.AreEqual(-snapshot.Y * 2.0, snapshot.X, 1e-9);
+            Assert.AreEqual(-snapshot.Y * 2.0, snapshot.X, 2.0, "whole counts each");
         }
 
         [TestMethod]
@@ -209,7 +225,7 @@ namespace DS4MapperUnitTests
             TestMapper mapper = new TestMapper();
             StickHybridAim action = new StickHybridAim(mapper.KnownStickDefinitions["Stick"]);
 
-            action.Prepare(mapper, 0, 0);
+            Poll(mapper, action, 0, 0);
             action.Event(mapper);
 
             Assert.IsTrue(TryGetJoystickRouteState(mapper, out Mapper.RouteMouseStateSnapshot snapshot));
@@ -223,7 +239,7 @@ namespace DS4MapperUnitTests
             TestMapper mapper = new TestMapper();
             StickHybridAim action = new StickHybridAim(mapper.KnownStickDefinitions["Stick"]);
 
-            action.Prepare(mapper, 30000, 0);
+            Poll(mapper, action, 30000, 0);
             action.Event(mapper);
 
             Assert.IsTrue(TryGetJoystickRouteState(mapper, out Mapper.RouteMouseStateSnapshot snapshot));
@@ -247,7 +263,7 @@ namespace DS4MapperUnitTests
             int[] rampOut = { 5000, 12000, 20000, 26000, 30000, 30000 };
             foreach (int axisValue in rampOut)
             {
-                action.Prepare(mapper, axisValue, 0);
+                Poll(mapper, action, axisValue, 0);
                 action.Event(mapper);
             }
 
@@ -255,14 +271,14 @@ namespace DS4MapperUnitTests
             int[] rampIn = { 24000, 18000, 12000, 6000, 0 };
             foreach (int axisValue in rampIn)
             {
-                action.Prepare(mapper, axisValue, 0);
+                Poll(mapper, action, axisValue, 0);
                 action.Event(mapper);
             }
 
             // One more frame resting exactly at centre: velocity is zero and the
             // inner-deadzone branch has cleared edgePushAmount, so output should
             // have fully settled rather than leaving a residual flick.
-            action.Prepare(mapper, 0, 0);
+            Poll(mapper, action, 0, 0);
             action.Event(mapper);
 
             Assert.IsTrue(TryGetJoystickRouteState(mapper, out Mapper.RouteMouseStateSnapshot snapshot));

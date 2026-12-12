@@ -56,7 +56,7 @@ namespace DS4MapperTest.Universal.Editor
         {
             // Only the face buttons carry a verified physical printing
             // (Xbox-style ABXY). Everything else defers to the descriptor
-            // native labels already supplied by the Step 3 adapter.
+            // native labels already supplied by the adapter.
             return Xbox();
         }
 

@@ -20,15 +20,10 @@
                 </StackPanel>
                 <StackPanel DockPanel.Dock="Right"
                             Orientation="Horizontal">
-                    <Button Content="Apply"
-                            Click="ApplyButton_Click"
-                            Style="{StaticResource JsmccButtonStyle}"
-                            MinWidth="64"/>
                     <Button Content="Cancel"
                             Click="CancelButton_Click"
                             Style="{StaticResource JsmccButtonStyle}"
-                            MinWidth="68"
-                            Margin="8,0,0,0"/>
+                            MinWidth="68"/>
                     <Button Content="Unbind"
                             Click="UnbindButton_Click"
                             Style="{StaticResource JsmccDangerButtonStyle}"

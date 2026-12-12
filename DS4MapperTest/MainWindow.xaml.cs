@@ -20,8 +20,12 @@ using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
 using HidLibrary;
 using DS4MapperTest.Views;
+using DS4MapperTest.Views.Jsm;
 using DS4MapperTest.ViewModels;
+using DS4MapperTest.ViewModels.Jsm;
 using DS4MapperTest.Behaviors;
+using DS4MapperTest.Jsm.Files;
+using DS4MapperTest.Jsm.Sync;
 using NLog;
 using DS4MapperTest.PhysicalMouse;
 using DS4MapperTest.Universal;
@@ -35,6 +39,9 @@ namespace DS4MapperTest
     {
         private ControllerListViewModel controlListVM;
         private ProfileEditorTestViewModel editorTestVM;
+        private JsmEditorViewModel jsmEditorVM;
+        // What the loaded profile file holds, for the nav marker before the JSM view is opened.
+        private JsmStoredText loadedJsmText;
         private AppGlobalData appGlobal;
 
         private DeviceListItem currentDeviceItem;
@@ -64,6 +71,7 @@ namespace DS4MapperTest
         private bool isSavingProfile;
         private bool isTogglingService;
         private DispatcherTimer gyroCalibrationStatusTimer;
+        private DispatcherTimer physicalMouseCountersTimer;
         private bool isDirtyClosePromptActive;
         private DispatcherTimer saveStatusHideTimer;
         private DispatcherTimer deleteActiveProfileWarningHideTimer;
@@ -160,6 +168,11 @@ namespace DS4MapperTest
             manager.PhysicalMouseStatusChanged += BackendManager_PhysicalMouseStatusChanged;
             LoadPhysicalMouseSettings();
             _ = RefreshPhysicalMouseListAsync();
+            // Shows how many reports of the selected mouse were captured and how many were passed to the mouse output,
+            // so a game that stops the forwarding shows which side stopped.
+            physicalMouseCountersTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
+            physicalMouseCountersTimer.Tick += (_, _) => UpdatePhysicalMouseCounters();
+            physicalMouseCountersTimer.Start();
             noDeviceHint.Visibility = Visibility.Visible;
             actionContextRow.IsEnabled = false;
             gyroCalibrationStatusTimer = new DispatcherTimer
@@ -214,6 +227,14 @@ namespace DS4MapperTest
             if (navPopup != null)
             {
                 navPopup.IsOpen = false;
+            }
+
+            if (ReferenceEquals(sender, navJsm))
+            {
+                EnsureJsmEditor();
+
+                // Changes made on the other pages since the text last matched the profile.
+                jsmEditorVM?.SyncWithApp();
             }
 
             mainContentScrollViewer?.ScrollToTop();
@@ -306,6 +327,25 @@ namespace DS4MapperTest
             physicalMouseValidationText.Text = string.Empty;
             UpdatePhysicalMouseSettingsButtons();
             UpdatePhysicalMouseStatus();
+        }
+
+        private void CalibrateTriggersButton_Click(object sender, RoutedEventArgs e)
+        {
+            editorTestVM?.StartTriggerCalibration();
+        }
+
+        // The "Add a setting" list of a mode shift: choosing a setting adds it and puts the list back.
+        private void AddModeShiftSetting_SelectionChanged(object sender, SelectionChangedEventArgs e)
+        {
+            if (sender is not ComboBox box || box.SelectedItem == null || box.DataContext is not ViewModels.ModeShiftViewModel shift) return;
+            object chosen = box.SelectedItem;
+            box.SelectedItem = null;
+            shift.AddSettingCommand.Execute(chosen);
+        }
+
+        private void StopCalibrateTriggersButton_Click(object sender, RoutedEventArgs e)
+        {
+            editorTestVM?.StopTriggerCalibration();
         }
 
         private async void ApplyOutputControllerButton_Click(object sender, RoutedEventArgs e)
@@ -543,6 +583,15 @@ namespace DS4MapperTest
             physicalMouseStatusText.Text = status;
         }
 
+        private void UpdatePhysicalMouseCounters()
+        {
+            BackendManager manager = (App.Current as App)?.Manager;
+            bool show = manager != null && manager.PhysicalMouseStatus != PhysicalMouseServiceStatus.Disabled;
+            physicalMouseCountersText.Visibility = show ? Visibility.Visible : Visibility.Collapsed;
+            if (!show) return;
+            physicalMouseCountersText.Text = $"Reports received: {manager.PhysicalMouseReportsReceived:N0}    Forwarded: {manager.PhysicalMouseReportsForwarded:N0}";
+        }
+
         public async void StartCheckProcess()
         {
             await SetMappingServiceRunningAsync(true);
@@ -715,6 +764,8 @@ namespace DS4MapperTest
                 profilesOverlay.Visibility = Visibility.Collapsed;
             }
 
+            EditorViewState viewState = EditorViewState.Capture(this);
+            int reopenInlineEditorIndex = InlineBindingEditorService.GetOpenQuickBindIndex(this);
             InlineBindingEditorService.CloseAny();
             ExitRenameSetMode();
             ExitRenameLayerMode();
@@ -775,9 +826,11 @@ namespace DS4MapperTest
             if (item.ProfileIndex >= profileList.Count) return false;
 
             ProfileEntity profileEnt = profileList[item.ProfileIndex];
+            loadedJsmText = null;
             if (item.IsUniversal)
             {
                 UniversalProfile selectedProfile = universalProfileStore.LoadFromPath(profileEnt.ProfilePath);
+                loadedJsmText = JsmProfileTextStore.Read(selectedProfile);
                 if (item.UniversalSession.ActiveProfile == null ||
                     item.UniversalSession.ActiveProfile.ProfileId != selectedProfile.ProfileId)
                 {
@@ -785,6 +838,8 @@ namespace DS4MapperTest
                 }
             }
 
+            EditorViewState viewState = EditorViewState.Capture(this);
+            int reopenInlineEditorIndex = InlineBindingEditorService.GetOpenQuickBindIndex(this);
             InlineBindingEditorService.CloseAny();
             ExitRenameSetMode();
             ExitRenameLayerMode();
@@ -800,6 +855,7 @@ namespace DS4MapperTest
             DataContext = null;
             Dispatcher.Invoke(() => { }, DispatcherPriority.Background);
             editorTestVM?.UnregisterEvents();
+            DisposeJsmEditor();
             editorTestVM = new ProfileEditorTestViewModel(mapper, profileEnt, mapper.ActionProfile);
             DataContext = editorTestVM;
             editorTestVM.Test();
@@ -814,6 +870,13 @@ namespace DS4MapperTest
             RefreshProfileList();
             RefreshActionSetCombo();
             RefreshActionLayerCombo();
+
+            // The JSM view belongs to the profile it was opened for; open it again for this one.
+            UpdateJsmNavMarker();
+            if (navJsm.IsChecked == true)
+            {
+                EnsureJsmEditor();
+            }
 
             return true;
         }
@@ -835,6 +898,8 @@ namespace DS4MapperTest
             Mapper mapper = staleVM?.DeviceMapper;
             if (mapper == null || ReferenceEquals(mapper.ActionProfile, staleVM.CurrentProfile)) return;
 
+            EditorViewState viewState = EditorViewState.Capture(this);
+            int reopenInlineEditorIndex = InlineBindingEditorService.GetOpenQuickBindIndex(this);
             InlineBindingEditorService.CloseAny();
             ExitRenameSetMode();
             ExitRenameLayerMode();
@@ -851,6 +916,89 @@ namespace DS4MapperTest
 
             RefreshActionSetCombo();
             RefreshActionLayerCombo();
+            UpdateJsmExternalDirty();
+
+            // The rebuilt editor starts scrolled to the top on its first tab, with any inline
+            // editor closed. Reopen that editor and put the view back where the user was.
+            viewState.RestoreWhenReady(this, Dispatcher,
+                () => InlineBindingEditorService.ReopenQuickBindEditor(this, reopenInlineEditorIndex));
+        }
+
+        private void EnsureJsmEditor()
+        {
+            if (jsmEditorVM != null || editorTestVM?.DeviceMapper is not UniversalMapper || editorTestVM.ProfileEnt == null)
+            {
+                return;
+            }
+
+            UniversalProfile profile = universalProfileStore.LoadFromPath(editorTestVM.ProfileEnt.ProfilePath);
+            var live = new JsmLiveModelSource(
+                () => editorTestVM,
+                () => currentDeviceItem?.UniversalSession,
+                universalProfileStore);
+            var runtime = new JsmRuntimeSwitch(() => (App.Current as App)?.Manager?.UniversalMappingRuntime);
+            JsmProfileSession session = JsmProfileSession.Open(profile, live, runtime);
+            jsmEditorVM = new JsmEditorViewModel(
+                session,
+                new DispatcherJsmEditorScheduler(Dispatcher),
+                new JsmEditorDialogs(() => this),
+                new AppSettingsJsmEditorSettings(appGlobal));
+            jsmEditorVM.ExportFileName = (profile.DisplayName ?? "profile") + ".txt";
+            jsmEditorVM.ModelChanged += JsmEditorVM_ModelChanged;
+            jsmEditorVM.StateChanged += JsmEditorVM_StateChanged;
+            jsmEditorControl.DataContext = jsmEditorVM;
+            UpdateJsmScope();
+            UpdateJsmExternalDirty();
+            UpdateJsmNavMarker();
+        }
+
+        private void DisposeJsmEditor()
+        {
+            if (jsmEditorVM == null) return;
+            jsmEditorVM.ModelChanged -= JsmEditorVM_ModelChanged;
+            jsmEditorVM.StateChanged -= JsmEditorVM_StateChanged;
+            jsmEditorVM.Dispose();
+            jsmEditorVM = null;
+            if (jsmEditorControl != null)
+            {
+                jsmEditorControl.DataContext = null;
+            }
+
+            UpdateJsmNavMarker();
+        }
+
+        private void JsmEditorVM_ModelChanged(object sender, JsmApplyOutcome e)
+        {
+            RebindEditorToLiveProfile();
+            UpdateJsmExternalDirty();
+        }
+
+        private void JsmEditorVM_StateChanged(object sender, EventArgs e)
+        {
+            UpdateJsmExternalDirty();
+            UpdateJsmNavMarker();
+        }
+
+        private void UpdateJsmExternalDirty()
+        {
+            if (editorTestVM == null) return;
+            editorTestVM.ExternalDirty = jsmEditorVM?.HasUnsavedChanges == true;
+        }
+
+        private void UpdateJsmNavMarker()
+        {
+            if (navJsm == null) return;
+            bool unapplied = jsmEditorVM?.HasSomethingToApply ?? JsmProfileSession.HasUnappliedText(loadedJsmText);
+            navJsmDot.Visibility = JsmNavMarker.ShowsDot(unapplied) ? Visibility.Visible : Visibility.Collapsed;
+            navJsm.ToolTip = JsmNavMarker.ToolTip(unapplied);
+            System.Windows.Automation.AutomationProperties.SetName(navJsm, JsmNavMarker.AutomationName(unapplied));
+        }
+
+        // The text describes Set 1, layer 0 (8.6(d)); say so when the classic editor shows another.
+        private void UpdateJsmScope()
+        {
+            if (jsmEditorVM == null || editorTestVM == null) return;
+            jsmEditorVM.SetOpenScope(editorTestVM.SelectedActionSetIndex, editorTestVM.SelectedActionLayerIndex);
         }
 
         private void RefreshDeviceCombo()
@@ -1082,6 +1230,7 @@ namespace DS4MapperTest
             removeLayerButton.ToolTip = removeLayerButton.IsEnabled
                 ? "Remove Action Layer"
                 : "The default Action Layer cannot be removed.";
+            UpdateJsmScope();
         }
 
         private async void ActionSetComboBox_SelectionChanged(object sender, SelectionChangedEventArgs e)
@@ -1097,6 +1246,8 @@ namespace DS4MapperTest
         private async Task SwitchActionSetAsync(int newIndex)
         {
             IsEnabled = false;
+            EditorViewState viewState = EditorViewState.Capture(this);
+            int reopenInlineEditorIndex = InlineBindingEditorService.GetOpenQuickBindIndex(this);
             InlineBindingEditorService.CloseAny();
             ExitRenameSetMode();
             ExitRenameLayerMode();
@@ -1139,6 +1290,8 @@ namespace DS4MapperTest
         private async Task SwitchActionLayerAsync(int newIndex)
         {
             IsEnabled = false;
+            EditorViewState viewState = EditorViewState.Capture(this);
+            int reopenInlineEditorIndex = InlineBindingEditorService.GetOpenQuickBindIndex(this);
             InlineBindingEditorService.CloseAny();
             ExitRenameLayerMode();
 
@@ -1869,7 +2022,10 @@ namespace DS4MapperTest
 
             try
             {
-                UniversalProfile profile = CreateBlankUniversalProfile(profileName);
+                JsmNewTextProfile textProfile = overlayNewProfileVM.CreateFromJsmText
+                    ? JsmNewTextProfile.Create(profileName, overlayNewProfileVM.JsmText)
+                    : null;
+                UniversalProfile profile = textProfile?.Profile ?? CreateBlankUniversalProfile(profileName);
                 UniversalProfileEditorSaveCoordinator coordinator = new UniversalProfileEditorSaveCoordinator(
                     universalProfileStore,
                     (logicalControllerId, savedProfile) =>
@@ -1909,6 +2065,20 @@ namespace DS4MapperTest
 
                 RefreshProfileCombo();
                 RefreshProfileList();
+
+                // Text that could not be applied was stored as it is: open it with its diagnostics.
+                if (textProfile != null && !textProfile.Applied)
+                {
+                    if (newEnt != null)
+                    {
+                        navJsm.IsChecked = true;
+                    }
+
+                    if (textProfile.ErrorCount == 0)
+                    {
+                        MessageBox.Show(textProfile.Message, "Create Profile", MessageBoxButton.OK, MessageBoxImage.Warning);
+                    }
+                }
             }
             catch (Exception ex)
             {
@@ -1944,6 +2114,31 @@ namespace DS4MapperTest
 
             overlayNewProfileVM.ProfileFolder = folderDialog.FolderName;
             overlayNewProfileVM.ClearOldErrors();
+        }
+
+        // "JSM Editor profile > Import file": the file's text becomes the new
+        // profile's text, decoded by the same rules as the editor's Import.
+        private void NewProfileImportJsmBtn_Click(object sender, RoutedEventArgs e)
+        {
+            if (overlayNewProfileVM == null) return;
+
+            OpenFileDialog dialog = new OpenFileDialog
+            {
+                Filter = "Text file (*.txt)|*.txt|All files (*.*)|*.*",
+                Title = "Import a text file",
+            };
+            if (dialog.ShowDialog(this) != true) return;
+
+            try
+            {
+                string text = JsmTextFile.Decode(File.ReadAllBytes(dialog.FileName));
+                overlayNewProfileVM.UseImportedJsmText(text, JsmTextFile.ProfileNameFor(dialog.FileName));
+            }
+            catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException)
+            {
+                MessageBox.Show($"The file could not be read:\n{ex.Message}", "Import a text file",
+                    MessageBoxButton.OK, MessageBoxImage.Error);
+            }
         }
 
         private void CreateFolderBtn_Click(object sender, RoutedEventArgs e)
@@ -2849,7 +3044,8 @@ namespace DS4MapperTest
             {
                 if (activeVM.DeviceMapper is UniversalMapper universalMapper)
                 {
-                    universalSaveUpdate = await Task.Run(() => SaveUniversalProfileFromClassicEditor(activeVM, universalMapper));
+                    bool classicEdits = activeVM.HasClassicEdits;
+                    universalSaveUpdate = await Task.Run(() => SaveUniversalProfileFromClassicEditor(activeVM, universalMapper, classicEdits));
                 }
                 else
                 {
@@ -2885,6 +3081,11 @@ namespace DS4MapperTest
                     }
                 }
 
+                if (jsmEditorVM != null)
+                {
+                    jsmEditorVM.MarkSaved(jsmEditorVM.DraftText);
+                }
+
                 (editorTestVM ?? activeVM).MarkProfileClean();
                 saveProfileButton.Content = "Saved ✓";
                 ShowSaveStatusPill(success: true);
@@ -2910,34 +3111,13 @@ namespace DS4MapperTest
             }
         }
 
-        private UniversalProfileSaveUiUpdate SaveUniversalProfileFromClassicEditor(ProfileEditorTestViewModel activeVM, UniversalMapper universalMapper)
+        private UniversalProfileSaveUiUpdate SaveUniversalProfileFromClassicEditor(ProfileEditorTestViewModel activeVM, UniversalMapper universalMapper,
+            bool classicEditsSinceApply)
         {
-            UniversalProfile latest = universalProfileStore.LoadFromPath(activeVM.ProfileEnt.ProfilePath);
-
-            // UniversalMapper.BaseReader is always null, so Mapper.ProcessMappingChangeAction
-            // (the halt used by the classic TestSave path) never actually pauses anything here.
-            // The real input loop for a live session runs under UniversalMapperSession.syncRoot
-            // (see ProcessCurrentState), so the projector's read of the still-live ActionProfile
-            // has to take that same lock or it races the controller's own polling thread.
-            UniversalProfile updated = null;
-            UniversalMapperSession session = currentDeviceItem?.UniversalSession;
-            if (session != null)
-            {
-                session.RunExclusive(() =>
-                {
-                    updated = UniversalClassicProfileProjector.BuildUpdatedProfile(
-                        universalMapper,
-                        activeVM.DeviceMapper.ActionProfile,
-                        latest);
-                });
-            }
-            else
-            {
-                updated = UniversalClassicProfileProjector.BuildUpdatedProfile(
-                    universalMapper,
-                    activeVM.DeviceMapper.ActionProfile,
-                    latest);
-            }
+            // With the JSM Editor open, the text first gets the classic edits (a sync) and is then stamped
+            // into the profile, so the stored text describes the saved model.
+            UniversalProfile updated = JsmEditorViewModel.ProfileToSave(jsmEditorVM, classicEditsSinceApply, activeVM.ProfileEnt.Name,
+                () => ProjectClassicEditor(activeVM, universalMapper));
 
             string oldPath = activeVM.ProfileEnt.ProfilePath;
             UniversalProfileEditorSaveCoordinator coordinator = new UniversalProfileEditorSaveCoordinator(
@@ -2967,6 +3147,39 @@ namespace DS4MapperTest
             };
         }
 
+        // The classic editor's live profile projected back into the stored universal format.
+        private UniversalProfile ProjectClassicEditor(ProfileEditorTestViewModel activeVM, UniversalMapper universalMapper)
+        {
+            UniversalProfile latest = universalProfileStore.LoadFromPath(activeVM.ProfileEnt.ProfilePath);
+
+            // UniversalMapper.BaseReader is always null, so Mapper.ProcessMappingChangeAction
+            // (the halt used by the classic TestSave path) never actually pauses anything here.
+            // The real input loop for a live session runs under UniversalMapperSession.syncRoot
+            // (see ProcessCurrentState), so the projector's read of the still-live ActionProfile
+            // has to take that same lock or it races the controller's own polling thread.
+            UniversalProfile updated = null;
+            UniversalMapperSession session = currentDeviceItem?.UniversalSession;
+            if (session != null)
+            {
+                session.RunExclusive(() =>
+                {
+                    updated = UniversalClassicProfileProjector.BuildUpdatedProfile(
+                        universalMapper,
+                        activeVM.DeviceMapper.ActionProfile,
+                        latest);
+                });
+            }
+            else
+            {
+                updated = UniversalClassicProfileProjector.BuildUpdatedProfile(
+                    universalMapper,
+                    activeVM.DeviceMapper.ActionProfile,
+                    latest);
+            }
+
+            return updated;
+        }
+
         private async Task<bool> DiscardCurrentProfileChangesAsync()
         {
             if (editorTestVM?.IsProfileDirty != true || currentDeviceItem == null) return true;
@@ -2980,7 +3193,9 @@ namespace DS4MapperTest
             IsEnabled = false;
             saveStatusHideTimer?.Stop();
             HideSaveStatusPill(animate: false);
-            InlineBindingEditorService.CloseAny();
+            EditorViewState viewState = EditorViewState.Capture(this);
+            int reopenInlineEditorIndex = InlineBindingEditorService.GetOpenQuickBindIndex(this);
+            InlineBindingEditorService.CloseAny(cancel: true);
             ExitRenameSetMode();
             ExitRenameLayerMode();
 
@@ -3262,7 +3477,7 @@ namespace DS4MapperTest
                 if (activeVM.DeviceMapper is UniversalMapper universalMapper)
                 {
                     UniversalProfileSaveUiUpdate universalSaveUpdate =
-                        SaveUniversalProfileFromClassicEditor(activeVM, universalMapper);
+                        SaveUniversalProfileFromClassicEditor(activeVM, universalMapper, activeVM.HasClassicEdits);
                     activeVM.ProfileEnt.UpdatePath(universalSaveUpdate.ProfilePath);
                     activeVM.ProfileEnt.Name = universalSaveUpdate.DisplayName;
                 }

@@ -35,8 +35,26 @@ namespace DS4MapperTest.ViewModels
             new StickModeItem("Flick Stick", 6),
             new StickModeItem("Hybrid Aim", 8),
             new StickModeItem("Mouse Ring", 9),
+            new StickModeItem("Mouse Area", 10),
             new StickModeItem("Circular", 4),
             new StickModeItem("Absolute Mouse", 5),
+            new StickModeItem("Virtual Stick", 14),
+            new StickModeItem("Angle To X", 15),
+            new StickModeItem("Angle To Y", 16),
+            new StickModeItem("Wind X", 17),
+            new StickModeItem("Flick Only", 11),
+            new StickModeItem("Rotate Only", 12),
+            new StickModeItem("Scroll Wheel", 13),
+        };
+
+        // The modes that are one action with a setting set: a Joystick with the virtual stick output (and its shape), a Flick Stick with its
+        // flick mode, a Circular with its output. Each is a mode of the list; the action they share is the family.
+        private static int FamilyOf(int modeIndex) => modeIndex switch
+        {
+            11 or 12 => 6,
+            13 => 4,
+            14 or 15 or 16 or 17 => 1,
+            _ => modeIndex,
         };
 
         // The original Steam Controller registers its single stick as "Stick";
@@ -58,6 +76,13 @@ namespace DS4MapperTest.ViewModels
         public event PropertyChangedEventHandler PropertyChanged;
 
         public ProfileEditorTestViewModel Owner => owner;
+
+        // This stick's JoyShockMapper settings, which apply in every stick mode: the axes and the ring button.
+        public IReadOnlyList<JsmProfileSettingRow> JsmSettings => side == "LS" ? owner.LeftStickJsmSettings : owner.RightStickJsmSettings;
+
+        // The axes go with the Joystick's settings, where its own Invert was, and the ring button's ring with the rings of the Directional Pad.
+        public IReadOnlyList<JsmProfileSettingRow> AxisSettings => JsmSettings.Take(2).ToList();
+        public IReadOnlyList<JsmProfileSettingRow> RingSettings => JsmSettings.Skip(2).ToList();
         public string Side => side;
         public string SideLabel => side == "LS" ? "Left Stick" : "Right Stick";
         public List<StickModeItem> ModeItems => sharedModeItems;
@@ -113,15 +138,24 @@ namespace DS4MapperTest.ViewModels
         public string CurrentModeDescription =>
             settingsViewModel switch
             {
-                StickTranslatePropViewModel => "Outputs standard analog joystick movement.",
+                StickTranslatePropViewModel translate => !translate.JsmOutput ? "Outputs standard analog joystick movement." :
+                    translate.JsmShape == "AngleToX" ? "Turns the stick's angle into the virtual stick's X axis." :
+                    translate.JsmShape == "AngleToY" ? "Turns the stick's angle into the virtual stick's Y axis." :
+                    translate.JsmShape == "WindX" ? "Winds up the virtual stick's X axis as the stick is turned round." :
+                    "Drives the virtual stick, shaped by the virtual stick settings.",
                 StickPadActionPropViewModel => "Maps stick position to directional button outputs.",
                 StickAnalogEmulationPropViewModel => "Maps stick position to directional button outputs.",
                 StickMousePropViewModel => "Uses stick tilt for relative mouse output, similar to gyro mouse.",
-                StickCircularPropViewModel => "Uses circular stick movement for scroll-style clockwise and counter-clockwise output.",
-                StickAbsMousePropViewModel => "Uses stick position for absolute mouse output.",
-                StickFlickStickPropViewModel => "Flicks the camera to a stick angle instantly, with optional continued rotation while held.",
+                StickCircularPropViewModel circular => circular.OutputModeIndex == 1
+                    ? "Pulses the clockwise or counter-clockwise binding each time the stick has turned far enough."
+                    : "Uses circular stick movement for scroll-style clockwise and counter-clockwise output.",
+                StickAbsMousePropViewModel => "Places the cursor inside a box by the stick's position (the app's own mode; MOUSE_AREA is Mouse Area).",
+                StickFlickStickPropViewModel flick => flick.SelectedSubModeIndex == (int)FlickStickSubMode.FlickOnly ? "Flicks the camera to a stick angle instantly, with no turning while held."
+                    : flick.SelectedSubModeIndex == (int)FlickStickSubMode.RotateOnly ? "Turns the camera as the stick is turned round, with no flick."
+                    : "Flicks the camera to a stick angle instantly, with optional continued rotation while held.",
                 StickHybridAimPropViewModel => "Combines aim-stick turn rate near centre with mouse-drag-like motion at the stick's edge.",
-                StickMouseRingPropViewModel => "Places the mouse cursor on a fixed ring around screen centre based on stick angle.",
+                StickMouseRingPropViewModel => "Places the mouse cursor on a ring around the centre of the screen in the stick's direction (MOUSE_RING).",
+                StickMouseAreaPropViewModel => "Moves the mouse by how far the stick moves: pushing it out moves the cursor, bringing it back moves the cursor back (MOUSE_AREA).",
                 _ => "This stick does not produce any output.",
             };
 
@@ -140,6 +174,7 @@ namespace DS4MapperTest.ViewModels
                 selectedModeIndex = value;
                 OnPropertyChanged(nameof(SelectedModeIndex));
                 OnPropertyChanged(nameof(CurrentModeDisplayName));
+                OnPropertyChanged(nameof(CurrentModeDescription));
 
                 if (suppressModeChange) return;
                 SwitchMode(value);
@@ -177,14 +212,26 @@ namespace DS4MapperTest.ViewModels
         {
             return action switch
             {
-                StickTranslate => 1,
+                StickTranslate translate => !translate.JsmOutput ? 1 : translate.JsmShape switch
+                {
+                    JsmStickShape.AngleToX => 15,
+                    JsmStickShape.AngleToY => 16,
+                    JsmStickShape.WindX => 17,
+                    _ => 14,
+                },
                 StickPadAction => 2,
                 StickMouse => 3,
-                StickCircular => 4,
+                StickCircular circular => circular.OutputMode == StickCircular.CircularOutputMode.JsmPulses ? 13 : 4,
                 StickAbsMouse => 5,
-                StickFlickStick => 6,
+                StickFlickStick flick => flick.SubMode switch
+                {
+                    FlickStickSubMode.FlickOnly => 11,
+                    FlickStickSubMode.RotateOnly => 12,
+                    _ => 6,
+                },
                 StickHybridAim => 8,
                 StickMouseRing => 9,
+                StickMouseArea => 10,
                 // Analogue emulation is a D-Pad sub-mode, not a separate stick mode.
                 StickAnalogEmulationAction => 2,
                 _ => 0,
@@ -196,8 +243,15 @@ namespace DS4MapperTest.ViewModels
             StickMapAction oldAction = CurrentAction;
             if (oldAction == null || ResolveModeIndex(oldAction) == modeIndex) return;
 
+            // Another mode of the same action: its setting is set, the action stays.
+            if (FamilyOf(ResolveModeIndex(oldAction)) == FamilyOf(modeIndex))
+            {
+                ApplySubMode(modeIndex);
+                return;
+            }
+
             StickBindEditViewModel editVM = new StickBindEditViewModel(owner.DeviceMapper, oldAction);
-            StickMapAction newAction = editVM.PrepareNewAction(modeIndex);
+            StickMapAction newAction = editVM.PrepareNewAction(FamilyOf(modeIndex));
             if (newAction == null) return;
 
             newAction.CopyBaseMapProps(oldAction);
@@ -208,7 +262,29 @@ namespace DS4MapperTest.ViewModels
             BindingItem?.UpdateAction(newAction);
 
             RebuildSettingsViewModel();
+            ApplySubMode(modeIndex);
             RebuildExtraBindings();
+        }
+
+        // Sets what makes the mode of the list within its action: the virtual stick output and shape of a Joystick, the flick mode of a Flick Stick,
+        // the output of a Circular.
+        private void ApplySubMode(int modeIndex)
+        {
+            switch (settingsViewModel)
+            {
+                case StickTranslatePropViewModel translate:
+                    translate.JsmOutput = modeIndex != 1;
+                    if (modeIndex != 1) translate.JsmShape = modeIndex == 15 ? "AngleToX" : modeIndex == 16 ? "AngleToY" : modeIndex == 17 ? "WindX" : "Stick";
+                    break;
+                case StickFlickStickPropViewModel flick:
+                    flick.SelectedSubModeIndex = modeIndex == 11 ? (int)FlickStickSubMode.FlickOnly : modeIndex == 12 ? (int)FlickStickSubMode.RotateOnly : (int)FlickStickSubMode.Standard;
+                    break;
+                case StickCircularPropViewModel circular:
+                    circular.OutputModeIndex = modeIndex == 13 ? (int)StickCircular.CircularOutputMode.JsmPulses : (int)StickCircular.CircularOutputMode.Ticks;
+                    break;
+            }
+
+            OnPropertyChanged(nameof(CurrentModeDescription));
         }
 
         // DPad and Analog Emulation both use the same four Up/Down/Left/Right bindings, the
@@ -365,6 +441,19 @@ namespace DS4MapperTest.ViewModels
             setRotation(srcRotation);
         }
 
+        // The Joystick's own Invert option is the stick's axes setting now (JoyShockMapper's LEFT_STICK_AXIS and RIGHT_STICK_AXIS, which turn the
+        // axes in every stick mode). A profile saved with the option on keeps its net effect: the stick setting takes it over, and the action's is cleared.
+        private void MoveJoystickInvertToTheStick(StickMapAction action) => MoveJoystickInvert(action, JsmSettings);
+
+        internal static void MoveJoystickInvert(StickMapAction action, IReadOnlyList<JsmProfileSettingRow> rows)
+        {
+            if (!(action is StickTranslate translate) || (!translate.InvertX && !translate.InvertY)) return;
+            if (translate.InvertX) rows[0].BoolValue = !rows[0].BoolValue;
+            if (translate.InvertY) rows[1].BoolValue = !rows[1].BoolValue;
+            translate.InvertX = false;
+            translate.InvertY = false;
+        }
+
         private void RebuildSettingsViewModel()
         {
             if (padSettingsVM != null)
@@ -379,6 +468,7 @@ namespace DS4MapperTest.ViewModels
             }
 
             StickMapAction action = CurrentAction;
+            MoveJoystickInvertToTheStick(action);
             SettingsViewModel = action switch
             {
                 StickTranslate => new StickTranslatePropViewModel(owner.DeviceMapper, action),
@@ -390,6 +480,7 @@ namespace DS4MapperTest.ViewModels
                 StickAnalogEmulationAction => new StickAnalogEmulationPropViewModel(owner.DeviceMapper, action),
                 StickHybridAim => new StickHybridAimPropViewModel(owner.DeviceMapper, action),
                 StickMouseRing => new StickMouseRingPropViewModel(owner.DeviceMapper, action),
+                StickMouseArea => new StickMouseAreaPropViewModel(owner.DeviceMapper, action),
                 _ => (object)new StickNoActionPropViewModel(),
             };
 
@@ -707,6 +798,7 @@ namespace DS4MapperTest.ViewModels
         public bool HasChordedPress => HasFunc<ChordedPressFunc>();
         public bool HasSimultaneousPress => HasFunc<SimultaneousPressFunc>();
         public bool HasStartPress => HasFunc<StartPressFunc>();
+        public bool HasReleaseOnly => HasFunc<ReleaseOnlyFunc>();
         public bool HasReleasePress => HasFunc<ReleaseFunc>();
         public bool CanAddHoldPress => !HasHoldPress;
         public bool CanAddDoublePress => !HasDoublePress;
@@ -714,6 +806,7 @@ namespace DS4MapperTest.ViewModels
         public bool CanAddChordedPress => !HasChordedPress;
         public bool CanAddSimultaneousPress => !HasSimultaneousPress;
         public bool CanAddStartPress => !HasStartPress;
+        public bool CanAddReleaseOnly => !HasReleaseOnly;
         public bool CanAddReleasePress => !HasReleasePress;
 
         public StickExtraBindingItem(StickSideViewModel owner, string slotKey, string displayName)
@@ -757,6 +850,9 @@ namespace DS4MapperTest.ViewModels
                             break;
                         case StartPressFunc:
                             functionItems.Add(new StickExtraFuncItem(this, FaceBindingFuncKind.Start));
+                            break;
+                        case ReleaseOnlyFunc:
+                            functionItems.Add(new StickExtraFuncItem(this, FaceBindingFuncKind.ReleaseOnly));
                             break;
                         case ReleaseFunc:
                             functionItems.Add(new StickExtraFuncItem(this, FaceBindingFuncKind.Release));
@@ -846,6 +942,7 @@ namespace DS4MapperTest.ViewModels
                 FaceBindingFuncKind.Chorded => HasChordedPress,
                 FaceBindingFuncKind.SimultaneousPress => HasSimultaneousPress,
                 FaceBindingFuncKind.Start => HasStartPress,
+                FaceBindingFuncKind.ReleaseOnly => HasReleaseOnly,
                 FaceBindingFuncKind.Release => HasReleasePress,
                 _ => false,
             };
@@ -864,7 +961,7 @@ namespace DS4MapperTest.ViewModels
             return kind switch
             {
                 FaceBindingFuncKind.Regular => new NormalPressFunc(emptyOutput),
-                FaceBindingFuncKind.Hold => CreateOutputFunc(new HoldPressFunc(), emptyOutput),
+                FaceBindingFuncKind.Hold => CreateOutputFunc(HoldPressFunc.CreateForEditor(), emptyOutput),
                 FaceBindingFuncKind.Double => CreateOutputFunc(new DoublePressFunc()
                 {
                     DurationMs = DoublePressFunc.DEFAULT_TAP_WINDOW_MS,
@@ -873,6 +970,7 @@ namespace DS4MapperTest.ViewModels
                 FaceBindingFuncKind.Chorded => CreateOutputFunc(new ChordedPressFunc(), emptyOutput),
                 FaceBindingFuncKind.SimultaneousPress => CreateOutputFunc(new SimultaneousPressFunc(), emptyOutput),
                 FaceBindingFuncKind.Start => CreateOutputFunc(new StartPressFunc(), emptyOutput),
+                FaceBindingFuncKind.ReleaseOnly => CreateOutputFunc(new ReleaseOnlyFunc(), emptyOutput),
                 FaceBindingFuncKind.Release => CreateOutputFunc(new ReleaseFunc(), emptyOutput),
                 _ => null,
             };
@@ -892,6 +990,7 @@ namespace DS4MapperTest.ViewModels
             OnPropertyChanged(nameof(HasChordedPress));
             OnPropertyChanged(nameof(HasSimultaneousPress));
             OnPropertyChanged(nameof(HasStartPress));
+            OnPropertyChanged(nameof(HasReleaseOnly));
             OnPropertyChanged(nameof(HasReleasePress));
             OnPropertyChanged(nameof(CanAddHoldPress));
             OnPropertyChanged(nameof(CanAddDoublePress));
@@ -899,6 +998,7 @@ namespace DS4MapperTest.ViewModels
             OnPropertyChanged(nameof(CanAddChordedPress));
             OnPropertyChanged(nameof(CanAddSimultaneousPress));
             OnPropertyChanged(nameof(CanAddStartPress));
+            OnPropertyChanged(nameof(CanAddReleaseOnly));
             OnPropertyChanged(nameof(CanAddReleasePress));
         }
 
@@ -927,7 +1027,7 @@ namespace DS4MapperTest.ViewModels
         public bool CanRemove => IsExtraBinding;
         public bool IsTurboEnabled => SupportsTurbo && TurboEnabled;
         public bool SupportsToggle => Func is NormalPressFunc || Func is HoldPressFunc || Func is DoublePressFunc || Func is StartPressFunc || Func is ReleaseFunc;
-        public bool SupportsTurbo => Func is NormalPressFunc || Func is HoldPressFunc;
+        public bool SupportsTurbo => Func is NormalPressFunc || Func is HoldPressFunc || Func is StartPressFunc;
         public bool SupportsFireDelay => Func is NormalPressFunc;
         public bool SupportsHoldTime => Func is HoldPressFunc;
         public bool SupportsTapWindow => Func is DoublePressFunc;
@@ -944,7 +1044,8 @@ namespace DS4MapperTest.ViewModels
             FaceBindingFuncKind.Distance => "Distance",
             FaceBindingFuncKind.Chorded => "Chorded Press",
             FaceBindingFuncKind.SimultaneousPress => "Simultaneous Press",
-            FaceBindingFuncKind.Start => "Start Press",
+            FaceBindingFuncKind.Start => "Start/Instant Press",
+            FaceBindingFuncKind.ReleaseOnly => "Release only",
             FaceBindingFuncKind.Release => "Release Press",
             _ => "Binding",
         };
@@ -979,6 +1080,29 @@ namespace DS4MapperTest.ViewModels
             }
         }
 
+        // These buttons cannot carry the "S,HOLD_PRESS_TIME" and "S,TURBO_PERIOD" lines: their times stay in the app, and the page says so.
+        public string PerButtonTimingWarning => (Func is HoldPressFunc || IsTurboEnabled) ? PerButtonTimingEditor.NoTextForm(JoypadActionCodes.Empty) : null;
+        public bool HasPerButtonTimingWarning => PerButtonTimingWarning != null;
+        public bool SupportsInstantTap => Func is HoldPressFunc;
+
+        // Hold Press only: one short tap when the hold time passes, instead of holding the key until the release.
+        public bool InstantTap
+        {
+            get => Func is HoldPressFunc hold && hold.InstantTap;
+            set
+            {
+                if (!SupportsInstantTap || InstantTap == value) return;
+
+                owner.Owner.Owner.DeviceMapper.ProcessMappingChangeAction(() =>
+                {
+                    ButtonAction editable = owner.Owner.EnsureEditableExtraButtonAction(owner.SlotKey);
+                    if (FindFunc(editable, Kind) is HoldPressFunc target) target.InstantTap = value;
+                    StickSideViewModel.MarkFunctionsChanged(editable);
+                });
+                OnPropertyChanged(nameof(InstantTap));
+            }
+        }
+
         public bool TurboEnabled
         {
             get
@@ -987,6 +1111,7 @@ namespace DS4MapperTest.ViewModels
                 {
                     NormalPressFunc normalPress => normalPress.TurboEnabled,
                     HoldPressFunc holdPress => holdPress.TurboEnabled,
+                    StartPressFunc startPress => startPress.TurboEnabled,
                     _ => false,
                 };
             }
@@ -1001,16 +1126,24 @@ namespace DS4MapperTest.ViewModels
                     switch (target)
                     {
                         case NormalPressFunc normalPress:
+                            if (value && normalPress.TurboDurationMs <= 0) normalPress.TurboDurationMs = StartPressFunc.DEFAULT_TURBO_DURATION_MS;
                             normalPress.TurboEnabled = value;
                             break;
                         case HoldPressFunc holdPress:
+                            if (value && holdPress.TurboDurationMs <= 0) holdPress.TurboDurationMs = StartPressFunc.DEFAULT_TURBO_DURATION_MS;
                             holdPress.TurboEnabled = value;
+                            break;
+                        case StartPressFunc startPress:
+                            if (value && startPress.TurboDurationMs <= 0) startPress.TurboDurationMs = StartPressFunc.DEFAULT_TURBO_DURATION_MS;
+                            startPress.TurboEnabled = value;
                             break;
                     }
                     StickSideViewModel.MarkFunctionsChanged(editable);
                 });
                 OnPropertyChanged(nameof(TurboEnabled));
                 OnPropertyChanged(nameof(IsTurboEnabled));
+                OnPropertyChanged(nameof(PerButtonTimingWarning));
+                OnPropertyChanged(nameof(HasPerButtonTimingWarning));
             }
         }
 
@@ -1022,6 +1155,7 @@ namespace DS4MapperTest.ViewModels
                 {
                     NormalPressFunc normalPress => normalPress.TurboDurationMs,
                     HoldPressFunc holdPress => holdPress.TurboDurationMs,
+                    StartPressFunc startPress => startPress.TurboDurationMs,
                     _ => 0,
                 };
             }
@@ -1040,6 +1174,9 @@ namespace DS4MapperTest.ViewModels
                             break;
                         case HoldPressFunc holdPress:
                             holdPress.TurboDurationMs = value;
+                            break;
+                        case StartPressFunc startPress:
+                            startPress.TurboDurationMs = value;
                             break;
                     }
                     StickSideViewModel.MarkFunctionsChanged(editable);
@@ -1105,6 +1242,26 @@ namespace DS4MapperTest.ViewModels
                     StickSideViewModel.MarkFunctionsChanged(editable);
                 });
                 OnPropertyChanged(nameof(TapWindowMs));
+            }
+        }
+
+        public int FirstPressLimitMs
+        {
+            get => Func is DoublePressFunc doublePress ? doublePress.FirstPressLimitMs : 0;
+            set
+            {
+                if (Func is not DoublePressFunc) return;
+
+                owner.Owner.Owner.DeviceMapper.ProcessMappingChangeAction(() =>
+                {
+                    ButtonAction editable = owner.Owner.EnsureEditableExtraButtonAction(owner.SlotKey);
+                    if (FindFunc(editable, Kind) is DoublePressFunc doublePress)
+                    {
+                        doublePress.FirstPressLimitMs = Math.Max(0, value);
+                    }
+                    StickSideViewModel.MarkFunctionsChanged(editable);
+                });
+                OnPropertyChanged(nameof(FirstPressLimitMs));
             }
         }
 
@@ -1377,6 +1534,7 @@ namespace DS4MapperTest.ViewModels
                 FaceBindingFuncKind.Chorded => action.ActionFuncs.OfType<ChordedPressFunc>().FirstOrDefault(),
                 FaceBindingFuncKind.SimultaneousPress => action.ActionFuncs.OfType<SimultaneousPressFunc>().FirstOrDefault(),
                 FaceBindingFuncKind.Start => action.ActionFuncs.OfType<StartPressFunc>().FirstOrDefault(),
+                FaceBindingFuncKind.ReleaseOnly => action.ActionFuncs.OfType<ReleaseOnlyFunc>().FirstOrDefault(),
                 FaceBindingFuncKind.Release => action.ActionFuncs.OfType<ReleaseFunc>().FirstOrDefault(),
                 _ => null,
             };

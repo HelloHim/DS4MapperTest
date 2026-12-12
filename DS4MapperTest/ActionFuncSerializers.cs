@@ -102,6 +102,13 @@ namespace DS4MapperTest
                 return pressFunc.TurboDurationMs != NormalPressFunc.DEFAULT_TURBO_DURATION_MS;
             }
 
+            public bool Interruptable
+            {
+                get => pressFunc.Interruptable;
+                set => pressFunc.Interruptable = value;
+            }
+            public bool ShouldSerializeInterruptable() => !pressFunc.Interruptable;
+
             public int FireDelayMs
             {
                 get => pressFunc.FireDelayMs;
@@ -118,7 +125,8 @@ namespace DS4MapperTest
                 return pressFunc.toggleEnabled == false &&
                     pressFunc.TurboEnabled == false &&
                     pressFunc.TurboDurationMs == NormalPressFunc.DEFAULT_TURBO_DURATION_MS &&
-                    pressFunc.FireDelayMs == NormalPressFunc.FIRE_DELAY_MS_DEFAULT;
+                    pressFunc.FireDelayMs == NormalPressFunc.FIRE_DELAY_MS_DEFAULT &&
+                    pressFunc.Interruptable;
             }
 
             public NormalPressSettings(NormalPressFunc actionFunc)
@@ -177,9 +185,12 @@ namespace DS4MapperTest
                 get => holdPressFunc.DurationMs;
                 set => holdPressFunc.DurationMs = value;
             }
+            // Always written. It used to be left out when it was 30, which is not
+            // the default (HoldPressFunc.DEFAULT_DURATION_MS), so a 30 ms hold
+            // came back as 450 ms after a save.
             public bool ShouldSerializeDuration()
             {
-                return holdPressFunc.DurationMs != 30;
+                return true;
             }
 
             public bool Toggle
@@ -189,10 +200,11 @@ namespace DS4MapperTest
             }
             public bool Interruptable
             {
-                get => holdPressFunc.InterruptRegularPress;
-                set => holdPressFunc.InterruptRegularPress = value;
+                get => !holdPressFunc.LegacyNonInterruptable;
+                set => holdPressFunc.LegacyNonInterruptable = !value;
             }
-            public bool ShouldSerializeInterruptable() => !holdPressFunc.InterruptRegularPress;
+            // Read for old profiles only; the setting now lives on the regular press.
+            public bool ShouldSerializeInterruptable() => false;
             public bool ShouldSerializeToggle()
             {
                 return holdPressFunc.toggleEnabled == true;
@@ -208,6 +220,16 @@ namespace DS4MapperTest
                 return holdPressFunc.TurboEnabled == true;
             }
 
+            public bool InstantTap
+            {
+                get => holdPressFunc.InstantTap;
+                set => holdPressFunc.InstantTap = value;
+            }
+            public bool ShouldSerializeInstantTap()
+            {
+                return holdPressFunc.InstantTap;
+            }
+
             public int TurboDurationMs
             {
                 get => holdPressFunc.TurboDurationMs;
@@ -218,13 +240,10 @@ namespace DS4MapperTest
                 return holdPressFunc.TurboDurationMs != NormalPressFunc.DEFAULT_TURBO_DURATION_MS;
             }
 
+            // HoldTime is always written, so the settings are never left out.
             public bool IsDefault()
             {
-                return holdPressFunc.DurationMs == 30 &&
-                    holdPressFunc.toggleEnabled == false &&
-                    holdPressFunc.InterruptRegularPress == true &&
-                    holdPressFunc.TurboEnabled == false &&
-                    holdPressFunc.TurboDurationMs == NormalPressFunc.DEFAULT_TURBO_DURATION_MS;
+                return false;
             }
 
             public HoldPressSettings(HoldPressFunc actionFunc)
@@ -285,9 +304,12 @@ namespace DS4MapperTest
                 get => doublePressFunc.DurationMs;
                 set => doublePressFunc.DurationMs = value;
             }
+            // Always written. It used to be left out when it was 0, which is not
+            // the default (DoublePressFunc.DEFAULT_TAP_WINDOW_MS), so a 0 ms
+            // window came back as 150 ms after a save.
             public bool ShouldSerializeDurationMs()
             {
-                return doublePressFunc.DurationMs != 0;
+                return true;
             }
 
             public bool Toggle
@@ -296,22 +318,34 @@ namespace DS4MapperTest
                 set => doublePressFunc.toggleEnabled = value;
             }
 
+            // 0 (left out): the window starts at the first release, however long the first
+            // press was. Profiles from before this setting load as 0 and keep that behaviour.
+            public int FirstPressLimitMs
+            {
+                get => doublePressFunc.FirstPressLimitMs;
+                set => doublePressFunc.FirstPressLimitMs = Math.Max(0, value);
+            }
+            public bool ShouldSerializeFirstPressLimitMs()
+            {
+                return doublePressFunc.FirstPressLimitMs != ActionUtil.DoublePressFunc.FIRST_PRESS_LIMIT_DEFAULT;
+            }
+
             public bool Interruptable
             {
-                get => doublePressFunc.InterruptRegularPress;
-                set => doublePressFunc.InterruptRegularPress = value;
+                get => !doublePressFunc.LegacyNonInterruptable;
+                set => doublePressFunc.LegacyNonInterruptable = !value;
             }
-            public bool ShouldSerializeInterruptable() => !doublePressFunc.InterruptRegularPress;
+            // Read for old profiles only; the setting now lives on the regular press.
+            public bool ShouldSerializeInterruptable() => false;
             public bool ShouldSerializeToggle()
             {
                 return doublePressFunc.toggleEnabled == true;
             }
 
+            // DurationMs is always written, so the settings are never left out.
             public bool IsDefault()
             {
-                return doublePressFunc.DurationMs == 0 &&
-                    doublePressFunc.toggleEnabled == false &&
-                    doublePressFunc.InterruptRegularPress == true;
+                return false;
             }
 
             public DoublePressSettings(DoublePressFunc actionFunc)
@@ -478,9 +512,11 @@ namespace DS4MapperTest
                 get => startPressFuncInstance.DurationMs;
                 set => startPressFuncInstance.DurationMs = value;
             }
+            // Always written. It used to be left out when it was 0, which is not
+            // the default (40 ms), so a 0 ms start press came back as 30 ms.
             public bool ShouldSerializeDurationMs()
             {
-                return startPressFuncInstance.DurationMs != 0;
+                return true;
             }
 
             public bool Toggle
@@ -493,10 +529,31 @@ namespace DS4MapperTest
                 return startPressFuncInstance.toggleEnabled == true;
             }
 
+            public bool TurboEnabled
+            {
+                get => startPressFuncInstance.TurboEnabled;
+                set => startPressFuncInstance.TurboEnabled = value;
+            }
+            public bool ShouldSerializeTurboEnabled()
+            {
+                return startPressFuncInstance.TurboEnabled;
+            }
+
+            public int TurboDurationMs
+            {
+                get => startPressFuncInstance.TurboDurationMs;
+                set => startPressFuncInstance.TurboDurationMs = value;
+            }
+            public bool ShouldSerializeTurboDurationMs()
+            {
+                return startPressFuncInstance.TurboDurationMs != StartPressFunc.DEFAULT_TURBO_DURATION_MS;
+            }
+
+
+            // DurationMs is always written, so the settings are never left out.
             public bool IsDefault()
             {
-                return startPressFuncInstance.DurationMs == 0 &&
-                    startPressFuncInstance.toggleEnabled == false;
+                return false;
             }
 
             public StartPressFuncSettings(StartPressFunc funcInstance)
@@ -549,13 +606,48 @@ namespace DS4MapperTest
         }
     }
 
+
+    // "-K": Release only. It has no settings, only its outputs.
+    public class ReleaseOnlyFuncSerializer : ActionFuncSerializer
+    {
+        private const string typeString = "ReleaseOnly";
+        private ReleaseOnlyFunc releaseOnlyFuncInstance = new ReleaseOnlyFunc();
+
+        [JsonIgnore]
+        public ReleaseOnlyFunc ReleaseOnlyFuncInstance
+        {
+            get => releaseOnlyFuncInstance;
+            set => releaseOnlyFuncInstance = value;
+        }
+
+        // Deserialize
+        public ReleaseOnlyFuncSerializer() : base()
+        {
+            this.type = typeString;
+            actionFunc = releaseOnlyFuncInstance;
+        }
+
+        // Pre-serialize
+        public ReleaseOnlyFuncSerializer(ActionFunc tempFunc) : base(tempFunc)
+        {
+            if (tempFunc is ReleaseOnlyFunc temp)
+            {
+                this.releaseOnlyFuncInstance = temp;
+                this.type = typeString;
+                actionFunc = releaseOnlyFuncInstance;
+
+                PopulateOutputActionData();
+            }
+        }
+    }
+
     public class ChordedPressFuncSerializer : ActionFuncSerializer
     {
         public class ChordedPressSettings
         {
             private ChordedPressFunc chordedPressFunc;
 
-            [JsonConverter(typeof(StringEnumConverter))]
+            [JsonConverter(typeof(JoypadActionCodeConverter))]
             public JoypadActionCodes Trigger
             {
                 get => chordedPressFunc.TriggerButton;
@@ -569,9 +661,29 @@ namespace DS4MapperTest
                 return chordedPressFunc.TriggerButton != JoypadActionCodes.Empty;
             }
 
+            public bool TurboEnabled
+            {
+                get => chordedPressFunc.TurboEnabled;
+                set => chordedPressFunc.TurboEnabled = value;
+            }
+            public bool ShouldSerializeTurboEnabled()
+            {
+                return chordedPressFunc.TurboEnabled;
+            }
+
+            public int TurboDurationMs
+            {
+                get => chordedPressFunc.TurboDurationMs;
+                set => chordedPressFunc.TurboDurationMs = value;
+            }
+            public bool ShouldSerializeTurboDurationMs()
+            {
+                return chordedPressFunc.TurboEnabled || chordedPressFunc.TurboDurationMs != ChordedPressFunc.DEFAULT_TURBO_DURATION_MS;
+            }
+
             public bool IsDefault()
             {
-                return chordedPressFunc.TriggerButton == JoypadActionCodes.Empty;
+                return chordedPressFunc.TriggerButton == JoypadActionCodes.Empty && !chordedPressFunc.TurboEnabled && chordedPressFunc.TurboDurationMs == ChordedPressFunc.DEFAULT_TURBO_DURATION_MS;
             }
 
             public ChordedPressSettings(ChordedPressFunc actionFunc)
@@ -624,7 +736,7 @@ namespace DS4MapperTest
         {
             private SimultaneousPressFunc simultaneousPressFunc;
 
-            [JsonConverter(typeof(StringEnumConverter))]
+            [JsonConverter(typeof(JoypadActionCodeConverter))]
             public JoypadActionCodes Trigger
             {
                 get => simultaneousPressFunc.TriggerButton;
@@ -650,16 +762,16 @@ namespace DS4MapperTest
 
             public bool Interruptable
             {
-                get => simultaneousPressFunc.InterruptRegularPress;
-                set => simultaneousPressFunc.InterruptRegularPress = value;
+                get => !simultaneousPressFunc.LegacyNonInterruptable;
+                set => simultaneousPressFunc.LegacyNonInterruptable = !value;
             }
-            public bool ShouldSerializeInterruptable() => !simultaneousPressFunc.InterruptRegularPress;
+            // Read for old profiles only; the setting now lives on the regular press.
+            public bool ShouldSerializeInterruptable() => false;
 
             public bool IsDefault()
             {
                 return simultaneousPressFunc.TriggerButton == JoypadActionCodes.Empty &&
-                    simultaneousPressFunc.SimultaneousPressTimeMs == ActionUtil.SimultaneousPressFunc.DEFAULT_SIM_PRESS_MS &&
-                    simultaneousPressFunc.InterruptRegularPress == true;
+                    simultaneousPressFunc.SimultaneousPressTimeMs == ActionUtil.SimultaneousPressFunc.DEFAULT_SIM_PRESS_MS;
             }
 
             public SimultaneousPressSettings(SimultaneousPressFunc actionFunc)
@@ -719,20 +831,20 @@ namespace DS4MapperTest
             }
             public bool ShouldSerializeMinOutput()
             {
-                return analogFunc.MinOutput == AnalogFunc.DEFAULT_MIN_OUTPUT;
+                return analogFunc.MinOutput != AnalogFunc.DEFAULT_MIN_OUTPUT;
             }
 
             public double MaxOutput
             {
-                get => analogFunc.MinOutput;
+                get => analogFunc.MaxOutput;
                 set => analogFunc.MaxOutput = Math.Clamp(value, 0.0, 1.0);
             }
             public bool ShouldSerializeMaxOutput()
             {
-                return analogFunc.MaxOutput == AnalogFunc.DEFAULT_MAX_OUTPUT;
+                return analogFunc.MaxOutput != AnalogFunc.DEFAULT_MAX_OUTPUT;
             }
 
-            [JsonConverter(typeof(StringEnumConverter))]
+            [JsonConverter(typeof(JoypadActionCodeConverter))]
             public JoypadActionCodes OutputAxis
             {
                 get => analogFunc.OutputAxis;
@@ -751,7 +863,7 @@ namespace DS4MapperTest
             }
             public bool ShouldSerializeOutputAxis()
             {
-                return analogFunc.OutputAxis == JoypadActionCodes.Empty;
+                return analogFunc.OutputAxis != JoypadActionCodes.Empty;
             }
 
             public bool IsDefault()
@@ -925,6 +1037,12 @@ namespace DS4MapperTest
                     releaseInstance.ActionDataSerializers.RemoveAll((item) => item == null);
                     resultInstance = releaseInstance;
                     break;
+                case "ReleaseOnly":
+                    ReleaseOnlyFuncSerializer releaseOnlyInstance = new ReleaseOnlyFuncSerializer();
+                    JsonConvert.PopulateObject(j.ToString(), releaseOnlyInstance);
+                    releaseOnlyInstance.ActionDataSerializers.RemoveAll((item) => item == null);
+                    resultInstance = releaseOnlyInstance;
+                    break;
                 case "StartPress":
                     StartPressFuncSerializer startPressInstance = new StartPressFuncSerializer();
                     JsonConvert.PopulateObject(j.ToString(), startPressInstance);
@@ -993,6 +1111,13 @@ namespace DS4MapperTest
                     if (current is ReleaseFuncSerializer releaseFuncSerializer)
                     {
                         serializer.Serialize(writer, releaseFuncSerializer);
+                    }
+
+                    break;
+                case "ReleaseOnly":
+                    if (current is ReleaseOnlyFuncSerializer releaseOnlyFuncSerializer)
+                    {
+                        serializer.Serialize(writer, releaseOnlyFuncSerializer);
                     }
 
                     break;

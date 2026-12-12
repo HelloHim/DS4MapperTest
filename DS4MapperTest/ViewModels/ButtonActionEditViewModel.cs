@@ -339,7 +339,12 @@ namespace DS4MapperTest.ViewModels
         public double CameraTurnAngle
         {
             get => cameraTurnAngle;
-            set { cameraTurnAngle = value; CameraTurnAngleChanged?.Invoke(this, EventArgs.Empty); }
+            set
+            {
+                if (!_cameraTurnReady) return;
+                cameraTurnAngle = value;
+                CameraTurnAngleChanged?.Invoke(this, EventArgs.Empty);
+            }
         }
         public event EventHandler CameraTurnAngleChanged;
 
@@ -347,9 +352,48 @@ namespace DS4MapperTest.ViewModels
         public double CameraTurnDurationMs
         {
             get => cameraTurnDurationMs;
-            set { cameraTurnDurationMs = value; CameraTurnDurationMsChanged?.Invoke(this, EventArgs.Empty); }
+            set
+            {
+                if (!_cameraTurnReady) return;
+                cameraTurnDurationMs = value;
+                CameraTurnDurationMsChanged?.Invoke(this, EventArgs.Empty);
+            }
         }
         public event EventHandler CameraTurnDurationMsChanged;
+
+        // Multiplier Compensation for the Flick Turn bind: divides the turn by the multiplier a
+        // third-party mouse acceleration tool applies, like the setting on the other mouse outputs.
+        private bool cameraTurnMultiplierCompensation;
+        public bool CameraTurnMultiplierCompensation
+        {
+            get => cameraTurnMultiplierCompensation;
+            set
+            {
+                if (cameraTurnMultiplierCompensation == value) return;
+                cameraTurnMultiplierCompensation = value;
+                CameraTurnMultiplierCompensationChanged?.Invoke(this, EventArgs.Empty);
+                PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(CameraTurnMultiplierCompensation)));
+            }
+        }
+        public event EventHandler CameraTurnMultiplierCompensationChanged;
+
+        private double cameraTurnAccelerationMultiplier = 1.0;
+        public double CameraTurnAccelerationMultiplier
+        {
+            get => cameraTurnAccelerationMultiplier;
+            set
+            {
+                // A NumericUpDown writes its minimum while it initialises; ignore that.
+                if (!_cameraTurnReady) return;
+                double clamped = Math.Clamp(value, OutputActionData.CAMERA_TURN_MULTIPLIER_MIN,
+                    OutputActionData.CAMERA_TURN_MULTIPLIER_MAX);
+                if (cameraTurnAccelerationMultiplier == clamped) return;
+                cameraTurnAccelerationMultiplier = clamped;
+                CameraTurnAccelerationMultiplierChanged?.Invoke(this, EventArgs.Empty);
+                PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(CameraTurnAccelerationMultiplier)));
+            }
+        }
+        public event EventHandler CameraTurnAccelerationMultiplierChanged;
 
         private double cameraTurnCounts360 = 1800.0;
         public double CameraTurnCounts360
@@ -857,6 +901,8 @@ namespace DS4MapperTest.ViewModels
             SelectedSetChangeConditionIndexChanged += ButtonActionEditViewModel_SelectedSetChangeConditionIndexChanged;
             CameraTurnAngleChanged += ButtonActionEditViewModel_CameraTurnAngleChanged;
             CameraTurnDurationMsChanged += ButtonActionEditViewModel_CameraTurnDurationMsChanged;
+            CameraTurnMultiplierCompensationChanged += ButtonActionEditViewModel_CameraTurnMultiplierCompensationChanged;
+            CameraTurnAccelerationMultiplierChanged += ButtonActionEditViewModel_CameraTurnAccelerationMultiplierChanged;
             CameraTurnCounts360Changed += ButtonActionEditViewModel_CameraTurnCounts360Changed;
             CameraTurnRWCChanged += ButtonActionEditViewModel_CameraTurnRWCChanged;
             CameraTurnInGameSensChanged += ButtonActionEditViewModel_CameraTurnInGameSensChanged;
@@ -1231,6 +1277,8 @@ namespace DS4MapperTest.ViewModels
             SelectedSetChangeConditionIndexChanged -= ButtonActionEditViewModel_SelectedSetChangeConditionIndexChanged;
             CameraTurnAngleChanged -= ButtonActionEditViewModel_CameraTurnAngleChanged;
             CameraTurnDurationMsChanged -= ButtonActionEditViewModel_CameraTurnDurationMsChanged;
+            CameraTurnMultiplierCompensationChanged -= ButtonActionEditViewModel_CameraTurnMultiplierCompensationChanged;
+            CameraTurnAccelerationMultiplierChanged -= ButtonActionEditViewModel_CameraTurnAccelerationMultiplierChanged;
             CameraTurnCounts360Changed -= ButtonActionEditViewModel_CameraTurnCounts360Changed;
             CameraTurnRWCChanged -= ButtonActionEditViewModel_CameraTurnRWCChanged;
             CameraTurnInGameSensChanged -= ButtonActionEditViewModel_CameraTurnInGameSensChanged;
@@ -1362,6 +1410,10 @@ namespace DS4MapperTest.ViewModels
                     {
                         cameraTurnAngle = item.Data.cameraTurnAngle;
                         cameraTurnDurationMs = item.Data.cameraTurnDurationMs;
+                        cameraTurnMultiplierCompensation = item.Data.cameraTurnMultiplierCompensation;
+                        cameraTurnAccelerationMultiplier = item.Data.cameraTurnAccelerationMultiplier;
+                        PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(CameraTurnMultiplierCompensation)));
+                        PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(CameraTurnAccelerationMultiplier)));
                         cameraTurnCounts360 = item.Data.cameraTurnCounts360;
                         cameraTurnInGameSens = mapper.ActionProfile.CalibInGameSens;
                         cameraTurnRWC = mapper.ActionProfile.CalibRwc;
@@ -1614,6 +1666,7 @@ namespace DS4MapperTest.ViewModels
             tempInd = 0;
             keyboardComboItems.AddRange(new KeyboardCodeItem[]
             {
+                new KeyboardCodeItem("Escape", VirtualKeys.Escape, "Escape", tempInd++),
                 new KeyboardCodeItem("A", VirtualKeys.A, "A", tempInd++),
                 new KeyboardCodeItem("B", VirtualKeys.B, "B", tempInd++),
                 new KeyboardCodeItem("C", VirtualKeys.C, "C", tempInd++),
@@ -1651,7 +1704,6 @@ namespace DS4MapperTest.ViewModels
                 new KeyboardCodeItem("8", VirtualKeys.N8, "N8", tempInd++),
                 new KeyboardCodeItem("9", VirtualKeys.N9, "N9", tempInd++),
 
-                new KeyboardCodeItem("Escape", VirtualKeys.Escape, "Escape", tempInd++),
                 new KeyboardCodeItem("Space", VirtualKeys.Space, "Space", tempInd++),
                 new KeyboardCodeItem("Tab", VirtualKeys.Tab, "Tab", tempInd++),
                 new KeyboardCodeItem("Grave", VirtualKeys.OEM3, "Grave", tempInd++),
@@ -1802,6 +1854,8 @@ namespace DS4MapperTest.ViewModels
             OutputSlotItem item = slotItems[selectedSlotItemIndex];
             cameraTurnAngle = DEFAULT_CAMERA_TURN_ANGLE;
             cameraTurnDurationMs = DEFAULT_CAMERA_TURN_DURATION_MS;
+            cameraTurnMultiplierCompensation = false;
+            cameraTurnAccelerationMultiplier = 1.0;
             LoadCameraTurnCalibFromProfile(updateSelectedSlot: false);
             mapper.ProcessMappingChangeAction(() =>
             {
@@ -1811,6 +1865,8 @@ namespace DS4MapperTest.ViewModels
                 tempData.OutputType = OutputActionData.ActionType.CameraTurn;
                 tempData.cameraTurnAngle = cameraTurnAngle;
                 tempData.cameraTurnDurationMs = cameraTurnDurationMs;
+                tempData.cameraTurnMultiplierCompensation = cameraTurnMultiplierCompensation;
+                tempData.cameraTurnAccelerationMultiplier = cameraTurnAccelerationMultiplier;
                 tempData.cameraTurnCounts360 = cameraTurnCounts360;
             });
 
@@ -1818,8 +1874,66 @@ namespace DS4MapperTest.ViewModels
             ShowCameraTurnOptions = true;
             PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(CameraTurnAngle)));
             PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(CameraTurnDurationMs)));
+            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(CameraTurnMultiplierCompensation)));
+            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(CameraTurnAccelerationMultiplier)));
             PostSlotChangeChecks();
             CameraTurnActiveChanged?.Invoke(this, EventArgs.Empty);
+        }
+
+        // JoyShockMapper's gyro bindings (GYRO_TRACKBALL, GYRO_TRACK_X, GYRO_TRACK_Y, GYRO_INV_X, GYRO_INV_Y, GYRO_INVERT, GYRO_ON, GYRO_OFF).
+        public sealed class GyroControlItem
+        {
+            public string DisplayName { get; set; }
+            public OutputActionData.GyroControlCode Code { get; set; }
+        }
+
+        private static readonly List<GyroControlItem> gyroControlItems = new List<GyroControlItem>
+        {
+            new GyroControlItem { DisplayName = "Trackball (both axes)", Code = OutputActionData.GyroControlCode.Trackball },
+            new GyroControlItem { DisplayName = "Trackball X", Code = OutputActionData.GyroControlCode.TrackX },
+            new GyroControlItem { DisplayName = "Trackball Y", Code = OutputActionData.GyroControlCode.TrackY },
+            new GyroControlItem { DisplayName = "Invert gyro", Code = OutputActionData.GyroControlCode.Invert },
+            new GyroControlItem { DisplayName = "Invert gyro X", Code = OutputActionData.GyroControlCode.InvertX },
+            new GyroControlItem { DisplayName = "Invert gyro Y", Code = OutputActionData.GyroControlCode.InvertY },
+            new GyroControlItem { DisplayName = "Gyro on", Code = OutputActionData.GyroControlCode.On },
+            new GyroControlItem { DisplayName = "Gyro off", Code = OutputActionData.GyroControlCode.Off },
+            new GyroControlItem { DisplayName = "Set motion stick neutral", Code = OutputActionData.GyroControlCode.SetMotionNeutral },
+        };
+        public IReadOnlyList<GyroControlItem> GyroControlItems => gyroControlItems;
+
+        public int SelectedGyroControlIndex
+        {
+            get
+            {
+                if (selectedSlotItemIndex < 0) return -1;
+                OutputActionData data = slotItems[selectedSlotItemIndex].Data;
+                if (data.OutputType != OutputActionData.ActionType.GyroControl) return -1;
+                return gyroControlItems.FindIndex(item => (int)item.Code == data.OutputCode);
+            }
+            set
+            {
+                if (value < 0 || value >= gyroControlItems.Count || value == SelectedGyroControlIndex) return;
+                AssignGyroControl(gyroControlItems[value].Code);
+            }
+        }
+
+        public void AssignGyroControl(OutputActionData.GyroControlCode code)
+        {
+            if (selectedSlotItemIndex <= -1) return;
+
+            OutputSlotItem item = slotItems[selectedSlotItemIndex];
+            mapper.ProcessMappingChangeAction(() =>
+            {
+                currentAction.Release(mapper, ignoreReleaseActions: true);
+                OutputActionData tempData = item.Data;
+                tempData.Reset();
+                tempData.OutputType = OutputActionData.ActionType.GyroControl;
+                tempData.OutputCode = (int)code;
+            });
+
+            ResetComboBoxIndex(ActionComboBoxTypes.None);
+            PostSlotChangeChecks();
+            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(SelectedGyroControlIndex)));
         }
 
         public void AssignRecalibrateGyro()
@@ -1860,6 +1974,30 @@ namespace DS4MapperTest.ViewModels
             {
                 currentAction.Release(mapper, ignoreReleaseActions: true);
                 slotItem.Data.cameraTurnDurationMs = cameraTurnDurationMs;
+            });
+        }
+
+        private void ButtonActionEditViewModel_CameraTurnMultiplierCompensationChanged(object sender, EventArgs e)
+        {
+            if (selectedSlotItemIndex < 0) return;
+            OutputSlotItem slotItem = slotItems[selectedSlotItemIndex];
+            if (slotItem.Data.OutputType != OutputActionData.ActionType.CameraTurn) return;
+            mapper.ProcessMappingChangeAction(() =>
+            {
+                currentAction.Release(mapper, ignoreReleaseActions: true);
+                slotItem.Data.cameraTurnMultiplierCompensation = cameraTurnMultiplierCompensation;
+            });
+        }
+
+        private void ButtonActionEditViewModel_CameraTurnAccelerationMultiplierChanged(object sender, EventArgs e)
+        {
+            if (selectedSlotItemIndex < 0) return;
+            OutputSlotItem slotItem = slotItems[selectedSlotItemIndex];
+            if (slotItem.Data.OutputType != OutputActionData.ActionType.CameraTurn) return;
+            mapper.ProcessMappingChangeAction(() =>
+            {
+                currentAction.Release(mapper, ignoreReleaseActions: true);
+                slotItem.Data.cameraTurnAccelerationMultiplier = cameraTurnAccelerationMultiplier;
             });
         }
 

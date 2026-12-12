@@ -1,0 +1,9 @@
+AIM: traditional stick aiming
+FLICK: flick stick
+FLICK_ONLY: flick stick without rotation after tilting the stick
+ROTATE_ONLY: flick stick rotation without the initial flick
+MOUSE_RING: stick angle sets the mouse position on a circle directly around the center of the screen
+MOUSE_AREA: stick position sets the cursor in a circular area around the neutral position
+NO_MOUSE: don't affect the mouse, use button mappings (default)
+SCROLL_WHEEL: enable left and right bindings by rotating the stick counter-clockwise or clockwise.
+HYBRID_AIM: adds together traditional behavior of a stick with a mouse-like behavior.

@@ -40,7 +40,7 @@ namespace DS4MapperUnitTests
         public Dictionary<string, TouchpadDefinition> KnownTouchpadDefinitions => knownTouchpadDefinitions;
         public Dictionary<string, GyroSensDefinition> KnownGyroSensDefinitions => knownGyroSensDefinitions;
 
-        public override DeviceReaderBase BaseReader => throw new NotImplementedException();
+        public override DeviceReaderBase BaseReader => null;
 
         // Lets tests exercise device-type-gated Mapper behaviour (e.g. the Steam Controller 2
         // touchpad pressure migration pass) without needing a real device backend. Defaults to
@@ -272,6 +272,7 @@ namespace DS4MapperUnitTests
                 ProcessCycleChecks();
 
                 ActionLayer currentLayer = actionProfile.CurrentActionSet.CurrentActionLayer;
+                SamplePressClock();
 
                 if (currentLayer.actionSetActionDict.TryGetValue($"{actionProfile.CurrentActionSet.ActionButtonId}",
                     out ButtonMapAction currentSetAction))
@@ -511,6 +512,16 @@ namespace DS4MapperUnitTests
         {
             throw new NotImplementedException();
         }
+
+        private static readonly JoypadActionCodes[] pressClockCodes =
+        {
+            JoypadActionCodes.BtnSouth, JoypadActionCodes.BtnEast, JoypadActionCodes.BtnNorth, JoypadActionCodes.BtnWest,
+            JoypadActionCodes.BtnLShoulder, JoypadActionCodes.BtnRShoulder, JoypadActionCodes.BtnStart, JoypadActionCodes.BtnMode,
+            JoypadActionCodes.AxisLTrigger, JoypadActionCodes.AxisRTrigger, JoypadActionCodes.LPadTouch, JoypadActionCodes.RPadTouch,
+            JoypadActionCodes.LPadClick, JoypadActionCodes.RPadClick, JoypadActionCodes.LTFullPull, JoypadActionCodes.RTFullPull,
+        };
+
+        protected override IReadOnlyList<JoypadActionCodes> PressClockCodes => pressClockCodes;
 
         public override bool IsButtonActive(JoypadActionCodes code)
         {

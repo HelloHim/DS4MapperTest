@@ -40,6 +40,9 @@ namespace DS4MapperTest.ViewModels.TriggerActionPropViewModels
         }
         public event EventHandler NameChanged;
 
+        public string OutputTriggerCaption => OutputTrigger == JoypadActionCodes.X360_RT ? "Virtual right trigger" :
+            OutputTrigger == JoypadActionCodes.X360_LT ? "Virtual left trigger" : "Unbound";
+
         public JoypadActionCodes OutputTrigger
         {
             get => action.OutputData.JoypadCode;

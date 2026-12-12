@@ -12,13 +12,15 @@ namespace DS4MapperTest.ViewModels
         private Mapper mapper;
         private TriggerMapAction action;
 
+        public IReadOnlyList<TriggerModeChoice> ModeItems => TriggerModeOptions.All;
+        public string ModeDescription => selectedIndex < 0 ? string.Empty : ModeItems[selectedIndex].Description;
         private int selectedIndex = -1;
         public int SelectedIndex
         {
             get => selectedIndex;
             set
             {
-                if (selectedIndex == value) return;
+                if (selectedIndex == value || value < 0 || value >= ModeItems.Count) return;
                 selectedIndex = value;
                 SelectedIndexChanged?.Invoke(this, EventArgs.Empty);
             }
@@ -33,24 +35,7 @@ namespace DS4MapperTest.ViewModels
 
         public void PrepareView()
         {
-            switch (action)
-            {
-                case TriggerNoAction:
-                    selectedIndex = 0;
-                    break;
-                case TriggerTranslate:
-                    selectedIndex = 1;
-                    break;
-                case TriggerDualStageAction:
-                    selectedIndex = 2;
-                    break;
-                case TriggerButtonAction:
-                    selectedIndex = 3;
-                    break;
-                default:
-                    selectedIndex = -1;
-                    break;
-            }
+            selectedIndex = (int)TriggerModeOptions.Read(action);
         }
     }
 }

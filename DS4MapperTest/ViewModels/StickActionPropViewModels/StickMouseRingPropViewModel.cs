@@ -56,17 +56,52 @@ namespace DS4MapperTest.ViewModels.StickActionPropViewModels
         }
         public event EventHandler MaxZoneChanged;
 
-        public double RingRadius
+        // JoyShockMapper's SCREEN_RESOLUTION_X: the width the ring position is worked out in.
+        public double ScreenResolutionX
         {
-            get => action.RingRadius;
+            get => action.ScreenResolutionX;
             set
             {
-                action.RingRadius = value;
-                RingRadiusChanged?.Invoke(this, EventArgs.Empty);
-                ActionPropertyChanged?.Invoke(this, EventArgs.Empty);
+                if (action.ScreenResolutionX == value) return;
+                action.ScreenResolutionX = value;
+                Changed(StickMouseRing.PropertyKeyStrings.SCREEN_RESOLUTION_X, ScreenResolutionXChanged);
             }
         }
-        public event EventHandler RingRadiusChanged;
+        public event EventHandler ScreenResolutionXChanged;
+
+        // SCREEN_RESOLUTION_Y.
+        public double ScreenResolutionY
+        {
+            get => action.ScreenResolutionY;
+            set
+            {
+                if (action.ScreenResolutionY == value) return;
+                action.ScreenResolutionY = value;
+                Changed(StickMouseRing.PropertyKeyStrings.SCREEN_RESOLUTION_Y, ScreenResolutionYChanged);
+            }
+        }
+        public event EventHandler ScreenResolutionYChanged;
+
+        // MOUSE_RING_RADIUS, in pixels of that screen.
+        public double RadiusPixels
+        {
+            get => action.RadiusPixels;
+            set
+            {
+                if (action.RadiusPixels == value) return;
+                action.RadiusPixels = value;
+                Changed(StickMouseRing.PropertyKeyStrings.RADIUS_PIXELS, RadiusPixelsChanged);
+            }
+        }
+        public event EventHandler RadiusPixelsChanged;
+
+        private void Changed(string key, EventHandler handler)
+        {
+            action.ChangedProperties.Add(key);
+            handler?.Invoke(this, EventArgs.Empty);
+            action.RaiseNotifyPropertyChange(mapper, key);
+            ActionPropertyChanged?.Invoke(this, EventArgs.Empty);
+        }
 
         public bool HighlightName
         {
@@ -88,13 +123,6 @@ namespace DS4MapperTest.ViewModels.StickActionPropViewModels
                 action.ChangedProperties.Contains(StickMouseRing.PropertyKeyStrings.MAX_ZONE);
         }
         public event EventHandler HighlightMaxZoneChanged;
-
-        public bool HighlightRingRadius
-        {
-            get => action.ParentAction == null ||
-                action.ChangedProperties.Contains(StickMouseRing.PropertyKeyStrings.RING_RADIUS);
-        }
-        public event EventHandler HighlightRingRadiusChanged;
 
         public event EventHandler ActionPropertyChanged;
         public event EventHandler<StickMapAction> ActionChanged;
@@ -127,7 +155,6 @@ namespace DS4MapperTest.ViewModels.StickActionPropViewModels
             NameChanged += StickMouseRingPropViewModel_NameChanged;
             DeadZoneChanged += StickMouseRingPropViewModel_DeadZoneChanged;
             MaxZoneChanged += StickMouseRingPropViewModel_MaxZoneChanged;
-            RingRadiusChanged += StickMouseRingPropViewModel_RingRadiusChanged;
         }
 
         private void StickMouseRingPropViewModel_NameChanged(object sender, EventArgs e)
@@ -161,17 +188,6 @@ namespace DS4MapperTest.ViewModels.StickActionPropViewModels
 
             action.RaiseNotifyPropertyChange(mapper, StickMouseRing.PropertyKeyStrings.MAX_ZONE);
             HighlightMaxZoneChanged?.Invoke(this, EventArgs.Empty);
-        }
-
-        private void StickMouseRingPropViewModel_RingRadiusChanged(object sender, EventArgs e)
-        {
-            if (!action.ChangedProperties.Contains(StickMouseRing.PropertyKeyStrings.RING_RADIUS))
-            {
-                action.ChangedProperties.Add(StickMouseRing.PropertyKeyStrings.RING_RADIUS);
-            }
-
-            action.RaiseNotifyPropertyChange(mapper, StickMouseRing.PropertyKeyStrings.RING_RADIUS);
-            HighlightRingRadiusChanged?.Invoke(this, EventArgs.Empty);
         }
 
         private void ReplaceExistingLayerAction(object sender, EventArgs e)

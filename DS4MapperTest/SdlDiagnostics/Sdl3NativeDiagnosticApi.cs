@@ -181,6 +181,25 @@ namespace DS4MapperTest.SdlDiagnostics
             return handle;
         }
 
+        public bool GamepadHasRumble(SdlGamepadHandle handle)
+        {
+            if (handle.IsNull) return false;
+            return SdlNativeCallDispatcher.Invoke(() =>
+                SDL.GetBooleanProperty(SDL.GetGamepadProperties(handle.NativeHandle), SDL.Props.GamepadCapRumbleBoolean, false));
+        }
+
+        public bool RumbleGamepad(SdlGamepadHandle handle, ushort lowFrequency, ushort highFrequency, uint durationMs)
+        {
+            if (handle.IsNull) return false;
+            return SdlNativeCallDispatcher.Invoke(() => SDL.RumbleGamepad(handle.NativeHandle, lowFrequency, highFrequency, durationMs));
+        }
+
+        public bool SendGamepadEffect(SdlGamepadHandle handle, byte[] data)
+        {
+            if (handle.IsNull || data == null) return false;
+            return SdlNativeCallDispatcher.Invoke(() => SDL.SendGamepadEffect(handle.NativeHandle, data, data.Length));
+        }
+
         public void CloseGamepad(SdlGamepadHandle handle)
         {
             if (handle.IsNull) return;

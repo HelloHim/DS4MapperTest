@@ -99,6 +99,9 @@ namespace DS4MapperTest.ButtonActions
                     actionFuncCandidates.AddRange(actionFuncs);
                 }
 
+                ClaimChordedPress(mapper, actionFuncCandidates);
+                BeginPressClaim(actionFuncCandidates);
+
                 // Keep analogue directions and trigger stages on the same
                 // interruptable regular-press timing path as digital buttons.
                 ConfigureRegularPressInterruptDelay(actionFuncCandidates);

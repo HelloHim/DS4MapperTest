@@ -23,6 +23,9 @@ namespace DS4MapperTest
                 case StartPressFunc:
                     serializer = new StartPressFuncSerializer(tempFunc);
                     break;
+                case ReleaseOnlyFunc:
+                    serializer = new ReleaseOnlyFuncSerializer(tempFunc);
+                    break;
                 case ReleaseFunc:
                     serializer = new ReleaseFuncSerializer(tempFunc);
                     break;

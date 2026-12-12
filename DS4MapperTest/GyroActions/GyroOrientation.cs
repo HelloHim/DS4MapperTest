@@ -17,6 +17,8 @@ namespace DS4MapperTest.GyroActions
         Roll,
         Pitch,
         YawPlusRoll,
+        // No gyro axis drives this output axis (it stays at 0).
+        None,
     }
 
     public struct GyroLocalAxisMapping
@@ -88,6 +90,11 @@ namespace DS4MapperTest.GyroActions
     {
         public static double Resolve(in GyroLocalAxisMapping mapping, double yaw, double roll, double pitch)
         {
+            if (mapping.source == GyroLocalAxisSource.None)
+            {
+                return 0.0;
+            }
+
             if (mapping.source == GyroLocalAxisSource.YawPlusRoll)
             {
                 return (yaw * (mapping.yawContribution / 100.0))

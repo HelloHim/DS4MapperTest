@@ -20,5 +20,8 @@ namespace DS4MapperTest.Universal
         TouchSurfaceClick,
         MotionSensor,
         Miscellaneous,
+
+        // Buttons the mapper works out from another input (stick rings, motion stick, touch grid).
+        Virtual,
     }
 }

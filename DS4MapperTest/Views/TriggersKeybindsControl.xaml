@@ -38,11 +38,15 @@
                         <Border Style="{StaticResource TriggerChipBorder}" Visibility="{Binding SupportsToggle, Converter={StaticResource BoolToVis}}">
                             <StackPanel Orientation="Horizontal"><TextBlock Text="Toggle" Style="{StaticResource TriggerControlLabel}"/><CheckBox IsChecked="{Binding ToggleEnabled}" Style="{StaticResource JsmccToggleStyle}" VerticalAlignment="Center"/></StackPanel>
                         </Border>
+                        <Border Style="{StaticResource TriggerChipBorder}" Visibility="{Binding SupportsInstantTap, Converter={StaticResource BoolToVis}}">
+                            <StackPanel Orientation="Horizontal"><TextBlock Text="Instant Tap" Style="{StaticResource TriggerControlLabel}"/><CheckBox IsChecked="{Binding InstantTap}" Style="{StaticResource JsmccToggleStyle}" VerticalAlignment="Center"/></StackPanel>
+                        </Border>
+
                         <Border Style="{StaticResource TriggerChipBorder}" Visibility="{Binding SupportsTurbo, Converter={StaticResource BoolToVis}}">
                             <StackPanel Orientation="Horizontal"><TextBlock Text="Turbo" Style="{StaticResource TriggerControlLabel}"/><CheckBox IsChecked="{Binding TurboEnabled}" Style="{StaticResource JsmccToggleStyle}" VerticalAlignment="Center"/></StackPanel>
                         </Border>
                         <Border Style="{StaticResource TriggerChipBorder}" Visibility="{Binding IsTurboEnabled, Converter={StaticResource BoolToVis}}">
-                            <StackPanel Orientation="Horizontal"><TextBlock Text="Repeat Time" Style="{StaticResource TriggerControlLabel}"/><hc:NumericUpDown Minimum="0" Maximum="60000" DecimalPlaces="0" Increment="10" Width="108" Style="{StaticResource JsmccNumericUpDownStyle}" Value="{Binding TurboDurationMs, UpdateSourceTrigger=LostFocus}"/><TextBlock Text="ms" Style="{StaticResource JsmccMutedText}" Margin="6,0,0,0" VerticalAlignment="Center"/></StackPanel>
+                            <StackPanel Orientation="Horizontal"><TextBlock Text="Repeat Time" Style="{StaticResource TriggerControlLabel}"/><hc:NumericUpDown Minimum="0" Maximum="60000" DecimalPlaces="0" Increment="10" Width="108" Style="{StaticResource JsmccNumericUpDownStyle}" ToolTip="Regular press: the output switches between down and up every repeat time. Hold press: each repeat time starts by letting the output go for 40 ms, beginning when the hold fires." Value="{Binding TurboDurationMs, UpdateSourceTrigger=LostFocus}"/><TextBlock Text="ms" Style="{StaticResource JsmccMutedText}" Margin="6,0,0,0" VerticalAlignment="Center"/></StackPanel>
                         </Border>
                         <Border Style="{StaticResource TriggerChipBorder}" Visibility="{Binding SupportsFireDelay, Converter={StaticResource BoolToVis}}">
                             <StackPanel Orientation="Horizontal"><TextBlock Text="Fire Delay" Style="{StaticResource TriggerControlLabel}"/><hc:NumericUpDown Minimum="0" Maximum="60000" DecimalPlaces="0" Increment="10" Width="108" Style="{StaticResource JsmccNumericUpDownStyle}" Value="{Binding FireDelayMs, UpdateSourceTrigger=LostFocus}"/><TextBlock Text="ms" Style="{StaticResource JsmccMutedText}" Margin="6,0,0,0" VerticalAlignment="Center"/></StackPanel>
@@ -52,6 +56,9 @@
                         </Border>
                         <Border Style="{StaticResource TriggerChipBorder}" Visibility="{Binding SupportsTapWindow, Converter={StaticResource BoolToVis}}">
                             <StackPanel Orientation="Horizontal"><TextBlock Text="Tap Window" Style="{StaticResource TriggerControlLabel}"/><hc:NumericUpDown Minimum="0" Maximum="60000" DecimalPlaces="0" Increment="10" Width="108" Style="{StaticResource JsmccNumericUpDownStyle}" Value="{Binding TapWindowMs, UpdateSourceTrigger=LostFocus}"/><TextBlock Text="ms" Style="{StaticResource JsmccMutedText}" Margin="6,0,0,0" VerticalAlignment="Center"/></StackPanel>
+                        </Border>
+                        <Border Style="{StaticResource TriggerChipBorder}" Visibility="{Binding SupportsTapWindow, Converter={StaticResource BoolToVis}}">
+                            <StackPanel Orientation="Horizontal"><TextBlock Text="First Press Limit" Style="{StaticResource TriggerControlLabel}"/><hc:NumericUpDown Minimum="0" Maximum="60000" DecimalPlaces="0" Increment="10" Width="108" Style="{StaticResource JsmccNumericUpDownStyle}" ToolTip="A first press held longer than this counts the double press window from the start of that press, so a quick second press after a long hold is not a double press. 0: the window always starts when the first press is let go." Value="{Binding FirstPressLimitMs, UpdateSourceTrigger=LostFocus}"/><TextBlock Text="ms" Style="{StaticResource JsmccMutedText}" Margin="6,0,0,0" VerticalAlignment="Center"/></StackPanel>
                         </Border>
                         <Border Style="{StaticResource TriggerChipBorder}" Visibility="{Binding SupportsStartWindow, Converter={StaticResource BoolToVis}}">
                             <StackPanel Orientation="Horizontal"><TextBlock Text="Start Window" Style="{StaticResource TriggerControlLabel}"/><hc:NumericUpDown Minimum="0" Maximum="60000" DecimalPlaces="0" Increment="10" Width="108" Style="{StaticResource JsmccNumericUpDownStyle}" Value="{Binding StartWindowMs, UpdateSourceTrigger=LostFocus}"/><TextBlock Text="ms" Style="{StaticResource JsmccMutedText}" Margin="6,0,0,0" VerticalAlignment="Center"/></StackPanel>
@@ -83,7 +90,7 @@
     <StackPanel>
         <StackPanel Margin="0,0,0,6">
             <TextBlock Text="Triggers" Style="{StaticResource JsmccSectionTitle}"/>
-            <TextBlock Text="Button mode maps trigger pulls as button actions. Advanced modes expose DS4Mapper trigger settings."
+            <TextBlock Text="Choose how each trigger handles a light press and a full pull, or use it as a virtual trigger or mouse."
                        Style="{StaticResource JsmccBodyText}"
                        TextWrapping="Wrap"
                        Margin="0,4,0,0"/>
@@ -122,18 +129,41 @@
                                 <StackPanel DockPanel.Dock="Right"
                                             Orientation="Horizontal"
                                             VerticalAlignment="Top">
-                                    <TextBlock Text="Mode"
+                                    <TextBlock Text="Trigger mode"
                                                Style="{StaticResource TriggerControlLabel}"
                                                VerticalAlignment="Center"/>
                                     <ComboBox ItemsSource="{Binding ModeItems}"
-                                              DisplayMemberPath="DisplayName"
+
                                               SelectedValuePath="ChoiceValue"
                                               SelectedValue="{Binding CurrentMode}"
-                                              Width="168"
-                                              Style="{StaticResource JsmccComboBoxStyle}"/>
+                                              Width="190" Loaded="TriggerMode_Loaded"
+                                              ToolTip="{Binding ModeDescription}"
+                                              Style="{StaticResource JsmccComboBoxStyle}">
+                                        <ComboBox.ItemTemplate>
+                                            <DataTemplate><TextBlock Text="{Binding DisplayName}" ToolTip="{Binding Description}"/></DataTemplate>
+                                        </ComboBox.ItemTemplate>
+                                    </ComboBox>
                                 </StackPanel>
                             </DockPanel>
 
+                            <TextBlock Text="{Binding ModeDescription}" Style="{StaticResource JsmccMutedText}"
+                                       TextWrapping="Wrap" Margin="0,0,0,8"/>
+                            <WrapPanel Visibility="{Binding ShowThreshold, Converter={StaticResource BoolToVis}}" Margin="0,0,0,8">
+                                <TextBlock Text="Trigger Threshold" Style="{StaticResource TriggerControlLabel}" VerticalAlignment="Center"
+                                           ToolTip="How far to pull before the light press starts. Values below 0.02 stay in the app; text applies them as 0.02 to avoid presses from a controller that rests slightly pulled."/>
+                                <hc:NumericUpDown Minimum="0" Maximum="1" DecimalPlaces="2" Increment="0.01" Width="92"
+                                                  Style="{StaticResource JsmccNumericUpDownStyle}" IsEnabled="{Binding ThresholdEnabled}"
+                                                  Value="{Binding TriggerThreshold, UpdateSourceTrigger=LostFocus}" ValueFormat="0.00"/>
+                                <CheckBox Content="Hair trigger" IsChecked="{Binding HairTrigger}" Margin="12,0,0,0"
+                                          ToolTip="Press while the trigger moves in; release while it moves out. The fixed threshold is ignored."/>
+                            </WrapPanel>
+                            <WrapPanel Visibility="{Binding ShowSkipDelay, Converter={StaticResource BoolToVis}}" Margin="0,0,0,8">
+                                <TextBlock Text="Trigger Skip Delay (ms)" Style="{StaticResource TriggerControlLabel}" VerticalAlignment="Center"
+                                           ToolTip="How long a squeeze has to reach the full pull before it becomes a light press."/>
+                                <hc:NumericUpDown Minimum="0" Maximum="10000" DecimalPlaces="2" Increment="10" Width="108"
+                                                  Style="{StaticResource JsmccNumericUpDownStyle}"
+                                                  Value="{Binding TriggerSkipDelay, UpdateSourceTrigger=LostFocus}"/>
+                            </WrapPanel>
                             <StackPanel Visibility="{Binding IsButtonMode, Converter={StaticResource BoolToVis}}">
                                 <Border Style="{StaticResource JsmccSettingRowBorder}">
                                     <WrapPanel>
@@ -171,9 +201,13 @@
                                                           Tag="SimultaneousPress"
                                                           IsEnabled="{Binding PlacementTarget.DataContext.CanAddSimultaneousPress, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
                                                           Click="AddExtraBindingMenuItem_Click"/>
-                                                <MenuItem Header="Start Press"
+                                                <MenuItem Header="Start/Instant Press"
                                                           Tag="Start"
                                                           IsEnabled="{Binding PlacementTarget.DataContext.CanAddStartPress, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
+                                                          Click="AddExtraBindingMenuItem_Click"/>
+                                                <MenuItem Header="Release only"
+                                                          Tag="ReleaseOnly"
+                                                          IsEnabled="{Binding PlacementTarget.DataContext.CanAddReleaseOnly, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
                                                           Click="AddExtraBindingMenuItem_Click"/>
                                                 <MenuItem Header="Release Press"
                                                           Tag="Release"
@@ -248,6 +282,16 @@
                                                         </Border>
 
                                                         <Border Style="{StaticResource TriggerChipBorder}"
+                                                                Visibility="{Binding SupportsInstantTap, Converter={StaticResource BoolToVis}}">
+                                                            <StackPanel Orientation="Horizontal">
+                                                                <TextBlock Text="Instant Tap" Style="{StaticResource TriggerControlLabel}"/>
+                                                                <CheckBox IsChecked="{Binding InstantTap}"
+                                                                          Style="{StaticResource JsmccToggleStyle}"
+                                                                          VerticalAlignment="Center"/>
+                                                            </StackPanel>
+                                                        </Border>
+
+                                                        <Border Style="{StaticResource TriggerChipBorder}"
                                                                 Visibility="{Binding SupportsTurbo, Converter={StaticResource BoolToVis}}">
                                                             <StackPanel Orientation="Horizontal">
                                                                 <TextBlock Text="Turbo" Style="{StaticResource TriggerControlLabel}"/>
@@ -267,7 +311,7 @@
                                                                                   Increment="10"
                                                                                   Width="108"
                                                                                   Style="{StaticResource JsmccNumericUpDownStyle}"
-                                                                                  Value="{Binding TurboDurationMs, UpdateSourceTrigger=LostFocus}"/>
+                                                                                  ToolTip="Regular press: the output switches between down and up every repeat time. Hold press: each repeat time starts by letting the output go for 40 ms, beginning when the hold fires." Value="{Binding TurboDurationMs, UpdateSourceTrigger=LostFocus}"/>
                                                                                   <TextBlock Text="ms"
                                                                                              Style="{StaticResource JsmccMutedText}"
                                                                                              Margin="6,0,0,0"
@@ -330,6 +374,24 @@
                                                         </Border>
 
                                                         <Border Style="{StaticResource TriggerChipBorder}"
+                                                                Visibility="{Binding SupportsTapWindow, Converter={StaticResource BoolToVis}}">
+                                                            <StackPanel Orientation="Horizontal">
+                                                                <TextBlock Text="First Press Limit" Style="{StaticResource TriggerControlLabel}"/>
+                                                                <hc:NumericUpDown Minimum="0"
+                                                                                  Maximum="60000"
+                                                                                  DecimalPlaces="0"
+                                                                                  Increment="10"
+                                                                                  Width="108"
+                                                                                  Style="{StaticResource JsmccNumericUpDownStyle}"
+                                                                                  ToolTip="A first press held longer than this counts the double press window from the start of that press, so a quick second press after a long hold is not a double press. 0: the window always starts when the first press is let go." Value="{Binding FirstPressLimitMs, UpdateSourceTrigger=LostFocus}"/>
+                                                                                  <TextBlock Text="ms"
+                                                                                             Style="{StaticResource JsmccMutedText}"
+                                                                                             Margin="6,0,0,0"
+                                                                                             VerticalAlignment="Center"/>
+                                                            </StackPanel>
+                                                        </Border>
+
+                                                        <Border Style="{StaticResource TriggerChipBorder}"
                                                                 Visibility="{Binding SupportsDistanceOptions, Converter={StaticResource BoolToVis}}">
                                                             <StackPanel Orientation="Horizontal">
                                                                 <TextBlock Text="Name" Style="{StaticResource TriggerControlLabel}"/>
@@ -357,10 +419,10 @@
                                                                 Visibility="{Binding SupportsChordOptions, Converter={StaticResource BoolToVis}}">
                                                             <StackPanel Orientation="Horizontal">
                                                                 <TextBlock Text="Chord Trigger" Style="{StaticResource TriggerControlLabel}"/>
-                                                                <ComboBox ItemsSource="{Binding ChordTriggerItems}"
+                                                                <ComboBox DisplayMemberPath="DisplayName" ItemsSource="{Binding ChordTriggerItems}"
                                                                           SelectedValue="{Binding ChordTrigger, UpdateSourceTrigger=PropertyChanged}"
                                                                           SelectedValuePath="Code"
-                                                                          DisplayMemberPath="DisplayName"
+
                                                                           MaxDropDownHeight="240"
                                                                           Width="160"
                                                                           Style="{StaticResource JsmccComboBoxStyle}"/>
@@ -371,10 +433,10 @@
                                                                 Visibility="{Binding SupportsSimultaneousPressOptions, Converter={StaticResource BoolToVis}}">
                                                             <StackPanel Orientation="Horizontal">
                                                                 <TextBlock Text="Simultaneous Press Trigger" Style="{StaticResource TriggerControlLabel}"/>
-                                                                <ComboBox ItemsSource="{Binding SimultaneousPressTriggerItems}"
+                                                                <ComboBox DisplayMemberPath="DisplayName" ItemsSource="{Binding SimultaneousPressTriggerItems}"
                                                                           SelectedValue="{Binding SimultaneousPressTrigger, UpdateSourceTrigger=PropertyChanged}"
                                                                           SelectedValuePath="Code"
-                                                                          DisplayMemberPath="DisplayName"
+
                                                                           MaxDropDownHeight="240"
                                                                           Width="160"
                                                                           Style="{StaticResource JsmccComboBoxStyle}"/>
@@ -445,28 +507,6 @@
                                         </DataTemplate>
                                     </ItemsControl.ItemTemplate>
                                 </ItemsControl>
-
-                                <Border Style="{StaticResource JsmccSettingRowBorder}">
-                                    <WrapPanel>
-                                        <Border Style="{StaticResource TriggerChipBorder}">
-                                            <StackPanel Orientation="Horizontal">
-                                                <TextBlock Text="Trigger Deadzone" Style="{StaticResource TriggerControlLabel}"/>
-                                                <hc:NumericUpDown Minimum="0"
-                                                                  Maximum="1"
-                                                                  DecimalPlaces="2"
-                                                                  Increment="0.01"
-                                                                  Width="92"
-                                                                  Style="{StaticResource JsmccNumericUpDownStyle}"
-                                                                  Value="{Binding ButtonDeadZone, UpdateSourceTrigger=LostFocus}"
-                                                                  ValueFormat="0.00"/>
-                                                <TextBlock Text="0-1"
-                                                           Style="{StaticResource JsmccMutedText}"
-                                                           Margin="6,0,0,0"
-                                                           VerticalAlignment="Center"/>
-                                            </StackPanel>
-                                        </Border>
-                                    </WrapPanel>
-                                </Border>
                             </StackPanel>
 
                             <StackPanel Visibility="{Binding IsNoActionMode, Converter={StaticResource BoolToVis}}">
@@ -490,20 +530,7 @@
                                                 </StackPanel>
                                             </Border>
 
-                                            <Border Style="{StaticResource TriggerChipBorder}">
-                                                <StackPanel Orientation="Horizontal">
-                                                    <TextBlock Text="Dual Stage Mode" Style="{StaticResource TriggerControlLabel}"/>
-                                                    <ComboBox SelectedIndex="{Binding SelectedDualStageModeIndex}"
-                                                              Width="190"
-                                                              Style="{StaticResource JsmccComboBoxStyle}">
-                                                        <ComboBoxItem>Threshold</ComboBoxItem>
-                                                        <ComboBoxItem>Exclusive Buttons</ComboBoxItem>
-                                                        <ComboBoxItem>Hair Trigger</ComboBoxItem>
-                                                        <ComboBoxItem>Hip Fire</ComboBoxItem>
-                                                        <ComboBoxItem>Hip Fire Exclusive Buttons</ComboBoxItem>
-                                                    </ComboBox>
-                                                </StackPanel>
-                                            </Border>
+
 
                                             <Border Style="{StaticResource TriggerChipBorder}">
                                                 <StackPanel>
@@ -515,7 +542,8 @@
                                                             <MenuItem Header="Double Press" Tag="Double" Click="AddExtraBindingMenuItem_Click" IsEnabled="{Binding PlacementTarget.DataContext.CanAddDoublePress, RelativeSource={RelativeSource AncestorType=ContextMenu}}"/>
                                                             <MenuItem Header="Chorded Press" Tag="Chorded" Click="AddExtraBindingMenuItem_Click" IsEnabled="{Binding PlacementTarget.DataContext.CanAddChordedPress, RelativeSource={RelativeSource AncestorType=ContextMenu}}"/>
                                                             <MenuItem Header="Simultaneous Press" Tag="SimultaneousPress" Click="AddExtraBindingMenuItem_Click" IsEnabled="{Binding PlacementTarget.DataContext.CanAddSimultaneousPress, RelativeSource={RelativeSource AncestorType=ContextMenu}}"/>
-                                                            <MenuItem Header="Start Press" Tag="Start" Click="AddExtraBindingMenuItem_Click" IsEnabled="{Binding PlacementTarget.DataContext.CanAddStartPress, RelativeSource={RelativeSource AncestorType=ContextMenu}}"/>
+                                                            <MenuItem Header="Start/Instant Press" Tag="Start" Click="AddExtraBindingMenuItem_Click" IsEnabled="{Binding PlacementTarget.DataContext.CanAddStartPress, RelativeSource={RelativeSource AncestorType=ContextMenu}}"/>
+                                                            <MenuItem Header="Release only" Tag="ReleaseOnly" Click="AddExtraBindingMenuItem_Click" IsEnabled="{Binding PlacementTarget.DataContext.CanAddReleaseOnly, RelativeSource={RelativeSource AncestorType=ContextMenu}}"/>
                                                             <MenuItem Header="Release Press" Tag="Release" Click="AddExtraBindingMenuItem_Click" IsEnabled="{Binding PlacementTarget.DataContext.CanAddReleasePress, RelativeSource={RelativeSource AncestorType=ContextMenu}}"/>
                                                         </ContextMenu></Button.ContextMenu>
                                                     </Button>
@@ -534,7 +562,8 @@
                                                             <MenuItem Header="Double Press" Tag="Double" Click="AddExtraBindingMenuItem_Click" IsEnabled="{Binding PlacementTarget.DataContext.CanAddDoublePress, RelativeSource={RelativeSource AncestorType=ContextMenu}}"/>
                                                             <MenuItem Header="Chorded Press" Tag="Chorded" Click="AddExtraBindingMenuItem_Click" IsEnabled="{Binding PlacementTarget.DataContext.CanAddChordedPress, RelativeSource={RelativeSource AncestorType=ContextMenu}}"/>
                                                             <MenuItem Header="Simultaneous Press" Tag="SimultaneousPress" Click="AddExtraBindingMenuItem_Click" IsEnabled="{Binding PlacementTarget.DataContext.CanAddSimultaneousPress, RelativeSource={RelativeSource AncestorType=ContextMenu}}"/>
-                                                            <MenuItem Header="Start Press" Tag="Start" Click="AddExtraBindingMenuItem_Click" IsEnabled="{Binding PlacementTarget.DataContext.CanAddStartPress, RelativeSource={RelativeSource AncestorType=ContextMenu}}"/>
+                                                            <MenuItem Header="Start/Instant Press" Tag="Start" Click="AddExtraBindingMenuItem_Click" IsEnabled="{Binding PlacementTarget.DataContext.CanAddStartPress, RelativeSource={RelativeSource AncestorType=ContextMenu}}"/>
+                                                            <MenuItem Header="Release only" Tag="ReleaseOnly" Click="AddExtraBindingMenuItem_Click" IsEnabled="{Binding PlacementTarget.DataContext.CanAddReleaseOnly, RelativeSource={RelativeSource AncestorType=ContextMenu}}"/>
                                                             <MenuItem Header="Release Press" Tag="Release" Click="AddExtraBindingMenuItem_Click" IsEnabled="{Binding PlacementTarget.DataContext.CanAddReleasePress, RelativeSource={RelativeSource AncestorType=ContextMenu}}"/>
                                                         </ContextMenu></Button.ContextMenu>
                                                     </Button>
@@ -543,87 +572,75 @@
                                                 </StackPanel>
                                             </Border>
 
-                                            <Border Style="{StaticResource TriggerChipBorder}">
-                                                <StackPanel Orientation="Horizontal">
-                                                    <TextBlock Text="Dead Zone" Style="{StaticResource TriggerControlLabel}"/>
-                                                    <hc:NumericUpDown Minimum="0" Maximum="1" DecimalPlaces="2"
-                                                                      Increment="0.01" Width="92"
-                                                                      Style="{StaticResource JsmccNumericUpDownStyle}"
-                                                                      Value="{Binding DualDeadZone, UpdateSourceTrigger=LostFocus}"
-                                                                      ValueFormat="0.00"/>
-                                                </StackPanel>
-                                            </Border>
 
-                                            <Border Style="{StaticResource TriggerChipBorder}">
-                                                <StackPanel Orientation="Horizontal">
-                                                    <TextBlock Text="AntiDead Zone" Style="{StaticResource TriggerControlLabel}"/>
-                                                    <hc:NumericUpDown Minimum="0" Maximum="1" DecimalPlaces="2"
-                                                                      Increment="0.01" Width="92"
-                                                                      Style="{StaticResource JsmccNumericUpDownStyle}"
-                                                                      Value="{Binding DualAntiDeadZone, UpdateSourceTrigger=LostFocus}"
-                                                                      ValueFormat="0.00"/>
-                                                </StackPanel>
-                                            </Border>
 
-                                            <Border Style="{StaticResource TriggerChipBorder}">
-                                                <StackPanel Orientation="Horizontal">
-                                                    <TextBlock Text="Soft Max Zone" Style="{StaticResource TriggerControlLabel}"/>
-                                                    <hc:NumericUpDown Minimum="0" Maximum="1" DecimalPlaces="2"
-                                                                      Increment="0.01" Width="92"
-                                                                      Style="{StaticResource JsmccNumericUpDownStyle}"
-                                                                      Value="{Binding DualMaxZone, UpdateSourceTrigger=LostFocus}"
-                                                                      ValueFormat="0.00"/>
-                                                </StackPanel>
-                                            </Border>
 
-                                            <Border Style="{StaticResource TriggerChipBorder}">
-                                                <StackPanel Orientation="Horizontal">
-                                                    <TextBlock Text="Hip Fire Delay" Style="{StaticResource TriggerControlLabel}"/>
-                                                    <hc:NumericUpDown Minimum="0" Maximum="10000" DecimalPlaces="0"
-                                                                      Increment="10" Width="108"
-                                                                      Style="{StaticResource JsmccNumericUpDownStyle}"
-                                                                      Value="{Binding HipFireDelay, UpdateSourceTrigger=LostFocus}"/>
-                                                    <TextBlock Text="ms"
-                                                               Style="{StaticResource JsmccMutedText}"
-                                                               Margin="6,0,0,0"
-                                                               VerticalAlignment="Center"/>
-                                                </StackPanel>
-                                            </Border>
 
-                                            <Border Style="{StaticResource TriggerChipBorder}">
-                                                <StackPanel Orientation="Horizontal">
-                                                    <TextBlock Text="Force Hip Fire Delay" Style="{StaticResource TriggerControlLabel}"/>
-                                                    <CheckBox IsChecked="{Binding ForceHipFireDelay}"
-                                                              Style="{StaticResource JsmccToggleStyle}"
-                                                              VerticalAlignment="Center"/>
-                                                </StackPanel>
-                                            </Border>
 
-                                            <Border Style="{StaticResource TriggerChipBorder}">
-                                                <StackPanel Orientation="Horizontal">
-                                                    <TextBlock Text="Soft Pull Haptics" Style="{StaticResource TriggerControlLabel}"/>
-                                                    <ComboBox ItemsSource="{Binding HapticsIntensityItems}"
-                                                              DisplayMemberPath="DisplayName"
-                                                              SelectedValuePath="ChoiceValue"
-                                                              SelectedValue="{Binding SoftPullHapticsChoice}"
-                                                              Width="116"
-                                                              Style="{StaticResource JsmccComboBoxStyle}"/>
-                                                </StackPanel>
-                                            </Border>
 
-                                            <Border Style="{StaticResource TriggerChipBorder}">
-                                                <StackPanel Orientation="Horizontal">
-                                                    <TextBlock Text="Full Pull Haptics" Style="{StaticResource TriggerControlLabel}"/>
-                                                    <ComboBox ItemsSource="{Binding HapticsIntensityItems}"
-                                                              DisplayMemberPath="DisplayName"
-                                                              SelectedValuePath="ChoiceValue"
-                                                              SelectedValue="{Binding HapticsChoice}"
-                                                              Width="116"
-                                                              Style="{StaticResource JsmccComboBoxStyle}"/>
-                                                </StackPanel>
-                                            </Border>
+
+
+
+
+
+
+
                                         </WrapPanel>
 
+                                        <Expander Header="App only" IsExpanded="False" Margin="0,8,0,0">
+                                            <WrapPanel>
+                                                <Border Style="{StaticResource TriggerChipBorder}">
+                                                    <StackPanel Orientation="Horizontal">
+                                                        <TextBlock Text="AntiDead Zone" Style="{StaticResource TriggerControlLabel}"/>
+                                                        <hc:NumericUpDown Minimum="0" Maximum="1" DecimalPlaces="2"
+                                                                          Increment="0.01" Width="92"
+                                                                          Style="{StaticResource JsmccNumericUpDownStyle}"
+                                                                          Value="{Binding DualAntiDeadZone, UpdateSourceTrigger=LostFocus}"
+                                                                          ValueFormat="0.00"/>
+                                                    </StackPanel>
+                                                </Border>
+                                                <Border Style="{StaticResource TriggerChipBorder}">
+                                                    <StackPanel Orientation="Horizontal">
+                                                        <TextBlock Text="Soft Max Zone" Style="{StaticResource TriggerControlLabel}"/>
+                                                        <hc:NumericUpDown Minimum="0" Maximum="1" DecimalPlaces="2"
+                                                                          Increment="0.01" Width="92"
+                                                                          Style="{StaticResource JsmccNumericUpDownStyle}"
+                                                                          Value="{Binding DualMaxZone, UpdateSourceTrigger=LostFocus}"
+                                                                          ValueFormat="0.00"/>
+                                                    </StackPanel>
+                                                </Border>
+                                                <Border Style="{StaticResource TriggerChipBorder}">
+                                                    <StackPanel Orientation="Horizontal">
+                                                        <TextBlock Text="Force Hip Fire Delay" Style="{StaticResource TriggerControlLabel}"/>
+                                                        <CheckBox IsChecked="{Binding ForceHipFireDelay}"
+                                                                  Style="{StaticResource JsmccToggleStyle}"
+                                                                  VerticalAlignment="Center"/>
+                                                    </StackPanel>
+                                                </Border>
+                                                <Border Style="{StaticResource TriggerChipBorder}">
+                                                    <StackPanel Orientation="Horizontal">
+                                                        <TextBlock Text="Soft Pull Haptics" Style="{StaticResource TriggerControlLabel}"/>
+                                                        <ComboBox DisplayMemberPath="DisplayName" ItemsSource="{Binding HapticsIntensityItems}"
+
+                                                                  SelectedValuePath="ChoiceValue"
+                                                                  SelectedValue="{Binding SoftPullHapticsChoice}"
+                                                                  Width="116"
+                                                                  Style="{StaticResource JsmccComboBoxStyle}"/>
+                                                    </StackPanel>
+                                                </Border>
+                                                <Border Style="{StaticResource TriggerChipBorder}">
+                                                    <StackPanel Orientation="Horizontal">
+                                                        <TextBlock Text="Full Pull Haptics" Style="{StaticResource TriggerControlLabel}"/>
+                                                        <ComboBox DisplayMemberPath="DisplayName" ItemsSource="{Binding HapticsIntensityItems}"
+
+                                                                  SelectedValuePath="ChoiceValue"
+                                                                  SelectedValue="{Binding HapticsChoice}"
+                                                                  Width="116"
+                                                                  Style="{StaticResource JsmccComboBoxStyle}"/>
+                                                    </StackPanel>
+                                                </Border>
+                                            </WrapPanel>
+                                        </Expander>
                                         <ContentControl x:Name="InlineEditorHost"
                                                         Visibility="Collapsed"/>
                                     </StackPanel>
@@ -632,7 +649,8 @@
 
                             <StackPanel Visibility="{Binding IsTriggerTranslateMode, Converter={StaticResource BoolToVis}}">
                                 <Border Style="{StaticResource JsmccSettingRowBorder}">
-                                    <WrapPanel>
+                                    <StackPanel>
+                                        <WrapPanel>
                                         <Border Style="{StaticResource TriggerChipBorder}">
                                             <StackPanel Orientation="Horizontal">
                                                 <TextBlock Text="Name" Style="{StaticResource TriggerControlLabel}"/>
@@ -645,48 +663,51 @@
                                         <Border Style="{StaticResource TriggerChipBorder}">
                                             <StackPanel Orientation="Horizontal">
                                                 <TextBlock Text="Output Trigger" Style="{StaticResource TriggerControlLabel}"/>
-                                                <ComboBox ItemsSource="{Binding OutputTriggerItems}"
-                                                          DisplayMemberPath="DisplayName"
-                                                          SelectedValuePath="Code"
-                                                          SelectedValue="{Binding OutputTrigger}"
-                                                          Width="160"
-                                                          Style="{StaticResource JsmccComboBoxStyle}"/>
+                                                <TextBlock Text="{Binding OutputTriggerCaption}" Style="{StaticResource JsmccMutedText}"/>
                                             </StackPanel>
                                         </Border>
 
-                                        <Border Style="{StaticResource TriggerChipBorder}">
-                                            <StackPanel Orientation="Horizontal">
-                                                <TextBlock Text="Dead Zone" Style="{StaticResource TriggerControlLabel}"/>
-                                                <hc:NumericUpDown Minimum="0" Maximum="1" DecimalPlaces="2"
-                                                                  Increment="0.01" Width="92"
-                                                                  Style="{StaticResource JsmccNumericUpDownStyle}"
-                                                                  Value="{Binding TranslateDeadZone, UpdateSourceTrigger=LostFocus}"
-                                                                  ValueFormat="0.00"/>
-                                            </StackPanel>
-                                        </Border>
 
-                                        <Border Style="{StaticResource TriggerChipBorder}">
-                                            <StackPanel Orientation="Horizontal">
-                                                <TextBlock Text="AntiDead Zone" Style="{StaticResource TriggerControlLabel}"/>
-                                                <hc:NumericUpDown Minimum="0" Maximum="1" DecimalPlaces="2"
-                                                                  Increment="0.01" Width="92"
-                                                                  Style="{StaticResource JsmccNumericUpDownStyle}"
-                                                                  Value="{Binding TranslateAntiDeadZone, UpdateSourceTrigger=LostFocus}"
-                                                                  ValueFormat="0.00"/>
-                                            </StackPanel>
-                                        </Border>
 
-                                        <Border Style="{StaticResource TriggerChipBorder}">
-                                            <StackPanel Orientation="Horizontal">
-                                                <TextBlock Text="Max Zone" Style="{StaticResource TriggerControlLabel}"/>
-                                                <hc:NumericUpDown Minimum="0" Maximum="1" DecimalPlaces="2"
-                                                                  Increment="0.01" Width="92"
-                                                                  Style="{StaticResource JsmccNumericUpDownStyle}"
-                                                                  Value="{Binding TranslateMaxZone, UpdateSourceTrigger=LostFocus}"
-                                                                  ValueFormat="0.00"/>
-                                            </StackPanel>
-                                        </Border>
+
+
+
                                     </WrapPanel>
+                                    <Expander Header="App only" IsExpanded="False" Margin="0,8,0,0">
+                                        <WrapPanel>
+                                            <Border Style="{StaticResource TriggerChipBorder}">
+                                                <StackPanel Orientation="Horizontal">
+                                                    <TextBlock Text="Dead Zone" Style="{StaticResource TriggerControlLabel}"/>
+                                                    <hc:NumericUpDown Minimum="0" Maximum="1" DecimalPlaces="2"
+                                                                      Increment="0.01" Width="92"
+                                                                      Style="{StaticResource JsmccNumericUpDownStyle}"
+                                                                      Value="{Binding TranslateDeadZone, UpdateSourceTrigger=LostFocus}"
+                                                                      ValueFormat="0.00"/>
+                                                </StackPanel>
+                                            </Border>
+                                            <Border Style="{StaticResource TriggerChipBorder}">
+                                                <StackPanel Orientation="Horizontal">
+                                                    <TextBlock Text="AntiDead Zone" Style="{StaticResource TriggerControlLabel}"/>
+                                                    <hc:NumericUpDown Minimum="0" Maximum="1" DecimalPlaces="2"
+                                                                      Increment="0.01" Width="92"
+                                                                      Style="{StaticResource JsmccNumericUpDownStyle}"
+                                                                      Value="{Binding TranslateAntiDeadZone, UpdateSourceTrigger=LostFocus}"
+                                                                      ValueFormat="0.00"/>
+                                                </StackPanel>
+                                            </Border>
+                                            <Border Style="{StaticResource TriggerChipBorder}">
+                                                <StackPanel Orientation="Horizontal">
+                                                    <TextBlock Text="Max Zone" Style="{StaticResource TriggerControlLabel}"/>
+                                                    <hc:NumericUpDown Minimum="0" Maximum="1" DecimalPlaces="2"
+                                                                      Increment="0.01" Width="92"
+                                                                      Style="{StaticResource JsmccNumericUpDownStyle}"
+                                                                      Value="{Binding TranslateMaxZone, UpdateSourceTrigger=LostFocus}"
+                                                                      ValueFormat="0.00"/>
+                                                </StackPanel>
+                                            </Border>
+                                        </WrapPanel>
+                                    </Expander>
+                                    </StackPanel>
                                 </Border>
                             </StackPanel>
 
@@ -726,8 +747,8 @@
                                         <Border Style="{StaticResource TriggerChipBorder}">
                                             <StackPanel Orientation="Horizontal">
                                                 <TextBlock Text="Output Curve" Style="{StaticResource TriggerControlLabel}"/>
-                                                <ComboBox ItemsSource="{Binding MouseOutputCurveChoiceItems}"
-                                                          DisplayMemberPath="DisplayName"
+                                                <ComboBox DisplayMemberPath="DisplayName" ItemsSource="{Binding MouseOutputCurveChoiceItems}"
+
                                                           SelectedValuePath="ChoiceValue"
                                                           SelectedValue="{Binding MouseOutputCurveChoice}"
                                                           Width="168"
@@ -824,5 +845,7 @@
                 </DataTemplate>
             </ItemsControl.ItemTemplate>
         </ItemsControl>
+
+        <views:TriggersJsmSettingsControl/>
     </StackPanel>
 </UserControl>

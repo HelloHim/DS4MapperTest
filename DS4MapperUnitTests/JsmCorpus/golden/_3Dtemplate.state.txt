@@ -1,0 +1,30 @@
+[settings]
+GYRO_OFF = ZR                                # line 18
+IN_GAME_SENS = 1                             # line 8
+MAX_GYRO_SENS = 2                            # line 4 of _3dmouse
+MAX_GYRO_THRESHOLD = 75                      # line 7 of _3dmouse
+MIN_GYRO_SENS = 1                            # line 3 of _3dmouse
+MIN_GYRO_THRESHOLD = 0                       # line 6 of _3dmouse
+REAL_WORLD_CALIBRATION = 40                  # line 7
+RIGHT_STICK_MODE = FLICK                     # line 14 of _3dmouse
+STICK_ACCELERATION_CAP = 2                   # line 13 of _3dmouse
+STICK_ACCELERATION_RATE = 1                  # line 12 of _3dmouse
+STICK_POWER = 4                              # line 11 of _3dmouse
+STICK_SENS = 360                             # line 10 of _3dmouse
+[buttons]
+L = RMOUSE                                   # line 22
+ZL = LSHIFT                                  # line 20
+- = TAB                                      # line 31
+E = C                                        # line 26
+S = SPACE                                    # line 27
+N = Q                                        # line 23
+W = R E                                      # line 25
+R = LMOUSE                                   # line 21
++ = ESC                                      # line 30
+L3 = LCONTROL                                # line 28
+R3 = V                                       # line 29
+LUP = W                                      # line 16
+LDOWN = S                                    # line 17
+LLEFT = A                                    # line 14
+LRIGHT = D                                   # line 15
+[macros]

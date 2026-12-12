@@ -131,15 +131,6 @@ namespace DS4MapperTest.ViewModels.TouchpadActionPropViewModels
         }
         public event EventHandler MaxOutputChanged;
 
-        private List<EnumChoiceSelection<StickDeadZone.DeadZoneTypes>> deadZoneModesChoices =
-            new List<EnumChoiceSelection<StickDeadZone.DeadZoneTypes>>()
-            {
-                new EnumChoiceSelection<StickDeadZone.DeadZoneTypes>("Radial", StickDeadZone.DeadZoneTypes.Radial),
-                new EnumChoiceSelection<StickDeadZone.DeadZoneTypes>("Bowtie", StickDeadZone.DeadZoneTypes.Bowtie),
-            };
-
-        public List<EnumChoiceSelection<StickDeadZone.DeadZoneTypes>> DeadZoneModesChoices => deadZoneModesChoices;
-
         public StickDeadZone.DeadZoneTypes DeadZoneType
         {
             get => action.DeadMod.DeadZoneType;

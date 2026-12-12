@@ -1,0 +1,54 @@
+<UserControl x:Class="DS4MapperTest.Views.JsmSettingRowsControl"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:hc="https://handyorg.github.io/handycontrol"
+             xmlns:vm="clr-namespace:DS4MapperTest.ViewModels">
+    <UserControl.Resources>
+        <BooleanToVisibilityConverter x:Key="BoolToVis"/>
+
+        <!-- A profile wide setting: a number, a switch or a choice (JsmProfileSettingRow). -->
+        <DataTemplate DataType="{x:Type vm:JsmProfileSettingRow}">
+            <Grid Margin="0,8,0,0" ToolTip="{Binding Command}">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="180"/>
+                </Grid.ColumnDefinitions>
+                <StackPanel>
+                    <TextBlock Text="{Binding Title}" Style="{StaticResource JsmccLabelText}"/>
+                    <TextBlock Text="{Binding Help}" Style="{StaticResource JsmccMutedText}" Margin="0,3,16,0" TextWrapping="Wrap"/>
+                </StackPanel>
+                <hc:NumericUpDown Grid.Column="1" VerticalAlignment="Center"
+                                  Minimum="{Binding Minimum}" Maximum="{Binding Maximum}" Increment="{Binding Increment}" DecimalPlaces="2"
+                                  Visibility="{Binding IsNumber, Converter={StaticResource BoolToVis}}"
+                                  Value="{Binding NumberValue, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"/>
+                <ComboBox Grid.Column="1" VerticalAlignment="Center"
+                          ItemsSource="{Binding Choices}"
+                          SelectedItem="{Binding ChoiceValue, Mode=TwoWay}"
+                          Style="{StaticResource JsmccComboBoxStyle}"
+                          Visibility="{Binding IsChoice, Converter={StaticResource BoolToVis}}"/>
+                <CheckBox Grid.Column="1" VerticalAlignment="Center" HorizontalAlignment="Right"
+                          IsChecked="{Binding BoolValue, Mode=TwoWay}"
+                          Visibility="{Binding IsToggle, Converter={StaticResource BoolToVis}}"/>
+            </Grid>
+        </DataTemplate>
+
+        <!-- A number of a mouse mode the motion or touch stick runs (JsmVirtualStickSettingRow). -->
+        <DataTemplate DataType="{x:Type vm:JsmVirtualStickSettingRow}">
+            <Grid Margin="0,8,0,0" ToolTip="{Binding Command}">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="180"/>
+                </Grid.ColumnDefinitions>
+                <StackPanel>
+                    <TextBlock Text="{Binding Title}" Style="{StaticResource JsmccLabelText}"/>
+                    <TextBlock Text="{Binding Help}" Style="{StaticResource JsmccMutedText}" Margin="0,3,16,0" TextWrapping="Wrap"/>
+                </StackPanel>
+                <hc:NumericUpDown Grid.Column="1" VerticalAlignment="Center"
+                                  Minimum="{Binding Minimum}" Maximum="{Binding Maximum}" Increment="{Binding Increment}" DecimalPlaces="2"
+                                  Value="{Binding NumberValue, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"/>
+            </Grid>
+        </DataTemplate>
+    </UserControl.Resources>
+
+    <ItemsControl x:Name="rows"/>
+</UserControl>

@@ -61,9 +61,13 @@
                                           Tag="SimultaneousPress"
                                           IsEnabled="{Binding PlacementTarget.DataContext.CanAddSimultaneousPress, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
                                           Click="ClickAddExtraBindingMenuItem_Click"/>
-                                <MenuItem Header="Start Press"
+                                <MenuItem Header="Start/Instant Press"
                                           Tag="Start"
                                           IsEnabled="{Binding PlacementTarget.DataContext.CanAddStartPress, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
+                                          Click="ClickAddExtraBindingMenuItem_Click"/>
+                                <MenuItem Header="Release only"
+                                          Tag="ReleaseOnly"
+                                          IsEnabled="{Binding PlacementTarget.DataContext.CanAddReleaseOnly, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
                                           Click="ClickAddExtraBindingMenuItem_Click"/>
                                 <MenuItem Header="Release Press"
                                           Tag="Release"
@@ -148,6 +152,28 @@
                                                 CornerRadius="4"
                                                 Padding="6,4"
                                                 Margin="0,0,8,4"
+                                                Visibility="{Binding SupportsInstantTap, Converter={StaticResource BoolToVis}}">
+                                            <StackPanel Orientation="Horizontal">
+                                                <TextBlock Text="Instant Tap" Style="{StaticResource StickControlLabel}"/>
+                                                <CheckBox IsChecked="{Binding InstantTap}"
+                                                          Style="{StaticResource JsmccToggleStyle}"
+                                                          VerticalAlignment="Center"/>
+                                            </StackPanel>
+                                        </Border>
+
+                                        <TextBlock Text="{Binding PerButtonTimingWarning}"
+                                                   Style="{StaticResource JsmccMutedText}"
+                                                   TextWrapping="Wrap"
+                                                   Margin="0,0,8,4"
+                                                   VerticalAlignment="Center"
+                                                   Visibility="{Binding HasPerButtonTimingWarning, Converter={StaticResource BoolToVis}}"/>
+
+                                        <Border Background="{DynamicResource JsmccBgFieldGroupBrush}"
+                                                BorderBrush="{DynamicResource JsmccBorderBrush}"
+                                                BorderThickness="1"
+                                                CornerRadius="4"
+                                                Padding="6,4"
+                                                Margin="0,0,8,4"
                                                 Visibility="{Binding SupportsTurbo, Converter={StaticResource BoolToVis}}">
                                             <StackPanel Orientation="Horizontal">
                                                 <TextBlock Text="Turbo" Style="{StaticResource StickControlLabel}"/>
@@ -172,7 +198,7 @@
                                                                   Increment="10"
                                                                   Width="108"
                                                                   Style="{StaticResource JsmccNumericUpDownStyle}"
-                                                                  Value="{Binding TurboDurationMs, UpdateSourceTrigger=LostFocus}"/>
+                                                                  ToolTip="Regular press: the output switches between down and up every repeat time. Hold press: each repeat time starts by letting the output go for 40 ms, beginning when the hold fires." Value="{Binding TurboDurationMs, UpdateSourceTrigger=LostFocus}"/>
                                                                   <TextBlock Text="ms"
                                                                              Style="{StaticResource JsmccMutedText}"
                                                                              Margin="6,0,0,0"
@@ -242,6 +268,29 @@
                                                                   Width="108"
                                                                   Style="{StaticResource JsmccNumericUpDownStyle}"
                                                                   Value="{Binding TapWindowMs, UpdateSourceTrigger=LostFocus}"/>
+                                                                  <TextBlock Text="ms"
+                                                                             Style="{StaticResource JsmccMutedText}"
+                                                                             Margin="6,0,0,0"
+                                                                             VerticalAlignment="Center"/>
+                                            </StackPanel>
+                                        </Border>
+
+                                        <Border Background="{DynamicResource JsmccBgFieldGroupBrush}"
+                                                BorderBrush="{DynamicResource JsmccBorderBrush}"
+                                                BorderThickness="1"
+                                                CornerRadius="4"
+                                                Padding="6,4"
+                                                Margin="0,0,8,4"
+                                                Visibility="{Binding SupportsTapWindow, Converter={StaticResource BoolToVis}}">
+                                            <StackPanel Orientation="Horizontal">
+                                                <TextBlock Text="First Press Limit" Style="{StaticResource StickControlLabel}"/>
+                                                <hc:NumericUpDown Minimum="0"
+                                                                  Maximum="60000"
+                                                                  DecimalPlaces="0"
+                                                                  Increment="10"
+                                                                  Width="108"
+                                                                  Style="{StaticResource JsmccNumericUpDownStyle}"
+                                                                  ToolTip="A first press held longer than this counts the double press window from the start of that press, so a quick second press after a long hold is not a double press. 0: the window always starts when the first press is let go." Value="{Binding FirstPressLimitMs, UpdateSourceTrigger=LostFocus}"/>
                                                                   <TextBlock Text="ms"
                                                                              Style="{StaticResource JsmccMutedText}"
                                                                              Margin="6,0,0,0"

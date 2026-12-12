@@ -1,0 +1,40 @@
+# Required Settings
+RESET_MAPPINGS
+TELEMETRY_ENABLED = ON
+TELEMETRY_PORT = 8974
+
+# Virtual Controller
+VIRTUAL_CONTROLLER = DS4
+
+# Global
+LIGHT_BAR = x0000FF
+
+# Face Buttons
+E = X_B
+S = X_A
+N = X_Y
+W = X_X
+
+# D-pad
+UP = X_UP
+DOWN = X_DOWN
+LEFT = X_LEFT
+RIGHT = X_RIGHT
+
+# Bumpers
+L = X_LB
+R = X_RB
+
+# Triggers
+ADAPTIVE_TRIGGER = OFF
+ZL_MODE = X_LT
+ZR_MODE = X_RT
+
+# Center buttons
+- = X_BACK
++ = X_START
+HOME = X_GUIDE
+
+# Stick bindings
+L3 = X_LS
+R3 = X_RS

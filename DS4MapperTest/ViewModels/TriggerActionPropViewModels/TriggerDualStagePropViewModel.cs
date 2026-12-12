@@ -38,6 +38,23 @@ namespace DS4MapperTest.ViewModels.TriggerActionPropViewModels
         }
         public event EventHandler NameChanged;
 
+        public bool HairTrigger
+        {
+            get => action.HairTrigger;
+            set
+            {
+                action.HairTrigger = value;
+                action.ChangedProperties.Add(TriggerDualStageAction.PropertyKeyStrings.HAIR_TRIGGER);
+                action.RaiseNotifyPropertyChange(mapper, TriggerDualStageAction.PropertyKeyStrings.HAIR_TRIGGER);
+                HairTriggerChanged?.Invoke(this, EventArgs.Empty);
+                ThresholdEnabledChanged?.Invoke(this, EventArgs.Empty);
+                ActionPropertyChanged?.Invoke(this, EventArgs.Empty);
+            }
+        }
+        public event EventHandler HairTriggerChanged;
+        public bool ThresholdEnabled => !HairTrigger;
+        public event EventHandler ThresholdEnabledChanged;
+
         public string DeadZone
         {
             get => $"{action.DeadMod.DeadZone:N2}";
@@ -83,20 +100,22 @@ namespace DS4MapperTest.ViewModels.TriggerActionPropViewModels
         }
         public event EventHandler MaxZoneChanged;
 
-        public string HipFireDelay
+        public bool ShowSkipDelay => TriggerModeOptions.UsesSkipDelay(TriggerModeOptions.Read(action));
+
+        public string TriggerSkipDelay
         {
-            get => action.HipFireMS.ToString();
+            get => action.TriggerSkipDelay.ToString();
             set
             {
-                if (int.TryParse(value, out int temp))
+                if (double.TryParse(value, out double temp))
                 {
-                    action.HipFireMS = Math.Clamp(temp, 0, 10000);
-                    HipFireDelayChanged?.Invoke(this, EventArgs.Empty);
+                    action.TriggerSkipDelay = Math.Clamp(temp, 0, 10000);
+                    TriggerSkipDelayChanged?.Invoke(this, EventArgs.Empty);
                     ActionPropertyChanged?.Invoke(this, EventArgs.Empty);
                 }
             }
         }
-        public event EventHandler HipFireDelayChanged;
+        public event EventHandler TriggerSkipDelayChanged;
 
         public bool ForceHipFireDelay
         {
@@ -118,6 +137,7 @@ namespace DS4MapperTest.ViewModels.TriggerActionPropViewModels
             {
                 if (selectedDSModeIndex == value) return;
                 selectedDSModeIndex = value;
+                action.TriggerStateMode = (TriggerDualStageAction.DualStageMode)Math.Clamp(value, 0, 5);
                 SelectedDSModeIndexChanged?.Invoke(this, EventArgs.Empty);
                 ActionPropertyChanged?.Invoke(this, EventArgs.Empty);
             }
@@ -193,12 +213,12 @@ namespace DS4MapperTest.ViewModels.TriggerActionPropViewModels
         }
         public event EventHandler HighlightMaxZoneChanged;
 
-        public bool HighlightHipFireDelay
+        public bool HighlightTriggerSkipDelay
         {
             get => action.ParentAction == null ||
-                action.ChangedProperties.Contains(TriggerDualStageAction.PropertyKeyStrings.HIPFIRE_DELAY);
+                action.ChangedProperties.Contains(TriggerDualStageAction.PropertyKeyStrings.TRIGGER_SKIP_DELAY);
         }
-        public event EventHandler HighlightHipFireDelayChanged;
+        public event EventHandler HighlightTriggerSkipDelayChanged;
 
         public bool HighlightForceHipFireDelay
         {
@@ -264,7 +284,7 @@ namespace DS4MapperTest.ViewModels.TriggerActionPropViewModels
             DeadZoneChanged += TriggerDualStagePropViewModel_DeadZoneChanged;
             AntiDeadZoneChanged += TriggerDualStagePropViewModel_AntiDeadZoneChanged;
             MaxZoneChanged += TriggerDualStagePropViewModel_MaxZoneChanged;
-            HipFireDelayChanged += TriggerDualStagePropViewModel_HipFireDelayChanged;
+            TriggerSkipDelayChanged += TriggerDualStagePropViewModel_TriggerSkipDelayChanged;
             ForceHipFireDelayChanged += TriggerDualStagePropViewModel_ForceHipFireDelayChanged;
             HapticsChoiceChanged += TriggerDualStagePropViewModel_HapticsChoiceChanged;
             SoftPullHapticsChoiceChanged += TriggerDualStagePropViewModel_SoftPullHapticsChoiceChanged;
@@ -342,15 +362,15 @@ namespace DS4MapperTest.ViewModels.TriggerActionPropViewModels
             }
         }
 
-        private void TriggerDualStagePropViewModel_HipFireDelayChanged(object sender, EventArgs e)
+        private void TriggerDualStagePropViewModel_TriggerSkipDelayChanged(object sender, EventArgs e)
         {
-            if (!action.ChangedProperties.Contains(TriggerDualStageAction.PropertyKeyStrings.HIPFIRE_DELAY))
+            if (!action.ChangedProperties.Contains(TriggerDualStageAction.PropertyKeyStrings.TRIGGER_SKIP_DELAY))
             {
-                action.ChangedProperties.Add(TriggerDualStageAction.PropertyKeyStrings.HIPFIRE_DELAY);
+                action.ChangedProperties.Add(TriggerDualStageAction.PropertyKeyStrings.TRIGGER_SKIP_DELAY);
             }
 
-            action.RaiseNotifyPropertyChange(mapper, TriggerDualStageAction.PropertyKeyStrings.HIPFIRE_DELAY);
-            HighlightHipFireDelayChanged?.Invoke(this, EventArgs.Empty);
+            action.RaiseNotifyPropertyChange(mapper, TriggerDualStageAction.PropertyKeyStrings.TRIGGER_SKIP_DELAY);
+            HighlightTriggerSkipDelayChanged?.Invoke(this, EventArgs.Empty);
         }
 
         private void TriggerDualStagePropViewModel_MaxZoneChanged(object sender, EventArgs e)
@@ -399,26 +419,7 @@ namespace DS4MapperTest.ViewModels.TriggerActionPropViewModels
 
         private void PrepareModel()
         {
-            switch(action.TriggerStateMode)
-            {
-                case TriggerDualStageAction.DualStageMode.Threshold:
-                    selectedDSModeIndex = 0;
-                    break;
-                case TriggerDualStageAction.DualStageMode.ExclusiveButtons:
-                    selectedDSModeIndex = 1;
-                    break;
-                case TriggerDualStageAction.DualStageMode.HairTrigger:
-                    selectedDSModeIndex = 2;
-                    break;
-                case TriggerDualStageAction.DualStageMode.HipFire:
-                    selectedDSModeIndex = 3;
-                    break;
-                case TriggerDualStageAction.DualStageMode.HipFireExclusiveButtons:
-                    selectedDSModeIndex = 4;
-                    break;
-                default:
-                    break;
-            }
+            selectedDSModeIndex = (int)action.TriggerStateMode;
         }
 
         public void UpdateFullPullAction(ButtonAction oldAction, ButtonAction newAction)

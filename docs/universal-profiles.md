@@ -26,6 +26,42 @@ Unknown root fields are preserved as extension data when a supported profile is
 loaded and saved. Unknown universal input tokens are rejected for schema `1`
 because rewriting them could silently change or drop user bindings.
 
+## JSM Text (`jsm` Extension Data)
+
+A profile that has been opened in the JoyShockMapper text view stores that
+text as the root field `jsm`. It is ordinary extension data: the serializer and
+the store keep it, and the classic editor's save keeps it because
+`UniversalClassicProfileProjector.BuildUpdatedProfile` clones the extension data
+of the latest profile. No schema bump is involved.
+
+```json
+"jsm": {
+  "version": 1,
+  "text": "RESET_MAPPINGS\r\nGYRO_SENS = 2 # aim\r\n",
+  "applied": { "textHash": "sha256:<hex>", "compilerVersion": 1 }
+}
+```
+
+- `version` is the format of the `jsm` object (currently `1`).
+- `text` is the exact string the user typed, line endings, trailing spaces and
+  any byte order mark included. It is never normalised.
+- `applied.textHash` is `sha256:` followed by the lower case hex SHA-256 of the
+  UTF-8 bytes of the text that was last generated or applied.
+  `applied.compilerVersion` is the text compiler version of that apply. When
+  `text` hashes to something else, the text has unapplied changes; nothing is
+  applied automatically on load.
+- Keys the application does not own yet (`includes`, `chordLayers`, `autoLoad`
+  and anything unknown, inside `jsm` and inside `applied`) are passed through
+  unchanged.
+- No `jsm` field means the profile has never opened the JSM view.
+- A `jsm` field that cannot be read (not an object, no `text`, a value of the
+  wrong type, or a newer `version`) is treated as absent and left untouched
+  until the next explicit write replaces the parts the application owns.
+
+The JSM text is a second view of the profile: the actions and bindings remain
+the source the mapper runs. `DS4MapperTest.Jsm.Sync.JsmProfileTextStore` reads
+and writes the field.
+
 ## Identity And Names
 
 `profileId` is the stable profile identity and is independent of both

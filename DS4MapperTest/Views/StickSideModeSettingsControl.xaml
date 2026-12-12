@@ -391,20 +391,18 @@
                 </Border>
 
                 <Border Style="{StaticResource ModeRowBorder}">
+                    <views:JsmSettingRowsControl Rows="{Binding DataContext.AxisSettings, RelativeSource={RelativeSource AncestorType=views:StickSideModeSettingsControl}}"/>
+                </Border>
+
+                <Border Style="{StaticResource ModeRowBorder}" Visibility="{Binding ShowShapeSettings, Converter={StaticResource BoolToVis}}">
                     <Grid>
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="170"/>
-                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
                         </Grid.ColumnDefinitions>
-                        <TextBlock Grid.Column="0" Text="Dead Zone Type" Style="{StaticResource JsmccLabelText}"/>
-                        <ComboBox Grid.Column="1"
-                                  ItemsSource="{Binding DeadZoneModesChoices}"
-                                  DisplayMemberPath="DisplayName"
-                                  SelectedValuePath="ChoiceValue"
-                                  SelectedValue="{Binding DeadZoneType}"
-                                  Style="{StaticResource JsmccComboBoxStyle}"
-                                  HorizontalAlignment="Left"
-                                  MinWidth="150"/>
+                        <TextBlock Grid.Column="0" Text="Stick Power" Style="{StaticResource JsmccLabelText}"/>
+                        <hc:NumericUpDown Grid.Column="1" Minimum="0" Maximum="10" DecimalPlaces="2" Increment="0.1" Width="110"
+                                          Value="{Binding StickPower, Mode=TwoWay}"/>
                     </Grid>
                 </Border>
 
@@ -575,24 +573,6 @@
                 </Border>
 
                 <Border Style="{StaticResource ModeRowBorder}">
-                    <Grid>
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="170"/>
-                            <ColumnDefinition Width="*"/>
-                        </Grid.ColumnDefinitions>
-                        <TextBlock Grid.Column="0" Text="Dead Zone Type" Style="{StaticResource JsmccLabelText}"/>
-                        <ComboBox Grid.Column="1"
-                                  ItemsSource="{Binding DeadZoneModesChoices}"
-                                  DisplayMemberPath="DisplayName"
-                                  SelectedValuePath="ChoiceValue"
-                                  SelectedValue="{Binding DeadZoneType}"
-                                  Style="{StaticResource JsmccComboBoxStyle}"
-                                  HorizontalAlignment="Left"
-                                  MinWidth="150"/>
-                    </Grid>
-                </Border>
-
-                <Border Style="{StaticResource ModeRowBorder}">
                     <StackPanel>
                         <Grid>
                             <Grid.ColumnDefinitions>
@@ -621,8 +601,9 @@
                                 <ColumnDefinition Width="170"/>
                                 <ColumnDefinition Width="Auto"/>
                             </Grid.ColumnDefinitions>
-                            <TextBlock Grid.Column="0" Text="Split Axes" Style="{StaticResource JsmccLabelText}"/>
-                            <CheckBox Grid.Column="1" IsChecked="{Binding SeparateAxisDeadZones}" Style="{StaticResource JsmccToggleStyle}" VerticalAlignment="Center"/>
+                            <TextBlock Grid.Column="0" Text="Split Axes" Style="{StaticResource JsmccLabelText}" ToolTip="Use different dead zone sizes for the horizontal and vertical directions. The dead zone becomes an oval."/>
+                            <CheckBox Grid.Column="1" IsChecked="{Binding SeparateAxisDeadZones}" Style="{StaticResource JsmccToggleStyle}" VerticalAlignment="Center"
+                                      ToolTip="Use different dead zone sizes for the horizontal and vertical directions. The dead zone becomes an oval."/>
                         </Grid>
 
                         <Grid Margin="0,6,0,0" Visibility="{Binding SeparateAxisDeadZones, Converter={StaticResource BoolToVis}}">
@@ -645,6 +626,7 @@
                         </Grid>
                     </StackPanel>
                 </Border>
+
 
                 <Border Style="{StaticResource ModeRowBorder}" Visibility="{Binding ShowDiagonalZoneWidth, Converter={StaticResource BoolToVis}}">
                     <StackPanel>
@@ -770,8 +752,101 @@
                                     </DataTemplate>
                                 </ItemsControl.ItemTemplate>
                             </ItemsControl>
+
+                            <ItemsControl ItemsSource="{Binding RingBindItems}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <Border Style="{StaticResource ModeRowBorder}">
+                                            <Grid>
+                                                <Grid.RowDefinitions>
+                                                    <RowDefinition Height="Auto"/>
+                                                    <RowDefinition Height="Auto"/>
+                                                </Grid.RowDefinitions>
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="120"/>
+                                                    <ColumnDefinition Width="Auto"/>
+                                                    <ColumnDefinition Width="*"/>
+                                                </Grid.ColumnDefinitions>
+                                                <StackPanel Grid.Column="0" Margin="0,0,12,0">
+                                                    <TextBlock Text="{Binding DisplayName}"
+                                                               Style="{StaticResource JsmccLabelText}"/>
+                                                    <TextBlock Text="{Binding Subtitle}"
+                                                               Style="{StaticResource JsmccMutedText}"
+                                                               Margin="0,3,0,0"/>
+                                                </StackPanel>
+                                                <views:ActionOutputListControl Grid.Column="1"
+                                                                               Grid.ColumnSpan="2"/>
+                                            </Grid>
+                                        </Border>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
                         </StackPanel>
                     </Grid>
+                </Border>
+
+                <Border Style="{StaticResource ModeRowBorder}">
+                    <views:JsmSettingRowsControl Rows="{Binding DataContext.RingSettings, RelativeSource={RelativeSource AncestorType=views:StickSideModeSettingsControl}}"/>
+                </Border>
+
+                <Border Style="{StaticResource ModeRowBorder}">
+                    <StackPanel>
+                        <TextBlock Text="Outer Ring" Style="{StaticResource JsmccLabelText}" FontWeight="Bold"/>
+                        <Grid Margin="0,6,0,0">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="170"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Grid.Column="0" Text="Outer Ring Zone" Style="{StaticResource JsmccLabelText}"
+                                       ToolTip="Outer Ring Zone: 0 is the edge of the Dead Zone and 1 is the stick pushed fully over. Default 0.7."/>
+                            <hc:NumericUpDown Grid.Column="1" Minimum="0" Maximum="1" DecimalPlaces="2" Increment="0.02"
+                                              Width="90" Style="{StaticResource JsmccNumericUpDownStyle}"
+                                              Value="{Binding OuterRingDeadZone, UpdateSourceTrigger=LostFocus}"/>
+                        </Grid>
+                        <Grid Margin="0,6,0,0">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="170"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Grid.Column="0" Text="Invert" Style="{StaticResource JsmccLabelText}"
+                                       ToolTip="Off (default): held at or beyond the Zone. On: held between the Dead Zone and the Zone instead."/>
+                            <CheckBox Grid.Column="1" IsChecked="{Binding OuterRingInvert}" Style="{StaticResource JsmccToggleStyle}" VerticalAlignment="Center"/>
+                        </Grid>
+                        <TextBlock Text="Holds its binding while the stick is pushed past the Outer Ring Zone. Outer Ring Zone: 0 is the edge of the Dead Zone, 1 is full tilt. Invert holds it between the Dead Zone and the Outer Ring Zone instead. Never fires inside the Dead Zone."
+                                   Style="{StaticResource JsmccMutedText}"
+                                   TextWrapping="Wrap"
+                                   Margin="0,8,0,0"/>
+                    </StackPanel>
+                </Border>
+
+                <Border Style="{StaticResource ModeRowBorder}">
+                    <StackPanel>
+                        <TextBlock Text="Inner Ring" Style="{StaticResource JsmccLabelText}" FontWeight="Bold"/>
+                        <Grid Margin="0,6,0,0">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="170"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Grid.Column="0" Text="Inner Ring Zone" Style="{StaticResource JsmccLabelText}"
+                                       ToolTip="Inner Ring Zone: 0 is the edge of the Dead Zone and 1 is the stick pushed fully over. Default 0.7."/>
+                            <hc:NumericUpDown Grid.Column="1" Minimum="0" Maximum="1" DecimalPlaces="2" Increment="0.02"
+                                              Width="90" Style="{StaticResource JsmccNumericUpDownStyle}"
+                                              Value="{Binding InnerRingDeadZone, UpdateSourceTrigger=LostFocus}"/>
+                        </Grid>
+                        <Grid Margin="0,6,0,0">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="170"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Grid.Column="0" Text="Invert" Style="{StaticResource JsmccLabelText}"
+                                       ToolTip="On (default): held between the Dead Zone and the Zone's inner ring. Off: held at or beyond the Zone."/>
+                            <CheckBox Grid.Column="1" IsChecked="{Binding InnerRingInvert}" Style="{StaticResource JsmccToggleStyle}" VerticalAlignment="Center"/>
+                        </Grid>
+                        <TextBlock Text="A second, independent ring that works the same way, with its own Inner Ring Zone. By default (Invert on) it is held on a light push, between the Dead Zone and the Inner Ring Zone. Turn Invert off to hold it past the Inner Ring Zone instead."
+                                   Style="{StaticResource JsmccMutedText}"
+                                   TextWrapping="Wrap"
+                                   Margin="0,8,0,0"/>
+                    </StackPanel>
                 </Border>
 
                 <ContentControl Content="{Binding}" ContentTemplate="{StaticResource CounterMovementReleasePressSection}"/>
@@ -902,8 +977,9 @@
                                 <ColumnDefinition Width="170"/>
                                 <ColumnDefinition Width="Auto"/>
                             </Grid.ColumnDefinitions>
-                            <TextBlock Grid.Column="0" Text="Split Axes" Style="{StaticResource JsmccLabelText}"/>
-                            <CheckBox Grid.Column="1" IsChecked="{Binding SeparateAxisDeadZones}" Style="{StaticResource JsmccToggleStyle}" VerticalAlignment="Center"/>
+                            <TextBlock Grid.Column="0" Text="Split Axes" Style="{StaticResource JsmccLabelText}" ToolTip="Use different dead zone sizes for the horizontal and vertical directions. The dead zone becomes an oval."/>
+                            <CheckBox Grid.Column="1" IsChecked="{Binding SeparateAxisDeadZones}" Style="{StaticResource JsmccToggleStyle}" VerticalAlignment="Center"
+                                      ToolTip="Use different dead zone sizes for the horizontal and vertical directions. The dead zone becomes an oval."/>
                         </Grid>
 
                         <Grid Margin="0,6,0,0" Visibility="{Binding SeparateAxisDeadZones, Converter={StaticResource BoolToVis}}">
@@ -955,6 +1031,20 @@
                                   Style="{StaticResource JsmccComboBoxStyle}"
                                   HorizontalAlignment="Left"
                                   MinWidth="180"/>
+                    </Grid>
+                </Border>
+
+                <Border Style="{StaticResource ModeRowBorder}">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="170"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Grid.Column="0" Text="Stick Power" Style="{StaticResource JsmccLabelText}"
+                                   ToolTip="STICK_POWER: the stick's distance from the centre (after the dead zone) is raised to this power. 1 is linear; higher values give finer control near the centre; 0 is full speed as soon as the stick leaves the dead zone. Applied after the Output Curve."/>
+                        <hc:NumericUpDown Grid.Column="1" Minimum="0" Maximum="10" DecimalPlaces="2" Increment="0.1"
+                                          Width="90" Style="{StaticResource JsmccNumericUpDownStyle}"
+                                          Value="{Binding StickPower, UpdateSourceTrigger=LostFocus}"/>
                     </Grid>
                 </Border>
 
@@ -1154,7 +1244,7 @@
 
         <DataTemplate DataType="{x:Type propvm:StickCircularPropViewModel}">
             <StackPanel>
-                <Border Style="{StaticResource ModeRowBorder}">
+                <Border Style="{StaticResource ModeRowBorder}" Visibility="{Binding UsesTicks, Converter={StaticResource BoolToVis}}">
                     <Grid>
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="170"/>
@@ -1164,6 +1254,34 @@
                         <hc:NumericUpDown Grid.Column="1" Minimum="0" Maximum="10" DecimalPlaces="2" Increment="0.1"
                                           Width="90" Style="{StaticResource JsmccNumericUpDownStyle}"
                                           Value="{Binding Sensitivity, UpdateSourceTrigger=LostFocus}"/>
+                    </Grid>
+                </Border>
+
+                <Border Style="{StaticResource ModeRowBorder}" Visibility="{Binding UsesPulses, Converter={StaticResource BoolToVis}}">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="170"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Grid.Column="0" Text="Degrees per Pulse" Style="{StaticResource JsmccLabelText}"
+                                   ToolTip="How far the stick must turn for one pulse (SCROLL_SENS). A larger value gives fewer pulses."/>
+                        <hc:NumericUpDown Grid.Column="1" Minimum="0.1" Maximum="3600" DecimalPlaces="1" Increment="5"
+                                          Width="90" Style="{StaticResource JsmccNumericUpDownStyle}"
+                                          Value="{Binding DegreesPerPulse, UpdateSourceTrigger=LostFocus}"/>
+                    </Grid>
+                </Border>
+
+                <Border Style="{StaticResource ModeRowBorder}">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="170"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Grid.Column="0" Text="Dead Zone" Style="{StaticResource JsmccLabelText}"
+                                   ToolTip="The stick's angle is only read outside this distance from the centre. Back inside it, any pulse is released and the turning starts again."/>
+                        <hc:NumericUpDown Grid.Column="1" Minimum="0" Maximum="1" DecimalPlaces="2" Increment="0.02"
+                                          Width="90" Style="{StaticResource JsmccNumericUpDownStyle}"
+                                          Value="{Binding DeadZone, UpdateSourceTrigger=LostFocus}"/>
                     </Grid>
                 </Border>
 
@@ -1262,23 +1380,25 @@
                 <Border Style="{StaticResource JsmccCardBorder}">
                     <StackPanel>
                 <Border Style="{StaticResource ModeRowBorder}">
-                    <Grid>
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="170"/>
-                            <ColumnDefinition Width="Auto"/>
-                        </Grid.ColumnDefinitions>
-                        <TextBlock Grid.Column="0" Text="Flick Mode" Style="{StaticResource JsmccLabelText}"/>
-                        <ComboBox Grid.Column="1" SelectedIndex="{Binding SelectedSubModeIndex}"
-                                  Style="{StaticResource JsmccComboBoxStyle}"
-                                  HorizontalAlignment="Left"
-                                  MinWidth="180">
-                            <ComboBoxItem>Standard</ComboBoxItem>
-                            <ComboBoxItem>Flick Only</ComboBoxItem>
-                            <ComboBoxItem>Rotate Only</ComboBoxItem>
-                        </ComboBox>
-                    </Grid>
+                    <StackPanel>
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="170"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Grid.Column="0" Text="Flick Output" Style="{StaticResource JsmccLabelText}"
+                                       ToolTip="FLICK_STICK_OUTPUT."/>
+                            <ComboBox Grid.Column="1" SelectedIndex="{Binding SelectedOutputModeIndex}"
+                                      Style="{StaticResource JsmccComboBoxStyle}" MinWidth="180">
+                                <ComboBoxItem>Mouse</ComboBoxItem>
+                                <ComboBoxItem>Virtual left stick</ComboBoxItem>
+                                <ComboBoxItem>Virtual right stick</ComboBoxItem>
+                            </ComboBox>
+                        </Grid>
+                        <TextBlock Text="On a virtual stick a flick holds the stick at full speed (the virtual stick calibration on the Sticks page (Stick Shapes tab)) until the flick's angle is turned, and a sweep turns it at the sweep's speed; flick time does not apply."
+                                   Style="{StaticResource JsmccMutedText}" TextWrapping="Wrap" Margin="0,4,0,0"/>
+                    </StackPanel>
                 </Border>
-
                 <Border Style="{StaticResource ModeRowBorder}">
                     <Grid>
                         <Grid.ColumnDefinitions>
@@ -1289,6 +1409,21 @@
                         <hc:NumericUpDown Grid.Column="1" Minimum="0" Maximum="1" DecimalPlaces="2" Increment="0.05"
                                           Width="90" Style="{StaticResource JsmccNumericUpDownStyle}"
                                           Value="{Binding FlickThreshold, UpdateSourceTrigger=LostFocus}"/>
+                    </Grid>
+                </Border>
+
+                <Border Style="{StaticResource ModeRowBorder}">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="170"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Grid.Column="0" Text="Release threshold" Style="{StaticResource JsmccLabelText}"
+                                   ToolTip="How far back towards the centre the stick has to move before a flick ends."/>
+                        <hc:NumericUpDown Grid.Column="1" Minimum="0" Maximum="1" DecimalPlaces="3" Increment="0.05"
+                                          Width="90" Style="{StaticResource JsmccNumericUpDownStyle}"
+                                          ToolTip="How far back towards the centre the stick has to move before a flick ends."
+                                          Value="{Binding ReleaseThreshold, UpdateSourceTrigger=LostFocus}"/>
                     </Grid>
                 </Border>
 
@@ -1480,7 +1615,24 @@
 
         <DataTemplate DataType="{x:Type propvm:StickHybridAimPropViewModel}">
             <StackPanel>
-                <shared:CalibrationModeControl DataContext="{Binding Calibration}" Margin="0,0,0,6"/>
+                <Border Style="{StaticResource ModeRowBorder}">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="170"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Grid.Column="0" Text="Speed Units" Style="{StaticResource JsmccLabelText}"
+                                   ToolTip="Degrees: Turn Speed and Mouselike Factor are camera degrees, converted through the Angle Calibration. Mouse counts: HYBRID_AIM, where they are raw mouse counts with no calibration (STICK_SENS and MOUSELIKE_FACTOR)."/>
+                        <ComboBox Grid.Column="1" SelectedIndex="{Binding UnitsIndex}" Style="{StaticResource JsmccComboBoxStyle}" MinWidth="220"
+                                  HorizontalAlignment="Left">
+                            <ComboBoxItem>Degrees (calibrated)</ComboBoxItem>
+                            <ComboBoxItem>Mouse counts</ComboBoxItem>
+                        </ComboBox>
+                    </Grid>
+                </Border>
+
+                <shared:CalibrationModeControl DataContext="{Binding Calibration}" Margin="0,0,0,6"
+                                               Visibility="{Binding DataContext.UsesDegrees, RelativeSource={RelativeSource AncestorType=StackPanel}, Converter={StaticResource BoolToVis}}"/>
 
                 <Border Style="{StaticResource ModeRowBorder}">
                     <Grid>
@@ -1514,7 +1666,10 @@
                             <hc:NumericUpDown Minimum="0" Maximum="7200" DecimalPlaces="1" Increment="10"
                                               Width="90" Style="{StaticResource JsmccNumericUpDownStyle}"
                                               Value="{Binding DegreesPerSecond, UpdateSourceTrigger=LostFocus}"/>
-                            <TextBlock Text="&#176;/s" Style="{StaticResource JsmccMutedText}" Margin="6,0,0,0" VerticalAlignment="Center"/>
+                            <TextBlock Text="&#176;/s" Style="{StaticResource JsmccMutedText}" Margin="6,0,0,0" VerticalAlignment="Center"
+                                       Visibility="{Binding UsesDegrees, Converter={StaticResource BoolToVis}}"/>
+                            <TextBlock Text="STICK_SENS (half of it in counts a second)" Style="{StaticResource JsmccMutedText}" Margin="6,0,0,0" VerticalAlignment="Center"
+                                       Visibility="{Binding UsesCounts, Converter={StaticResource BoolToVis}}"/>
                         </StackPanel>
                     </Grid>
                 </Border>
@@ -1531,7 +1686,10 @@
                             <hc:NumericUpDown Minimum="0" Maximum="3600" DecimalPlaces="1" Increment="10"
                                               Width="90" Style="{StaticResource JsmccNumericUpDownStyle}"
                                               Value="{Binding MouselikeFactor, UpdateSourceTrigger=LostFocus}"/>
-                            <TextBlock Text="&#176; per full sweep" Style="{StaticResource JsmccMutedText}" Margin="6,0,0,0" VerticalAlignment="Center"/>
+                            <TextBlock Text="&#176; per full sweep" Style="{StaticResource JsmccMutedText}" Margin="6,0,0,0" VerticalAlignment="Center"
+                                       Visibility="{Binding UsesDegrees, Converter={StaticResource BoolToVis}}"/>
+                            <TextBlock Text="counts per full sweep (MOUSELIKE_FACTOR)" Style="{StaticResource JsmccMutedText}" Margin="6,0,0,0" VerticalAlignment="Center"
+                                       Visibility="{Binding UsesCounts, Converter={StaticResource BoolToVis}}"/>
                         </StackPanel>
                     </Grid>
                 </Border>
@@ -1541,12 +1699,33 @@
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="170"/>
                             <ColumnDefinition Width="Auto"/>
+                            <ColumnDefinition Width="170"/>
+                            <ColumnDefinition Width="Auto"/>
                         </Grid.ColumnDefinitions>
                         <TextBlock Grid.Column="0" Text="Vertical Scale" Style="{StaticResource JsmccLabelText}"
-                                   ToolTip="Vertical speed relative to horizontal. Applies to both halves of the mode."/>
+                                   ToolTip="Vertical turn speed relative to horizontal (the second STICK_SENS number divided by the first)."/>
                         <hc:NumericUpDown Grid.Column="1" Minimum="0" Maximum="10" DecimalPlaces="2" Increment="0.05"
                                           Width="90" Style="{StaticResource JsmccNumericUpDownStyle}"
                                           Value="{Binding VerticalScale, UpdateSourceTrigger=LostFocus}"/>
+                        <TextBlock Grid.Column="2" Text="Mouselike Vertical" Style="{StaticResource JsmccLabelText}"
+                                   ToolTip="Vertical mouse-like and edge push speed relative to horizontal (the second MOUSELIKE_FACTOR number divided by the first). Follows Vertical Scale until changed."/>
+                        <hc:NumericUpDown Grid.Column="3" Minimum="0" Maximum="10" DecimalPlaces="2" Increment="0.05"
+                                          Width="90" Style="{StaticResource JsmccNumericUpDownStyle}"
+                                          Value="{Binding MouselikeVerticalScale, UpdateSourceTrigger=LostFocus}"/>
+                    </Grid>
+                </Border>
+
+                <Border Style="{StaticResource ModeRowBorder}">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="170"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Grid.Column="0" Text="Stick Power" Style="{StaticResource JsmccLabelText}"
+                                   ToolTip="STICK_POWER: the stick's travel is raised to this power. 1 is linear; higher values give finer control near the centre; 0 is full speed as soon as the stick leaves the dead zone. Applied after the Output Curve."/>
+                        <hc:NumericUpDown Grid.Column="1" Minimum="0" Maximum="10" DecimalPlaces="2" Increment="0.1"
+                                          Width="90" Style="{StaticResource JsmccNumericUpDownStyle}"
+                                          Value="{Binding StickPower, UpdateSourceTrigger=LostFocus}"/>
                     </Grid>
                 </Border>
 
@@ -1646,15 +1825,59 @@
                             <ColumnDefinition Width="170"/>
                             <ColumnDefinition Width="Auto"/>
                         </Grid.ColumnDefinitions>
-                        <TextBlock Grid.Column="0" Text="Ring Radius" Style="{StaticResource JsmccLabelText}"
-                                   ToolTip="Fraction of the screen the cursor ring extends to from center."/>
-                        <hc:NumericUpDown Grid.Column="1" Minimum="0" Maximum="1" DecimalPlaces="2" Increment="0.01"
+                        <TextBlock Grid.Column="0" Text="Ring Radius (px)" Style="{StaticResource JsmccLabelText}"
+                                   ToolTip="How far from the centre of the screen the cursor sits, in pixels of the screen size below (MOUSE_RING_RADIUS)."/>
+                        <hc:NumericUpDown Grid.Column="1" Minimum="0" Maximum="100000" DecimalPlaces="0" Increment="8"
                                           Width="90" Style="{StaticResource JsmccNumericUpDownStyle}"
-                                          Value="{Binding RingRadius, UpdateSourceTrigger=LostFocus}"/>
+                                          Value="{Binding RadiusPixels, UpdateSourceTrigger=LostFocus}"/>
                     </Grid>
                 </Border>
 
-                <TextBlock Text="Stick angle places the cursor on a fixed ring around screen center. Releasing the stick leaves the cursor in place."
+                <Border Style="{StaticResource ModeRowBorder}">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="170"/>
+                            <ColumnDefinition Width="Auto"/>
+                            <ColumnDefinition Width="170"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Grid.Column="0" Text="Screen Width (px)" Style="{StaticResource JsmccLabelText}"
+                                   ToolTip="The screen size the ring is worked out in (SCREEN_RESOLUTION_X). Use your monitor's resolution; on another size the ring scales with the screen."/>
+                        <hc:NumericUpDown Grid.Column="1" Minimum="1" Maximum="100000" DecimalPlaces="0" Increment="1"
+                                          Width="90" Style="{StaticResource JsmccNumericUpDownStyle}"
+                                          Value="{Binding ScreenResolutionX, UpdateSourceTrigger=LostFocus}"/>
+                        <TextBlock Grid.Column="2" Text="Screen Height (px)" Style="{StaticResource JsmccLabelText}"
+                                   ToolTip="SCREEN_RESOLUTION_Y."/>
+                        <hc:NumericUpDown Grid.Column="3" Minimum="1" Maximum="100000" DecimalPlaces="0" Increment="1"
+                                          Width="90" Style="{StaticResource JsmccNumericUpDownStyle}"
+                                          Value="{Binding ScreenResolutionY, UpdateSourceTrigger=LostFocus}"/>
+                    </Grid>
+                </Border>
+
+                <TextBlock Text="Stick direction places the cursor on a ring around the centre of the primary monitor. Releasing the stick leaves the cursor in place. While the ring places the cursor, gyro, Joystick Mouse and flick stick movement are ignored."
+                           Style="{StaticResource JsmccMutedText}"
+                           TextWrapping="Wrap"
+                           Margin="0,4,0,0"/>
+            </StackPanel>
+        </DataTemplate>
+
+        <DataTemplate DataType="{x:Type propvm:StickMouseAreaPropViewModel}">
+            <StackPanel>
+                <Border Style="{StaticResource ModeRowBorder}">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="170"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Grid.Column="0" Text="Area Radius (px)" Style="{StaticResource JsmccLabelText}"
+                                   ToolTip="How many pixels the cursor moves when the stick travels from the centre to the edge (MOUSE_RING_RADIUS)."/>
+                        <hc:NumericUpDown Grid.Column="1" Minimum="0" Maximum="100000" DecimalPlaces="0" Increment="8"
+                                          Width="90" Style="{StaticResource JsmccNumericUpDownStyle}"
+                                          Value="{Binding RadiusPixels, UpdateSourceTrigger=LostFocus}"/>
+                    </Grid>
+                </Border>
+
+                <TextBlock Text="The cursor moves as the stick moves: push the stick out and the cursor follows, bring it back and the cursor returns. It adds to gyro and other mouse movement. No dead zone is used. To place the cursor inside a box instead, use Absolute Mouse."
                            Style="{StaticResource JsmccMutedText}"
                            TextWrapping="Wrap"
                            Margin="0,4,0,0"/>
@@ -1679,24 +1902,6 @@
                                   MinWidth="180"/>
                     </Grid>
                 </Border>
-                <Border Style="{StaticResource ModeRowBorder}">
-                    <Grid>
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="170"/>
-                            <ColumnDefinition Width="*"/>
-                        </Grid.ColumnDefinitions>
-                        <TextBlock Grid.Column="0" Text="Dead Zone Type" Style="{StaticResource JsmccLabelText}"/>
-                        <ComboBox Grid.Column="1"
-                                  ItemsSource="{Binding DeadZoneModesChoices}"
-                                  DisplayMemberPath="DisplayName"
-                                  SelectedValuePath="ChoiceValue"
-                                  SelectedValue="{Binding DeadZoneType}"
-                                  Style="{StaticResource JsmccComboBoxStyle}"
-                                  HorizontalAlignment="Left"
-                                  MinWidth="150"/>
-                    </Grid>
-                </Border>
-
                 <Border Style="{StaticResource ModeRowBorder}">
                     <StackPanel>
                         <Grid>
@@ -1726,8 +1931,9 @@
                                 <ColumnDefinition Width="170"/>
                                 <ColumnDefinition Width="Auto"/>
                             </Grid.ColumnDefinitions>
-                            <TextBlock Grid.Column="0" Text="Split Axes" Style="{StaticResource JsmccLabelText}"/>
-                            <CheckBox Grid.Column="1" IsChecked="{Binding SeparateAxisDeadZones}" Style="{StaticResource JsmccToggleStyle}" VerticalAlignment="Center"/>
+                            <TextBlock Grid.Column="0" Text="Split Axes" Style="{StaticResource JsmccLabelText}" ToolTip="Use different dead zone sizes for the horizontal and vertical directions. The dead zone becomes an oval."/>
+                            <CheckBox Grid.Column="1" IsChecked="{Binding SeparateAxisDeadZones}" Style="{StaticResource JsmccToggleStyle}" VerticalAlignment="Center"
+                                      ToolTip="Use different dead zone sizes for the horizontal and vertical directions. The dead zone becomes an oval."/>
                         </Grid>
 
                         <Grid Margin="0,6,0,0" Visibility="{Binding SeparateAxisDeadZones, Converter={StaticResource BoolToVis}}">
@@ -2038,9 +2244,13 @@
                                                               Tag="SimultaneousPress"
                                                               IsEnabled="{Binding PlacementTarget.DataContext.CanAddSimultaneousPress, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
                                                               Click="ExtraAddExtraBindingMenuItem_Click"/>
-                                                    <MenuItem Header="Start Press"
+                                                    <MenuItem Header="Start/Instant Press"
                                                               Tag="Start"
                                                               IsEnabled="{Binding PlacementTarget.DataContext.CanAddStartPress, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
+                                                              Click="ExtraAddExtraBindingMenuItem_Click"/>
+                                                    <MenuItem Header="Release only"
+                                                              Tag="ReleaseOnly"
+                                                              IsEnabled="{Binding PlacementTarget.DataContext.CanAddReleaseOnly, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
                                                               Click="ExtraAddExtraBindingMenuItem_Click"/>
                                                     <MenuItem Header="Release Press"
                                                               Tag="Release"
@@ -2125,6 +2335,28 @@
                                                                     CornerRadius="4"
                                                                     Padding="6,4"
                                                                     Margin="0,0,8,4"
+                                                                    Visibility="{Binding SupportsInstantTap, Converter={StaticResource BoolToVis}}">
+                                                                <StackPanel Orientation="Horizontal">
+                                                                    <TextBlock Text="Instant Tap" Style="{StaticResource StickControlLabel}"/>
+                                                                    <CheckBox IsChecked="{Binding InstantTap}"
+                                                                              Style="{StaticResource JsmccToggleStyle}"
+                                                                              VerticalAlignment="Center"/>
+                                                                </StackPanel>
+                                                            </Border>
+
+                                                            <TextBlock Text="{Binding PerButtonTimingWarning}"
+                                                                       Style="{StaticResource JsmccMutedText}"
+                                                                       TextWrapping="Wrap"
+                                                                       Margin="0,0,8,4"
+                                                                       VerticalAlignment="Center"
+                                                                       Visibility="{Binding HasPerButtonTimingWarning, Converter={StaticResource BoolToVis}}"/>
+
+                                                            <Border Background="{DynamicResource JsmccBgFieldGroupBrush}"
+                                                                    BorderBrush="{DynamicResource JsmccBorderBrush}"
+                                                                    BorderThickness="1"
+                                                                    CornerRadius="4"
+                                                                    Padding="6,4"
+                                                                    Margin="0,0,8,4"
                                                                     Visibility="{Binding SupportsTurbo, Converter={StaticResource BoolToVis}}">
                                                                 <StackPanel Orientation="Horizontal">
                                                                     <TextBlock Text="Turbo" Style="{StaticResource StickControlLabel}"/>
@@ -2149,7 +2381,7 @@
                                                                                       Increment="10"
                                                                                       Width="108"
                                                                                       Style="{StaticResource JsmccNumericUpDownStyle}"
-                                                                                      Value="{Binding TurboDurationMs, UpdateSourceTrigger=LostFocus}"/>
+                                                                                      ToolTip="Regular press: the output switches between down and up every repeat time. Hold press: each repeat time starts by letting the output go for 40 ms, beginning when the hold fires." Value="{Binding TurboDurationMs, UpdateSourceTrigger=LostFocus}"/>
                                                                     <TextBlock Text="ms"
                                                                                Style="{StaticResource JsmccMutedText}"
                                                                                Margin="6,0,0,0"
@@ -2219,6 +2451,29 @@
                                                                                       Width="108"
                                                                                       Style="{StaticResource JsmccNumericUpDownStyle}"
                                                                                       Value="{Binding TapWindowMs, UpdateSourceTrigger=LostFocus}"/>
+                                                                    <TextBlock Text="ms"
+                                                                               Style="{StaticResource JsmccMutedText}"
+                                                                               Margin="6,0,0,0"
+                                                                               VerticalAlignment="Center"/>
+                                                                </StackPanel>
+                                                            </Border>
+
+                                                            <Border Background="{DynamicResource JsmccBgFieldGroupBrush}"
+                                                                    BorderBrush="{DynamicResource JsmccBorderBrush}"
+                                                                    BorderThickness="1"
+                                                                    CornerRadius="4"
+                                                                    Padding="6,4"
+                                                                    Margin="0,0,8,4"
+                                                                    Visibility="{Binding SupportsTapWindow, Converter={StaticResource BoolToVis}}">
+                                                                <StackPanel Orientation="Horizontal">
+                                                                    <TextBlock Text="First Press Limit" Style="{StaticResource StickControlLabel}"/>
+                                                                    <hc:NumericUpDown Minimum="0"
+                                                                                      Maximum="60000"
+                                                                                      DecimalPlaces="0"
+                                                                                      Increment="10"
+                                                                                      Width="108"
+                                                                                      Style="{StaticResource JsmccNumericUpDownStyle}"
+                                                                                      ToolTip="A first press held longer than this counts the double press window from the start of that press, so a quick second press after a long hold is not a double press. 0: the window always starts when the first press is let go." Value="{Binding FirstPressLimitMs, UpdateSourceTrigger=LostFocus}"/>
                                                                     <TextBlock Text="ms"
                                                                                Style="{StaticResource JsmccMutedText}"
                                                                                Margin="6,0,0,0"

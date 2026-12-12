@@ -7,10 +7,20 @@ using System.Net.NetworkInformation;
 using System.Text;
 using System.Threading.Tasks;
 using DS4MapperTest.Common;
+using DS4MapperTest.MapperUtil;
 using DS4MapperTest.StickModifiers;
 
 namespace DS4MapperTest.StickActions
 {
+    // JoyShockMapper's FLICK_STICK_OUTPUT: where the flick stick's turn goes. Mouse is the app's own behaviour; the
+    // stick modes send it to that virtual stick as a turn speed (MapperUtil.JsmVirtualStickMixer).
+    public enum FlickStickOutputMode
+    {
+        Mouse,
+        LeftStick,
+        RightStick,
+    }
+
     public enum FlickStickSubMode
     {
         Standard,
@@ -40,6 +50,8 @@ namespace DS4MapperTest.StickActions
             public const string SNAP_STRENGTH = "SnapStrength";
             public const string SWEEP_SENSITIVITY = "SweepSensitivity";
             public const string FRONT_ANGLE_DEADZONE = "FrontAngleDeadzone";
+            public const string RELEASE_THRESHOLD = "ReleaseThreshold";
+            public const string OUTPUT_MODE = "OutputMode";
         }
 
         private HashSet<string> fullPropertySet = new HashSet<string>()
@@ -59,7 +71,9 @@ namespace DS4MapperTest.StickActions
             PropertyKeyStrings.SNAP_ANGLE,
             PropertyKeyStrings.SNAP_STRENGTH,
             PropertyKeyStrings.SWEEP_SENSITIVITY,
+            PropertyKeyStrings.OUTPUT_MODE,
             PropertyKeyStrings.FRONT_ANGLE_DEADZONE,
+            PropertyKeyStrings.RELEASE_THRESHOLD,
         };
 
         public class FlickStickMappingData
@@ -141,6 +155,20 @@ namespace DS4MapperTest.StickActions
             get => flickThreshold; set => flickThreshold = value;
         }
 
+        // How far back towards the centre the stick has to move before a flick ends (the
+        // stick stops turning the camera). Unset, it is the flick threshold itself, which is
+        // how a flick stick always behaved; a lower value keeps a flick going while the thumb
+        // relaxes a little (JoyShockMapper ends it at 90 % of the way from the inner dead zone
+        // to the flick threshold). A value above the flick threshold acts as the threshold.
+        private double? releaseThreshold;
+        public double ReleaseThreshold
+        {
+            get => releaseThreshold ?? flickThreshold;
+            set => releaseThreshold = double.IsFinite(value) ? Math.Clamp(value, 0.0, 1.0) : null;
+        }
+
+        public bool HasReleaseThreshold => releaseThreshold.HasValue;
+
         private double flickTime = 0.1;
         public double FlickTime
         {
@@ -214,6 +242,13 @@ namespace DS4MapperTest.StickActions
             set => sweepSensitivity = Math.Clamp(value, 0.0, 6.0);
         }
 
+        private FlickStickOutputMode outputMode = FlickStickOutputMode.Mouse;
+        public FlickStickOutputMode OutputMode
+        {
+            get => outputMode;
+            set => outputMode = value;
+        }
+
         // Matches JoyShockMapper's FLICK_DEADZONE_ANGLE. Pushing a stick
         // perfectly forward is unrealistic, so a small unwanted flick-turn
         // happens whenever the user meant to hold forward and start
@@ -252,6 +287,7 @@ namespace DS4MapperTest.StickActions
 
         private FlickStickMappingData tempFlickData;
 
+        private bool flicking;
         private int prevAxisXVal;
         private int prevAxisYVal;
 
@@ -275,6 +311,15 @@ namespace DS4MapperTest.StickActions
             double angleChange = 0.0;
 
             angleChange = HandleFlickStickAngle(mapper, axisXVal, axisYVal, prevAxisXVal, prevAxisYVal);
+
+            if (outputMode != FlickStickOutputMode.Mouse)
+            {
+                PrepareStickOutput(mapper);
+                prevAxisXVal = axisXVal;
+                prevAxisYVal = axisYVal;
+                return;
+            }
+
             double lsangle = angleChange * 180.0 / Math.PI;
             // Never discard sub-threshold movement. The former implementation only
             // accumulated positive deltas, which made thresholded rotation uneven.
@@ -313,6 +358,8 @@ namespace DS4MapperTest.StickActions
             int prevXVal, int prevYVal)
         {
             double result = 0.0;
+            rotationThisPoll = 0.0;
+            flickStartedThisPoll = false;
 
             FlickStickMappingData flickData = tempFlickData;
 
@@ -348,9 +395,16 @@ namespace DS4MapperTest.StickActions
                 }
             }
 
-            if (length >= testLength)
+            // A flick starts when the stick reaches the flick threshold and lasts until it drops
+            // below the release threshold. Without a release threshold of its own the two are the
+            // same radius, so the last poll's length tells whether a flick was going on.
+            bool wasFlicking = HasReleaseThreshold ? flicking : lastLength >= testLength;
+            double releaseRadius = Math.Min(ReleaseThreshold, flickThreshold);
+            double holdLength = wasFlicking ? releaseRadius * releaseRadius : testLength;
+            flicking = length >= holdLength;
+            if (flicking)
             {
-                if (lastLength < testLength)
+                if (!wasFlicking)
                 {
                     if (subMode != FlickStickSubMode.RotateOnly)
                     {
@@ -370,6 +424,7 @@ namespace DS4MapperTest.StickActions
                         }
                         flickData.flickTimeActual = flickTime * Math.Pow(Math.Abs(flickData.flickSize) / Math.PI, flickTimeExponent);
                         flickData.ResetRotationSmoothing();
+                        flickStartedThisPoll = true;
                     }
                 }
                 else
@@ -407,6 +462,7 @@ namespace DS4MapperTest.StickActions
                                 outputScale * stepSize * 4.0,
                                 maxSmoothingSamples);
                             result += rotationOutput / outputScale;
+                            rotationThisPoll += rotationOutput / outputScale;
                         }
                     }
                 }
@@ -437,11 +493,65 @@ namespace DS4MapperTest.StickActions
             return result;
         }
 
+        // The flick stick on a virtual stick (FLICK_STICK_OUTPUT = LEFT_STICK or RIGHT_STICK), as
+        // JoyShock::handleFlickStick does for a stick (JoyShockMapper bb69784, JoyShock.cpp 983-1029): a flick is the
+        // stick held at full speed (VIRTUAL_STICK_CALIBRATION) for as long as that speed takes to turn the flick's
+        // angle, the poll that starts it included (JoyShockMapper's clock is read before the flick starts); a sweep
+        // is its smoothed rotation as a speed. JoyShockMapper divides the rotation by TICK_TIME, the poll time it
+        // assumes; the app uses the time the poll really took. FLICK_TIME and its exponent shape only the mouse.
+        private void PrepareStickOutput(Mapper mapper)
+        {
+            double calibration = mapper.ActionProfile?.OutputGamepadSettings?.VirtualSticks?.Calibration ?? JsmVirtualStickSettings.CalibrationDefault;
+            if (flickStartedThisPoll)
+            {
+                stickFlickSize = tempFlickData.flickSize;
+                stickFlickElapsed = 0.0;
+                stickFlickRunning = true;
+            }
+            else if (stickFlickRunning)
+            {
+                stickFlickElapsed += mapper.CurrentLatency;
+            }
+
+            double velocityX = 0.0;
+            if (stickFlickRunning && calibration > 0.0)
+            {
+                double flickSeconds = Math.Abs(stickFlickSize) / (calibration * Math.PI / 180.0);
+                if (stickFlickElapsed <= flickSeconds)
+                {
+                    // JoyShockMapper: camSpeedX -= delta >= 0 ? speed : -speed, its angle the app's with the sign
+                    // turned (a flick straight ahead is held one poll to the left).
+                    velocityX += stickFlickSize > 0.0 ? calibration : -calibration;
+                }
+                else
+                {
+                    stickFlickRunning = false;
+                }
+            }
+
+            if (rotationThisPoll != 0.0 && mapper.CurrentLatency > 0.0)
+            {
+                velocityX += rotationThisPoll * 180.0 / Math.PI / mapper.CurrentLatency;
+            }
+
+            // Every poll, also when still: JoyShockMapper writes the stick on every poll in this mode.
+            mapper.JsmVirtualSticks.AddVelocity(outputMode == FlickStickOutputMode.LeftStick ? StickActionCodes.LS : StickActionCodes.RS, velocityX, 0.0);
+            tempMouseDeltaX = 0.0;
+            active = false;
+            activeEvent = false;
+        }
+
+        private double rotationThisPoll;
+        private bool flickStartedThisPoll;
+        private double stickFlickSize;
+        private double stickFlickElapsed;
+        private bool stickFlickRunning;
+
         public override void Event(Mapper mapper)
         {
             if (tempMouseDeltaX != 0.0)
             {
-                mapper.AddRouteRelativeMouseMotion(MouseOutputRoute.FlickStick, tempMouseDeltaX, 0.0);
+                mapper.AddLockableRouteRelativeMouseMotion(MouseOutputRoute.FlickStick, tempMouseDeltaX, 0.0);
                 mapper.SetRouteRelativeMouseSync(MouseOutputRoute.FlickStick, true);
                 active = true;
             }
@@ -488,7 +598,9 @@ namespace DS4MapperTest.StickActions
             copy.snapAngle = snapAngle;
             copy.snapStrength = snapStrength;
             copy.sweepSensitivity = sweepSensitivity;
+            copy.outputMode = outputMode;
             copy.frontAngleDeadzone = frontAngleDeadzone;
+            copy.releaseThreshold = releaseThreshold;
             return copy;
         }
 
@@ -567,8 +679,14 @@ namespace DS4MapperTest.StickActions
                         case PropertyKeyStrings.SWEEP_SENSITIVITY:
                             sweepSensitivity = tempFlickAction.sweepSensitivity;
                             break;
+                        case PropertyKeyStrings.OUTPUT_MODE:
+                            outputMode = tempFlickAction.outputMode;
+                            break;
                         case PropertyKeyStrings.FRONT_ANGLE_DEADZONE:
                             frontAngleDeadzone = tempFlickAction.frontAngleDeadzone;
+                            break;
+                        case PropertyKeyStrings.RELEASE_THRESHOLD:
+                            releaseThreshold = tempFlickAction.releaseThreshold;
                             break;
                         default:
                             break;
@@ -644,8 +762,14 @@ namespace DS4MapperTest.StickActions
                 case PropertyKeyStrings.SWEEP_SENSITIVITY:
                     sweepSensitivity = tempFlickAction.sweepSensitivity;
                     break;
+                case PropertyKeyStrings.OUTPUT_MODE:
+                    outputMode = tempFlickAction.outputMode;
+                    break;
                 case PropertyKeyStrings.FRONT_ANGLE_DEADZONE:
                     frontAngleDeadzone = tempFlickAction.frontAngleDeadzone;
+                    break;
+                case PropertyKeyStrings.RELEASE_THRESHOLD:
+                    releaseThreshold = tempFlickAction.releaseThreshold;
                     break;
                 default:
                     break;

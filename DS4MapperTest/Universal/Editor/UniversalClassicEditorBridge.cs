@@ -406,7 +406,7 @@ namespace DS4MapperTest.Universal.Editor
                     }
 
                     UniversalInputMetadata metadata = UniversalInputCatalog.GetMetadata(input);
-                    updated.Bindings.Add(new UniversalProfileBinding
+                    AddOrReplaceBinding(updated.Bindings, new UniversalProfileBinding
                     {
                         ActionSet = actionSet,
                         ActionLayer = actionLayer,
@@ -419,6 +419,29 @@ namespace DS4MapperTest.Universal.Editor
             }
 
             return updated;
+        }
+
+        // A profile holds one binding per input, set and layer, and the store rejects the whole
+        // save when it finds two. The binding from the editor is the current one, so it replaces
+        // whatever is already there. That covers a stored binding the connected controller does
+        // not expose (it is kept by the visible-input sweep above, then collides with the same
+        // input coming back from the editor), and an editor that lists one input twice, where
+        // the later entry wins.
+        internal static void AddOrReplaceBinding(IList<UniversalProfileBinding> bindings,
+            UniversalProfileBinding binding)
+        {
+            for (int index = bindings.Count - 1; index >= 0; index--)
+            {
+                UniversalProfileBinding existing = bindings[index];
+                if (existing.ActionSet == binding.ActionSet &&
+                    existing.ActionLayer == binding.ActionLayer &&
+                    existing.Input == binding.Input)
+                {
+                    bindings.RemoveAt(index);
+                }
+            }
+
+            bindings.Add(binding);
         }
     }
 

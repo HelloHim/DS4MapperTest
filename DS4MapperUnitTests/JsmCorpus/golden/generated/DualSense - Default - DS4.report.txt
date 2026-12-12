@@ -1,0 +1,11 @@
+Lines written: 15
+Not written: UI only (6)
+  REAL_WORLD_CALIBRATION [ProfileSettings.CalibRwc, CalibInGameSens, CalibCounts, CalibMode, CalibPreset]: the profile stores no calibration; the app takes it from its gyro, camera turn or flick stick actions
+  Left stick mode [set 0, layer 0: LeftStick stick action (the action type, SubMode)]: The left stick writes the virtual stick directly (JoyShockMapper output is off), so its output is not shaped by VIRTUAL_STICK_CALIBRATION and the UNDEADZONE settings, and a gyro on the same stick is not added to it; The left stick has an anti dead zone; JoyShockMapper's is the virtual stick's UNDEADZONE_INNER {affects feel in JSM}
+  Right stick mode [set 0, layer 0: RightStick stick action (the action type, SubMode)]: The right stick writes the virtual stick directly (JoyShockMapper output is off), so its output is not shaped by VIRTUAL_STICK_CALIBRATION and the UNDEADZONE settings, and a gyro on the same stick is not added to it; The right stick has an anti dead zone; JoyShockMapper's is the virtual stick's UNDEADZONE_INNER {affects feel in JSM}
+  Button ZL [set 0, layer 0: LeftTrigger soft pull]: the left trigger uses a mode without a light press binding {affects feel in JSM}
+  Button ZR [set 0, layer 0: RightTrigger soft pull]: the right trigger uses a mode without a light press binding {affects feel in JSM}
+  Button CAPTURE [set 0, layer 0: Capture and PrimaryTouchSurfaceClick]: its inputs hold different bindings {affects feel in JSM}
+Not written yet: the projection arrives later (1)
+  D-pad mode [set 0, layer 0: D-pad DPadTranslateAction]: the D-pad is a DPadTranslateAction; without UP, DOWN, LEFT and RIGHT lines JoyShockMapper reads it as four unbound buttons; D-pad modes arrive with the stick projection {affects feel in JSM}
+Removed by the self check (0)

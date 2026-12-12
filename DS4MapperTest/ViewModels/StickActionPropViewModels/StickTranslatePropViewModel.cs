@@ -10,8 +10,10 @@ using DS4MapperTest.ViewModels.Common;
 
 namespace DS4MapperTest.ViewModels.StickActionPropViewModels
 {
-    public class StickTranslatePropViewModel
+    public class StickTranslatePropViewModel : System.ComponentModel.INotifyPropertyChanged
     {
+        public event System.ComponentModel.PropertyChangedEventHandler PropertyChanged;
+
         private Mapper mapper;
         public Mapper Mapper
         {
@@ -136,15 +138,6 @@ namespace DS4MapperTest.ViewModels.StickActionPropViewModels
             }
         }
         public event EventHandler RotationChanged;
-
-        private List<EnumChoiceSelection<StickDeadZone.DeadZoneTypes>> deadZoneModesChoices =
-            new List<EnumChoiceSelection<StickDeadZone.DeadZoneTypes>>()
-            {
-                new EnumChoiceSelection<StickDeadZone.DeadZoneTypes>("Radial", StickDeadZone.DeadZoneTypes.Radial),
-                new EnumChoiceSelection<StickDeadZone.DeadZoneTypes>("Bowtie", StickDeadZone.DeadZoneTypes.Bowtie),
-            };
-
-        public List<EnumChoiceSelection<StickDeadZone.DeadZoneTypes>> DeadZoneModesChoices => deadZoneModesChoices;
 
         public StickDeadZone.DeadZoneTypes DeadZoneType
         {
@@ -280,6 +273,75 @@ namespace DS4MapperTest.ViewModels.StickActionPropViewModels
             }
         }
         public event EventHandler SquareStickEnabledChanged;
+
+        // JoyShockMapper's LEFT_STICK and RIGHT_STICK stick modes: the virtual stick output of the profile's virtual stick
+        // settings, added to a gyro on the same virtual stick.
+        public bool JsmOutput
+        {
+            get => action.JsmOutput;
+            set
+            {
+                if (action.JsmOutput == value) return;
+                action.JsmOutput = value;
+                if (!action.ChangedProperties.Contains(StickTranslate.PropertyKeyStrings.JSM_OUTPUT))
+                {
+                    action.ChangedProperties.Add(StickTranslate.PropertyKeyStrings.JSM_OUTPUT);
+                }
+
+                action.RaiseNotifyPropertyChange(mapper, StickTranslate.PropertyKeyStrings.JSM_OUTPUT);
+                JsmOutputChanged?.Invoke(this, EventArgs.Empty);
+                PropertyChanged?.Invoke(this, new System.ComponentModel.PropertyChangedEventArgs(nameof(ShowShapeSettings)));
+                ActionPropertyChanged?.Invoke(this, EventArgs.Empty);
+            }
+        }
+        public event EventHandler JsmOutputChanged;
+
+        // The shapes that are not the stick itself have a stick power (STICK_POWER) and the angle settings of the virtual sticks.
+        public bool ShowShapeSettings => action.JsmOutput && action.JsmShape != JsmStickShape.Stick;
+
+        // JSM-CC's stick modes on the virtual stick output: the stick itself, or the angle to one axis, or winding.
+        public IReadOnlyList<string> JsmShapeChoices { get; } = new[] { "Stick", "AngleToX", "AngleToY", "WindX" };
+
+        public string JsmShape
+        {
+            get => action.JsmShape.ToString();
+            set
+            {
+                if (!Enum.TryParse(value, out JsmStickShape shape) || action.JsmShape == shape) return;
+                action.JsmShape = shape;
+                if (!action.ChangedProperties.Contains(StickTranslate.PropertyKeyStrings.JSM_SHAPE))
+                {
+                    action.ChangedProperties.Add(StickTranslate.PropertyKeyStrings.JSM_SHAPE);
+                }
+
+                action.RaiseNotifyPropertyChange(mapper, StickTranslate.PropertyKeyStrings.JSM_SHAPE);
+                JsmShapeChanged?.Invoke(this, EventArgs.Empty);
+                PropertyChanged?.Invoke(this, new System.ComponentModel.PropertyChangedEventArgs(nameof(ShowShapeSettings)));
+                ActionPropertyChanged?.Invoke(this, EventArgs.Empty);
+            }
+        }
+        public event EventHandler JsmShapeChanged;
+
+        // STICK_POWER of the angle-to modes.
+        public double StickPower
+        {
+            get => action.StickPower;
+            set
+            {
+                double clamped = Math.Clamp(double.IsFinite(value) ? value : 1.0, 0.0, 10.0);
+                if (action.StickPower == clamped) return;
+                action.StickPower = clamped;
+                if (!action.ChangedProperties.Contains(StickTranslate.PropertyKeyStrings.STICK_POWER))
+                {
+                    action.ChangedProperties.Add(StickTranslate.PropertyKeyStrings.STICK_POWER);
+                }
+
+                action.RaiseNotifyPropertyChange(mapper, StickTranslate.PropertyKeyStrings.STICK_POWER);
+                StickPowerChanged?.Invoke(this, EventArgs.Empty);
+                ActionPropertyChanged?.Invoke(this, EventArgs.Empty);
+            }
+        }
+        public event EventHandler StickPowerChanged;
 
         public string SquareStickRoundness
         {

@@ -62,6 +62,26 @@ namespace DS4MapperTest.ViewModels.StickActionPropViewModels
         }
         public event EventHandler SubModeChanged;
 
+        // JoyShockMapper's FLICK_STICK_OUTPUT: 0 mouse, 1 virtual left stick, 2 virtual right stick.
+        public int SelectedOutputModeIndex
+        {
+            get => (int)action.OutputMode;
+            set
+            {
+                FlickStickOutputMode mode = (FlickStickOutputMode)value;
+                if (action.OutputMode == mode || value < 0) return;
+                action.OutputMode = mode;
+                if (!action.ChangedProperties.Contains(StickFlickStick.PropertyKeyStrings.OUTPUT_MODE))
+                {
+                    action.ChangedProperties.Add(StickFlickStick.PropertyKeyStrings.OUTPUT_MODE);
+                }
+
+                action.RaiseNotifyPropertyChange(mapper, StickFlickStick.PropertyKeyStrings.OUTPUT_MODE);
+                ActionPropertyChanged?.Invoke(this, EventArgs.Empty);
+                PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(SelectedOutputModeIndex)));
+            }
+        }
+
         public bool ShowFlickSettings => action.SubMode != FlickStickSubMode.RotateOnly;
 
         public bool ShowRotationSettings => action.SubMode != FlickStickSubMode.FlickOnly;
@@ -123,6 +143,19 @@ namespace DS4MapperTest.ViewModels.StickActionPropViewModels
             }
         }
         public event EventHandler FlickThresholdChanged;
+
+        public double ReleaseThreshold
+        {
+            get => action.ReleaseThreshold;
+            set
+            {
+                if (action.ReleaseThreshold == value) return;
+                action.ReleaseThreshold = value;
+                ReleaseThresholdChanged?.Invoke(this, EventArgs.Empty);
+                ActionPropertyChanged?.Invoke(this, EventArgs.Empty);
+            }
+        }
+        public event EventHandler ReleaseThresholdChanged;
 
         public double FlickTime
         {
@@ -353,6 +386,7 @@ namespace DS4MapperTest.ViewModels.StickActionPropViewModels
             NameChanged += StickFlickStickPropViewModel_NameChanged;
             SubModeChanged += StickFlickStickPropViewModel_SubModeChanged;
             FlickThresholdChanged += StickFlickStickPropViewModel_FlickThresholdChanged;
+            ReleaseThresholdChanged += StickFlickStickPropViewModel_ReleaseThresholdChanged;
             FlickTimeChanged += StickFlickStickPropViewModel_FlickTimeChanged;
             FlickTimeExponentChanged += StickFlickStickPropViewModel_FlickTimeExponentChanged;
             MinAngleThresholdChanged += StickFlickStickPropViewModel_MinAngleThresholdChanged;
@@ -474,6 +508,22 @@ namespace DS4MapperTest.ViewModels.StickActionPropViewModels
 
             action.RaiseNotifyPropertyChange(mapper, StickFlickStick.PropertyKeyStrings.FLICK_THRESHOLD);
             HighlightFlickThresholdChanged?.Invoke(this, EventArgs.Empty);
+            if (!action.HasReleaseThreshold)
+            {
+                // Unset, the release threshold is the flick threshold, so the panel shows the new value.
+                PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(ReleaseThreshold)));
+            }
+        }
+
+        private void StickFlickStickPropViewModel_ReleaseThresholdChanged(object sender, EventArgs e)
+        {
+            if (!action.ChangedProperties.Contains(StickFlickStick.PropertyKeyStrings.RELEASE_THRESHOLD))
+            {
+                action.ChangedProperties.Add(StickFlickStick.PropertyKeyStrings.RELEASE_THRESHOLD);
+            }
+
+            action.RaiseNotifyPropertyChange(mapper, StickFlickStick.PropertyKeyStrings.RELEASE_THRESHOLD);
+            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(ReleaseThreshold)));
         }
 
         private void StickFlickStickPropViewModel_NameChanged(object sender, EventArgs e)

@@ -18,7 +18,7 @@ namespace DS4MapperUnitTests
             Assert.AreEqual(4096, action.SoftPressThreshold);
             Assert.AreEqual(17096, action.FullPressThreshold);
             Assert.AreEqual(100, action.HipFireDelayMs);
-            Assert.AreEqual(TriggerDualStageAction.DualStageMode.Threshold, action.ActivationStyle);
+            Assert.AreEqual(TriggerDualStageAction.DualStageMode.NoSkip, action.ActivationStyle);
         }
 
         [TestMethod]
@@ -103,6 +103,8 @@ namespace DS4MapperUnitTests
             TestMapper mapper = new TestMapper();
 
             action.PrepareTouchpadPressure(mapper, 20000, touched: true);
+            Assert.IsFalse(action.fullPressActActive, "NoSkip first enters the soft stage.");
+            action.PrepareTouchpadPressure(mapper, 20000, touched: true);
             Assert.IsTrue(action.fullPressActActive);
 
             // Finger lifts while pressure reading is still stale/nonzero - must release
@@ -143,12 +145,20 @@ namespace DS4MapperUnitTests
             Assert.IsFalse(action.softPressActActive);
             Assert.IsFalse(action.fullPressActActive);
 
-            // Released -> Full directly (full click straight from zero)
+            // An instant full pull visits soft for one poll before full.
+            action.PrepareTouchpadPressure(mapper, 20000, true);
+            if (action.active) action.Event(mapper);
+            Assert.IsTrue(action.softPressActActive);
+            Assert.IsFalse(action.fullPressActActive);
             action.PrepareTouchpadPressure(mapper, 20000, true);
             if (action.active) action.Event(mapper);
             Assert.IsTrue(action.fullPressActActive);
 
-            // Full -> Released
+            // Full -> Soft -> Released follows the same poll ordering.
+            action.PrepareTouchpadPressure(mapper, 0, true);
+            if (action.active) action.Event(mapper);
+            Assert.IsTrue(action.softPressActActive);
+            Assert.IsFalse(action.fullPressActActive);
             action.PrepareTouchpadPressure(mapper, 0, true);
             if (action.active) action.Event(mapper);
             Assert.IsFalse(action.softPressActActive);
@@ -163,6 +173,8 @@ namespace DS4MapperUnitTests
             TestMapper mapper = new TestMapper();
 
             left.PrepareTouchpadPressure(mapper, 20000, true);
+            Assert.IsFalse(left.fullPressActActive);
+            left.PrepareTouchpadPressure(mapper, 20000, true);
             right.PrepareTouchpadPressure(mapper, 0, false);
 
             Assert.IsTrue(left.fullPressActActive);
@@ -170,6 +182,8 @@ namespace DS4MapperUnitTests
             Assert.IsFalse(right.fullPressActActive);
 
             // Both pads can be fully active independently at the same time.
+            right.PrepareTouchpadPressure(mapper, 20000, true);
+            Assert.IsFalse(right.fullPressActActive);
             right.PrepareTouchpadPressure(mapper, 20000, true);
             Assert.IsTrue(left.fullPressActActive);
             Assert.IsTrue(right.fullPressActActive);
@@ -198,7 +212,7 @@ namespace DS4MapperUnitTests
         {
             TouchpadPressureDualStageAction action = new TouchpadPressureDualStageAction
             {
-                ActivationStyle = TriggerDualStageAction.DualStageMode.ExclusiveButtons,
+                ActivationStyle = TriggerDualStageAction.DualStageMode.NoSkipExclusive,
             };
             TestMapper mapper = new TestMapper();
 
@@ -212,17 +226,17 @@ namespace DS4MapperUnitTests
         }
 
         [TestMethod]
-        public void HairTrigger_SoftOnlyFollowsPriorFullPull()
+        public void NoSkip_SoftPressDoesNotNeedPriorFullPull()
         {
             TouchpadPressureDualStageAction action = new TouchpadPressureDualStageAction
             {
-                ActivationStyle = TriggerDualStageAction.DualStageMode.HairTrigger,
+                ActivationStyle = TriggerDualStageAction.DualStageMode.NoSkip,
             };
             TestMapper mapper = new TestMapper();
 
-            // Partial pressure alone, never having reached full, does not engage soft.
+            // NoSkip replaces the removed HairTrigger mode: partial pressure engages soft.
             action.PrepareTouchpadPressure(mapper, 5000, true);
-            Assert.IsFalse(action.softPressActActive);
+            Assert.IsTrue(action.softPressActActive);
 
             // Full pressure engages both.
             action.PrepareTouchpadPressure(mapper, 20000, true);
@@ -240,7 +254,7 @@ namespace DS4MapperUnitTests
         {
             TouchpadPressureDualStageAction action = new TouchpadPressureDualStageAction
             {
-                ActivationStyle = TriggerDualStageAction.DualStageMode.HipFire,
+                ActivationStyle = TriggerDualStageAction.DualStageMode.MaySkip,
             };
             TestMapper mapper = new TestMapper();
 
@@ -261,7 +275,7 @@ namespace DS4MapperUnitTests
         {
             TouchpadPressureDualStageAction action = new TouchpadPressureDualStageAction
             {
-                ActivationStyle = TriggerDualStageAction.DualStageMode.HipFireExclusiveButtons,
+                ActivationStyle = TriggerDualStageAction.DualStageMode.MustSkip,
             };
             TestMapper mapper = new TestMapper();
 

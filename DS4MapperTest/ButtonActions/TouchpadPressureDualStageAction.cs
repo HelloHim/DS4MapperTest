@@ -6,12 +6,10 @@ using static DS4MapperTest.TriggerActions.TriggerDualStageAction;
 
 namespace DS4MapperTest.ButtonActions
 {
-    // Drives Soft Press / Full Press for a pressure-sensitive touchpad click (Steam
-    // Controller 2 / "Triton"). Reuses the exact trigger dual-stage state machine
-    // (DualStageEvaluator, extracted from TriggerDualStageAction) so Threshold/Exclusive
-    // Buttons/Hair Trigger/Hip Fire/Hip Fire Exclusive Buttons behave identically to the
-    // trigger settings users already know. Unlike triggers, the per-frame driver is raw
-    // touchpad pressure (0-32767) plus a finger touch flag rather than an analogue axis with
+    // Drives Soft Press / Full Press for a pressure-sensitive touchpad click.
+    // Shares the trigger state machine, with its own pressure thresholds and
+    // hysteresis. Touchpad pressure is an app-only input.
+    // Pressure (0-32767) and finger contact replace the analogue trigger axis and
     // an optional dedicated click button, so PrepareTouchpadPressure (not Prepare/PrepareAnalog)
     // is the real entry point for whichever mapper drives pressure-sensitive touchpad clicks.
     public class TouchpadPressureDualStageAction : ButtonMapAction
@@ -40,7 +38,7 @@ namespace DS4MapperTest.ButtonActions
         // don't chatter. Small enough not to noticeably shift the configured threshold.
         private const int HYSTERESIS = 400;
 
-        private DualStageMode activationStyle = DualStageMode.Threshold;
+        private DualStageMode activationStyle = DualStageMode.NoSkip;
         public DualStageMode ActivationStyle
         {
             get => activationStyle;
@@ -164,7 +162,7 @@ namespace DS4MapperTest.ButtonActions
 
             ActiveZoneButtons currentStageBtns = DualStageEvaluator.ProcessCurrentStage(
                 activationStyle, axisNorm, fullPullClick, forceHipFireDelay, hipFireMs,
-                this.fullPressActActive, stageState);
+                stageState);
 
             softPressActActive = fullPressActActive = false;
 
@@ -215,13 +213,13 @@ namespace DS4MapperTest.ButtonActions
 
             if (softPressActActive)
             {
-                softPressActButton.PrepareAnalog(mapper, axisNorm, 1.0);
+                softPressActButton.PrepareAnalog(mapper, axisNorm > 0.0 ? axisNorm : 1.0, 1.0);
                 if (softPressActButton.active) softPressActButton.Event(mapper);
             }
 
             if (fullPressActActive)
             {
-                fullPressActButton.PrepareAnalog(mapper, axisNorm, 1.0);
+                fullPressActButton.PrepareAnalog(mapper, axisNorm > 0.0 ? axisNorm : 1.0, 1.0);
                 if (fullPressActButton.active) fullPressActButton.Event(mapper);
             }
 

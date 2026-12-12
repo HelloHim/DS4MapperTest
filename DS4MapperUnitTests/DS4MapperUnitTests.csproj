@@ -26,6 +26,15 @@
     <ProjectReference Include="..\DS4MapperTest\DS4MapperTest.csproj" />
   </ItemGroup>
 
+  <!-- The JSM corpus; JsmCorpus\README.md says where each file comes from. The
+       logical name keeps folder names as they are, so a test can ask for
+       "JsmCorpus/readme-snippets/05_s1.1.txt". -->
+  <ItemGroup>
+    <EmbeddedResource Include="JsmCorpus\**\*.txt" LogicalName="JsmCorpus/%(RecursiveDir)%(Filename)%(Extension)" />
+    <EmbeddedResource Include="JsmCorpus\LICENSE-JoyShockMapper.md" LogicalName="JsmCorpus/LICENSE-JoyShockMapper.md" />
+    <EmbeddedResource Include="TestData\trigger-template-baseline.json" LogicalName="TriggerTemplateBaseline.json" />
+  </ItemGroup>
+
   <PropertyGroup>
     <Sdl3WindowsNativePath>$(NuGetPackageRoot)sdl3-cs.windows\3.4.14.1\runtimes\win-x64\native\SDL3.dll</Sdl3WindowsNativePath>
   </PropertyGroup>

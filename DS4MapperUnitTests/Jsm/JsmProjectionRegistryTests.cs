@@ -1,0 +1,122 @@
+using DS4MapperTest.Jsm.Commands;
+using DS4MapperTest.Jsm.Projection;
+using DS4MapperTest.Jsm.Sync;
+using DS4MapperTest.Universal.Profiles;
+using Newtonsoft.Json.Linq;
+
+namespace DS4MapperUnitTests.Jsm
+{
+    // The one list of projections (JsmProjectionRegistry) the generator and the sync both walk: what
+    // it holds, and that a projection registered later is generated with no other change.
+    [TestClass]
+    public class JsmProjectionRegistryTests
+    {
+        // A projection no step has: TRACKBALL_DECAY (a command the app keeps without running) read from a
+        // ProfileSettings key that nothing else uses. The merge leaves the key alone, so the text
+        // round trips.
+        internal const string FakeKey = "TestFakeCutoffSpeed";
+
+        internal static JsmProjectionEntry FakeProjection()
+        {
+            return new JsmProjectionEntry("FAKE_CUTOFF", "Fake cutoff", "ProfileSettings." + FakeKey, JsmProjectionSection.Gyro,
+                new[] { new JsmEntryKey("TRACKBALL_DECAY") },
+                (model, context) =>
+                {
+                    JToken value = model.ProfileSettings?[FakeKey];
+                    if (value == null) return new JsmProjectionRead(JsmReadKind.Default, null, null);
+                    return new JsmProjectionRead(JsmReadKind.Exact,
+                        new[] { new JsmSettingLine("TRACKBALL_DECAY", JsmFormat.Number(value.Value<double>())) }, null);
+                },
+                model => model.ProfileSettings?[FakeKey]?.DeepClone() ?? JValue.CreateNull());
+        }
+
+        // The default registry with the real owner of TRACKBALL_DECAY swapped for the fake, as if the command were still
+        // waiting for its projection.
+        internal static JsmProjectionRegistry FakeRegistry()
+        {
+            return new JsmProjectionRegistry(JsmProjectionRegistry.Default.Entries
+                .Where(entry => !entry.Keys.Any(key => key.CommandKey == "TRACKBALL_DECAY"))
+                .Concat(new[] { FakeProjection() }));
+        }
+
+        internal static UniversalProfile WithFakeValue(UniversalProfile profile, double value)
+        {
+            UniversalProfile copy = profile.Clone();
+            copy.ProfileSettings ??= new JObject();
+            copy.ProfileSettings[FakeKey] = value;
+            return copy;
+        }
+
+        [TestMethod]
+        public void EveryKey_IsAnImplementedCommand_AndBelongsToOneProjection()
+        {
+            Dictionary<string, string> owners = new Dictionary<string, string>(StringComparer.Ordinal);
+            foreach (JsmProjectionEntry entry in JsmProjectionRegistry.Default.Entries)
+            {
+                Assert.IsTrue(entry.Keys.Count > 0, entry.Name + " has no keys");
+                foreach (JsmEntryKey key in entry.Keys)
+                {
+                    Assert.IsTrue(JsmCommandTable.Default.TryGet(key.Command, out JsmCommand command), key.CommandKey);
+                    Assert.AreEqual(JsmSupport.Implemented, command.Info.Support, key.CommandKey);
+                    Assert.IsTrue(JsmProjectionEntry.CategoryOf(key).Length > 0, key.CommandKey);
+                    Assert.IsNotNull(JsmProjectionEntry.NeutralText(key), key.CommandKey);
+                    Assert.IsFalse(owners.ContainsKey(key.CommandKey), key.CommandKey + " is in " + owners.GetValueOrDefault(key.CommandKey) + " and " + entry.Name);
+                    owners[key.CommandKey] = entry.Name;
+                }
+            }
+
+            Assert.AreEqual("GYRO_SENS", owners["MIN_GYRO_THRESHOLD"]);
+            Assert.AreEqual("GYRO_ON", owners["GYRO_OFF"]);
+            Assert.AreEqual("REAL_WORLD_CALIBRATION", owners["IN_GAME_SENS"]);
+            Assert.AreEqual("E", owners["E,E"]);
+            Assert.AreEqual("HOLD_PRESS_TIME", owners["HOLD_PRESS_TIME"]);
+        }
+
+        [TestMethod]
+        public void EveryLineARead_Writes_IsOneOfItsKeys()
+        {
+            foreach ((string name, UniversalProfile profile) in JsmMergeTestKit.Templates())
+            {
+                JsmProjectionContext context = new JsmProjectionContext(profile);
+                foreach (JsmProjectionEntry entry in JsmProjectionRegistry.Default.Entries)
+                {
+                    JsmProjectionRead read = JsmProjectionRegistry.SafeRead(entry, profile, context);
+                    foreach (JsmSettingLine line in read.Lines)
+                    {
+                        Assert.IsTrue(entry.Owns(line.Command), name + ": " + entry.Name + " writes " + line.Command);
+                    }
+                }
+            }
+        }
+
+        [TestMethod]
+        public void EntryKey_CommandKey_MatchesTheParser()
+        {
+            Assert.AreEqual("GYRO_SENS", new JsmEntryKey("GYRO_SENS").CommandKey);
+            Assert.AreEqual("N,N", new JsmEntryKey("N", new JsmChord(JsmChordKind.Chord, JsmButton.N)).CommandKey);
+            Assert.AreEqual("ZLF,GYRO_SENS", new JsmEntryKey("GYRO_SENS", new JsmChord(JsmChordKind.Chord, JsmButton.ZLF)).CommandKey);
+            Assert.AreEqual("L+R", new JsmEntryKey("R", new JsmChord(JsmChordKind.Simultaneous, JsmButton.L)).CommandKey);
+            foreach (string text in new[] { "N,N = X", "ZLF,GYRO_SENS = 1", "L+R = Q", "GYRO_SENS = 1" })
+            {
+                string key = DS4MapperTest.Jsm.Document.JsmDocument.Parse(text, JsmCommandTable.Default).Lines[0].CommandKey;
+                Assert.IsTrue(new[] { "N,N", "ZLF,GYRO_SENS", "L+R", "GYRO_SENS" }.Contains(key), text);
+            }
+        }
+
+        [TestMethod]
+        public void TheDefaultRegistry_GeneratesWhatGenerateDoes()
+        {
+            foreach ((string name, UniversalProfile profile) in JsmMergeTestKit.Templates())
+            {
+                (string text, JsmGenerationReport report) = JsmExporter.Generate(profile);
+                (string viaRegistry, JsmGenerationReport registryReport) = JsmExporter.Generate(profile, JsmProjectionRegistry.Default);
+                Assert.AreEqual(text, viaRegistry, name);
+                Assert.AreEqual(report.Render(), registryReport.Render(), name);
+            }
+        }
+
+        // AProjectionRegisteredLater_IsGenerated and _IsSynced used TRACKBALL_DECAY, the last command with no projection, as the
+        // stand in. Every Implemented command has one now, and the merge runs the real one, so there is no command left to
+        // stand in for.
+    }
+}

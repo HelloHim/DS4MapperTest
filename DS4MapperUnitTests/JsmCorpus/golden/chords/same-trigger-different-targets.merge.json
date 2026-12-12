@@ -1,0 +1,157 @@
+{
+  "actions": [
+    {
+      "id": 0,
+      "type": "StickPadAction",
+      "payload": {
+        "Id": 0,
+        "ActionMode": "StickPadAction",
+        "Bindings": {
+          "Up": {
+            "Functions": [
+              {
+                "Type": "ChordedPress",
+                "OutputActions": [
+                  {
+                    "Type": "Keyboard",
+                    "Code": "W"
+                  }
+                ],
+                "Settings": {
+                  "Trigger": "X360_LB"
+                }
+              }
+            ]
+          }
+        },
+        "Settings": {
+          "DeadZone": 0.15,
+          "DiagonalRange": 37
+        }
+      }
+    },
+    {
+      "id": 1,
+      "type": "TriggerButtonAction",
+      "payload": {
+        "ActionMode": "TriggerButtonAction",
+        "Settings": {
+          "DeadZone": 0.02,
+          "HairTrigger": false
+        },
+        "Functions": [
+          {
+            "Type": "ChordedPress",
+            "OutputActions": [
+              {
+                "Type": "Keyboard",
+                "Code": "V"
+              }
+            ],
+            "Settings": {
+              "Trigger": "X360_LB"
+            }
+          }
+        ],
+        "Id": 1
+      }
+    },
+    {
+      "id": 2,
+      "type": "ButtonAction",
+      "payload": {
+        "Id": 2,
+        "ActionMode": "ButtonAction",
+        "Functions": [
+          {
+            "Type": "ChordedPress",
+            "OutputActions": [
+              {
+                "Type": "Keyboard",
+                "Code": "X"
+              }
+            ],
+            "Settings": {
+              "Trigger": "X360_LB"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": 3,
+      "type": "ButtonAction",
+      "payload": {
+        "Id": 3,
+        "ActionMode": "ButtonAction",
+        "Functions": [
+          {
+            "Type": "ChordedPress",
+            "OutputActions": [
+              {
+                "Type": "Keyboard",
+                "Code": "Z"
+              }
+            ],
+            "Settings": {
+              "Trigger": "X360_LB"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": 4,
+      "type": "DPadAction",
+      "payload": {
+        "ActionMode": "DPadAction",
+        "Bindings": {
+          "Up": {
+            "Functions": [
+              {
+                "Type": "ChordedPress",
+                "OutputActions": [
+                  {
+                    "Type": "Keyboard",
+                    "Code": "U"
+                  }
+                ],
+                "Settings": {
+                  "Trigger": "X360_LB"
+                }
+              }
+            ]
+          }
+        },
+        "Settings": {
+          "PadMode": "Standard"
+        },
+        "Id": 4
+      }
+    }
+  ],
+  "bindings": [
+    "DPadDown -> 4",
+    "DPadLeft -> 4",
+    "DPadRight -> 4",
+    "DPadUp -> 4",
+    "FaceButtonEast -> 2",
+    "FaceButtonSouth -> 3",
+    "LeftStick -> 0",
+    "LeftTrigger -> 1"
+  ],
+  "report": [
+    "Changed L,E [FaceButtonEast]: now a Chorded press on L sending X",
+    "Changed L,LUP [LeftStick]: now a Chorded press on L sending W",
+    "Changed L,S [FaceButtonSouth]: now a Chorded press on L sending Z",
+    "Changed L,UP [DPadUp]: now a Chorded press on L sending U",
+    "Changed L,ZL [LeftTrigger]: now a Chorded press on L sending V",
+    "Created L,E [FaceButtonEast]: a ButtonAction bound to FaceButtonEast",
+    "Created L,S [FaceButtonSouth]: a ButtonAction bound to FaceButtonSouth",
+    "Created L,UP [DPadUp]: a DPadAction for the D-pad (app defaults)",
+    "Created Left stick [LeftStick]: a Directional Pad set up as JoyShockMapper's NO_MOUSE",
+    "Created ZL_MODE [LeftTrigger]: Left trigger changed from unbound to NO_FULL",
+    "NotMerged L,ZRF [RightTrigger]: ZRF has no effect while ZR_MODE is NO_FULL."
+  ],
+  "diagnostics": []
+}

@@ -75,6 +75,8 @@ namespace DS4MapperTest
         // capture -> FakerInput wiring.
         private readonly PhysicalMouseService physicalMouseService = new PhysicalMouseService();
         public PhysicalMouseServiceStatus PhysicalMouseStatus => physicalMouseService.Status;
+        public long PhysicalMouseReportsReceived => physicalMouseService.ReportsReceived;
+        public long PhysicalMouseReportsForwarded => physicalMouseService.ReportsForwarded;
         private readonly HidHideVisibilityManager hidHideVisibilityManager;
         private UniversalMappingRuntime universalMappingRuntime;
         private Thread universalMappingThread;
@@ -308,6 +310,11 @@ namespace DS4MapperTest
 
             LogDebug("Starting service");
             changingService = true;
+
+            // Before any controller is opened: HidHide decides what an
+            // application can see when the device is opened, so registering
+            // afterwards would not help a pad that is already open.
+            hidHideVisibilityManager.EnsureAppCanSeeHiddenDevices();
 
             InitOutputKBMHandler();
             EnsureUsbipAvailable();

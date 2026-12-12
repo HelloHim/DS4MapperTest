@@ -64,6 +64,13 @@ namespace DS4MapperTest.Views
                     }
 
                     break;
+                case TriggerMouse mouse:
+                    {
+                        TriggerMousePropControl propControl = new TriggerMousePropControl(trigBindEditVM.Mapper, mouse);
+                        propControl.ActionTypeIndexChanged += PropControl_ActionTypeIndexChanged;
+                        trigBindEditVM.DisplayControl = propControl;
+                    }
+                    break;
                 case TriggerNoAction:
                     {
                         TriggerNoActPropControl propControl = new TriggerNoActPropControl();
@@ -170,6 +177,13 @@ namespace DS4MapperTest.Views
 
         private void PropControl_ActionTypeIndexChanged(object sender, int ind)
         {
+            string warning = TriggerModeOptions.BindingLossWarning(trigBindEditVM.Action, (TriggerBindingMode)ind);
+            if (warning != null && MessageBox.Show(this, warning, "Change trigger mode",
+                MessageBoxButton.OKCancel, MessageBoxImage.Warning) != MessageBoxResult.OK)
+            {
+                SetupDisplayControl();
+                return;
+            }
             TriggerMapAction tempAction = trigBindEditVM.PrepareNewAction(ind);
             if (tempAction != null)
             {

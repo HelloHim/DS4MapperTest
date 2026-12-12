@@ -1,0 +1,1640 @@
+[
+  {
+    "source": "DualSense/Default - DS4.json ActionSets[0].ActionLayers[0].MappedActions[11]",
+    "raw": {
+      "Id": 11,
+      "ActionMode": "TriggerTranslateAction",
+      "Settings": {
+        "OutputTrigger": "X360_LT",
+        "DeadZone": 0.0,
+        "MaxZone": 1.0,
+        "AntiDeadZone": 0.0
+      }
+    },
+    "saved": {
+      "Id": 11,
+      "ActionMode": "TriggerTranslateAction",
+      "Settings": {
+        "OutputTrigger": "Axis5",
+        "DeadZone": 0.0,
+        "MaxZone": 1.0,
+        "AntiDeadZone": 0.0
+      }
+    }
+  },
+  {
+    "source": "DualSense/Default - DS4.json ActionSets[0].ActionLayers[0].MappedActions[12]",
+    "raw": {
+      "Id": 12,
+      "ActionMode": "TriggerTranslateAction",
+      "Settings": {
+        "OutputTrigger": "X360_RT",
+        "DeadZone": 0.0,
+        "MaxZone": 1.0,
+        "AntiDeadZone": 0.0
+      }
+    },
+    "saved": {
+      "Id": 12,
+      "ActionMode": "TriggerTranslateAction",
+      "Settings": {
+        "OutputTrigger": "AxisRTrigger",
+        "DeadZone": 0.0,
+        "MaxZone": 1.0,
+        "AntiDeadZone": 0.0
+      }
+    }
+  },
+  {
+    "source": "DualSense/Default - Desktop.json ActionSets[0].ActionLayers[0].MappedActions[13]",
+    "raw": {
+      "Id": 13,
+      "ActionMode": "TriggerButtonAction",
+      "Functions": [
+        {
+          "Type": "NormalPress",
+          "OutputActions": [
+            {
+              "Type": "MouseButton",
+              "Code": "RightButton"
+            }
+          ]
+        }
+      ],
+      "Settings": {
+        "DeadZone": 0.11764705882352941
+      }
+    },
+    "saved": {
+      "Id": 13,
+      "ActionMode": "TriggerButtonAction",
+      "Functions": [
+        {
+          "Type": "NormalPress",
+          "OutputActions": [
+            {
+              "Type": "MouseButton",
+              "Code": "RightButton"
+            }
+          ]
+        }
+      ],
+      "Settings": {
+        "DeadZone": 0.11764705882352941
+      }
+    }
+  },
+  {
+    "source": "DualSense/Default - Desktop.json ActionSets[0].ActionLayers[0].MappedActions[14]",
+    "raw": {
+      "Id": 14,
+      "ActionMode": "TriggerButtonAction",
+      "Functions": [
+        {
+          "Type": "NormalPress",
+          "OutputActions": [
+            {
+              "Type": "MouseButton",
+              "Code": "LeftButton"
+            }
+          ]
+        }
+      ],
+      "Settings": {
+        "DeadZone": 0.11764705882352941
+      }
+    },
+    "saved": {
+      "Id": 14,
+      "ActionMode": "TriggerButtonAction",
+      "Functions": [
+        {
+          "Type": "NormalPress",
+          "OutputActions": [
+            {
+              "Type": "MouseButton",
+              "Code": "LeftButton"
+            }
+          ]
+        }
+      ],
+      "Settings": {
+        "DeadZone": 0.11764705882352941
+      }
+    }
+  },
+  {
+    "source": "DualSense/Default - DualSense Edge.json ActionSets[0].ActionLayers[0].MappedActions[11]",
+    "raw": {
+      "Id": 11,
+      "ActionMode": "TriggerTranslateAction",
+      "Settings": {
+        "OutputTrigger": "X360_LT",
+        "DeadZone": 0.0,
+        "MaxZone": 1.0,
+        "AntiDeadZone": 0.0
+      }
+    },
+    "saved": {
+      "Id": 11,
+      "ActionMode": "TriggerTranslateAction",
+      "Settings": {
+        "OutputTrigger": "Axis5",
+        "DeadZone": 0.0,
+        "MaxZone": 1.0,
+        "AntiDeadZone": 0.0
+      }
+    }
+  },
+  {
+    "source": "DualSense/Default - DualSense Edge.json ActionSets[0].ActionLayers[0].MappedActions[12]",
+    "raw": {
+      "Id": 12,
+      "ActionMode": "TriggerTranslateAction",
+      "Settings": {
+        "OutputTrigger": "X360_RT",
+        "DeadZone": 0.0,
+        "MaxZone": 1.0,
+        "AntiDeadZone": 0.0
+      }
+    },
+    "saved": {
+      "Id": 12,
+      "ActionMode": "TriggerTranslateAction",
+      "Settings": {
+        "OutputTrigger": "AxisRTrigger",
+        "DeadZone": 0.0,
+        "MaxZone": 1.0,
+        "AntiDeadZone": 0.0
+      }
+    }
+  },
+  {
+    "source": "DualSense/Default - Switch Pro Controller 2.json ActionSets[0].ActionLayers[0].MappedActions[11]",
+    "raw": {
+      "Id": 11,
+      "ActionMode": "TriggerTranslateAction",
+      "Settings": {
+        "OutputTrigger": "X360_LT",
+        "DeadZone": 0.0,
+        "MaxZone": 1.0,
+        "AntiDeadZone": 0.0
+      }
+    },
+    "saved": {
+      "Id": 11,
+      "ActionMode": "TriggerTranslateAction",
+      "Settings": {
+        "OutputTrigger": "Axis5",
+        "DeadZone": 0.0,
+        "MaxZone": 1.0,
+        "AntiDeadZone": 0.0
+      }
+    }
+  },
+  {
+    "source": "DualSense/Default - Switch Pro Controller 2.json ActionSets[0].ActionLayers[0].MappedActions[12]",
+    "raw": {
+      "Id": 12,
+      "ActionMode": "TriggerTranslateAction",
+      "Settings": {
+        "OutputTrigger": "X360_RT",
+        "DeadZone": 0.0,
+        "MaxZone": 1.0,
+        "AntiDeadZone": 0.0
+      }
+    },
+    "saved": {
+      "Id": 12,
+      "ActionMode": "TriggerTranslateAction",
+      "Settings": {
+        "OutputTrigger": "AxisRTrigger",
+        "DeadZone": 0.0,
+        "MaxZone": 1.0,
+        "AntiDeadZone": 0.0
+      }
+    }
+  },
+  {
+    "source": "DualSense/Default - XInput.json ActionSets[0].ActionLayers[0].MappedActions[11]",
+    "raw": {
+      "Id": 11,
+      "ActionMode": "TriggerTranslateAction",
+      "Settings": {
+        "OutputTrigger": "X360_LT",
+        "DeadZone": 0.0,
+        "MaxZone": 1.0,
+        "AntiDeadZone": 0.0
+      }
+    },
+    "saved": {
+      "Id": 11,
+      "ActionMode": "TriggerTranslateAction",
+      "Settings": {
+        "OutputTrigger": "Axis5",
+        "DeadZone": 0.0,
+        "MaxZone": 1.0,
+        "AntiDeadZone": 0.0
+      }
+    }
+  },
+  {
+    "source": "DualSense/Default - XInput.json ActionSets[0].ActionLayers[0].MappedActions[12]",
+    "raw": {
+      "Id": 12,
+      "ActionMode": "TriggerTranslateAction",
+      "Settings": {
+        "OutputTrigger": "X360_RT",
+        "DeadZone": 0.0,
+        "MaxZone": 1.0,
+        "AntiDeadZone": 0.0
+      }
+    },
+    "saved": {
+      "Id": 12,
+      "ActionMode": "TriggerTranslateAction",
+      "Settings": {
+        "OutputTrigger": "AxisRTrigger",
+        "DeadZone": 0.0,
+        "MaxZone": 1.0,
+        "AntiDeadZone": 0.0
+      }
+    }
+  },
+  {
+    "source": "DualShock4/Default - DS4.json ActionSets[0].ActionLayers[0].MappedActions[11]",
+    "raw": {
+      "Id": 11,
+      "ActionMode": "TriggerTranslateAction",
+      "Settings": {
+        "OutputTrigger": "X360_LT",
+        "DeadZone": 0.0,
+        "MaxZone": 1.0,
+        "AntiDeadZone": 0.0
+      }
+    },
+    "saved": {
+      "Id": 11,
+      "ActionMode": "TriggerTranslateAction",
+      "Settings": {
+        "OutputTrigger": "Axis5",
+        "DeadZone": 0.0,
+        "MaxZone": 1.0,
+        "AntiDeadZone": 0.0
+      }
+    }
+  },
+  {
+    "source": "DualShock4/Default - DS4.json ActionSets[0].ActionLayers[0].MappedActions[12]",
+    "raw": {
+      "Id": 12,
+      "ActionMode": "TriggerTranslateAction",
+      "Settings": {
+        "OutputTrigger": "X360_RT",
+        "DeadZone": 0.0,
+        "MaxZone": 1.0,
+        "AntiDeadZone": 0.0
+      }
+    },
+    "saved": {
+      "Id": 12,
+      "ActionMode": "TriggerTranslateAction",
+      "Settings": {
+        "OutputTrigger": "AxisRTrigger",
+        "DeadZone": 0.0,
+        "MaxZone": 1.0,
+        "AntiDeadZone": 0.0
+      }
+    }
+  },
+  {
+    "source": "DualShock4/Default - Desktop.json ActionSets[0].ActionLayers[0].MappedActions[13]",
+    "raw": {
+      "Id": 13,
+      "ActionMode": "TriggerButtonAction",
+      "Functions": [
+        {
+          "Type": "NormalPress",
+          "OutputActions": [
+            {
+              "Type": "MouseButton",
+              "Code": "RightButton"
+            }
+          ]
+        }
+      ],
+      "Settings": {
+        "DeadZone": 0.11764705882352941
+      }
+    },
+    "saved": {
+      "Id": 13,
+      "ActionMode": "TriggerButtonAction",
+      "Functions": [
+        {
+          "Type": "NormalPress",
+          "OutputActions": [
+            {
+              "Type": "MouseButton",
+              "Code": "RightButton"
+            }
+          ]
+        }
+      ],
+      "Settings": {
+        "DeadZone": 0.11764705882352941
+      }
+    }
+  },
+  {
+    "source": "DualShock4/Default - Desktop.json ActionSets[0].ActionLayers[0].MappedActions[14]",
+    "raw": {
+      "Id": 14,
+      "ActionMode": "TriggerButtonAction",
+      "Functions": [
+        {
+          "Type": "NormalPress",
+          "OutputActions": [
+            {
+              "Type": "MouseButton",
+              "Code": "LeftButton"
+            }
+          ]
+        }
+      ],
+      "Settings": {
+        "DeadZone": 0.11764705882352941
+      }
+    },
+    "saved": {
+      "Id": 14,
+      "ActionMode": "TriggerButtonAction",
+      "Functions": [
+        {
+          "Type": "NormalPress",
+          "OutputActions": [
+            {
+              "Type": "MouseButton",
+              "Code": "LeftButton"
+            }
+          ]
+        }
+      ],
+      "Settings": {
+        "DeadZone": 0.11764705882352941
+      }
+    }
+  },
+  {
+    "source": "DualShock4/Default - DualSense Edge.json ActionSets[0].ActionLayers[0].MappedActions[11]",
+    "raw": {
+      "Id": 11,
+      "ActionMode": "TriggerTranslateAction",
+      "Settings": {
+        "OutputTrigger": "X360_LT",
+        "DeadZone": 0.0,
+        "MaxZone": 1.0,
+        "AntiDeadZone": 0.0
+      }
+    },
+    "saved": {
+      "Id": 11,
+      "ActionMode": "TriggerTranslateAction",
+      "Settings": {
+        "OutputTrigger": "Axis5",
+        "DeadZone": 0.0,
+        "MaxZone": 1.0,
+        "AntiDeadZone": 0.0
+      }
+    }
+  },
+  {
+    "source": "DualShock4/Default - DualSense Edge.json ActionSets[0].ActionLayers[0].MappedActions[12]",
+    "raw": {
+      "Id": 12,
+      "ActionMode": "TriggerTranslateAction",
+      "Settings": {
+        "OutputTrigger": "X360_RT",
+        "DeadZone": 0.0,
+        "MaxZone": 1.0,
+        "AntiDeadZone": 0.0
+      }
+    },
+    "saved": {
+      "Id": 12,
+      "ActionMode": "TriggerTranslateAction",
+      "Settings": {
+        "OutputTrigger": "AxisRTrigger",
+        "DeadZone": 0.0,
+        "MaxZone": 1.0,
+        "AntiDeadZone": 0.0
+      }
+    }
+  },
+  {
+    "source": "DualShock4/Default - Switch Pro Controller 2.json ActionSets[0].ActionLayers[0].MappedActions[11]",
+    "raw": {
+      "Id": 11,
+      "ActionMode": "TriggerTranslateAction",
+      "Settings": {
+        "OutputTrigger": "X360_LT",
+        "DeadZone": 0.0,
+        "MaxZone": 1.0,
+        "AntiDeadZone": 0.0
+      }
+    },
+    "saved": {
+      "Id": 11,
+      "ActionMode": "TriggerTranslateAction",
+      "Settings": {
+        "OutputTrigger": "Axis5",
+        "DeadZone": 0.0,
+        "MaxZone": 1.0,
+        "AntiDeadZone": 0.0
+      }
+    }
+  },
+  {
+    "source": "DualShock4/Default - Switch Pro Controller 2.json ActionSets[0].ActionLayers[0].MappedActions[12]",
+    "raw": {
+      "Id": 12,
+      "ActionMode": "TriggerTranslateAction",
+      "Settings": {
+        "OutputTrigger": "X360_RT",
+        "DeadZone": 0.0,
+        "MaxZone": 1.0,
+        "AntiDeadZone": 0.0
+      }
+    },
+    "saved": {
+      "Id": 12,
+      "ActionMode": "TriggerTranslateAction",
+      "Settings": {
+        "OutputTrigger": "AxisRTrigger",
+        "DeadZone": 0.0,
+        "MaxZone": 1.0,
+        "AntiDeadZone": 0.0
+      }
+    }
+  },
+  {
+    "source": "DualShock4/Default - XInput.json ActionSets[0].ActionLayers[0].MappedActions[11]",
+    "raw": {
+      "Id": 11,
+      "ActionMode": "TriggerTranslateAction",
+      "Settings": {
+        "OutputTrigger": "X360_LT",
+        "DeadZone": 0.0,
+        "MaxZone": 1.0,
+        "AntiDeadZone": 0.0
+      }
+    },
+    "saved": {
+      "Id": 11,
+      "ActionMode": "TriggerTranslateAction",
+      "Settings": {
+        "OutputTrigger": "Axis5",
+        "DeadZone": 0.0,
+        "MaxZone": 1.0,
+        "AntiDeadZone": 0.0
+      }
+    }
+  },
+  {
+    "source": "DualShock4/Default - XInput.json ActionSets[0].ActionLayers[0].MappedActions[12]",
+    "raw": {
+      "Id": 12,
+      "ActionMode": "TriggerTranslateAction",
+      "Settings": {
+        "OutputTrigger": "X360_RT",
+        "DeadZone": 0.0,
+        "MaxZone": 1.0,
+        "AntiDeadZone": 0.0
+      }
+    },
+    "saved": {
+      "Id": 12,
+      "ActionMode": "TriggerTranslateAction",
+      "Settings": {
+        "OutputTrigger": "AxisRTrigger",
+        "DeadZone": 0.0,
+        "MaxZone": 1.0,
+        "AntiDeadZone": 0.0
+      }
+    }
+  },
+  {
+    "source": "EightBitDoUlt2Wireless/Default - DS4.json ActionSets[0].ActionLayers[0].MappedActions[10]",
+    "raw": {
+      "Id": 10,
+      "ActionMode": "TriggerTranslateAction",
+      "Settings": {
+        "OutputTrigger": "X360_LT",
+        "DeadZone": 0.0,
+        "MaxZone": 1.0,
+        "AntiDeadZone": 0.0
+      }
+    },
+    "saved": {
+      "Id": 10,
+      "ActionMode": "TriggerTranslateAction",
+      "Settings": {
+        "OutputTrigger": "Axis5",
+        "DeadZone": 0.0,
+        "MaxZone": 1.0,
+        "AntiDeadZone": 0.0
+      }
+    }
+  },
+  {
+    "source": "EightBitDoUlt2Wireless/Default - DS4.json ActionSets[0].ActionLayers[0].MappedActions[11]",
+    "raw": {
+      "Id": 11,
+      "ActionMode": "TriggerTranslateAction",
+      "Settings": {
+        "OutputTrigger": "AxisRTrigger",
+        "DeadZone": 0.0,
+        "MaxZone": 1.0,
+        "AntiDeadZone": 0.0
+      }
+    },
+    "saved": {
+      "Id": 11,
+      "ActionMode": "TriggerTranslateAction",
+      "Settings": {
+        "OutputTrigger": "AxisRTrigger",
+        "DeadZone": 0.0,
+        "MaxZone": 1.0,
+        "AntiDeadZone": 0.0
+      }
+    }
+  },
+  {
+    "source": "EightBitDoUlt2Wireless/Default - DualSense Edge.json ActionSets[0].ActionLayers[0].MappedActions[10]",
+    "raw": {
+      "Id": 10,
+      "ActionMode": "TriggerTranslateAction",
+      "Settings": {
+        "OutputTrigger": "X360_LT",
+        "DeadZone": 0.0,
+        "MaxZone": 1.0,
+        "AntiDeadZone": 0.0
+      }
+    },
+    "saved": {
+      "Id": 10,
+      "ActionMode": "TriggerTranslateAction",
+      "Settings": {
+        "OutputTrigger": "Axis5",
+        "DeadZone": 0.0,
+        "MaxZone": 1.0,
+        "AntiDeadZone": 0.0
+      }
+    }
+  },
+  {
+    "source": "EightBitDoUlt2Wireless/Default - DualSense Edge.json ActionSets[0].ActionLayers[0].MappedActions[11]",
+    "raw": {
+      "Id": 11,
+      "ActionMode": "TriggerTranslateAction",
+      "Settings": {
+        "OutputTrigger": "AxisRTrigger",
+        "DeadZone": 0.0,
+        "MaxZone": 1.0,
+        "AntiDeadZone": 0.0
+      }
+    },
+    "saved": {
+      "Id": 11,
+      "ActionMode": "TriggerTranslateAction",
+      "Settings": {
+        "OutputTrigger": "AxisRTrigger",
+        "DeadZone": 0.0,
+        "MaxZone": 1.0,
+        "AntiDeadZone": 0.0
+      }
+    }
+  },
+  {
+    "source": "EightBitDoUlt2Wireless/Default - Switch Pro Controller 2.json ActionSets[0].ActionLayers[0].MappedActions[10]",
+    "raw": {
+      "Id": 10,
+      "ActionMode": "TriggerTranslateAction",
+      "Settings": {
+        "OutputTrigger": "X360_LT",
+        "DeadZone": 0.0,
+        "MaxZone": 1.0,
+        "AntiDeadZone": 0.0
+      }
+    },
+    "saved": {
+      "Id": 10,
+      "ActionMode": "TriggerTranslateAction",
+      "Settings": {
+        "OutputTrigger": "Axis5",
+        "DeadZone": 0.0,
+        "MaxZone": 1.0,
+        "AntiDeadZone": 0.0
+      }
+    }
+  },
+  {
+    "source": "EightBitDoUlt2Wireless/Default - Switch Pro Controller 2.json ActionSets[0].ActionLayers[0].MappedActions[11]",
+    "raw": {
+      "Id": 11,
+      "ActionMode": "TriggerTranslateAction",
+      "Settings": {
+        "OutputTrigger": "AxisRTrigger",
+        "DeadZone": 0.0,
+        "MaxZone": 1.0,
+        "AntiDeadZone": 0.0
+      }
+    },
+    "saved": {
+      "Id": 11,
+      "ActionMode": "TriggerTranslateAction",
+      "Settings": {
+        "OutputTrigger": "AxisRTrigger",
+        "DeadZone": 0.0,
+        "MaxZone": 1.0,
+        "AntiDeadZone": 0.0
+      }
+    }
+  },
+  {
+    "source": "EightBitDoUlt2Wireless/Default - XInput.json ActionSets[0].ActionLayers[0].MappedActions[10]",
+    "raw": {
+      "Id": 10,
+      "ActionMode": "TriggerTranslateAction",
+      "Settings": {
+        "OutputTrigger": "X360_LT",
+        "DeadZone": 0.0,
+        "MaxZone": 1.0,
+        "AntiDeadZone": 0.0
+      }
+    },
+    "saved": {
+      "Id": 10,
+      "ActionMode": "TriggerTranslateAction",
+      "Settings": {
+        "OutputTrigger": "Axis5",
+        "DeadZone": 0.0,
+        "MaxZone": 1.0,
+        "AntiDeadZone": 0.0
+      }
+    }
+  },
+  {
+    "source": "EightBitDoUlt2Wireless/Default - XInput.json ActionSets[0].ActionLayers[0].MappedActions[11]",
+    "raw": {
+      "Id": 11,
+      "ActionMode": "TriggerTranslateAction",
+      "Settings": {
+        "OutputTrigger": "AxisRTrigger",
+        "DeadZone": 0.0,
+        "MaxZone": 1.0,
+        "AntiDeadZone": 0.0
+      }
+    },
+    "saved": {
+      "Id": 11,
+      "ActionMode": "TriggerTranslateAction",
+      "Settings": {
+        "OutputTrigger": "AxisRTrigger",
+        "DeadZone": 0.0,
+        "MaxZone": 1.0,
+        "AntiDeadZone": 0.0
+      }
+    }
+  },
+  {
+    "source": "SteamControllerTriton/Default - DS4.json ActionSets[0].ActionLayers[0].MappedActions[11]",
+    "raw": {
+      "Id": 11,
+      "ActionMode": "TriggerTranslateAction",
+      "Settings": {
+        "OutputTrigger": "AxisLTrigger",
+        "DeadZone": 0.05,
+        "MaxZone": 1.0,
+        "AntiDeadZone": 0.0
+      }
+    },
+    "saved": {
+      "Id": 11,
+      "ActionMode": "TriggerTranslateAction",
+      "Settings": {
+        "OutputTrigger": "Axis5",
+        "DeadZone": 0.05,
+        "MaxZone": 1.0,
+        "AntiDeadZone": 0.0
+      }
+    }
+  },
+  {
+    "source": "SteamControllerTriton/Default - DS4.json ActionSets[0].ActionLayers[0].MappedActions[12]",
+    "raw": {
+      "Id": 12,
+      "ActionMode": "TriggerTranslateAction",
+      "Settings": {
+        "OutputTrigger": "X360_RT",
+        "DeadZone": 0.05,
+        "MaxZone": 1.0,
+        "AntiDeadZone": 0.0
+      }
+    },
+    "saved": {
+      "Id": 12,
+      "ActionMode": "TriggerTranslateAction",
+      "Settings": {
+        "OutputTrigger": "AxisRTrigger",
+        "DeadZone": 0.05,
+        "MaxZone": 1.0,
+        "AntiDeadZone": 0.0
+      }
+    }
+  },
+  {
+    "source": "SteamControllerTriton/Default - Desktop.json ActionSets[0].ActionLayers[0].MappedActions[2]",
+    "raw": {
+      "Id": 2,
+      "ActionMode": "TriggerButtonAction",
+      "Functions": [
+        {
+          "Type": "NormalPress",
+          "OutputActions": [
+            {
+              "Type": "MouseButton",
+              "Code": "RightButton"
+            }
+          ]
+        }
+      ],
+      "Settings": {
+        "DeadZone": 0.11764705882352941
+      }
+    },
+    "saved": {
+      "Id": 2,
+      "ActionMode": "TriggerButtonAction",
+      "Functions": [
+        {
+          "Type": "NormalPress",
+          "OutputActions": [
+            {
+              "Type": "MouseButton",
+              "Code": "RightButton"
+            }
+          ]
+        }
+      ],
+      "Settings": {
+        "DeadZone": 0.11764705882352941
+      }
+    }
+  },
+  {
+    "source": "SteamControllerTriton/Default - Desktop.json ActionSets[0].ActionLayers[0].MappedActions[3]",
+    "raw": {
+      "Id": 3,
+      "ActionMode": "TriggerButtonAction",
+      "Functions": [
+        {
+          "Type": "NormalPress",
+          "OutputActions": [
+            {
+              "Type": "MouseButton",
+              "Code": "LeftButton"
+            }
+          ]
+        }
+      ],
+      "Settings": {
+        "DeadZone": 0.11764705882352941
+      }
+    },
+    "saved": {
+      "Id": 3,
+      "ActionMode": "TriggerButtonAction",
+      "Functions": [
+        {
+          "Type": "NormalPress",
+          "OutputActions": [
+            {
+              "Type": "MouseButton",
+              "Code": "LeftButton"
+            }
+          ]
+        }
+      ],
+      "Settings": {
+        "DeadZone": 0.11764705882352941
+      }
+    }
+  },
+  {
+    "source": "SteamControllerTriton/Default - DualSense Edge.json ActionSets[0].ActionLayers[0].MappedActions[11]",
+    "raw": {
+      "Id": 11,
+      "ActionMode": "TriggerTranslateAction",
+      "Settings": {
+        "OutputTrigger": "AxisLTrigger",
+        "DeadZone": 0.05,
+        "MaxZone": 1.0,
+        "AntiDeadZone": 0.0
+      }
+    },
+    "saved": {
+      "Id": 11,
+      "ActionMode": "TriggerTranslateAction",
+      "Settings": {
+        "OutputTrigger": "Axis5",
+        "DeadZone": 0.05,
+        "MaxZone": 1.0,
+        "AntiDeadZone": 0.0
+      }
+    }
+  },
+  {
+    "source": "SteamControllerTriton/Default - DualSense Edge.json ActionSets[0].ActionLayers[0].MappedActions[12]",
+    "raw": {
+      "Id": 12,
+      "ActionMode": "TriggerTranslateAction",
+      "Settings": {
+        "OutputTrigger": "X360_RT",
+        "DeadZone": 0.05,
+        "MaxZone": 1.0,
+        "AntiDeadZone": 0.0
+      }
+    },
+    "saved": {
+      "Id": 12,
+      "ActionMode": "TriggerTranslateAction",
+      "Settings": {
+        "OutputTrigger": "AxisRTrigger",
+        "DeadZone": 0.05,
+        "MaxZone": 1.0,
+        "AntiDeadZone": 0.0
+      }
+    }
+  },
+  {
+    "source": "SteamControllerTriton/Default - Switch Pro Controller 2.json ActionSets[0].ActionLayers[0].MappedActions[11]",
+    "raw": {
+      "Id": 11,
+      "ActionMode": "TriggerTranslateAction",
+      "Settings": {
+        "OutputTrigger": "AxisLTrigger",
+        "DeadZone": 0.05,
+        "MaxZone": 1.0,
+        "AntiDeadZone": 0.0
+      }
+    },
+    "saved": {
+      "Id": 11,
+      "ActionMode": "TriggerTranslateAction",
+      "Settings": {
+        "OutputTrigger": "Axis5",
+        "DeadZone": 0.05,
+        "MaxZone": 1.0,
+        "AntiDeadZone": 0.0
+      }
+    }
+  },
+  {
+    "source": "SteamControllerTriton/Default - Switch Pro Controller 2.json ActionSets[0].ActionLayers[0].MappedActions[12]",
+    "raw": {
+      "Id": 12,
+      "ActionMode": "TriggerTranslateAction",
+      "Settings": {
+        "OutputTrigger": "X360_RT",
+        "DeadZone": 0.05,
+        "MaxZone": 1.0,
+        "AntiDeadZone": 0.0
+      }
+    },
+    "saved": {
+      "Id": 12,
+      "ActionMode": "TriggerTranslateAction",
+      "Settings": {
+        "OutputTrigger": "AxisRTrigger",
+        "DeadZone": 0.05,
+        "MaxZone": 1.0,
+        "AntiDeadZone": 0.0
+      }
+    }
+  },
+  {
+    "source": "SteamControllerTriton/Default - XInput.json ActionSets[0].ActionLayers[0].MappedActions[11]",
+    "raw": {
+      "Id": 11,
+      "ActionMode": "TriggerTranslateAction",
+      "Settings": {
+        "OutputTrigger": "AxisLTrigger",
+        "DeadZone": 0.05,
+        "MaxZone": 1.0,
+        "AntiDeadZone": 0.0
+      }
+    },
+    "saved": {
+      "Id": 11,
+      "ActionMode": "TriggerTranslateAction",
+      "Settings": {
+        "OutputTrigger": "Axis5",
+        "DeadZone": 0.05,
+        "MaxZone": 1.0,
+        "AntiDeadZone": 0.0
+      }
+    }
+  },
+  {
+    "source": "SteamControllerTriton/Default - XInput.json ActionSets[0].ActionLayers[0].MappedActions[12]",
+    "raw": {
+      "Id": 12,
+      "ActionMode": "TriggerTranslateAction",
+      "Settings": {
+        "OutputTrigger": "X360_RT",
+        "DeadZone": 0.05,
+        "MaxZone": 1.0,
+        "AntiDeadZone": 0.0
+      }
+    },
+    "saved": {
+      "Id": 12,
+      "ActionMode": "TriggerTranslateAction",
+      "Settings": {
+        "OutputTrigger": "AxisRTrigger",
+        "DeadZone": 0.05,
+        "MaxZone": 1.0,
+        "AntiDeadZone": 0.0
+      }
+    }
+  },
+  {
+    "source": "SteamController/Default - DS4.json ActionSets[0].ActionLayers[0].MappedActions[8]",
+    "raw": {
+      "Id": 8,
+      "ActionMode": "TriggerTranslateAction",
+      "Settings": {
+        "OutputTrigger": "X360_LT"
+      }
+    },
+    "saved": {
+      "Id": 8,
+      "ActionMode": "TriggerTranslateAction",
+      "Settings": {
+        "OutputTrigger": "Axis5",
+        "DeadZone": 0.0,
+        "MaxZone": 1.0,
+        "AntiDeadZone": 0.0
+      }
+    }
+  },
+  {
+    "source": "SteamController/Default - DS4.json ActionSets[0].ActionLayers[0].MappedActions[9]",
+    "raw": {
+      "Id": 9,
+      "ActionMode": "TriggerTranslateAction",
+      "Settings": {
+        "OutputTrigger": "X360_RT"
+      }
+    },
+    "saved": {
+      "Id": 9,
+      "ActionMode": "TriggerTranslateAction",
+      "Settings": {
+        "OutputTrigger": "AxisRTrigger",
+        "DeadZone": 0.0,
+        "MaxZone": 1.0,
+        "AntiDeadZone": 0.0
+      }
+    }
+  },
+  {
+    "source": "SteamController/Default - DualSense Edge.json ActionSets[0].ActionLayers[0].MappedActions[8]",
+    "raw": {
+      "Id": 8,
+      "ActionMode": "TriggerTranslateAction",
+      "Settings": {
+        "OutputTrigger": "X360_LT"
+      }
+    },
+    "saved": {
+      "Id": 8,
+      "ActionMode": "TriggerTranslateAction",
+      "Settings": {
+        "OutputTrigger": "Axis5",
+        "DeadZone": 0.0,
+        "MaxZone": 1.0,
+        "AntiDeadZone": 0.0
+      }
+    }
+  },
+  {
+    "source": "SteamController/Default - DualSense Edge.json ActionSets[0].ActionLayers[0].MappedActions[9]",
+    "raw": {
+      "Id": 9,
+      "ActionMode": "TriggerTranslateAction",
+      "Settings": {
+        "OutputTrigger": "X360_RT"
+      }
+    },
+    "saved": {
+      "Id": 9,
+      "ActionMode": "TriggerTranslateAction",
+      "Settings": {
+        "OutputTrigger": "AxisRTrigger",
+        "DeadZone": 0.0,
+        "MaxZone": 1.0,
+        "AntiDeadZone": 0.0
+      }
+    }
+  },
+  {
+    "source": "SteamController/Default - Switch Pro Controller 2.json ActionSets[0].ActionLayers[0].MappedActions[8]",
+    "raw": {
+      "Id": 8,
+      "ActionMode": "TriggerTranslateAction",
+      "Settings": {
+        "OutputTrigger": "X360_LT"
+      }
+    },
+    "saved": {
+      "Id": 8,
+      "ActionMode": "TriggerTranslateAction",
+      "Settings": {
+        "OutputTrigger": "Axis5",
+        "DeadZone": 0.0,
+        "MaxZone": 1.0,
+        "AntiDeadZone": 0.0
+      }
+    }
+  },
+  {
+    "source": "SteamController/Default - Switch Pro Controller 2.json ActionSets[0].ActionLayers[0].MappedActions[9]",
+    "raw": {
+      "Id": 9,
+      "ActionMode": "TriggerTranslateAction",
+      "Settings": {
+        "OutputTrigger": "X360_RT"
+      }
+    },
+    "saved": {
+      "Id": 9,
+      "ActionMode": "TriggerTranslateAction",
+      "Settings": {
+        "OutputTrigger": "AxisRTrigger",
+        "DeadZone": 0.0,
+        "MaxZone": 1.0,
+        "AntiDeadZone": 0.0
+      }
+    }
+  },
+  {
+    "source": "SteamController/Default - XInput.json ActionSets[0].ActionLayers[0].MappedActions[9]",
+    "raw": {
+      "Id": "9",
+      "Name": "Default - XInput",
+      "ActionMode": "TriggerTranslateAction",
+      "Settings": {
+        "OutputTrigger": "X360_LT"
+      }
+    },
+    "saved": {
+      "Id": 9,
+      "Name": "Default - XInput",
+      "ActionMode": "TriggerTranslateAction",
+      "Settings": {
+        "OutputTrigger": "Axis5",
+        "DeadZone": 0.0,
+        "MaxZone": 1.0,
+        "AntiDeadZone": 0.0
+      }
+    }
+  },
+  {
+    "source": "SteamController/Default - XInput.json ActionSets[0].ActionLayers[0].MappedActions[10]",
+    "raw": {
+      "Id": "10",
+      "Name": "Default - XInput",
+      "ActionMode": "TriggerTranslateAction",
+      "Settings": {
+        "OutputTrigger": "X360_RT"
+      }
+    },
+    "saved": {
+      "Id": 10,
+      "Name": "Default - XInput",
+      "ActionMode": "TriggerTranslateAction",
+      "Settings": {
+        "OutputTrigger": "AxisRTrigger",
+        "DeadZone": 0.0,
+        "MaxZone": 1.0,
+        "AntiDeadZone": 0.0
+      }
+    }
+  },
+  {
+    "source": "SteamController/Default - XInput.json ActionSets[0].ActionLayers[0].MappedActions[18]",
+    "raw": {
+      "Id": "18",
+      "Name": "Default - XInput",
+      "ActionMode": "TriggerButtonAction",
+      "Functions": [
+        {
+          "Type": "NormalPress",
+          "OutputActions": [
+            {
+              "Type": "GamepadControl",
+              "PadOutput": "X360_Start"
+            }
+          ]
+        }
+      ]
+    },
+    "saved": {
+      "Id": 18,
+      "Name": "Default - XInput",
+      "ActionMode": "TriggerButtonAction",
+      "Functions": [
+        {
+          "Type": "NormalPress",
+          "OutputActions": [
+            {
+              "Type": "GamepadControl",
+              "PadOutput": "X360_Start"
+            }
+          ]
+        }
+      ],
+      "Settings": {
+        "DeadZone": 0.11764705882352941
+      }
+    }
+  },
+  {
+    "source": "SteamController/XInput Dual Stage.json ActionSets[0].ActionLayers[0].MappedActions[9]",
+    "raw": {
+      "Id": "9",
+      "Name": "X360 LT Button",
+      "ActionMode": "TriggerDualStageAction",
+      "FullPull": {
+        "Name": "Bumper",
+        "Functions": [
+          {
+            "Type": "NormalPress",
+            "OutputActions": [
+              {
+                "Type": "GamepadControl",
+                "PadOutput": "X360_LB"
+              }
+            ]
+          }
+        ]
+      },
+      "SoftPull": {
+        "Name": "Trigger",
+        "Functions": [
+          {
+            "Type": "NormalPress",
+            "OutputActions": [
+              {
+                "Type": "GamepadControl",
+                "PadOutput": "X360_LT"
+              }
+            ]
+          }
+        ]
+      },
+      "Settings": {
+        "DualStageMode": "HipFireExclusiveButtons",
+        "HipFireDelay": 100
+      }
+    },
+    "saved": {
+      "Id": 9,
+      "Name": "X360 LT Button",
+      "ActionMode": "TriggerDualStageAction",
+      "SoftPull": {
+        "Name": "Trigger",
+        "Functions": [
+          {
+            "Type": "NormalPress",
+            "OutputActions": [
+              {
+                "Type": "GamepadControl",
+                "PadOutput": "X360_LT"
+              }
+            ]
+          }
+        ]
+      },
+      "FullPull": {
+        "Name": "Bumper",
+        "Functions": [
+          {
+            "Type": "NormalPress",
+            "OutputActions": [
+              {
+                "Type": "GamepadControl",
+                "PadOutput": "X360_LB"
+              }
+            ]
+          }
+        ]
+      },
+      "Settings": {
+        "DeadZone": 0.0,
+        "MaxZone": 1.0,
+        "AntiDeadZone": 0.0,
+        "DualStageMode": "HipFireExclusiveButtons",
+        "HipFireDelay": 100,
+        "ForceHipFireDelay": false
+      }
+    }
+  },
+  {
+    "source": "SteamController/XInput Dual Stage.json ActionSets[0].ActionLayers[0].MappedActions[10]",
+    "raw": {
+      "Id": "10",
+      "Name": "X360 RT Button",
+      "ActionMode": "TriggerDualStageAction",
+      "FullPull": {
+        "Name": "Bumper",
+        "Functions": [
+          {
+            "Type": "NormalPress",
+            "OutputActions": [
+              {
+                "Type": "GamepadControl",
+                "PadOutput": "X360_RB"
+              }
+            ]
+          }
+        ]
+      },
+      "SoftPull": {
+        "Name": "Trigger",
+        "Functions": [
+          {
+            "Type": "NormalPress",
+            "OutputActions": [
+              {
+                "Type": "GamepadControl",
+                "PadOutput": "X360_RT"
+              }
+            ]
+          }
+        ]
+      },
+      "Settings": {
+        "DualStageMode": "HipFireExclusiveButtons",
+        "HipFireDelay": 100
+      }
+    },
+    "saved": {
+      "Id": 10,
+      "Name": "X360 RT Button",
+      "ActionMode": "TriggerDualStageAction",
+      "SoftPull": {
+        "Name": "Trigger",
+        "Functions": [
+          {
+            "Type": "NormalPress",
+            "OutputActions": [
+              {
+                "Type": "GamepadControl",
+                "PadOutput": "X360_RT"
+              }
+            ]
+          }
+        ]
+      },
+      "FullPull": {
+        "Name": "Bumper",
+        "Functions": [
+          {
+            "Type": "NormalPress",
+            "OutputActions": [
+              {
+                "Type": "GamepadControl",
+                "PadOutput": "X360_RB"
+              }
+            ]
+          }
+        ]
+      },
+      "Settings": {
+        "DeadZone": 0.0,
+        "MaxZone": 1.0,
+        "AntiDeadZone": 0.0,
+        "DualStageMode": "HipFireExclusiveButtons",
+        "HipFireDelay": 100,
+        "ForceHipFireDelay": false
+      }
+    }
+  },
+  {
+    "source": "SteamController/XInput Dual Stage.json ActionSets[0].ActionLayers[0].MappedActions[18]",
+    "raw": {
+      "Id": "18",
+      "Name": "X360 Start Button",
+      "ActionMode": "TriggerButtonAction",
+      "Functions": [
+        {
+          "Type": "NormalPress",
+          "OutputActions": [
+            {
+              "Type": "GamepadControl",
+              "PadOutput": "X360_Start"
+            }
+          ]
+        }
+      ]
+    },
+    "saved": {
+      "Id": 18,
+      "Name": "X360 Start Button",
+      "ActionMode": "TriggerButtonAction",
+      "Functions": [
+        {
+          "Type": "NormalPress",
+          "OutputActions": [
+            {
+              "Type": "GamepadControl",
+              "PadOutput": "X360_Start"
+            }
+          ]
+        }
+      ],
+      "Settings": {
+        "DeadZone": 0.11764705882352941
+      }
+    }
+  },
+  {
+    "source": "SteamController/XInput_TouchDpad.json ActionSets[0].ActionLayers[0].MappedActions[9]",
+    "raw": {
+      "Id": "9",
+      "Name": "X360 LT Button",
+      "ActionMode": "TriggerTranslateAction",
+      "Settings": {
+        "OutputTrigger": "X360_LT"
+      }
+    },
+    "saved": {
+      "Id": 9,
+      "Name": "X360 LT Button",
+      "ActionMode": "TriggerTranslateAction",
+      "Settings": {
+        "OutputTrigger": "Axis5",
+        "DeadZone": 0.0,
+        "MaxZone": 1.0,
+        "AntiDeadZone": 0.0
+      }
+    }
+  },
+  {
+    "source": "SteamController/XInput_TouchDpad.json ActionSets[0].ActionLayers[0].MappedActions[10]",
+    "raw": {
+      "Id": "10",
+      "Name": "X360 RT Button",
+      "ActionMode": "TriggerTranslateAction",
+      "Settings": {
+        "OutputTrigger": "X360_RT"
+      }
+    },
+    "saved": {
+      "Id": 10,
+      "Name": "X360 RT Button",
+      "ActionMode": "TriggerTranslateAction",
+      "Settings": {
+        "OutputTrigger": "AxisRTrigger",
+        "DeadZone": 0.0,
+        "MaxZone": 1.0,
+        "AntiDeadZone": 0.0
+      }
+    }
+  },
+  {
+    "source": "SteamController/XInput_TouchDpad.json ActionSets[0].ActionLayers[0].MappedActions[18]",
+    "raw": {
+      "Id": "18",
+      "Name": "X360 Start Button",
+      "ActionMode": "TriggerButtonAction",
+      "Functions": [
+        {
+          "Type": "NormalPress",
+          "OutputActions": [
+            {
+              "Type": "GamepadControl",
+              "PadOutput": "X360_Start"
+            }
+          ]
+        }
+      ]
+    },
+    "saved": {
+      "Id": 18,
+      "Name": "X360 Start Button",
+      "ActionMode": "TriggerButtonAction",
+      "Functions": [
+        {
+          "Type": "NormalPress",
+          "OutputActions": [
+            {
+              "Type": "GamepadControl",
+              "PadOutput": "X360_Start"
+            }
+          ]
+        }
+      ],
+      "Settings": {
+        "DeadZone": 0.11764705882352941
+      }
+    }
+  },
+  {
+    "source": "SwitchPro/Default - DS4.json ActionSets[0].ActionLayers[0].MappedActions[11]",
+    "raw": {
+      "Id": 11,
+      "ActionMode": "TriggerTranslateAction",
+      "Settings": {
+        "OutputTrigger": "X360_LT",
+        "DeadZone": 0.0,
+        "MaxZone": 1.0,
+        "AntiDeadZone": 0.0
+      }
+    },
+    "saved": {
+      "Id": 11,
+      "ActionMode": "TriggerTranslateAction",
+      "Settings": {
+        "OutputTrigger": "Axis5",
+        "DeadZone": 0.0,
+        "MaxZone": 1.0,
+        "AntiDeadZone": 0.0
+      }
+    }
+  },
+  {
+    "source": "SwitchPro/Default - DS4.json ActionSets[0].ActionLayers[0].MappedActions[12]",
+    "raw": {
+      "Id": 12,
+      "ActionMode": "TriggerTranslateAction",
+      "Settings": {
+        "OutputTrigger": "X360_RT",
+        "DeadZone": 0.0,
+        "MaxZone": 1.0,
+        "AntiDeadZone": 0.0
+      }
+    },
+    "saved": {
+      "Id": 12,
+      "ActionMode": "TriggerTranslateAction",
+      "Settings": {
+        "OutputTrigger": "AxisRTrigger",
+        "DeadZone": 0.0,
+        "MaxZone": 1.0,
+        "AntiDeadZone": 0.0
+      }
+    }
+  },
+  {
+    "source": "SwitchPro/Default - DualSense Edge.json ActionSets[0].ActionLayers[0].MappedActions[11]",
+    "raw": {
+      "Id": 11,
+      "ActionMode": "TriggerTranslateAction",
+      "Settings": {
+        "OutputTrigger": "X360_LT",
+        "DeadZone": 0.0,
+        "MaxZone": 1.0,
+        "AntiDeadZone": 0.0
+      }
+    },
+    "saved": {
+      "Id": 11,
+      "ActionMode": "TriggerTranslateAction",
+      "Settings": {
+        "OutputTrigger": "Axis5",
+        "DeadZone": 0.0,
+        "MaxZone": 1.0,
+        "AntiDeadZone": 0.0
+      }
+    }
+  },
+  {
+    "source": "SwitchPro/Default - DualSense Edge.json ActionSets[0].ActionLayers[0].MappedActions[12]",
+    "raw": {
+      "Id": 12,
+      "ActionMode": "TriggerTranslateAction",
+      "Settings": {
+        "OutputTrigger": "X360_RT",
+        "DeadZone": 0.0,
+        "MaxZone": 1.0,
+        "AntiDeadZone": 0.0
+      }
+    },
+    "saved": {
+      "Id": 12,
+      "ActionMode": "TriggerTranslateAction",
+      "Settings": {
+        "OutputTrigger": "AxisRTrigger",
+        "DeadZone": 0.0,
+        "MaxZone": 1.0,
+        "AntiDeadZone": 0.0
+      }
+    }
+  },
+  {
+    "source": "SwitchPro/Default - Switch Pro Controller 2.json ActionSets[0].ActionLayers[0].MappedActions[11]",
+    "raw": {
+      "Id": 11,
+      "ActionMode": "TriggerTranslateAction",
+      "Settings": {
+        "OutputTrigger": "X360_LT",
+        "DeadZone": 0.0,
+        "MaxZone": 1.0,
+        "AntiDeadZone": 0.0
+      }
+    },
+    "saved": {
+      "Id": 11,
+      "ActionMode": "TriggerTranslateAction",
+      "Settings": {
+        "OutputTrigger": "Axis5",
+        "DeadZone": 0.0,
+        "MaxZone": 1.0,
+        "AntiDeadZone": 0.0
+      }
+    }
+  },
+  {
+    "source": "SwitchPro/Default - Switch Pro Controller 2.json ActionSets[0].ActionLayers[0].MappedActions[12]",
+    "raw": {
+      "Id": 12,
+      "ActionMode": "TriggerTranslateAction",
+      "Settings": {
+        "OutputTrigger": "X360_RT",
+        "DeadZone": 0.0,
+        "MaxZone": 1.0,
+        "AntiDeadZone": 0.0
+      }
+    },
+    "saved": {
+      "Id": 12,
+      "ActionMode": "TriggerTranslateAction",
+      "Settings": {
+        "OutputTrigger": "AxisRTrigger",
+        "DeadZone": 0.0,
+        "MaxZone": 1.0,
+        "AntiDeadZone": 0.0
+      }
+    }
+  },
+  {
+    "source": "SwitchPro/Default - XInput.json ActionSets[0].ActionLayers[0].MappedActions[11]",
+    "raw": {
+      "Id": 11,
+      "ActionMode": "TriggerTranslateAction",
+      "Settings": {
+        "OutputTrigger": "X360_LT",
+        "DeadZone": 0.0,
+        "MaxZone": 1.0,
+        "AntiDeadZone": 0.0
+      }
+    },
+    "saved": {
+      "Id": 11,
+      "ActionMode": "TriggerTranslateAction",
+      "Settings": {
+        "OutputTrigger": "Axis5",
+        "DeadZone": 0.0,
+        "MaxZone": 1.0,
+        "AntiDeadZone": 0.0
+      }
+    }
+  },
+  {
+    "source": "SwitchPro/Default - XInput.json ActionSets[0].ActionLayers[0].MappedActions[12]",
+    "raw": {
+      "Id": 12,
+      "ActionMode": "TriggerTranslateAction",
+      "Settings": {
+        "OutputTrigger": "X360_RT",
+        "DeadZone": 0.0,
+        "MaxZone": 1.0,
+        "AntiDeadZone": 0.0
+      }
+    },
+    "saved": {
+      "Id": 12,
+      "ActionMode": "TriggerTranslateAction",
+      "Settings": {
+        "OutputTrigger": "AxisRTrigger",
+        "DeadZone": 0.0,
+        "MaxZone": 1.0,
+        "AntiDeadZone": 0.0
+      }
+    }
+  }
+]

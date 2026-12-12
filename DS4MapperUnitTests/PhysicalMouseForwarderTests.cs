@@ -83,6 +83,25 @@ namespace DS4MapperUnitTests
         }
 
         [TestMethod]
+        public void ForwardedCounter_CountsReportsHandedToTheOutputOnly()
+        {
+            PhysicalMouseForwarder forwarder = CreateAttachedForwarder(out RecordingPhysicalMouseRouter _);
+
+            forwarder.HandleMouseMove(3, 4);
+            forwarder.HandleMouseMove(0, 0);
+            forwarder.HandleMouseButton(RawMouseButton.Left, true);
+            forwarder.HandleMouseButton(RawMouseButton.Left, true);
+            forwarder.HandleMouseWheel(120, false);
+
+            Assert.AreEqual(3, forwarder.ReportsForwarded, "a zero move and a repeated press are not forwarded");
+            Assert.AreEqual(0, forwarder.ReportsReceived, "received counts only reports the capture raised");
+
+            forwarder.DetachOutput();
+            forwarder.HandleMouseMove(3, 4);
+            Assert.AreEqual(3, forwarder.ReportsForwarded, "nothing is forwarded without an output");
+        }
+
+        [TestMethod]
         public void ZeroMovementDoesNotTriggerARouteSubmission()
         {
             PhysicalMouseForwarder forwarder = CreateAttachedForwarder(out RecordingPhysicalMouseRouter router);

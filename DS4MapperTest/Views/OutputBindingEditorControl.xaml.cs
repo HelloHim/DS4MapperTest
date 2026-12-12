@@ -105,7 +105,24 @@ namespace DS4MapperTest.Views
             {
                 DataContext = null;
 
-                buttonActionEditVM.AssignCameraTurn();
+                // The editor always opens on the first tab, so coming back to this one is
+                // how an existing Flick Turn bind gets edited. Assigning again would reset
+                // its angle, duration and multiplier to the defaults.
+                if (!buttonActionEditVM.CameraTurnActive)
+                {
+                    buttonActionEditVM.AssignCameraTurn();
+                }
+
+                DataContext = buttonActionEditVM;
+            }
+            else if (gyroControlBindTab?.IsSelected == true)
+            {
+                DataContext = null;
+
+                if (buttonActionEditVM.SelectedGyroControlIndex < 0)
+                {
+                    buttonActionEditVM.AssignGyroControl(MapperUtil.OutputActionData.GyroControlCode.Trackball);
+                }
 
                 DataContext = buttonActionEditVM;
             }

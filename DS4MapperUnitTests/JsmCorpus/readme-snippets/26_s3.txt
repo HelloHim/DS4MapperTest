@@ -1,0 +1,2 @@
+LEFT_RING_MODE = OUTER # OUTER is default, so this line is optional
+LRING = LSHIFT

@@ -16,6 +16,18 @@ namespace DS4MapperTest.ActionUtil
             new OutputActionData(OutputActionData.ActionType.GamepadControl,
                 JoypadActionCodes.Empty);
 
+        public AnalogFunc()
+        {
+        }
+
+        public AnalogFunc(AnalogFunc secondFunc)
+        {
+            secondFunc.CopyTo(this);
+            minOutput = secondFunc.minOutput;
+            maxOutput = secondFunc.maxOutput;
+            analogActionData = new OutputActionData(secondFunc.analogActionData);
+        }
+
         public JoypadActionCodes OutputAxis
         {
             get => analogActionData.JoypadCode;

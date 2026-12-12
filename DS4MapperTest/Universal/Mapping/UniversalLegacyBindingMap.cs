@@ -33,6 +33,10 @@ namespace DS4MapperTest.Universal.Mapping
 
     public static class UniversalLegacyBindingMap
     {
+        // The virtual buttons and the input each is worked out from. The mapper sets them each poll
+        // (UniversalMapper.UpdateVirtualButtons); a controller supports one when it has its source.
+        public static readonly IReadOnlyDictionary<UniversalInputId, UniversalInputId> VirtualButtons = BuildVirtualButtons();
+
         private static readonly IReadOnlyDictionary<UniversalInputId, UniversalRuntimeBinding> byInput =
             new ReadOnlyDictionary<UniversalInputId, UniversalRuntimeBinding>(BuildBindings()
                 .ToDictionary(item => item.UniversalInput));
@@ -71,6 +75,8 @@ namespace DS4MapperTest.Universal.Mapping
                 {
                     ["LeftStick"] = CreateStickDefinition(StickActionCodes.LS),
                     ["RightStick"] = CreateStickDefinition(StickActionCodes.RS),
+                    ["MotionStick"] = CreateStickDefinition(StickActionCodes.LS),
+                    ["TouchStick"] = CreateStickDefinition(StickActionCodes.LS),
                 });
         }
 
@@ -166,10 +172,10 @@ namespace DS4MapperTest.Universal.Mapping
             yield return Button(UniversalInputId.LeftStickTouch, "LeftStickTouch", "Left Stick Touch");
             yield return Button(UniversalInputId.RightStickTouch, "RightStickTouch", "Right Stick Touch");
             yield return Button(UniversalInputId.MiscButton1, "MiscButton1", "Misc Button 1");
-            yield return Button(UniversalInputId.MiscButton2, "MiscButton2", "Misc Button 2");
-            yield return Button(UniversalInputId.MiscButton3, "MiscButton3", "Misc Button 3");
-            yield return Button(UniversalInputId.MiscButton4, "MiscButton4", "Misc Button 4");
-            yield return Button(UniversalInputId.MiscButton5, "MiscButton5", "Misc Button 5");
+            yield return Button(UniversalInputId.MiscButton2, "MiscButton2", "Misc Button 2 (LMINI on the G7 Pro 8K and Flydigi Apex 5)");
+            yield return Button(UniversalInputId.MiscButton3, "MiscButton3", "Misc Button 3 (RMINI on the G7 Pro 8K and Flydigi Apex 5)");
+            yield return Button(UniversalInputId.MiscButton4, "MiscButton4", "Misc Button 4 (LMINI on the Flydigi Vader 5 Pro)");
+            yield return Button(UniversalInputId.MiscButton5, "MiscButton5", "Misc Button 5 (RMINI on the Flydigi Vader 5 Pro)");
             yield return Button(UniversalInputId.MiscButton6, "MiscButton6", "Misc Button 6");
             yield return Button(UniversalInputId.MiscButton7, "MiscButton7", "Misc Button 7");
             yield return Button(UniversalInputId.MiscButton8, "MiscButton8", "Misc Button 8");
@@ -181,6 +187,11 @@ namespace DS4MapperTest.Universal.Mapping
             yield return Button(UniversalInputId.MiscButton14, "MiscButton14", "Misc Button 14");
             yield return Button(UniversalInputId.MiscButton15, "MiscButton15", "Misc Button 15");
             yield return Button(UniversalInputId.MiscButton16, "MiscButton16", "Misc Button 16");
+            foreach (UniversalInputId virtualInput in VirtualButtons.Keys)
+            {
+                yield return Button(virtualInput, virtualInput.ToString(), UniversalInputCatalog.GetMetadata(virtualInput).DisplayName);
+            }
+
             yield return Control(UniversalInputId.DPadUp, "DPad", InputBindingMeta.InputControlType.DPad, "D-Pad");
             yield return Control(UniversalInputId.DPadDown, "DPad", InputBindingMeta.InputControlType.DPad, "D-Pad");
             yield return Control(UniversalInputId.DPadLeft, "DPad", InputBindingMeta.InputControlType.DPad, "D-Pad");
@@ -189,6 +200,8 @@ namespace DS4MapperTest.Universal.Mapping
             yield return Control(UniversalInputId.RightTrigger, "RightTrigger", InputBindingMeta.InputControlType.Trigger, "Right Trigger");
             yield return Control(UniversalInputId.LeftStick, "LeftStick", InputBindingMeta.InputControlType.Stick, "Left Stick");
             yield return Control(UniversalInputId.RightStick, "RightStick", InputBindingMeta.InputControlType.Stick, "Right Stick");
+            yield return Control(UniversalInputId.MotionStick, "MotionStick", InputBindingMeta.InputControlType.Stick, "Motion Stick");
+            yield return Control(UniversalInputId.TouchStick, "TouchStick", InputBindingMeta.InputControlType.Stick, "Touch Stick");
             yield return Control(UniversalInputId.PrimaryTouchSurface, "PrimaryTouchSurface", InputBindingMeta.InputControlType.Touchpad, "Primary Touch Surface");
             yield return Control(UniversalInputId.LeftTouchSurface, "LeftTouchSurface", InputBindingMeta.InputControlType.Touchpad, "Left Touch Surface");
             yield return Control(UniversalInputId.RightTouchSurface, "RightTouchSurface", InputBindingMeta.InputControlType.Touchpad, "Right Touch Surface");
@@ -263,6 +276,84 @@ namespace DS4MapperTest.Universal.Mapping
             if (IsPressed(state, UniversalInputId.DPadLeft)) result |= DpadDirections.Left;
             if (IsPressed(state, UniversalInputId.DPadRight)) result |= DpadDirections.Right;
             return result;
+        }
+
+        private static IReadOnlyDictionary<UniversalInputId, UniversalInputId> BuildVirtualButtons()
+        {
+            Dictionary<UniversalInputId, UniversalInputId> result = new Dictionary<UniversalInputId, UniversalInputId>
+            {
+                [UniversalInputId.LeftStickRing] = UniversalInputId.LeftStick,
+                [UniversalInputId.RightStickRing] = UniversalInputId.RightStick,
+                [UniversalInputId.MotionStickUp] = UniversalInputId.Gyroscope,
+                [UniversalInputId.MotionStickDown] = UniversalInputId.Gyroscope,
+                [UniversalInputId.MotionStickLeft] = UniversalInputId.Gyroscope,
+                [UniversalInputId.MotionStickRight] = UniversalInputId.Gyroscope,
+                [UniversalInputId.MotionStickRing] = UniversalInputId.Gyroscope,
+                [UniversalInputId.LeanLeft] = UniversalInputId.Gyroscope,
+                [UniversalInputId.LeanRight] = UniversalInputId.Gyroscope,
+                [UniversalInputId.TouchStickUp] = UniversalInputId.PrimaryTouchSurface,
+                [UniversalInputId.TouchStickDown] = UniversalInputId.PrimaryTouchSurface,
+                [UniversalInputId.TouchStickLeft] = UniversalInputId.PrimaryTouchSurface,
+                [UniversalInputId.TouchStickRight] = UniversalInputId.PrimaryTouchSurface,
+                [UniversalInputId.TouchStickRing] = UniversalInputId.PrimaryTouchSurface,
+                // The source is only a placeholder: SupportsRuntimeInput asks for whichever input the controller's mini buttons are on.
+                [UniversalInputId.LeftMini] = UniversalInputId.MiscButton2,
+                [UniversalInputId.RightMini] = UniversalInputId.MiscButton3,
+            };
+            for (int grid = (int)UniversalInputId.TouchGrid1; grid <= (int)UniversalInputId.TouchGrid25; grid++)
+            {
+                result[(UniversalInputId)grid] = UniversalInputId.PrimaryTouchSurface;
+            }
+
+            return new ReadOnlyDictionary<UniversalInputId, UniversalInputId>(result);
+        }
+
+        public static bool IsVirtualButton(UniversalInputId input) => VirtualButtons.ContainsKey(input);
+
+        // Full pull is a runtime input on every analogue trigger. Capabilities still
+        // describe the hardware, so a real click always takes precedence over position.
+        public static bool SupportsRuntimeInput(ControllerCapabilities capabilities, UniversalInputId input)
+        {
+            if (input == UniversalInputId.LeftMini || input == UniversalInputId.RightMini)
+            {
+                bool left = input == UniversalInputId.LeftMini;
+                return capabilities != null && (capabilities.Supports(left ? UniversalInputId.MiscButton2 : UniversalInputId.MiscButton3) ||
+                    capabilities.Supports(left ? UniversalInputId.MiscButton4 : UniversalInputId.MiscButton5) ||
+                    capabilities.Supports(left ? UniversalInputId.LeftRearPrimary : UniversalInputId.RightRearPrimary));
+            }
+
+            if (VirtualButtons.TryGetValue(input, out UniversalInputId source))
+            {
+                return capabilities?.Supports(source) == true;
+            }
+
+            if (input == UniversalInputId.MotionStick) return capabilities?.Supports(UniversalInputId.Gyroscope) == true;
+            if (input == UniversalInputId.TouchStick) return capabilities?.Supports(UniversalInputId.PrimaryTouchSurface) == true;
+
+            return capabilities?.Supports(input) == true ||
+                TryGetFullPullAxis(input, out UniversalInputId axis) && capabilities?.Supports(axis) == true;
+        }
+
+        public static bool IsRuntimeButtonPressed(
+            UniversalControllerStateSnapshot state, ControllerCapabilities capabilities, UniversalInputId input)
+        {
+            if (TryGetFullPullAxis(input, out UniversalInputId axis) && capabilities?.Supports(input) != true)
+            {
+                return capabilities?.Supports(axis) == true && state != null &&
+                    state.TryGetValue(axis, out UniversalInputValue value) &&
+                    value.Status == UniversalInputValueStatus.Available &&
+                    value.Kind == UniversalInputValueKind.AnalogAxis1D &&
+                    ScaleAxisToByte(value.AxisValue) == 255;
+            }
+
+            return IsPressed(state, input);
+        }
+
+        private static bool TryGetFullPullAxis(UniversalInputId input, out UniversalInputId axis)
+        {
+            axis = input == UniversalInputId.RightTriggerFullPull
+                ? UniversalInputId.RightTrigger : UniversalInputId.LeftTrigger;
+            return input == UniversalInputId.LeftTriggerFullPull || input == UniversalInputId.RightTriggerFullPull;
         }
 
         public static bool IsPressed(UniversalControllerStateSnapshot state, UniversalInputId input)

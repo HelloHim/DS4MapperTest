@@ -37,6 +37,23 @@ namespace DS4MapperTest.ViewModels.TriggerActionPropViewModels
         }
         public event EventHandler NameChanged;
 
+        public bool HairTrigger
+        {
+            get => action.HairTrigger;
+            set
+            {
+                action.HairTrigger = value;
+                action.ChangedProperties.Add(TriggerButtonAction.PropertyKeyStrings.HAIR_TRIGGER);
+                action.RaiseNotifyPropertyChange(mapper, TriggerButtonAction.PropertyKeyStrings.HAIR_TRIGGER);
+                HairTriggerChanged?.Invoke(this, EventArgs.Empty);
+                ThresholdEnabledChanged?.Invoke(this, EventArgs.Empty);
+                ActionPropertyChanged?.Invoke(this, EventArgs.Empty);
+            }
+        }
+        public event EventHandler HairTriggerChanged;
+        public bool ThresholdEnabled => !HairTrigger;
+        public event EventHandler ThresholdEnabledChanged;
+
         public string DeadZone
         {
             get => $"{action.DeadZone.DeadZone:N2}";

@@ -275,6 +275,15 @@ namespace DS4MapperTest.Universal.Mapping
             }
         }
 
+        // Why the controller's virtual output is not running, or null.
+        public string VirtualOutputProblem(Guid logicalControllerId)
+        {
+            lock (sessionsLock)
+            {
+                return sessions.TryGetValue(logicalControllerId, out UniversalMapperSession session) ? session.Mapper.VirtualOutputProblem : null;
+            }
+        }
+
         public void SwitchProfile(Guid logicalControllerId, UniversalProfile profile)
         {
             ThrowIfDisposed();

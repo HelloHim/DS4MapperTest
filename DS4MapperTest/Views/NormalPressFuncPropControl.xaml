@@ -47,7 +47,7 @@
             <StackPanel Orientation="Horizontal" Margin="0,8,0,0" Visibility="{Binding TurboEnabled, Converter={StaticResource Boolean2VisibilityConverter}}">
                 <Label Content="Repeat Time" />
                 <hc:NumericUpDown Minimum="0.0" Maximum="60000.0" DecimalPlaces="0" Increment="10"
-                                  Value="{Binding TurboDurationMs,FallbackValue='0'}" IsEnabled="{Binding TurboEnabled}"
+                                  ToolTip="Regular press: the output switches between down and up every repeat time. Hold press: each repeat time starts by letting the output go for 40 ms, beginning when the hold fires." Value="{Binding TurboDurationMs,FallbackValue='0'}" IsEnabled="{Binding TurboEnabled}"
                                   Margin="8,0,0,0">
                 </hc:NumericUpDown>
                 <TextBlock Text="ms" VerticalAlignment="Center" Margin="6,0,0,0" />

@@ -1,0 +1,8 @@
+ZL = ^RMOUSE\ RMOUSE_ # ADS toggle on tap and release the toggle on hold
+E  = !C\ !C/          # Convert in game toggle crouch to regular press
+UP = !1\ 1            # Convert Batarang throw double press to hold press
+W  = R E\             # In Halo MCC, reload on tap but apply E right away to cover for in-game hold processing
+-,S = SPACE+          # Turbo press for button mash QTEs. No one likes to button mash :(
+R3 = !1\ LMOUSE+ !Q/  # Half life melee button
+UP,UP = !ENTER\ LSHIFT\ !G\ !L\ !SPACE\ !H\ !F\ !ENTER/ # Pre recorded message
+UP,E = BACKSPACE+     # Erase pre recorded message if I change my mind

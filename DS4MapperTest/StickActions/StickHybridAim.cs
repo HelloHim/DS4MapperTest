@@ -12,21 +12,33 @@ using System.Diagnostics;
 
 namespace DS4MapperTest.StickActions
 {
-    // Port of JoyShockMapper's HYBRID_AIM stick mode: a deflection-proportional
-    // "turn rate" term added to a raw stick-delta "mouselike" term, with an
-    // edge-push sustain while pegged at the outer deadzone and a return-deadzone
-    // that damps output while the stick is snapping back toward centre.
+    // How Hybrid Aim's speeds are measured.
+    public enum HybridAimUnits
+    {
+        // The app's own: degrees of camera turn, converted to mouse counts through the profile's angle
+        // calibration (as the Joystick Mouse does).
+        Degrees = 0,
+
+        // JoyShockMapper's HYBRID_AIM: STICK_SENS and MOUSELIKE_FACTOR are mouse counts, with no calibration
+        // (its README: "no calibration implemented yet").
+        Counts = 1,
+    }
+
+    // JoyShockMapper's HYBRID_AIM stick mode (JoyShock.cpp processStick, bb69784, lines 1325-1469): a
+    // stick-like term (speed from how far the stick is pushed) added to a mouse-like term (movement from how
+    // far the stick moved this poll), with edge push (the mouse-like speed carries on while the stick is held
+    // at its edge) and a return dead zone (output is held back while the stick heads back to the centre).
     //
-    // Both terms are authored in degrees of in-game camera rotation and converted
-    // to mouse counts through the profile's angle calibration, exactly like
-    // StickMouse (Joystick Mouse mode) does. JoyShockMapper itself skips its own
-    // calibration factor here and emits raw counts, which is why its STICK_SENS
-    // and MOUSELIKE_FACTOR defaults (360 and 90) are not comparable to the numbers
-    // used by any of its other stick modes. Working in degrees keeps hybrid aim
-    // consistent with the rest of this app and preserves JoyShockMapper's balance
-    // between the two terms: at its defaults a full-deflection stick flick covers
-    // half a second of full-deflection turning, which is what the 360 / 180
-    // defaults below reproduce.
+    // The algorithm is JoyShockMapper's, step for step: the raw stick and its previous poll (the physical
+    // stick's, whatever it was bound to), the inner and outer dead zones as radii, radial() returning 0 when
+    // the stick is on an axis, angleBasedDeadzone() unclamped (it turns negative below the return dead zone
+    // angle, which reverses the output), and a NaN from the trigonometry acting as a fully active dead zone.
+    // The history JoyShockMapper keeps per stick is cleared when the action is released.
+    //
+    // STICK_POWER is StickPower, applied to the magnitude after the app's own output curve. The vertical speeds
+    // are VerticalScale (STICK_SENS y / x) for the stick-like term and MouselikeVerticalScale (MOUSELIKE_FACTOR
+    // y / x, VerticalScale when unset) for edge push and the mouse-like term. Fractions of a count are carried to
+    // the next poll, as JoyShockMapper's moveMouse does.
     public class StickHybridAim : StickMapAction
     {
         public class PropertyKeyStrings
@@ -38,10 +50,13 @@ namespace DS4MapperTest.StickActions
             public const string DEGREES_PER_SECOND = "DegreesPerSecond";
             public const string VERTICAL_SCALE = "VerticalScale";
             public const string MOUSELIKE_FACTOR = "MouselikeFactor";
+            public const string MOUSELIKE_VERTICAL_SCALE = "MouselikeVerticalScale";
             public const string EDGE_PUSH_ENABLED = "EdgePushEnabled";
             public const string RETURN_DEADZONE_ENABLED = "ReturnDeadzoneEnabled";
             public const string RETURN_DEADZONE_ANGLE = "ReturnDeadzoneAngle";
             public const string RETURN_DEADZONE_CUTOFF_ANGLE = "ReturnDeadzoneCutoffAngle";
+            public const string UNITS = "Units";
+            public const string STICK_POWER = "StickPower";
         }
 
         private HashSet<string> fullPropertySet = new HashSet<string>()
@@ -53,10 +68,13 @@ namespace DS4MapperTest.StickActions
             PropertyKeyStrings.DEGREES_PER_SECOND,
             PropertyKeyStrings.VERTICAL_SCALE,
             PropertyKeyStrings.MOUSELIKE_FACTOR,
+            PropertyKeyStrings.MOUSELIKE_VERTICAL_SCALE,
             PropertyKeyStrings.EDGE_PUSH_ENABLED,
             PropertyKeyStrings.RETURN_DEADZONE_ENABLED,
             PropertyKeyStrings.RETURN_DEADZONE_ANGLE,
             PropertyKeyStrings.RETURN_DEADZONE_CUTOFF_ANGLE,
+            PropertyKeyStrings.UNITS,
+            PropertyKeyStrings.STICK_POWER,
         };
 
         public const string ACTION_TYPE_NAME = "StickHybridAimAction";
@@ -72,6 +90,8 @@ namespace DS4MapperTest.StickActions
         public const double MaxMouselikeFactor = 3600.0;
         public const double DefaultReturnDeadzoneAngle = 45.0;
         public const double DefaultReturnDeadzoneCutoffAngle = 90.0;
+        public const double DefaultStickPower = 1.0;
+        public const double MaxStickPower = 10.0;
 
         // JoyShockMapper's own outer deadzone default (its setting is a margin of
         // 0.1 subtracted from 1.0). Leaving this at 1.0 would put the "pegged at
@@ -85,24 +105,28 @@ namespace DS4MapperTest.StickActions
 
         private double degreesPerSecond = DefaultDegreesPerSecond;
         private double mouselikeFactor = DefaultMouselikeFactor;
+        private double? mouselikeVerticalScale;
         private bool edgePushEnabled = true;
         private bool returnDeadzoneEnabled = true;
         private double returnDeadzoneAngle = DefaultReturnDeadzoneAngle;
         private double returnDeadzoneCutoffAngle = DefaultReturnDeadzoneCutoffAngle;
+        private HybridAimUnits units = HybridAimUnits.Degrees;
+        private double stickPower = DefaultStickPower;
 
         // Per-frame carry-over state (mirrors JoyShockMapper's Stick struct).
-        private double prevRawX = 0.0, prevRawY = 0.0;
-        private double edgePushAmount = 0.0;
-        private double smallestMagnitude = 0.0;
+        private float edgePushAmount = 0.0f;
+        private float smallestMagnitude = 0.0f;
         private int smoothingCounter = 0;
-        private double[] previousVelocitiesX = new double[SMOOTHING_STEPS];
-        private double[] previousVelocitiesY = new double[SMOOTHING_STEPS];
-        private double[] previousOutputX = new double[SMOOTHING_STEPS];
-        private double[] previousOutputY = new double[SMOOTHING_STEPS];
-        private double[] previousOutputRadial = new double[SMOOTHING_STEPS];
+        private float[] previousVelocitiesX = new float[SMOOTHING_STEPS];
+        private float[] previousVelocitiesY = new float[SMOOTHING_STEPS];
+        private float[] previousOutputX = new float[SMOOTHING_STEPS];
+        private float[] previousOutputY = new float[SMOOTHING_STEPS];
+        private float[] previousOutputRadial = new float[SMOOTHING_STEPS];
 
-        private double xMotion;
-        private double yMotion;
+        // The counts not sent yet (JoyShockMapper's moveMouse accumulator).
+        private float remainderX, remainderY;
+        private int xMotion;
+        private int yMotion;
 
         public StickDeadZone DeadMod { get => deadMod; }
 
@@ -112,8 +136,8 @@ namespace DS4MapperTest.StickActions
             set => motion.OutputCurve = value;
         }
 
-        // Camera rotation speed at full stick deflection for the turn-rate half of
-        // the mode. Same units and calibration path as StickMouse.DegreesPerSecond.
+        // The stick-like speed at full deflection: degrees a second (Degrees), or JoyShockMapper's STICK_SENS
+        // (Counts: STICK_SENS / 2 counts a second).
         public double DegreesPerSecond
         {
             get => degreesPerSecond;
@@ -122,18 +146,15 @@ namespace DS4MapperTest.StickActions
                 : DefaultDegreesPerSecond;
         }
 
-        // Vertical speed relative to horizontal. Scales the Y component of every
-        // term, which is how JoyShockMapper's separate X/Y STICK_SENS and
-        // MOUSELIKE_FACTOR pairs are expressed here.
+        // The vertical stick-like speed relative to the horizontal (STICK_SENS y / x).
         public double VerticalScale
         {
             get => motion.VerticalScale;
             set => motion.VerticalScale = value;
         }
 
-        // Degrees of camera rotation per 1.0 of stick deflection travel: how far
-        // the camera turns when the stick itself is moved, independent of how long
-        // it is held there (JoyShockMapper's MOUSELIKE_FACTOR).
+        // How far the stick's own movement turns: degrees (Degrees) or counts (Counts, MOUSELIKE_FACTOR) for a
+        // travel from the centre to the edge.
         public double MouselikeFactor
         {
             get => mouselikeFactor;
@@ -141,6 +162,18 @@ namespace DS4MapperTest.StickActions
                 ? Math.Clamp(value, 0.0, MaxMouselikeFactor)
                 : DefaultMouselikeFactor;
         }
+
+        // The vertical mouse-like and edge push speed relative to the horizontal (MOUSELIKE_FACTOR y / x); null
+        // uses VerticalScale.
+        public double? MouselikeVerticalScale
+        {
+            get => mouselikeVerticalScale;
+            set => mouselikeVerticalScale = value is double scale && double.IsFinite(scale)
+                ? Math.Clamp(scale, 0.0, MaxVerticalScale)
+                : (double?)null;
+        }
+
+        public double EffectiveMouselikeVerticalScale => mouselikeVerticalScale ?? motion.VerticalScale;
 
         public bool EdgePushEnabled { get => edgePushEnabled; set => edgePushEnabled = value; }
         public bool ReturnDeadzoneEnabled { get => returnDeadzoneEnabled; set => returnDeadzoneEnabled = value; }
@@ -155,6 +188,20 @@ namespace DS4MapperTest.StickActions
         {
             get => returnDeadzoneCutoffAngle;
             set => returnDeadzoneCutoffAngle = Math.Clamp(value, 0.0, 180.0);
+        }
+
+        public HybridAimUnits Units
+        {
+            get => units;
+            set => units = Enum.IsDefined(typeof(HybridAimUnits), value) ? value : HybridAimUnits.Degrees;
+        }
+
+        // JoyShockMapper's STICK_POWER: the magnitude is raised to this power (1 is linear, 0 is full speed as soon
+        // as the stick leaves the dead zone).
+        public double StickPower
+        {
+            get => stickPower;
+            set => stickPower = double.IsFinite(value) ? Math.Clamp(value, 0.0, MaxStickPower) : DefaultStickPower;
         }
 
         public StickHybridAim()
@@ -183,40 +230,36 @@ namespace DS4MapperTest.StickActions
             motion = new MouseMotionSettings(parentAction.motion);
             degreesPerSecond = parentAction.degreesPerSecond;
             mouselikeFactor = parentAction.mouselikeFactor;
+            mouselikeVerticalScale = parentAction.mouselikeVerticalScale;
             edgePushEnabled = parentAction.edgePushEnabled;
             returnDeadzoneEnabled = parentAction.returnDeadzoneEnabled;
             returnDeadzoneAngle = parentAction.returnDeadzoneAngle;
             returnDeadzoneCutoffAngle = parentAction.returnDeadzoneCutoffAngle;
+            units = parentAction.units;
+            stickPower = parentAction.stickPower;
         }
 
-        // JoyShockMapper's radial() helper: signed projection of vector (vX,vY)
-        // onto the direction of (x,y).
-        //
-        // JoyShockMapper guards this with "x != 0 && y != 0", which makes it return
-        // 0 for any stick position sitting exactly on an axis. The projection is
-        // perfectly well defined there, and a straight horizontal or vertical push
-        // is the most common aiming motion there is, so guarding on the vector's
-        // length instead keeps edge push and the return deadzone alive for it.
-        private static double Radial(double vX, double vY, double x, double y)
+        // JoyShockMapper's radial() (JoyShock.cpp 13-19): the signed projection of (vX, vY) on the direction of
+        // (x, y), and 0 when the stick is exactly on an axis.
+        private static float Radial(float vX, float vY, float x, float y)
         {
-            double length = Math.Sqrt(x * x + y * y);
-            if (length > 0.0)
+            if (x != 0.0f && y != 0.0f)
             {
-                return (vX * x + vY * y) / length;
+                return (vX * x + vY * y) / MathF.Sqrt(x * x + y * y);
             }
 
-            return 0.0;
+            return 0.0f;
         }
 
-        // JoyShockMapper's angleBasedDeadzone() helper.
-        private static double AngleBasedDeadzone(double theta, double returnDeadzone, double returnDeadzoneCutoff)
+        // JoyShockMapper's angleBasedDeadzone() (JoyShock.cpp 21-28), unclamped. NaN compares false: 0.
+        private static float AngleBasedDeadzone(float theta, float returnDeadzone, float returnDeadzoneCutoff)
         {
             if (theta <= returnDeadzoneCutoff)
             {
                 return (theta - returnDeadzone) / returnDeadzoneCutoff;
             }
 
-            return 0.0;
+            return 0.0f;
         }
 
         private static double ApplyCurveScalar(StickOutCurve.Curve curve, double value)
@@ -230,57 +273,67 @@ namespace DS4MapperTest.StickActions
             return curved;
         }
 
+        // The magnitude after the output curve and STICK_POWER (pow(magnitude, STICK_POWER) in JoyShockMapper).
+        private float Shape(float magnitude) => motion.OutputCurve == StickOutCurve.Curve.Linear
+            ? MathF.Pow(magnitude, (float)stickPower)
+            : MathF.Pow((float)ApplyCurveScalar(motion.OutputCurve, magnitude), (float)stickPower);
+
+        // An axis value as a fraction of its half range, as JoyShockMapper's stick values are.
+        private static float Raw(int value, StickDefinition.StickAxisData axis)
+        {
+            int direction = value - axis.mid;
+            int extent = (direction >= 0 ? axis.max : axis.min) - axis.mid;
+            return extent != 0 ? (float)(direction / (double)Math.Abs(extent)) : 0.0f;
+        }
+
+        // In single precision, as JoyShockMapper works: the return dead zone's arccosine of a direction straight back to
+        // the centre lands on either side of -1 by rounding, and JoyShockMapper's NaN there (a fully active dead zone)
+        // only reproduces in the same precision.
         public override void Prepare(Mapper mapper, int axisXVal, int axisYVal,
             bool alterState = true)
         {
             active = false;
             activeEvent = false;
 
-            int axisXMid = stickDefinition.xAxis.mid, axisYMid = stickDefinition.yAxis.mid;
-            int axisXDir = axisXVal - axisXMid, axisYDir = axisYVal - axisYMid;
-            bool xNegative = axisXDir < 0;
-            bool yNegative = axisYDir < 0;
-            int maxDirX = (!xNegative ? stickDefinition.xAxis.max : stickDefinition.xAxis.min) - axisXMid;
-            int maxDirY = (!yNegative ? stickDefinition.yAxis.max : stickDefinition.yAxis.min) - axisYMid;
+            float rawX = Raw(axisXVal, stickDefinition.xAxis);
+            float rawY = Raw(axisYVal, stickDefinition.yAxis);
+            (int previousX, int previousY) = mapper.PreviousStickAxes;
+            float rawLastX = Raw(previousX, stickDefinition.xAxis);
+            float rawLastY = Raw(previousY, stickDefinition.yAxis);
 
-            double rawX = maxDirX != 0 ? axisXDir / (double)maxDirX : 0.0;
-            double rawY = maxDirY != 0 ? axisYDir / (double)maxDirY : 0.0;
+            float innerDeadzone = (float)deadMod.DeadZone;
+            float outerDeadzone = (float)deadMod.MaxZone;
 
-            double innerDeadzone = deadMod.DeadZone;
-            double outerDeadzone = deadMod.MaxZone;
-
-            double deflection = Math.Sqrt(rawX * rawX + rawY * rawY);
-            double previousDeflection = Math.Sqrt(prevRawX * prevRawX + prevRawY * prevRawY);
-            double angle = Math.Atan2(-rawY, rawX);
-
-            double velocityX = rawX - prevRawX;
-            double velocityY = -(rawY - prevRawY);
-            double velocityRadial = Radial(velocityX, velocityY, rawX, -rawY);
-
-            double magnitude = 0.0;
+            float velocityX = rawX - rawLastX;
+            float velocityY = -rawY + rawLastY;
+            float velocityRadial = Radial(velocityX, velocityY, rawX, -rawY);
+            float deflection = MathF.Sqrt(rawX * rawX + rawY * rawY);
+            float previousDeflection = MathF.Sqrt(rawLastX * rawLastX + rawLastY * rawLastY);
+            float magnitude = 0.0f;
+            float angle = MathF.Atan2(-rawY, rawX);
             bool inDeadzone;
 
             if (deflection > innerDeadzone)
             {
                 inDeadzone = false;
-                magnitude = outerDeadzone > innerDeadzone
-                    ? (deflection - innerDeadzone) / (outerDeadzone - innerDeadzone)
-                    : 1.0;
+                magnitude = (deflection - innerDeadzone) / (outerDeadzone - innerDeadzone);
 
                 if (deflection > outerDeadzone)
                 {
-                    if (velocityRadial > 0.0)
+                    // Clip the outward radial velocity.
+                    if (velocityRadial > 0.0f)
                     {
-                        double dot = velocityX * Math.Sin(angle) + velocityY * -Math.Cos(angle);
-                        velocityX = dot * Math.Sin(angle);
-                        velocityY = dot * -Math.Cos(angle);
+                        float dot = velocityX * MathF.Sin(angle) + velocityY * -MathF.Cos(angle);
+                        velocityX = dot * MathF.Sin(angle);
+                        velocityY = dot * -MathF.Cos(angle);
                     }
 
-                    magnitude = 1.0;
+                    magnitude = 1.0f;
 
+                    // Entering the edge.
                     if (previousDeflection <= outerDeadzone)
                     {
-                        double averageVelocityX = 0.0, averageVelocityY = 0.0;
+                        float averageVelocityX = 0.0f, averageVelocityY = 0.0f;
                         int steps = 0;
                         int counter = smoothingCounter;
                         while (steps < SMOOTHING_STEPS)
@@ -295,14 +348,14 @@ namespace DS4MapperTest.StickActions
                         {
                             edgePushAmount *= smallestMagnitude;
                             edgePushAmount += Radial(averageVelocityX, averageVelocityY, rawX, -rawY) / steps;
-                            smallestMagnitude = 1.0;
+                            smallestMagnitude = 1.0f;
                         }
                     }
                 }
             }
             else
             {
-                edgePushAmount = 0.0;
+                edgePushAmount = 0.0f;
                 inDeadzone = true;
             }
 
@@ -311,37 +364,33 @@ namespace DS4MapperTest.StickActions
                 smallestMagnitude = magnitude;
             }
 
-            // Both halves of the mode are authored in degrees and converted here
-            // through the profile's angle calibration, so a given setting turns the
-            // camera by the same real amount whatever the game's sensitivity is.
-            double countsPer360 = mapper.ActionProfile.CalibCounts;
-            double countsPerDegree = countsPer360 > 0.0 ? countsPer360 / 360.0 : 0.0;
+            // The speeds as counts. Counts: JoyShockMapper's own numbers. Degrees: through the angle calibration.
+            double countsPerUnit = 1.0;
+            if (units == HybridAimUnits.Degrees)
+            {
+                double countsPer360 = mapper.ActionProfile.CalibCounts;
+                countsPerUnit = countsPer360 > 0.0 ? countsPer360 / 360.0 : 0.0;
+            }
 
-            double timeDelta = mapper.CurrentLatency;
-            timeDelta = timeDelta - (mapper.remainderCutoff(timeDelta * 10000.0, 1.0) / 10000.0);
+            float turnX = (float)(degreesPerSecond * countsPerUnit);
+            float turnY = (float)(degreesPerSecond * motion.VerticalScale * countsPerUnit);
+            float mouselikeX = (float)(mouselikeFactor * countsPerUnit);
+            float mouselikeY = (float)(mouselikeFactor * EffectiveMouselikeVerticalScale * countsPerUnit);
 
-            // Turn-rate term: speed proportional to how far the stick is pushed,
-            // aimed along the stick's own angle so it agrees with the two
-            // stick-delta terms below on diagonals. The output curve stands in for
-            // JoyShockMapper's STICK_POWER exponent.
-            double curvedMagnitude = ApplyCurveScalar(motion.OutputCurve, magnitude);
-            double turnCounts = degreesPerSecond * countsPerDegree * timeDelta * curvedMagnitude;
-            double outX = turnCounts * Math.Cos(angle);
-            double outY = turnCounts * Math.Sin(angle);
+            double latency = mapper.CurrentLatency;
+            float deltaTime = (float)(latency - (mapper.remainderCutoff(latency * 10000.0, 1.0) / 10000.0));
 
-            // Edge-push (sustained motion while pegged at the outer deadzone) and
-            // mouselike (direct stick-delta-as-mouse-delta) terms.
-            double mouselikeCounts = mouselikeFactor * countsPerDegree;
-            double curvedSmallestMag = ApplyCurveScalar(motion.OutputCurve, smallestMagnitude);
-            outX += mouselikeCounts * curvedSmallestMag * Math.Cos(angle) * edgePushAmount;
-            outY += mouselikeCounts * curvedSmallestMag * Math.Sin(angle) * edgePushAmount;
-            outX += mouselikeCounts * velocityX;
-            outY += mouselikeCounts * velocityY;
-
-            // Applied before the smoothing history is recorded so the return
-            // deadzone measures the angles of the output that is actually emitted,
-            // matching how JoyShockMapper's per-axis sensitivity pairs behave.
-            outY *= motion.VerticalScale;
+            // JoyShockMapper: sticklikeFactor / 2 * pow(magnitude, STICK_POWER) * cos(angle) * deltaTime. The app's
+            // degrees are a speed in full (no halving).
+            float half = units == HybridAimUnits.Counts ? 2f : 1f;
+            float shaped = Shape(magnitude);
+            float outX = turnX / half * shaped * MathF.Cos(angle) * deltaTime;
+            float outY = turnY / half * shaped * MathF.Sin(angle) * deltaTime;
+            float shapedSmallest = Shape(smallestMagnitude);
+            outX += mouselikeX * shapedSmallest * MathF.Cos(angle) * edgePushAmount;
+            outY += mouselikeY * shapedSmallest * MathF.Sin(angle) * edgePushAmount;
+            outX += mouselikeX * velocityX;
+            outY += mouselikeY * velocityY;
 
             smoothingCounter = smoothingCounter < SMOOTHING_STEPS - 1 ? smoothingCounter + 1 : 0;
             previousVelocitiesX[smoothingCounter] = velocityX;
@@ -352,81 +401,86 @@ namespace DS4MapperTest.StickActions
 
             if (returnDeadzoneEnabled)
             {
-                double averageOutputX = 0.0, averageOutputY = 0.0;
+                // 0 means the dead zone is fully active, 1 the output unaltered.
+                float averageOutputX = 0.0f, averageOutputY = 0.0f;
                 for (int i = 0; i < SMOOTHING_STEPS; i++)
                 {
                     averageOutputX += previousOutputX[i];
                     averageOutputY += previousOutputY[i];
                 }
 
-                double averageOutput = Math.Sqrt(averageOutputX * averageOutputX + averageOutputY * averageOutputY) / SMOOTHING_STEPS;
+                float averageOutput = MathF.Sqrt(averageOutputX * averageOutputX + averageOutputY * averageOutputY) / SMOOTHING_STEPS;
                 averageOutputX /= SMOOTHING_STEPS;
                 averageOutputY /= SMOOTHING_STEPS;
 
-                double averageOutputRadial = 0.0;
+                float averageOutputRadial = 0.0f;
                 for (int i = 0; i < SMOOTHING_STEPS; i++)
                 {
                     averageOutputRadial += previousOutputRadial[i];
                 }
+
                 averageOutputRadial /= SMOOTHING_STEPS;
 
-                double returnDeadzoneAngleRad = returnDeadzoneAngle / 180.0 * Math.PI;
-                double returnDeadzoneCutoffRad = returnDeadzoneCutoffAngle / 180.0 * Math.PI;
+                float returnDeadzone1 = 1.0f;
+                float returningDeadzone = (float)((float)returnDeadzoneAngle / 180f * Math.PI);
+                float returningCutoff = (float)((float)returnDeadzoneCutoffAngle / 180f * Math.PI);
 
-                // JoyShockMapper's own return-deadzone angle geometry is flagged
-                // "STILL WRONG" in its source comments. We keep the same shape
-                // and intent but guard the trig against divide-by-zero/NaN and
-                // clamp the resulting damping factor to [0,1] so a fragile edge
-                // case can't flip the output's sign or amplify it.
-                double returnDeadzone1 = 1.0;
-                if (averageOutputRadial < 0.0 && averageOutput > 0.0 && previousDeflection > 0.0)
+                if (averageOutputRadial < 0.0f)
                 {
-                    double cosVal = (averageOutputX * prevRawX + averageOutputY * -prevRawY) / (averageOutput * previousDeflection);
-                    cosVal = Math.Clamp(cosVal, -1.0, 1.0);
-                    double angleOutputToCenter = Math.Abs(Math.PI - Math.Acos(cosVal));
-                    returnDeadzone1 = AngleBasedDeadzone(angleOutputToCenter, returnDeadzoneAngleRad, returnDeadzoneCutoffRad);
+                    float angleOutputToCenter = (float)Math.Abs(Math.PI - MathF.Acos(
+                        (averageOutputX * rawLastX + averageOutputY * -rawLastY) / (averageOutput * previousDeflection)));
+                    returnDeadzone1 = AngleBasedDeadzone(angleOutputToCenter, returningDeadzone, returningCutoff);
                 }
 
-                double returnDeadzone2 = 1.0;
+                float returnDeadzone2 = 1.0f;
                 if (inDeadzone)
                 {
-                    if (averageOutputRadial < 0.0 && averageOutput > 0.0)
+                    if (averageOutputRadial < 0.0f)
                     {
-                        double angleEquivalent = Math.Abs(prevRawX * averageOutputY + prevRawY * averageOutputX) / averageOutput;
-                        returnDeadzone2 = AngleBasedDeadzone(angleEquivalent, returnDeadzoneAngleRad, returnDeadzoneCutoffRad);
+                        // Inward: a dead zone from the tangent of the concentric circle.
+                        float angleEquivalent = MathF.Abs(rawLastX * averageOutputY + -rawLastY * -averageOutputX) / averageOutput;
+                        returnDeadzone2 = AngleBasedDeadzone(angleEquivalent, returningDeadzone, returningCutoff);
                     }
-                    else if (innerDeadzone > 0.0)
+                    else
                     {
-                        double ratio = Math.Clamp(previousDeflection / innerDeadzone, -1.0, 1.0);
-                        double angleEquivalent = Math.Asin(ratio);
-                        returnDeadzone2 = AngleBasedDeadzone(angleEquivalent, returnDeadzoneAngleRad, returnDeadzoneCutoffRad);
+                        // Otherwise from the distance to the centre.
+                        float angleEquivalent = MathF.Asin(previousDeflection / innerDeadzone);
+                        returnDeadzone2 = AngleBasedDeadzone(angleEquivalent, returningDeadzone, returningCutoff);
                     }
                 }
 
-                double returnDeadzoneFactor = Math.Clamp(Math.Min(returnDeadzone1, returnDeadzone2), 0.0, 1.0);
-                outX *= returnDeadzoneFactor;
-                outY *= returnDeadzoneFactor;
-                if (returnDeadzoneFactor == 0.0)
+                // std::min({ a, b }): the first unless the second is smaller.
+                float returnDeadzone = returnDeadzone2 < returnDeadzone1 ? returnDeadzone2 : returnDeadzone1;
+                outX *= returnDeadzone;
+                outY *= returnDeadzone;
+                if (returnDeadzone == 0.0f)
                 {
-                    edgePushAmount = 0.0;
+                    edgePushAmount = 0.0f;
                 }
             }
 
-            prevRawX = rawX;
-            prevRawY = rawY;
+            // moveMouse: add, send the whole counts (towards zero), keep the rest.
+            if (float.IsFinite(outX)) remainderX += outX;
+            if (float.IsFinite(outY)) remainderY += outY;
+            xMotion = (int)remainderX;
+            yMotion = (int)remainderY;
+            remainderX -= xMotion;
+            remainderY -= yMotion;
 
-            xMotion = outX;
-            yMotion = outY;
-
-            active = outX != 0.0 || outY != 0.0;
+            active = xMotion != 0 || yMotion != 0;
             activeEvent = active;
         }
 
         public override void Event(Mapper mapper)
         {
-            mapper.SetRouteRelativeMouseMotion(MouseOutputRoute.JoystickMouse, xMotion, yMotion);
-            mapper.SetRouteRelativeMouseSync(MouseOutputRoute.JoystickMouse, true);
-            active = xMotion != 0.0 || yMotion != 0.0;
+            if (xMotion != 0 || yMotion != 0)
+            {
+                mapper.AddRouteRelativeMouseMotion(MouseOutputRoute.JoystickMouse, xMotion / mapper.OsMouseSpeedDivisor, yMotion / mapper.OsMouseSpeedDivisor);
+                mapper.SetRouteRelativeMouseSync(MouseOutputRoute.JoystickMouse, true);
+            }
+
+            xMotion = yMotion = 0;
+            active = false;
             activeEvent = false;
         }
 
@@ -446,10 +500,10 @@ namespace DS4MapperTest.StickActions
 
         private void ResetMotionState()
         {
-            xMotion = yMotion = 0.0;
-            prevRawX = prevRawY = 0.0;
-            edgePushAmount = 0.0;
-            smallestMagnitude = 0.0;
+            xMotion = yMotion = 0;
+            remainderX = remainderY = 0.0f;
+            edgePushAmount = 0.0f;
+            smallestMagnitude = 0.0f;
             smoothingCounter = 0;
             Array.Clear(previousVelocitiesX, 0, SMOOTHING_STEPS);
             Array.Clear(previousVelocitiesY, 0, SMOOTHING_STEPS);
@@ -535,6 +589,9 @@ namespace DS4MapperTest.StickActions
                 case PropertyKeyStrings.MOUSELIKE_FACTOR:
                     mouselikeFactor = tempHybridAction.mouselikeFactor;
                     break;
+                case PropertyKeyStrings.MOUSELIKE_VERTICAL_SCALE:
+                    mouselikeVerticalScale = tempHybridAction.mouselikeVerticalScale;
+                    break;
                 case PropertyKeyStrings.EDGE_PUSH_ENABLED:
                     edgePushEnabled = tempHybridAction.edgePushEnabled;
                     break;
@@ -546,6 +603,12 @@ namespace DS4MapperTest.StickActions
                     break;
                 case PropertyKeyStrings.RETURN_DEADZONE_CUTOFF_ANGLE:
                     returnDeadzoneCutoffAngle = tempHybridAction.returnDeadzoneCutoffAngle;
+                    break;
+                case PropertyKeyStrings.UNITS:
+                    units = tempHybridAction.units;
+                    break;
+                case PropertyKeyStrings.STICK_POWER:
+                    stickPower = tempHybridAction.stickPower;
                     break;
                 default:
                     break;

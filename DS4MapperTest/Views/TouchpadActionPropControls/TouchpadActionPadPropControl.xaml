@@ -507,35 +507,6 @@
                         <ColumnDefinition Width="*"/>
                     </Grid.ColumnDefinitions>
                     <TextBlock Grid.Column="0"
-                               Text="Dead Zone Type"
-                               Style="{StaticResource JsmccLabelText}"/>
-                    <ComboBox Grid.Column="1"
-                              ItemsSource="{Binding DeadZoneModesChoices}"
-                              DisplayMemberPath="DisplayName"
-                              SelectedValuePath="ChoiceValue"
-                              SelectedValue="{Binding DeadZoneType}"
-                              Width="220"
-                              HorizontalAlignment="Left">
-                        <ComboBox.Style>
-                            <Style TargetType="ComboBox" BasedOn="{StaticResource JsmccComboBoxStyle}">
-                                <Style.Triggers>
-                                    <DataTrigger Binding="{Binding HighlightDeadZoneType}" Value="False">
-                                        <Setter Property="Opacity" Value="0.7"/>
-                                    </DataTrigger>
-                                </Style.Triggers>
-                            </Style>
-                        </ComboBox.Style>
-                    </ComboBox>
-                </Grid>
-            </Border>
-
-            <Border Style="{StaticResource JsmccSettingRowBorder}">
-                <Grid>
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="160"/>
-                        <ColumnDefinition Width="*"/>
-                    </Grid.ColumnDefinitions>
-                    <TextBlock Grid.Column="0"
                                Text="Dead Zone"
                                Style="{StaticResource JsmccLabelText}"/>
                     <TextBox Grid.Column="1"

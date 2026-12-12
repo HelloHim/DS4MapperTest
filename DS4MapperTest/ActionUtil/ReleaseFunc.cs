@@ -66,38 +66,82 @@ namespace DS4MapperTest.ActionUtil
             {
                 // Source released. Fire exactly once if a genuine earlier press armed us;
                 // otherwise this is a neutral/startup report or an already-consumed cycle.
-                if (armed)
+                if (DecideAtRelease(stateData))
                 {
-                    armed = false;
-
-                    // stateData.elapsed is restarted by ButtonAction on the press's rising
-                    // edge, so at release time it holds the full hold duration - no separate
-                    // timer needed here. "Longer than" the configured value suppresses the
-                    // fire; exactly at or under it still fires normally.
-                    bool heldTooLong = maxHoldTimeEnabled &&
-                        stateData.elapsed.ElapsedMilliseconds > maxHoldTimeMs;
-
-                    if (heldTooLong)
-                    {
-                        active = false;
-                    }
-                    else if (toggleEnabled)
-                    {
-                        ApplyToggleFiring();
-                    }
-                    else
-                    {
-                        active = true;
-                        outputActive = true;
-                        finished = false;
-                        delayTimer.Restart();
-                    }
+                    FireDeferred();
                 }
                 else
                 {
                     active = false;
                 }
             }
+        }
+
+        private bool deferredFire;
+
+        // Decides at the release whether this press fires, without sending anything yet. A
+        // tap next to a Double Press is decided at the release but sent only when the double
+        // press window has passed (JoyShockMapper's DblPressNoPressTap); ButtonAction then
+        // calls FireDeferred, or CancelDeferred when a double press takes the second press.
+        public bool DecideAtRelease(ActionFuncStateData stateData)
+        {
+            if (!armed)
+            {
+                return false;
+            }
+
+            armed = false;
+
+            // stateData.elapsed is restarted by ButtonAction on the press's rising
+            // edge, so at release time it holds the full hold duration - no separate
+            // timer needed here. "Longer than" the configured value suppresses the
+            // fire; exactly at or under it still fires normally.
+            bool heldTooLong = maxHoldTimeEnabled &&
+                stateData.elapsed.ElapsedMilliseconds > maxHoldTimeMs;
+            deferredFire = !heldTooLong;
+            return deferredFire;
+        }
+
+        public void FireDeferred()
+        {
+            if (!deferredFire)
+            {
+                return;
+            }
+
+            deferredFire = false;
+            if (toggleEnabled)
+            {
+                ApplyToggleFiring();
+            }
+            else
+            {
+                active = true;
+                outputActive = true;
+                finished = false;
+                delayTimer.Restart();
+            }
+        }
+
+        public void CancelDeferred()
+        {
+            deferredFire = false;
+        }
+
+        // The press was claimed by another func: this release must not fire. Unlike Release,
+        // it keeps a toggle that is on.
+        public void Disarm()
+        {
+            armed = false;
+        }
+
+        public override bool IsToggledOn => toggleEnabled && inToggleState;
+
+        public override void ClearToggle()
+        {
+            inToggleState = false;
+            active = false;
+            outputActive = false;
         }
 
         private void ApplyToggleFiring()
@@ -141,6 +185,7 @@ namespace DS4MapperTest.ActionUtil
         {
             bool wasPendingRelease = active && !finished;
             armed = false;
+            deferredFire = false;
             inToggleState = false;
             active = false;
             outputActive = false;

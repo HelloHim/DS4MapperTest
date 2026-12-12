@@ -147,7 +147,7 @@ namespace DS4MapperUnitTests
         // Compiles a blank universal profile into a UniversalMapper that is never registered
         // with BackendManager and never fed snapshots, so the classic editor's stick panels
         // can be driven without a controller.
-        private sealed class OfflineEditorFixture : IDisposable
+        internal sealed class OfflineEditorFixture : IDisposable
         {
             private const string OfflineBackendId = "offline-stick-settings-test";
 

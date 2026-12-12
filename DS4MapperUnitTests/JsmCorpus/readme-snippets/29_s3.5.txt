@@ -1,0 +1,7 @@
+# Left stick moves
+LLEFT = A
+LRIGHT = D
+LUP = W
+LDOWN = S
+LEFT_RING_MODE = INNER
+LRING = LALT # Walk

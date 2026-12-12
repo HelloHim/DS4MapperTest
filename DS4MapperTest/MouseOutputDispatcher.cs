@@ -527,7 +527,18 @@ namespace DS4MapperTest
 
     internal sealed class MouseOutputViiperManager : IDisposable
     {
+        // Creating a device waits on the native USB/IP attach, which takes about
+        // two seconds even when it succeeds. SyncDevices runs on every flush, so
+        // a device that cannot be created used to be retried on every mapping
+        // tick, holding the dispatcher lock for two seconds at a time. Output
+        // and the UI both queue behind that lock, which looked like the whole
+        // app locking up with any held input left stuck down.
+        internal static readonly TimeSpan CreateRetryDelay = TimeSpan.FromSeconds(10);
+
         private readonly Dictionary<MouseOutputDestination, MouseOutputViiperMouseDevice> devices;
+        private readonly Dictionary<MouseOutputDestination, long> nextCreateAttemptMs =
+            new Dictionary<MouseOutputDestination, long>();
+        private readonly Func<long> clockMs;
         private nuint serverHandle;
 
         /// <summary>
@@ -545,7 +556,13 @@ namespace DS4MapperTest
         }
 
         public MouseOutputViiperManager(IMouseOutputNativeViiperApi nativeApi)
+            : this(nativeApi, () => Environment.TickCount64)
         {
+        }
+
+        internal MouseOutputViiperManager(IMouseOutputNativeViiperApi nativeApi, Func<long> clockMs)
+        {
+            this.clockMs = clockMs;
             devices = new Dictionary<MouseOutputDestination, MouseOutputViiperMouseDevice>
             {
                 [MouseOutputDestination.ViiperMouse1] =
@@ -588,12 +605,31 @@ namespace DS4MapperTest
                 {
                     if (serverHandle != 0 && !device.IsAvailable)
                     {
-                        device.TryCreate(serverHandle);
+                        long now = clockMs();
+                        if (nextCreateAttemptMs.TryGetValue(destination, out long retryAt) &&
+                            now < retryAt)
+                        {
+                            continue;
+                        }
+
+                        if (device.TryCreate(serverHandle))
+                        {
+                            nextCreateAttemptMs.Remove(destination);
+                        }
+                        else
+                        {
+                            nextCreateAttemptMs[destination] =
+                                now + (long)CreateRetryDelay.TotalMilliseconds;
+                        }
                     }
                 }
-                else if (device.IsAvailable)
+                else
                 {
-                    device.Dispose();
+                    nextCreateAttemptMs.Remove(destination);
+                    if (device.IsAvailable)
+                    {
+                        device.Dispose();
+                    }
                 }
             }
         }
@@ -988,7 +1024,17 @@ namespace DS4MapperTest
 
             if (!success)
             {
-                state.CurrentButtons = 0;
+                // A destination that has gone away takes its held buttons with it,
+                // and they are pressed again if it returns. One that is still
+                // available failed part way through, so CurrentButtons has to keep
+                // recording what it was last told: a press may already have been
+                // sent, and zeroing it made the later release look like a change
+                // from nothing to nothing, leaving the button held in Windows.
+                if (!backend.IsAvailable)
+                {
+                    state.CurrentButtons = 0;
+                }
+
                 state.PendingRelativeX = 0;
                 state.PendingRelativeY = 0;
                 state.PendingWheel = 0;

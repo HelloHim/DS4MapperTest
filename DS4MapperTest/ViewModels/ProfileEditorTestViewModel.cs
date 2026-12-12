@@ -58,10 +58,25 @@ namespace DS4MapperTest.ViewModels
 
         private bool suppressDirtyTracking;
         private bool refreshingDirtyState;
+        private bool externalDirty;
         private string savedProfileFingerprint;
 
-        public bool IsProfileDirty => tempProfile != null && !string.Equals(
+        public bool IsProfileDirty => tempProfile != null && (externalDirty || HasClassicEdits);
+
+        // Edited in this editor since it was opened or last saved; ExternalDirty is not counted.
+        public bool HasClassicEdits => tempProfile != null && !string.Equals(
             savedProfileFingerprint, CreateProfileFingerprint(), StringComparison.Ordinal);
+
+        public bool ExternalDirty
+        {
+            get => externalDirty;
+            set
+            {
+                if (externalDirty == value) return;
+                externalDirty = value;
+                RefreshProfileDirtyState();
+            }
+        }
 
         public bool SupportsLightbar =>
             mapper?.DeviceType == InputDeviceType.DS4 ||
@@ -96,6 +111,7 @@ namespace DS4MapperTest.ViewModels
         {
             if (tempProfile == null) return;
             savedProfileFingerprint = CreateProfileFingerprint();
+            externalDirty = false;
             RefreshProfileDirtyState();
         }
 
@@ -605,6 +621,246 @@ namespace DS4MapperTest.ViewModels
             }
         }
 
+        // CALIBRATE_TRIGGERS: the DualSense trigger calibration of JoyShockMapper, run from the settings card. It needs a DualSense.
+        public bool CanCalibrateTriggers => mapper?.DeviceType == InputDeviceType.DualSense;
+
+        private string triggerCalibrationStatus = string.Empty;
+        public string TriggerCalibrationStatus
+        {
+            get => triggerCalibrationStatus;
+            private set
+            {
+                if (triggerCalibrationStatus == value) return;
+                triggerCalibrationStatus = value;
+                RaisePropertyChanged(nameof(TriggerCalibrationStatus));
+            }
+        }
+
+        public bool CalibratingTriggers => mapper != null && mapper.TriggerCalibrationActive;
+
+        public void StartTriggerCalibration()
+        {
+            if (!CanCalibrateTriggers) return;
+            mapper.StartTriggerCalibration();
+            TriggerCalibrationStatus = "Starting the trigger calibration...";
+            RaisePropertyChanged(nameof(CalibratingTriggers));
+        }
+
+        public void StopTriggerCalibration()
+        {
+            mapper?.StopTriggerCalibration();
+            RaisePropertyChanged(nameof(CalibratingTriggers));
+        }
+
+        private void Mapper_TriggerCalibrationChanged(object sender, TriggerCalibrationEventArgs e)
+        {
+            System.Windows.Application.Current?.Dispatcher.BeginInvoke(new Action(() =>
+            {
+                TriggerCalibrationStatus = e.Message;
+                if (e.Completed)
+                {
+                    // The mapper stored the result in the profile; the card shows it.
+                    foreach (JsmProfileSettingRow row in JsmProfileSettings) row.Refresh();
+                    MarkProfileDirty();
+                }
+
+                RaisePropertyChanged(nameof(CalibratingTriggers));
+            }));
+        }
+
+        // The profile wide JoyShockMapper settings that have no other page (the stick axes and rings, the touchpad, the motion stick, the
+        // wind and angle-to stick modes, the adaptive triggers), as rows of one card.
+        private List<JsmProfileSettingRow> jsmProfileSettings;
+        public IReadOnlyList<JsmProfileSettingRow> JsmProfileSettings =>
+            jsmProfileSettings ?? (jsmProfileSettings = JsmProfileSettingRow.All(() => tempProfile, JsmProfileSettingChanged));
+
+        // The settings no page has taken yet (the Other page's card lists these until each has its page). Grows smaller as pages are done.
+        public IReadOnlyList<JsmProfileSettingRow> UnplacedJsmSettings
+        {
+            get
+            {
+                HashSet<string> placed = new HashSet<string>(
+                    LeftStickJsmSettings.Concat(RightStickJsmSettings).Concat(StickShapeJsmSettings).Concat(MotionStickJsmSettings)
+                        .Concat(TouchpadJsmSettings).Concat(TouchGridJsmSettings).Concat(TouchStickJsmSettings)
+                        .Concat(GyroBehaviourJsmSettings).Concat(TriggerJsmSettings).Select(row => row.PropertyName));
+                return JsmProfileSettings.Where(row => !placed.Contains(row.PropertyName)).ToList();
+            }
+        }
+
+        // The rows of the named Profile properties, in that order: how each page picks the JoyShockMapper settings that belong on it.
+        public IReadOnlyList<JsmProfileSettingRow> JsmSettings(params string[] propertyNames) =>
+            propertyNames.Select(name => JsmProfileSettings.First(row => row.PropertyName == name)).ToList();
+
+        // The Sticks page: each stick's axes and ring, the shared stick shapes, and the motion stick.
+        public IReadOnlyList<JsmProfileSettingRow> LeftStickJsmSettings => JsmSettings(
+            nameof(Profile.LeftStickInvertX), nameof(Profile.LeftStickInvertY), nameof(Profile.LeftStickRingMode));
+        public IReadOnlyList<JsmProfileSettingRow> RightStickJsmSettings => JsmSettings(
+            nameof(Profile.RightStickInvertX), nameof(Profile.RightStickInvertY), nameof(Profile.RightStickRingMode));
+        public IReadOnlyList<JsmProfileSettingRow> StickShapeJsmSettings => JsmSettings(
+            nameof(Profile.AngleToAxisDeadZoneInner), nameof(Profile.AngleToAxisDeadZoneOuter), nameof(Profile.WindStickRange),
+            nameof(Profile.WindStickPower), nameof(Profile.UnwindRate));
+        public IReadOnlyList<JsmProfileSettingRow> MotionStickJsmSettings => JsmSettings(
+            nameof(Profile.MotionStickMode), nameof(Profile.MotionRingMode), nameof(Profile.MotionStickInvertX), nameof(Profile.MotionStickInvertY),
+            nameof(Profile.MotionDeadZoneInner), nameof(Profile.MotionDeadZoneOuter), nameof(Profile.LeanThreshold));
+
+        // Gyro & Sensitivity: how the controller is held and the OS pointer speed. The Triggers tab: the adaptive triggers.
+        public IReadOnlyList<JsmProfileSettingRow> GyroBehaviourJsmSettings => JsmSettings(
+            nameof(Profile.ControllerOrientation), nameof(Profile.CounterOsMouseSpeed));
+        public IReadOnlyList<JsmProfileSettingRow> TriggerJsmSettings => JsmSettings(
+            nameof(Profile.AdaptiveTrigger), nameof(Profile.LeftTriggerOffset), nameof(Profile.LeftTriggerRange),
+            nameof(Profile.RightTriggerOffset), nameof(Profile.RightTriggerRange));
+
+        // The Touchpad page: the touchpad as a mouse, the touch grid and the touch stick.
+        public IReadOnlyList<JsmProfileSettingRow> TouchpadJsmSettings => JsmSettings(
+            nameof(Profile.TouchpadMode), nameof(Profile.TouchpadSensX), nameof(Profile.TouchpadSensY), nameof(Profile.TouchpadDualStageMode));
+        public IReadOnlyList<JsmProfileSettingRow> TouchGridJsmSettings => JsmSettings(
+            nameof(Profile.TouchGridSizeX), nameof(Profile.TouchGridSizeY));
+        public IReadOnlyList<JsmProfileSettingRow> TouchStickJsmSettings => JsmSettings(
+            nameof(Profile.TouchStickMode), nameof(Profile.TouchRingMode), nameof(Profile.TouchStickInvertX), nameof(Profile.TouchStickInvertY),
+            nameof(Profile.TouchStickRadius), nameof(Profile.TouchDeadZoneInner));
+
+        // A mouse mode of the motion stick or the touch stick needs the stick action that holds its speed; any other mode needs none.
+        private void JsmProfileSettingChanged()
+        {
+            JsmVirtualStickActions.Sync(tempProfile, JsmVirtualStickActions.MotionBindingId, tempProfile.MotionStickMode.ToString());
+            JsmVirtualStickActions.Sync(tempProfile, JsmVirtualStickActions.TouchBindingId, tempProfile.TouchStickMode.ToString());
+            RaisePropertyChanged(nameof(VirtualStickSettings));
+            MarkProfileDirty();
+        }
+
+        // The Mode Shifts page: the profile's mode shifts (settings that change while a button is held).
+        private ModeShiftsViewModel modeShiftsPage;
+        public ModeShiftsViewModel ModeShifts => modeShiftsPage ?? (modeShiftsPage = NewModeShiftsPage());
+
+        private ModeShiftsViewModel NewModeShiftsPage()
+        {
+            void Watch(GyroBindingItemsTest item) => item.PropertyChanged += (sender, e) =>
+            {
+                if (e.PropertyName == nameof(GyroBindingItemsTest.MappedAction)) modeShiftsPage?.Refresh();
+            };
+            foreach (GyroBindingItemsTest item in gyroBindings) Watch(item);
+            gyroBindings.CollectionChanged += (sender, e) =>
+            {
+                if (e.NewItems != null) foreach (GyroBindingItemsTest item in e.NewItems) Watch(item);
+                modeShiftsPage?.Refresh();
+            };
+            return new ModeShiftsViewModel(() => tempProfile, MarkProfileDirty, GyroSensitivityHost,
+                code => mapper?.ActionTriggerItems.FirstOrDefault(item => item.Code == code)?.DisplayName);
+        }
+
+        // The gyro mouse's settings, which hold the gyro sensitivity a held button changes (null without a gyro mouse). Made again when the gyro
+        // action is another one.
+        private GyroActionPropViewModels.GyroMouseActionPropViewModel gyroSensitivityHost;
+        private GyroMapAction gyroSensitivityAction;
+
+        private GyroActionPropViewModels.GyroMouseActionPropViewModel GyroSensitivityHost()
+        {
+            GyroBindingItemsTest item = gyroBindings.FirstOrDefault(binding => binding.IsGyroMouseAction);
+            if (item == null)
+            {
+                gyroSensitivityHost = null;
+                gyroSensitivityAction = null;
+                return null;
+            }
+
+            if (!ReferenceEquals(item.MappedAction, gyroSensitivityAction))
+            {
+                PopulateMapperEditActionRefs(item.Mapper);
+                gyroSensitivityAction = item.MappedAction;
+                gyroSensitivityHost = new GyroActionPropViewModels.GyroMouseActionPropViewModel(item.Mapper, item.MappedAction);
+            }
+
+            return gyroSensitivityHost;
+        }
+
+        // The numbers of the stick actions behind the mouse modes of the motion stick and the touch stick (speed, flick time and so on).
+        public IReadOnlyList<JsmVirtualStickSettingRow> VirtualStickSettings
+        {
+            get
+            {
+                List<JsmVirtualStickSettingRow> rows = new List<JsmVirtualStickSettingRow>();
+                ActionLayer layer = tempProfile?.ActionSets.Count > 0 ? tempProfile.ActionSets[0].DefaultActionLayer : null;
+                if (layer == null) return rows;
+                if (layer.stickActionDict.TryGetValue(JsmVirtualStickActions.MotionBindingId, out StickMapAction motion)) rows.AddRange(JsmVirtualStickSettingRow.For(motion, "Motion stick", MarkProfileDirty));
+                if (layer.stickActionDict.TryGetValue(JsmVirtualStickActions.TouchBindingId, out StickMapAction touch)) rows.AddRange(JsmVirtualStickSettingRow.For(touch, "Touch stick", MarkProfileDirty));
+                return rows;
+            }
+        }
+
+        // JoyShockMapper's virtual stick settings (VIRTUAL_STICK_CALIBRATION, LEFT_/RIGHT_STICK_UNDEADZONE_INNER,
+        // _UNDEADZONE_OUTER, _UNPOWER, _VIRTUAL_SCALE): they shape the Joysticks with JoyShockMapper output on and
+        // the gyro mouse when it drives a virtual stick. The ranges are JoyShockMapper's filters.
+        private MapperUtil.JsmVirtualStickSettings VirtualSticks => tempProfile.OutputGamepadSettings.VirtualSticks;
+
+        private void SetVirtualStickValue(double current, double value, Action<double> set, string name)
+        {
+            if (!double.IsFinite(value) || current == value) return;
+            set(value);
+            RaisePropertyChanged(name);
+            MarkProfileDirty();
+        }
+
+        public double VirtualStickCalibration
+        {
+            get => VirtualSticks.Calibration;
+            set => SetVirtualStickValue(VirtualSticks.Calibration, value, v => VirtualSticks.Calibration = v, nameof(VirtualStickCalibration));
+        }
+
+        public double LeftStickUndeadzoneInner
+        {
+            get => VirtualSticks.Left.UndeadzoneInner;
+            set => SetVirtualStickValue(VirtualSticks.Left.UndeadzoneInner, Math.Clamp(value, 0.0, 1.0), v => VirtualSticks.Left.UndeadzoneInner = v, nameof(LeftStickUndeadzoneInner));
+        }
+
+        public double LeftStickUndeadzoneOuter
+        {
+            get => VirtualSticks.Left.UndeadzoneOuter;
+            set => SetVirtualStickValue(VirtualSticks.Left.UndeadzoneOuter, Math.Clamp(value, 0.0, 1.0), v => VirtualSticks.Left.UndeadzoneOuter = v, nameof(LeftStickUndeadzoneOuter));
+        }
+
+        public double LeftStickUnpower
+        {
+            get => VirtualSticks.Left.Unpower;
+            set => SetVirtualStickValue(VirtualSticks.Left.Unpower, value, v => VirtualSticks.Left.Unpower = v, nameof(LeftStickUnpower));
+        }
+
+        public double LeftStickVirtualScale
+        {
+            get => VirtualSticks.Left.VirtualScale;
+            set => SetVirtualStickValue(VirtualSticks.Left.VirtualScale, value, v => VirtualSticks.Left.VirtualScale = v, nameof(LeftStickVirtualScale));
+        }
+
+        public double RightStickUndeadzoneInner
+        {
+            get => VirtualSticks.Right.UndeadzoneInner;
+            set => SetVirtualStickValue(VirtualSticks.Right.UndeadzoneInner, Math.Clamp(value, 0.0, 1.0), v => VirtualSticks.Right.UndeadzoneInner = v, nameof(RightStickUndeadzoneInner));
+        }
+
+        public double RightStickUndeadzoneOuter
+        {
+            get => VirtualSticks.Right.UndeadzoneOuter;
+            set => SetVirtualStickValue(VirtualSticks.Right.UndeadzoneOuter, Math.Clamp(value, 0.0, 1.0), v => VirtualSticks.Right.UndeadzoneOuter = v, nameof(RightStickUndeadzoneOuter));
+        }
+
+        public double RightStickUnpower
+        {
+            get => VirtualSticks.Right.Unpower;
+            set => SetVirtualStickValue(VirtualSticks.Right.Unpower, value, v => VirtualSticks.Right.Unpower = v, nameof(RightStickUnpower));
+        }
+
+        public double RightStickVirtualScale
+        {
+            get => VirtualSticks.Right.VirtualScale;
+            set => SetVirtualStickValue(VirtualSticks.Right.VirtualScale, value, v => VirtualSticks.Right.VirtualScale = v, nameof(RightStickVirtualScale));
+        }
+
+        // Why the game's rumble cannot reach the connected controller (empty when it can): shown under the vibration option.
+        public string VibrationLimitation => mapper is Universal.Mapping.UniversalMapper universal && universal.RumbleLimitation != null
+            ? "The game's rumble cannot reach this controller: " + universal.RumbleLimitation + "."
+            : string.Empty;
+
+        public bool HasVibrationLimitation => VibrationLimitation.Length > 0;
+
         public bool ForceFeedbackEnabled
         {
             get => tempProfile.OutputGamepadSettings.ForceFeedbackEnabled;
@@ -816,6 +1072,7 @@ namespace DS4MapperTest.ViewModels
             tempProfile.DirtyChanged += TempProfile_DirtyChanged;
             RefreshProfileDirtyState();
             mapper.ProfileEditCommitted += Mapper_ProfileEditCommitted;
+            mapper.TriggerCalibrationChanged += Mapper_TriggerCalibrationChanged;
             CurrentLightbarModeChanged += ProfileEditorTestViewModel_CurrentLightbarModeChanged;
 
             // Editor controls for the binding shown by default (numeric spinners,
@@ -1511,18 +1768,14 @@ namespace DS4MapperTest.ViewModels
             string unavailableMessage = null)
         {
             BindingItemsTest item = null;
-            foreach (string alias in aliases)
+            string chosenAlias = SelectPreferredAlias(
+                aliases,
+                alias => claimedBindings != null && claimedBindings.Contains(alias),
+                alias => buttonBindingsIndexDict.ContainsKey(alias),
+                alias => LegacyBindingSupportedByController(alias));
+            if (chosenAlias != null)
             {
-                if (claimedBindings != null && claimedBindings.Contains(alias))
-                {
-                    continue;
-                }
-
-                if (buttonBindingsIndexDict.TryGetValue(alias, out int index))
-                {
-                    item = buttonBindings[index];
-                    break;
-                }
+                item = buttonBindings[buttonBindingsIndexDict[chosenAlias]];
             }
 
             if (item != null)
@@ -1606,6 +1859,39 @@ namespace DS4MapperTest.ViewModels
         private bool ControllerSupportsUniversalInput(UniversalInputId inputId)
         {
             return (mapper as UniversalMapper)?.Controller.Capabilities.Supports(inputId) == true;
+        }
+
+        // Picks which binding a card such as "Share / View" edits. The alias list runs across
+        // every controller family, so the first alias that exists is often an input this
+        // controller does not have: a DualShock 4 Share button is View, but Capture comes
+        // earlier in the list, so the card edited Capture and the binding never fired. Prefer
+        // the first alias whose input the controller reports, and only fall back to the first
+        // alias that exists when none is known to be supported.
+        internal static string SelectPreferredAlias(IEnumerable<string> aliases,
+            Func<string, bool> isClaimed, Func<string, bool> exists, Func<string, bool?> isSupported)
+        {
+            string firstAvailable = null;
+            foreach (string alias in aliases)
+            {
+                if (isClaimed(alias) || !exists(alias)) continue;
+
+                firstAvailable ??= alias;
+                if (isSupported(alias) == true) return alias;
+            }
+
+            return firstAvailable;
+        }
+
+        // Null when the controller's capabilities are unknown or the alias is not an input.
+        private bool? LegacyBindingSupportedByController(string legacyBindingId)
+        {
+            if (mapper is not UniversalMapper universalMapper ||
+                !UniversalLegacyBindingMap.TryGetUniversalInput(legacyBindingId, out UniversalInputId inputId))
+            {
+                return null;
+            }
+
+            return universalMapper.Controller.Capabilities.Supports(inputId);
         }
 
         private static readonly HashSet<string> PressureCapableClickBindingNames =
@@ -2756,6 +3042,8 @@ namespace DS4MapperTest.ViewModels
             physicalControllerVisibility?.Dispose();
             tempProfile.DirtyChanged -= TempProfile_DirtyChanged;
             mapper.ProfileEditCommitted -= Mapper_ProfileEditCommitted;
+            mapper.TriggerCalibrationChanged -= Mapper_TriggerCalibrationChanged;
+            if (mapper.TriggerCalibrationActive) mapper.StopTriggerCalibration();
         }
     }
 

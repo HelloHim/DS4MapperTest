@@ -182,6 +182,8 @@ namespace DS4MapperTest
                 serializer.PopulateFunc();
                 buttonAction.ActionFuncs.Add(serializer.ActionFunc);
             }
+
+            ButtonAction.MigrateLegacyInterruptable(buttonAction.ActionFuncs);
         }
 
         public override void PostPopulateMap(ActionSet tempSet,
@@ -560,7 +562,7 @@ namespace DS4MapperTest
         {
             private TriggerTranslate triggerAction;
 
-            [JsonConverter(typeof(StringEnumConverter))]
+            [JsonConverter(typeof(JoypadActionCodeConverter))]
             public JoypadActionCodes OutputTrigger
             {
                 get => triggerAction.OutputData.JoypadCode;
@@ -908,7 +910,7 @@ namespace DS4MapperTest
             }
             public event EventHandler AntiDeadZoneChanged;
 
-            [JsonConverter(typeof(StringEnumConverter))]
+            [JsonConverter(typeof(DualStageModeConverter))]
             public TriggerDualStageAction.DualStageMode DualStageMode
             {
                 get => triggerDualAction.TriggerStateMode;
@@ -920,12 +922,13 @@ namespace DS4MapperTest
             }
             public event EventHandler DualStageModeChanged;
 
-            public int HipFireDelay
+            [JsonConverter(typeof(TriggerSkipDelayConverter))]
+            public double HipFireDelay
             {
-                get => triggerDualAction.HipFireMS;
+                get => triggerDualAction.TriggerSkipDelay;
                 set
                 {
-                    triggerDualAction.HipFireMS = value;
+                    triggerDualAction.TriggerSkipDelay = value;
                     HipFireDelayChanged?.Invoke(this, EventArgs.Empty);
                 }
             }
@@ -972,6 +975,21 @@ namespace DS4MapperTest
             public bool ShouldSerializeFullPullHapticsIntensity()
             {
                 return triggerDualAction.ChangedProperties.Contains(TriggerDualStageAction.PropertyKeyStrings.FULL_PULL_HAPTICS_INTENSITY);
+            }
+
+            public bool HairTrigger
+            {
+                get => triggerDualAction.HairTrigger;
+                set
+                {
+                    triggerDualAction.HairTrigger = value;
+                    triggerDualAction.ChangedProperties.Add(TriggerDualStageAction.PropertyKeyStrings.HAIR_TRIGGER);
+                }
+            }
+
+            public bool ShouldSerializeHairTrigger()
+            {
+                return triggerDualAction.HairTrigger || triggerDualAction.ChangedProperties.Contains(TriggerDualStageAction.PropertyKeyStrings.HAIR_TRIGGER);
             }
 
             public TriggerDualStageSettings(TriggerDualStageAction action)
@@ -1093,7 +1111,7 @@ namespace DS4MapperTest
 
         private void Settings_HipFireDelayChanged(object sender, EventArgs e)
         {
-            triggerDualAction.ChangedProperties.Add(TriggerDualStageAction.PropertyKeyStrings.HIPFIRE_DELAY);
+            triggerDualAction.ChangedProperties.Add(TriggerDualStageAction.PropertyKeyStrings.TRIGGER_SKIP_DELAY);
         }
 
         private void Settings_DualStageModeChanged(object sender, EventArgs e)
@@ -1193,7 +1211,7 @@ namespace DS4MapperTest
         {
             private TouchpadPressureDualStageAction touchDualAction;
 
-            [JsonConverter(typeof(StringEnumConverter))]
+            [JsonConverter(typeof(DualStageModeConverter))]
             public TriggerDualStageAction.DualStageMode ActivationStyle
             {
                 get => touchDualAction.ActivationStyle;
@@ -1458,6 +1476,21 @@ namespace DS4MapperTest
                 }
             }
             public event EventHandler DeadZoneChanged;
+
+            public bool HairTrigger
+            {
+                get => _action.HairTrigger;
+                set
+                {
+                    _action.HairTrigger = value;
+                    _action.ChangedProperties.Add(TriggerButtonAction.PropertyKeyStrings.HAIR_TRIGGER);
+                }
+            }
+
+            public bool ShouldSerializeHairTrigger()
+            {
+                return _action.HairTrigger || _action.ChangedProperties.Contains(TriggerButtonAction.PropertyKeyStrings.HAIR_TRIGGER);
+            }
 
             public TriggerButtonActionSettings(TriggerButtonAction action)
             {
@@ -2099,7 +2132,6 @@ namespace DS4MapperTest
             settings.DelayEnabledChanged += Settings_DelayEnabledChanged;
             settings.DelayTimeChanged += Settings_DelayTimeChanged;
 
-            settings.UseOuterRingChanged += Settings_UseOuterRingChanged;
             settings.UseAsOuterRingChanged += Settings_UseAsOuterRingChanged;
             settings.OuterRingDeadZoneChanged += Settings_OuterRingDeadZoneChanged;
             settings.OuterRingRangeChanged += Settings_OuterRingRangeChanged;
@@ -4783,7 +4815,6 @@ namespace DS4MapperTest
             settings.DeadZoneTypeChanged += Settings_DeadZoneTypeChanged;
             settings.ForceCenterChanged += Settings_ForceCenterChanged;
 
-            settings.UseOuterRingChanged += Settings_UseOuterRingChanged;
             settings.UseAsOuterRingChanged += Settings_UseAsOuterRingChanged;
             settings.OuterRingDeadZoneChanged += Settings_OuterRingDeadZoneChanged;
             settings.OuterRingRangeChanged += Settings_OuterRingRangeChanged;
@@ -5173,7 +5204,6 @@ namespace DS4MapperTest
             settings.MaxZoneChanged += Settings_MaxZoneChanged;
             settings.AntiReleaseChanged += Settings_AntiReleaseChanged;
             settings.UseAsOuterRingChanged += Settings_UseAsOuterRingChanged;
-            settings.UseOuterRingChanged += Settings_UseOuterRingChanged;
             settings.OuterRingDeadZoneChanged += Settings_OuterRingDeadZoneChanged;
             settings.OuterRingRangeChanged += Settings_OuterRingRangeChanged;
             settings.SnapToCenterOnReleaseChanged += Settings_SnapToCenterOnReleaseChanged;
@@ -6313,6 +6343,27 @@ namespace DS4MapperTest
                 return flickAction.ChangedProperties.Contains(StickFlickStick.PropertyKeyStrings.FLICK_THRESHOLD);
             }
 
+            // Unset means the flick ends at the flick threshold (the behaviour before this
+            // setting existed), so it is written only when it says something else.
+            public double ReleaseThreshold
+            {
+                get => flickAction.ReleaseThreshold;
+                set
+                {
+                    flickAction.ReleaseThreshold = value;
+                    ReleaseThresholdChanged?.Invoke(this, EventArgs.Empty);
+                }
+            }
+            public event EventHandler ReleaseThresholdChanged;
+
+            public bool ShouldSerializeReleaseThreshold()
+            {
+                return flickAction.HasReleaseThreshold &&
+                    (flickAction.ReleaseThreshold != flickAction.FlickThreshold ||
+                    (flickAction.ParentAction != null &&
+                    flickAction.ChangedProperties.Contains(StickFlickStick.PropertyKeyStrings.RELEASE_THRESHOLD)));
+            }
+
             public double FlickTime
             {
                 get => flickAction.FlickTime;
@@ -6439,6 +6490,25 @@ namespace DS4MapperTest
                 return flickAction.ChangedProperties.Contains(StickFlickStick.PropertyKeyStrings.SWEEP_SENSITIVITY);
             }
 
+            // JoyShockMapper's FLICK_STICK_OUTPUT. Mouse (the default) is not written.
+            [JsonConverter(typeof(StringEnumConverter))]
+            public FlickStickOutputMode OutputMode
+            {
+                get => flickAction.OutputMode;
+                set
+                {
+                    flickAction.OutputMode = value;
+                    OutputModeChanged?.Invoke(this, EventArgs.Empty);
+                }
+            }
+            public event EventHandler OutputModeChanged;
+
+            public bool ShouldSerializeOutputMode()
+            {
+                return flickAction.OutputMode != FlickStickOutputMode.Mouse ||
+                    flickAction.ChangedProperties.Contains(StickFlickStick.PropertyKeyStrings.OUTPUT_MODE) && flickAction.ParentAction != null;
+            }
+
             public double FrontAngleDeadzone
             {
                 get => flickAction.FrontAngleDeadzone;
@@ -6476,6 +6546,7 @@ namespace DS4MapperTest
             settings.SubModeChanged += Settings_SubModeChanged;
             settings.RealWorldCalibrationChanged += Settings_RealWorldCalibrationChanged;
             settings.FlickThresholdChanged += Settings_FlickThresholdChanged;
+            settings.ReleaseThresholdChanged += Settings_ReleaseThresholdChanged;
             settings.FlickTimeChanged += Settings_FlickTimeChanged;
             settings.FlickTimeExponentChanged += Settings_FlickTimeExponentChanged;
             settings.MinAngleThresholdChanged += Settings_MinAngleThresholdChanged;
@@ -6485,9 +6556,15 @@ namespace DS4MapperTest
             settings.AccelerationMultiplierChanged += Settings_AccelerationMultiplierChanged;
             settings.RotateSmoothOverrideChanged += Settings_RotateSmoothOverrideChanged;
             settings.SweepSensitivityChanged += Settings_SweepSensitivityChanged;
+            settings.OutputModeChanged += Settings_OutputModeChanged;
             settings.FrontAngleDeadzoneChanged += Settings_FrontAngleDeadzoneChanged;
             settings.SnapAngleChanged += Settings_SnapAngleChanged;
             settings.SnapStrengthChanged += Settings_SnapStrengthChanged;
+        }
+
+        private void Settings_ReleaseThresholdChanged(object sender, EventArgs e)
+        {
+            flickAction.ChangedProperties.Add(StickFlickStick.PropertyKeyStrings.RELEASE_THRESHOLD);
         }
 
         private void Settings_SnapAngleChanged(object sender, EventArgs e)
@@ -6574,6 +6651,11 @@ namespace DS4MapperTest
         private void Settings_SweepSensitivityChanged(object sender, EventArgs e)
         {
             flickAction.ChangedProperties.Add(StickFlickStick.PropertyKeyStrings.SWEEP_SENSITIVITY);
+        }
+
+        private void Settings_OutputModeChanged(object sender, EventArgs e)
+        {
+            flickAction.ChangedProperties.Add(StickFlickStick.PropertyKeyStrings.OUTPUT_MODE);
         }
 
         private void Settings_FrontAngleDeadzoneChanged(object sender, EventArgs e)
@@ -6730,53 +6812,48 @@ namespace DS4MapperTest
                 return padAction.ChangedProperties.Contains(StickPadAction.PropertyKeyStrings.DEAD_ZONE_TYPE);
             }
 
-            [JsonProperty("UseOuterRing")]
-            public bool UseOuterRing
-            {
-                get => padAction.UseRingButton;
-                set
-                {
-                    padAction.UseRingButton = value;
-                    UseOuterRingChanged?.Invoke(this, EventArgs.Empty);
-                }
-            }
-            public event EventHandler UseOuterRingChanged;
-            public bool ShouldSerializeUseOuterRing()
-            {
-                return padAction.ChangedProperties.Contains(StickPadAction.PropertyKeyStrings.USE_OUTER_RING);
-            }
-
+            // Ring zones. Each has an enable flag, a zone value (raw stick distance, like
+            // Dead Zone) and an invert flag. The bindings themselves are saved separately as
+            // OuterRingBinding and InnerRingBinding.
             [JsonProperty("OuterRingDeadZone")]
             public double OuterRingDeadZone
             {
                 get => padAction.OuterRingDeadZone;
-                set
-                {
-                    padAction.OuterRingDeadZone = value;
-                    OuterRingDeadZoneChanged?.Invoke(this, EventArgs.Empty);
-                }
+                set { padAction.OuterRingDeadZone = value; OuterRingDeadZoneChanged?.Invoke(this, EventArgs.Empty); }
             }
             public event EventHandler OuterRingDeadZoneChanged;
-            public bool ShouldSerializeOuterRingDeadZone()
-            {
-                return padAction.ChangedProperties.Contains(StickPadAction.PropertyKeyStrings.OUTER_RING_DEAD_ZONE);
-            }
+            public bool ShouldSerializeOuterRingDeadZone() =>
+                padAction.ChangedProperties.Contains(StickPadAction.PropertyKeyStrings.OUTER_RING_DEAD_ZONE);
 
-            [JsonProperty("UseAsOuterRing")]
-            public bool UseAsOuterRing
+            [JsonProperty("OuterRingInvert")]
+            public bool OuterRingInvert
             {
-                get => padAction.UseAsOuterRing;
-                set
-                {
-                    padAction.UseAsOuterRing = value;
-                    UseAsOuterRingChanged?.Invoke(this, EventArgs.Empty);
-                }
+                get => padAction.OuterRingInvert;
+                set { padAction.OuterRingInvert = value; OuterRingInvertChanged?.Invoke(this, EventArgs.Empty); }
             }
-            public event EventHandler UseAsOuterRingChanged;
-            public bool ShouldSerializeUseAsOuterRing()
+            public event EventHandler OuterRingInvertChanged;
+            public bool ShouldSerializeOuterRingInvert() =>
+                padAction.ChangedProperties.Contains(StickPadAction.PropertyKeyStrings.OUTER_RING_INVERT);
+
+            [JsonProperty("InnerRingDeadZone")]
+            public double InnerRingDeadZone
             {
-                return padAction.ChangedProperties.Contains(StickPadAction.PropertyKeyStrings.USE_AS_OUTER_RING);
+                get => padAction.InnerRingDeadZone;
+                set { padAction.InnerRingDeadZone = value; InnerRingDeadZoneChanged?.Invoke(this, EventArgs.Empty); }
             }
+            public event EventHandler InnerRingDeadZoneChanged;
+            public bool ShouldSerializeInnerRingDeadZone() =>
+                padAction.ChangedProperties.Contains(StickPadAction.PropertyKeyStrings.INNER_RING_DEAD_ZONE);
+
+            [JsonProperty("InnerRingInvert")]
+            public bool InnerRingInvert
+            {
+                get => padAction.InnerRingInvert;
+                set { padAction.InnerRingInvert = value; InnerRingInvertChanged?.Invoke(this, EventArgs.Empty); }
+            }
+            public event EventHandler InnerRingInvertChanged;
+            public bool ShouldSerializeInnerRingInvert() =>
+                padAction.ChangedProperties.Contains(StickPadAction.PropertyKeyStrings.INNER_RING_INVERT);
 
             public int Rotation
             {
@@ -7103,6 +7180,24 @@ namespace DS4MapperTest
             return stickPadAct.ChangedProperties.Contains(StickPadAction.PropertyKeyStrings.OUTER_RING_BUTTON);
         }
 
+        private StickPadDirBinding innerRingBinding;
+
+        [JsonProperty("InnerRingBinding")]
+        public StickPadDirBinding InnerRingBinding
+        {
+            get => innerRingBinding;
+            set
+            {
+                innerRingBinding = value;
+                InnerRingBindingChanged?.Invoke(this, EventArgs.Empty);
+            }
+        }
+        public event EventHandler InnerRingBindingChanged;
+        public bool ShouldSerializeInnerRingBinding()
+        {
+            return stickPadAct.ChangedProperties.Contains(StickPadAction.PropertyKeyStrings.INNER_RING_BUTTON);
+        }
+
         private StickPadActionSettings settings;
         public StickPadActionSettings Settings
         {
@@ -7128,9 +7223,11 @@ namespace DS4MapperTest
             settings.SeparateAxisDeadZonesChanged += Settings_SeparateAxisDeadZonesChanged;
             settings.DeadZoneXChanged += Settings_DeadZoneXChanged;
             settings.DeadZoneYChanged += Settings_DeadZoneYChanged;
-            settings.UseOuterRingChanged += Settings_UseOuterRingChanged;
             settings.OuterRingDeadZoneChanged += Settings_OuterRingDeadZoneChanged;
-            settings.UseAsOuterRingChanged += Settings_UseAsOuterRingChanged;
+            settings.OuterRingInvertChanged += Settings_OuterRingInvertChanged;
+            settings.InnerRingDeadZoneChanged += Settings_InnerRingDeadZoneChanged;
+            settings.InnerRingInvertChanged += Settings_InnerRingInvertChanged;
+            InnerRingBindingChanged += StickPadActionSerializer_InnerRingBindingChanged;
             settings.RotationChanged += Settings_RotationChanged;
             settings.DiagonalRangeChanged += Settings_DiagonalRangeChanged;
             settings.CounterMovementReleasePressEnabledChanged += Settings_CounterMovementReleasePressEnabledChanged;
@@ -7278,19 +7375,30 @@ namespace DS4MapperTest
             stickPadAct.ChangedProperties.Add(StickPadAction.PropertyKeyStrings.NAME);
         }
 
-        private void Settings_UseAsOuterRingChanged(object sender, EventArgs e)
+        private void Settings_OuterRingInvertChanged(object sender, EventArgs e)
         {
-            stickPadAct.ChangedProperties.Add(StickPadAction.PropertyKeyStrings.USE_AS_OUTER_RING);
+            stickPadAct.ChangedProperties.Add(StickPadAction.PropertyKeyStrings.OUTER_RING_INVERT);
         }
+
+        private void Settings_InnerRingDeadZoneChanged(object sender, EventArgs e)
+        {
+            stickPadAct.ChangedProperties.Add(StickPadAction.PropertyKeyStrings.INNER_RING_DEAD_ZONE);
+        }
+
+        private void Settings_InnerRingInvertChanged(object sender, EventArgs e)
+        {
+            stickPadAct.ChangedProperties.Add(StickPadAction.PropertyKeyStrings.INNER_RING_INVERT);
+        }
+
+        private void StickPadActionSerializer_InnerRingBindingChanged(object sender, EventArgs e)
+        {
+            stickPadAct.ChangedProperties.Add(StickPadAction.PropertyKeyStrings.INNER_RING_BUTTON);
+        }
+
 
         private void Settings_OuterRingDeadZoneChanged(object sender, EventArgs e)
         {
             stickPadAct.ChangedProperties.Add(StickPadAction.PropertyKeyStrings.OUTER_RING_DEAD_ZONE);
-        }
-
-        private void Settings_UseOuterRingChanged(object sender, EventArgs e)
-        {
-            stickPadAct.ChangedProperties.Add(StickPadAction.PropertyKeyStrings.USE_OUTER_RING);
         }
 
         private void StickPadActionSerializer_RingBindingChanged(object sender, EventArgs e)
@@ -7361,20 +7469,42 @@ namespace DS4MapperTest
                     });
             }
 
-            if (stickPadAct.RingButton != null)
+            ringBinding = CreateRingBinding(stickPadAct.OuterRingButton);
+            innerRingBinding = CreateRingBinding(stickPadAct.InnerRingButton);
+        }
+
+        private static StickPadDirBinding CreateRingBinding(AxisDirButton ringButton)
+        {
+            if (ringButton == null) return null;
+
+            StickPadDirBinding binding = new StickPadDirBinding();
+            binding.ActionDirName = ringButton.Name;
+            foreach (ActionFunc tempFunc in ringButton.ActionFuncs)
             {
-                ringBinding = new StickPadDirBinding();
-                ringBinding.ActionDirName = stickPadAct.RingButton.Name;
-                foreach (ActionFunc tempFunc in stickPadAct.RingButton.ActionFuncs)
+                ActionFuncSerializer tempSerializer =
+                    ActionFuncSerializerFactory.CreateSerializer(tempFunc);
+                if (tempSerializer != null)
                 {
-                    ActionFuncSerializer tempSerializer =
-                        ActionFuncSerializerFactory.CreateSerializer(tempFunc);
-                    if (tempSerializer != null)
-                    {
-                        ringBinding.ActionFuncSerializers.Add(tempSerializer);
-                    }
+                    binding.ActionFuncSerializers.Add(tempSerializer);
                 }
             }
+
+            return binding;
+        }
+
+        private void PopulateRingButton(StickPadDirBinding binding, AxisDirButton ringButton,
+            string propertyKey)
+        {
+            if (binding == null) return;
+
+            ringButton.Name = binding.ActionDirName;
+            foreach (ActionFuncSerializer serializer in binding.ActionFuncSerializers)
+            {
+                serializer.PopulateFunc();
+                ringButton.ActionFuncs.Add(serializer.ActionFunc);
+            }
+
+            stickPadAct.ChangedProperties.Add(propertyKey);
         }
 
         // Post-deserialize
@@ -7412,18 +7542,10 @@ namespace DS4MapperTest
                 }
             }
 
-            if (ringBinding != null)
-            {
-                stickPadAct.RingButton.Name = ringBinding.ActionDirName;
-                List<ActionFuncSerializer> tempSerializers = ringBinding.ActionFuncSerializers;
-                foreach (ActionFuncSerializer serializer in tempSerializers)
-                {
-                    serializer.PopulateFunc();
-                    stickPadAct.RingButton.ActionFuncs.Add(serializer.ActionFunc);
-                }
-
-                stickPadAct.ChangedProperties.Add(StickPadAction.PropertyKeyStrings.OUTER_RING_BUTTON);
-            }
+            PopulateRingButton(ringBinding, stickPadAct.OuterRingButton,
+                StickPadAction.PropertyKeyStrings.OUTER_RING_BUTTON);
+            PopulateRingButton(innerRingBinding, stickPadAct.InnerRingButton,
+                StickPadAction.PropertyKeyStrings.INNER_RING_BUTTON);
 
             MigrateLegacyCounterMovementReleasePressFields();
         }
@@ -8510,6 +8632,41 @@ namespace DS4MapperTest
             private StickMouse stickMouseAction;
             private DeltaAccelSettingsSerializer mouseDeltaSettingsSerializer;
 
+            // JoyShockMapper's STICK_POWER; written only when it is not 1 (linear).
+            public double StickPower
+            {
+                get => stickMouseAction.StickPower;
+                set
+                {
+                    stickMouseAction.StickPower = value;
+                    stickMouseAction.ChangedProperties.Add(StickMouse.PropertyKeyStrings.STICK_POWER);
+                }
+            }
+            public bool ShouldSerializeStickPower() => stickMouseAction.StickPower != StickMouse.DefaultStickPower;
+
+            // JoyShockMapper's STICK_ACCELERATION_RATE and STICK_ACCELERATION_CAP; written only when they are not the defaults.
+            public double StickAccelerationRate
+            {
+                get => stickMouseAction.StickAccelerationRate;
+                set
+                {
+                    stickMouseAction.StickAccelerationRate = value;
+                    stickMouseAction.ChangedProperties.Add(StickMouse.PropertyKeyStrings.STICK_ACCELERATION_RATE);
+                }
+            }
+            public bool ShouldSerializeStickAccelerationRate() => stickMouseAction.StickAccelerationRate != StickMouse.DefaultStickAccelerationRate;
+
+            public double StickAccelerationCap
+            {
+                get => stickMouseAction.StickAccelerationCap;
+                set
+                {
+                    stickMouseAction.StickAccelerationCap = value;
+                    stickMouseAction.ChangedProperties.Add(StickMouse.PropertyKeyStrings.STICK_ACCELERATION_CAP);
+                }
+            }
+            public bool ShouldSerializeStickAccelerationCap() => stickMouseAction.StickAccelerationCap != StickMouse.DefaultStickAccelerationCap;
+
             public double DegreesPerSecond
             {
                 get => stickMouseAction.DegreesPerSecond;
@@ -9029,6 +9186,44 @@ namespace DS4MapperTest
             }
             public event EventHandler ReturnDeadzoneCutoffAngleChanged;
 
+            // Degrees (the app's calibrated speeds, the default for profiles saved before Units existed) or
+            // Counts (JoyShockMapper's HYBRID_AIM numbers).
+            [JsonConverter(typeof(StringEnumConverter))]
+            public HybridAimUnits Units
+            {
+                get => hybridAimAction.Units;
+                set
+                {
+                    hybridAimAction.Units = value;
+                    UnitsChanged?.Invoke(this, EventArgs.Empty);
+                }
+            }
+            public event EventHandler UnitsChanged;
+
+            public double StickPower
+            {
+                get => hybridAimAction.StickPower;
+                set
+                {
+                    hybridAimAction.StickPower = value;
+                    StickPowerChanged?.Invoke(this, EventArgs.Empty);
+                }
+            }
+            public event EventHandler StickPowerChanged;
+            public bool ShouldSerializeStickPower() => hybridAimAction.StickPower != StickHybridAim.DefaultStickPower;
+
+            public double? MouselikeVerticalScale
+            {
+                get => hybridAimAction.MouselikeVerticalScale;
+                set
+                {
+                    hybridAimAction.MouselikeVerticalScale = value;
+                    MouselikeVerticalScaleChanged?.Invoke(this, EventArgs.Empty);
+                }
+            }
+            public event EventHandler MouselikeVerticalScaleChanged;
+            public bool ShouldSerializeMouselikeVerticalScale() => hybridAimAction.MouselikeVerticalScale != null;
+
             public StickHybridAimSettings(StickHybridAim hybridAimAction)
             {
                 this.hybridAimAction = hybridAimAction;
@@ -9057,6 +9252,9 @@ namespace DS4MapperTest
             settings.ReturnDeadzoneEnabledChanged += Settings_ReturnDeadzoneEnabledChanged;
             settings.ReturnDeadzoneAngleChanged += Settings_ReturnDeadzoneAngleChanged;
             settings.ReturnDeadzoneCutoffAngleChanged += Settings_ReturnDeadzoneCutoffAngleChanged;
+            settings.UnitsChanged += (sender, e) => hybridAimAction.ChangedProperties.Add(StickHybridAim.PropertyKeyStrings.UNITS);
+            settings.StickPowerChanged += (sender, e) => hybridAimAction.ChangedProperties.Add(StickHybridAim.PropertyKeyStrings.STICK_POWER);
+            settings.MouselikeVerticalScaleChanged += (sender, e) => hybridAimAction.ChangedProperties.Add(StickHybridAim.PropertyKeyStrings.MOUSELIKE_VERTICAL_SCALE);
         }
 
         public StickHybridAimActionSerializer(ActionLayer tempLayer, MapAction action) :
@@ -9132,16 +9330,54 @@ namespace DS4MapperTest
         {
             private StickMouseRing ringAction;
 
-            public double RingRadius
+            public double ScreenResolutionX
             {
-                get => ringAction.RingRadius;
+                get => ringAction.ScreenResolutionX;
                 set
                 {
-                    ringAction.RingRadius = value;
-                    RingRadiusChanged?.Invoke(this, EventArgs.Empty);
+                    ringAction.ScreenResolutionX = value;
+                    ScreenResolutionXChanged?.Invoke(this, EventArgs.Empty);
                 }
             }
-            public event EventHandler RingRadiusChanged;
+            public event EventHandler ScreenResolutionXChanged;
+
+            public double ScreenResolutionY
+            {
+                get => ringAction.ScreenResolutionY;
+                set
+                {
+                    ringAction.ScreenResolutionY = value;
+                    ScreenResolutionYChanged?.Invoke(this, EventArgs.Empty);
+                }
+            }
+            public event EventHandler ScreenResolutionYChanged;
+
+            public double RadiusPixels
+            {
+                get => ringAction.RadiusPixels;
+                set
+                {
+                    ringAction.RadiusPixels = value;
+                    RadiusPixelsChanged?.Invoke(this, EventArgs.Empty);
+                }
+            }
+            public event EventHandler RadiusPixelsChanged;
+
+            // Profiles saved before the radius was in pixels hold a fraction of the screen (read only). A
+            // RadiusPixels later in the same settings wins.
+            [JsonProperty("RingRadius")]
+            public double? LegacyRingRadius
+            {
+                get => null;
+                set
+                {
+                    if (value is double fraction && double.IsFinite(fraction))
+                    {
+                        RadiusPixels = Math.Floor(Math.Clamp(fraction, 0.0, 1.0) * StickMouseRing.LegacyScreenHeight);
+                    }
+                }
+            }
+            public bool ShouldSerializeLegacyRingRadius() => false;
 
             public double DeadZone
             {
@@ -9183,7 +9419,9 @@ namespace DS4MapperTest
             settings = new StickMouseRingSettings(ringAction);
 
             NameChanged += StickMouseRingActionSerializer_NameChanged;
-            settings.RingRadiusChanged += Settings_RingRadiusChanged;
+            settings.ScreenResolutionXChanged += (sender, e) => ringAction.ChangedProperties.Add(StickMouseRing.PropertyKeyStrings.SCREEN_RESOLUTION_X);
+            settings.ScreenResolutionYChanged += (sender, e) => ringAction.ChangedProperties.Add(StickMouseRing.PropertyKeyStrings.SCREEN_RESOLUTION_Y);
+            settings.RadiusPixelsChanged += (sender, e) => ringAction.ChangedProperties.Add(StickMouseRing.PropertyKeyStrings.RADIUS_PIXELS);
             settings.DeadZoneChanged += Settings_DeadZoneChanged;
             settings.MaxZoneChanged += Settings_MaxZoneChanged;
         }
@@ -9204,11 +9442,6 @@ namespace DS4MapperTest
             ringAction.ChangedProperties.Add(StickMouseRing.PropertyKeyStrings.NAME);
         }
 
-        private void Settings_RingRadiusChanged(object sender, EventArgs e)
-        {
-            ringAction.ChangedProperties.Add(StickMouseRing.PropertyKeyStrings.RING_RADIUS);
-        }
-
         private void Settings_DeadZoneChanged(object sender, EventArgs e)
         {
             ringAction.ChangedProperties.Add(StickMouseRing.PropertyKeyStrings.DEAD_ZONE);
@@ -9217,6 +9450,55 @@ namespace DS4MapperTest
         private void Settings_MaxZoneChanged(object sender, EventArgs e)
         {
             ringAction.ChangedProperties.Add(StickMouseRing.PropertyKeyStrings.MAX_ZONE);
+        }
+    }
+
+    public class StickMouseAreaActionSerializer : MapActionSerializer
+    {
+        public class StickMouseAreaSettings
+        {
+            private StickMouseArea areaAction;
+
+            public double RadiusPixels
+            {
+                get => areaAction.RadiusPixels;
+                set
+                {
+                    areaAction.RadiusPixels = value;
+                    RadiusPixelsChanged?.Invoke(this, EventArgs.Empty);
+                }
+            }
+            public event EventHandler RadiusPixelsChanged;
+
+            public StickMouseAreaSettings(StickMouseArea areaAction)
+            {
+                this.areaAction = areaAction;
+            }
+        }
+
+        private StickMouseArea areaAction = new StickMouseArea();
+
+        private StickMouseAreaSettings settings;
+        public StickMouseAreaSettings Settings { get => settings; set => settings = value; }
+
+        public StickMouseAreaActionSerializer() : base()
+        {
+            mapAction = areaAction;
+            settings = new StickMouseAreaSettings(areaAction);
+
+            NameChanged += (sender, e) => areaAction.ChangedProperties.Add(StickMouseArea.PropertyKeyStrings.NAME);
+            settings.RadiusPixelsChanged += (sender, e) => areaAction.ChangedProperties.Add(StickMouseArea.PropertyKeyStrings.RADIUS_PIXELS);
+        }
+
+        public StickMouseAreaActionSerializer(ActionLayer tempLayer, MapAction action) :
+            base(tempLayer, action)
+        {
+            if (action is StickMouseArea temp)
+            {
+                areaAction = temp;
+                mapAction = areaAction;
+                settings = new StickMouseAreaSettings(areaAction);
+            }
         }
     }
 
@@ -9435,6 +9717,53 @@ namespace DS4MapperTest
                 return stickTransAct.ChangedProperties.Contains(StickTranslate.PropertyKeyStrings.SQUARE_STICK_ROUNDNESS);
             }
 
+            // JoyShockMapper's virtual stick output (LEFT_STICK and RIGHT_STICK stick modes).
+            public bool JsmOutput
+            {
+                get => stickTransAct.JsmOutput;
+                set
+                {
+                    stickTransAct.JsmOutput = value;
+                    JsmOutputChanged?.Invoke(this, EventArgs.Empty);
+                }
+            }
+            public event EventHandler JsmOutputChanged;
+            public bool ShouldSerializeJsmOutput()
+            {
+                return stickTransAct.ChangedProperties.Contains(StickTranslate.PropertyKeyStrings.JSM_OUTPUT);
+            }
+
+            // JSM-CC's _ANGLE_TO_X, _ANGLE_TO_Y and _WIND_X stick modes.
+            public string JsmShape
+            {
+                get => stickTransAct.JsmShape.ToString();
+                set
+                {
+                    stickTransAct.JsmShape = Enum.TryParse(value, true, out JsmStickShape shape) && Enum.IsDefined(typeof(JsmStickShape), shape) ? shape : JsmStickShape.Stick;
+                    JsmShapeChanged?.Invoke(this, EventArgs.Empty);
+                }
+            }
+            public event EventHandler JsmShapeChanged;
+            public bool ShouldSerializeJsmShape()
+            {
+                return stickTransAct.ChangedProperties.Contains(StickTranslate.PropertyKeyStrings.JSM_SHAPE);
+            }
+
+            public double StickPower
+            {
+                get => stickTransAct.StickPower;
+                set
+                {
+                    stickTransAct.StickPower = double.IsFinite(value) ? Math.Clamp(value, 0.0, 10.0) : 1.0;
+                    StickPowerChanged?.Invoke(this, EventArgs.Empty);
+                }
+            }
+            public event EventHandler StickPowerChanged;
+            public bool ShouldSerializeStickPower()
+            {
+                return stickTransAct.ChangedProperties.Contains(StickTranslate.PropertyKeyStrings.STICK_POWER);
+            }
+
             public StickTranslateSettings(StickTranslate action)
             {
                 this.stickTransAct = action;
@@ -9476,6 +9805,14 @@ namespace DS4MapperTest
             settings.SquareStickEnabledChanged += Settings_SquareStickEnabledChanged;
             settings.SquareStickRoundnessChanged += Settings_SquareStickRoundnessChanged;
             settings.DeadZoneTypeChanged += Settings_DeadZoneTypeChanged;
+            settings.JsmOutputChanged += Settings_JsmOutputChanged;
+            settings.JsmShapeChanged += (sender, e) => stickTransAct.ChangedProperties.Add(StickTranslate.PropertyKeyStrings.JSM_SHAPE);
+            settings.StickPowerChanged += (sender, e) => stickTransAct.ChangedProperties.Add(StickTranslate.PropertyKeyStrings.STICK_POWER);
+        }
+
+        private void Settings_JsmOutputChanged(object sender, EventArgs e)
+        {
+            stickTransAct.ChangedProperties.Add(StickTranslate.PropertyKeyStrings.JSM_OUTPUT);
         }
 
         private void Settings_DeadZoneTypeChanged(object sender, EventArgs e)
@@ -9749,7 +10086,6 @@ namespace DS4MapperTest
             settings.DeadZoneChanged += Settings_DeadZoneChanged;
             settings.MaxZoneChanged += Settings_MaxZoneChanged;
             settings.UseAsOuterRingChanged += Settings_UseAsOuterRingChanged;
-            settings.UseOuterRingChanged += Settings_UseOuterRingChanged;
             settings.OuterRingDeadZoneChanged += Settings_OuterRingDeadZoneChanged;
             settings.SnapToCenterOnReleaseChanged += Settings_SnapToCenterOnReleaseChanged;
 
@@ -9907,6 +10243,43 @@ namespace DS4MapperTest
             {
                 return stickCircAct.ChangedProperties.Contains(StickCircular.PropertyKeyStrings.HAPTICS_INTENSITY);
             }
+
+            // Ticks (the app's) or JsmPulses (JoyShockMapper's SCROLL_WHEEL); written when not Ticks.
+            [JsonConverter(typeof(StringEnumConverter))]
+            public StickCircular.CircularOutputMode OutputMode
+            {
+                get => stickCircAct.OutputMode;
+                set
+                {
+                    stickCircAct.OutputMode = value;
+                    stickCircAct.ChangedProperties.Add(StickCircular.PropertyKeyStrings.OUTPUT_MODE);
+                }
+            }
+            public bool ShouldSerializeOutputMode() => stickCircAct.OutputMode != StickCircular.CircularOutputMode.Ticks;
+
+            // SCROLL_SENS, used by the pulses; written when not JoyShockMapper's 30.
+            public double DegreesPerPulse
+            {
+                get => stickCircAct.DegreesPerPulse;
+                set
+                {
+                    stickCircAct.DegreesPerPulse = value;
+                    stickCircAct.ChangedProperties.Add(StickCircular.PropertyKeyStrings.DEGREES_PER_PULSE);
+                }
+            }
+            public bool ShouldSerializeDegreesPerPulse() => stickCircAct.DegreesPerPulse != StickCircular.DefaultDegreesPerPulse;
+
+            // The dead zone the stick's angle is read past; written when not the app's 0.9.
+            public double DeadZone
+            {
+                get => stickCircAct.DeadMod.DeadZone;
+                set
+                {
+                    stickCircAct.DeadMod.DeadZone = Math.Clamp(value, 0.0, 1.0);
+                    stickCircAct.ChangedProperties.Add(StickCircular.PropertyKeyStrings.DEAD_ZONE);
+                }
+            }
+            public bool ShouldSerializeDeadZone() => stickCircAct.DeadMod.DeadZone != StickCircular.DEFAULT_DEADZONE;
 
             public StickCircularSettings(StickCircular action)
             {
@@ -10105,6 +10478,171 @@ namespace DS4MapperTest
                 return gyroMouseAction.ChangedProperties.Contains(GyroMouse.PropertyKeyStrings.VERTICAL_DEAD_ZONE);
             }
 
+            public double GyroSmoothTime
+            {
+                get => gyroMouseAction.mouseParams.gyroSmoothTime;
+                set
+                {
+                    gyroMouseAction.mouseParams.gyroSmoothTime = Math.Clamp(value, 0.0001, 10.0);
+                    GyroSmoothTimeChanged?.Invoke(this, EventArgs.Empty);
+                }
+            }
+            public event EventHandler GyroSmoothTimeChanged;
+            public bool ShouldSerializeGyroSmoothTime()
+            {
+                return gyroMouseAction.ChangedProperties.Contains(GyroMouse.PropertyKeyStrings.GYRO_SMOOTH_TIME);
+            }
+
+            public double GyroSmoothThreshold
+            {
+                get => gyroMouseAction.mouseParams.gyroSmoothThreshold;
+                set
+                {
+                    gyroMouseAction.mouseParams.gyroSmoothThreshold = Math.Clamp(value, 0.0, 1000.0);
+                    GyroSmoothThresholdChanged?.Invoke(this, EventArgs.Empty);
+                }
+            }
+            public event EventHandler GyroSmoothThresholdChanged;
+            public bool ShouldSerializeGyroSmoothThreshold()
+            {
+                return gyroMouseAction.ChangedProperties.Contains(GyroMouse.PropertyKeyStrings.GYRO_SMOOTH_THRESHOLD);
+            }
+
+            public double GyroCutoffSpeed
+            {
+                get => gyroMouseAction.mouseParams.gyroCutoffSpeed;
+                set
+                {
+                    gyroMouseAction.mouseParams.gyroCutoffSpeed = Math.Clamp(value, 0.0, 1000.0);
+                    GyroCutoffSpeedChanged?.Invoke(this, EventArgs.Empty);
+                }
+            }
+            public event EventHandler GyroCutoffSpeedChanged;
+            public bool ShouldSerializeGyroCutoffSpeed()
+            {
+                return gyroMouseAction.ChangedProperties.Contains(GyroMouse.PropertyKeyStrings.GYRO_CUTOFF_SPEED);
+            }
+
+            public double GyroCutoffRecovery
+            {
+                get => gyroMouseAction.mouseParams.gyroCutoffRecovery;
+                set
+                {
+                    gyroMouseAction.mouseParams.gyroCutoffRecovery = Math.Clamp(value, 0.0, 1000.0);
+                    GyroCutoffRecoveryChanged?.Invoke(this, EventArgs.Empty);
+                }
+            }
+            public event EventHandler GyroCutoffRecoveryChanged;
+            public bool ShouldSerializeGyroCutoffRecovery()
+            {
+                return gyroMouseAction.ChangedProperties.Contains(GyroMouse.PropertyKeyStrings.GYRO_CUTOFF_RECOVERY);
+            }
+
+            public bool GyroSmoothingDecay
+            {
+                get => gyroMouseAction.mouseParams.gyroSmoothingDecay;
+                set
+                {
+                    gyroMouseAction.mouseParams.gyroSmoothingDecay = value;
+                    GyroSmoothingDecayChanged?.Invoke(this, EventArgs.Empty);
+                }
+            }
+            public event EventHandler GyroSmoothingDecayChanged;
+            public bool ShouldSerializeGyroSmoothingDecay()
+            {
+                return gyroMouseAction.ChangedProperties.Contains(GyroMouse.PropertyKeyStrings.GYRO_SMOOTHING_DECAY);
+            }
+
+            public bool GyroOneEuro
+            {
+                get => gyroMouseAction.mouseParams.gyroOneEuro;
+                set
+                {
+                    gyroMouseAction.mouseParams.gyroOneEuro = value;
+                    GyroOneEuroChanged?.Invoke(this, EventArgs.Empty);
+                }
+            }
+            public event EventHandler GyroOneEuroChanged;
+            public bool ShouldSerializeGyroOneEuro()
+            {
+                return gyroMouseAction.ChangedProperties.Contains(GyroMouse.PropertyKeyStrings.GYRO_ONE_EURO);
+            }
+
+            public double GyroOneEuroMinCutoff
+            {
+                get => gyroMouseAction.mouseParams.gyroOneEuroMinCutoff;
+                set
+                {
+                    gyroMouseAction.mouseParams.gyroOneEuroMinCutoff = Math.Clamp(value, 0.0, 1000.0);
+                    GyroOneEuroMinCutoffChanged?.Invoke(this, EventArgs.Empty);
+                }
+            }
+            public event EventHandler GyroOneEuroMinCutoffChanged;
+            public bool ShouldSerializeGyroOneEuroMinCutoff()
+            {
+                return gyroMouseAction.ChangedProperties.Contains(GyroMouse.PropertyKeyStrings.GYRO_ONE_EURO_MIN_CUTOFF);
+            }
+
+            public double GyroOneEuroSpeedCoeff
+            {
+                get => gyroMouseAction.mouseParams.gyroOneEuroSpeedCoeff;
+                set
+                {
+                    gyroMouseAction.mouseParams.gyroOneEuroSpeedCoeff = Math.Clamp(value, 0.0, 1000.0);
+                    GyroOneEuroSpeedCoeffChanged?.Invoke(this, EventArgs.Empty);
+                }
+            }
+            public event EventHandler GyroOneEuroSpeedCoeffChanged;
+            public bool ShouldSerializeGyroOneEuroSpeedCoeff()
+            {
+                return gyroMouseAction.ChangedProperties.Contains(GyroMouse.PropertyKeyStrings.GYRO_ONE_EURO_SPEED_COEFF);
+            }
+
+            public double DecelBrakeStrength
+            {
+                get => gyroMouseAction.mouseParams.decelBrakeStrength;
+                set
+                {
+                    gyroMouseAction.mouseParams.decelBrakeStrength = Math.Clamp(value, 0.0, 1.0);
+                    DecelBrakeStrengthChanged?.Invoke(this, EventArgs.Empty);
+                }
+            }
+            public event EventHandler DecelBrakeStrengthChanged;
+            public bool ShouldSerializeDecelBrakeStrength()
+            {
+                return gyroMouseAction.ChangedProperties.Contains(GyroMouse.PropertyKeyStrings.DECEL_BRAKE_STRENGTH);
+            }
+
+            public double DecelBrakeThreshold
+            {
+                get => gyroMouseAction.mouseParams.decelBrakeThreshold;
+                set
+                {
+                    gyroMouseAction.mouseParams.decelBrakeThreshold = Math.Clamp(value, 0.0, 10000.0);
+                    DecelBrakeThresholdChanged?.Invoke(this, EventArgs.Empty);
+                }
+            }
+            public event EventHandler DecelBrakeThresholdChanged;
+            public bool ShouldSerializeDecelBrakeThreshold()
+            {
+                return gyroMouseAction.ChangedProperties.Contains(GyroMouse.PropertyKeyStrings.DECEL_BRAKE_THRESHOLD);
+            }
+
+            public double GyroTrackballDecay
+            {
+                get => gyroMouseAction.mouseParams.gyroTrackballDecay;
+                set
+                {
+                    gyroMouseAction.mouseParams.gyroTrackballDecay = Math.Clamp(value, 0.0, 10000.0);
+                    GyroTrackballDecayChanged?.Invoke(this, EventArgs.Empty);
+                }
+            }
+            public event EventHandler GyroTrackballDecayChanged;
+            public bool ShouldSerializeGyroTrackballDecay()
+            {
+                return gyroMouseAction.ChangedProperties.Contains(GyroMouse.PropertyKeyStrings.GYRO_TRACKBALL_DECAY);
+            }
+
             public double GyroAngleSnapDegrees
             {
                 get => gyroMouseAction.mouseParams.gyroAngleSnapDegrees;
@@ -10278,7 +10816,7 @@ namespace DS4MapperTest
                 get => gyroMouseAction.mouseParams.powerVRef;
                 set
                 {
-                    gyroMouseAction.mouseParams.powerVRef = Math.Clamp(value, 0.1, 500.0);
+                    gyroMouseAction.mouseParams.powerVRef = Math.Clamp(value, 0.001, 500.0);
                     PowerVRefChanged?.Invoke(this, EventArgs.Empty);
                 }
             }
@@ -10320,12 +10858,57 @@ namespace DS4MapperTest
                 return gyroMouseAction.ChangedProperties.Contains(GyroMouse.PropertyKeyStrings.NATURAL_CURVE_VHALF);
             }
 
+            public double SigmoidMid
+            {
+                get => gyroMouseAction.mouseParams.sigmoidMid;
+                set
+                {
+                    gyroMouseAction.mouseParams.sigmoidMid = Math.Clamp(value, 0.0, 1000.0);
+                    SigmoidMidChanged?.Invoke(this, EventArgs.Empty);
+                }
+            }
+            public event EventHandler SigmoidMidChanged;
+            public bool ShouldSerializeSigmoidMid()
+            {
+                return gyroMouseAction.ChangedProperties.Contains(GyroMouse.PropertyKeyStrings.SIGMOID_CURVE_MID);
+            }
+
+            public double SigmoidWidth
+            {
+                get => gyroMouseAction.mouseParams.sigmoidWidth;
+                set
+                {
+                    gyroMouseAction.mouseParams.sigmoidWidth = Math.Clamp(value, 0.0, 1000.0);
+                    SigmoidWidthChanged?.Invoke(this, EventArgs.Empty);
+                }
+            }
+            public event EventHandler SigmoidWidthChanged;
+            public bool ShouldSerializeSigmoidWidth()
+            {
+                return gyroMouseAction.ChangedProperties.Contains(GyroMouse.PropertyKeyStrings.SIGMOID_CURVE_WIDTH);
+            }
+
+            public double JumpTau
+            {
+                get => gyroMouseAction.mouseParams.jumpTau;
+                set
+                {
+                    gyroMouseAction.mouseParams.jumpTau = Math.Clamp(value, 0.0, 1000.0);
+                    JumpTauChanged?.Invoke(this, EventArgs.Empty);
+                }
+            }
+            public event EventHandler JumpTauChanged;
+            public bool ShouldSerializeJumpTau()
+            {
+                return gyroMouseAction.ChangedProperties.Contains(GyroMouse.PropertyKeyStrings.JUMP_CURVE_TAU);
+            }
+
             public double Sensitivity
             {
                 get => gyroMouseAction.mouseParams.sensitivity;
                 set
                 {
-                    gyroMouseAction.mouseParams.sensitivity = value;
+                    gyroMouseAction.mouseParams.sensitivity = Math.Min(value, 100.0);
                     SensitivityChanged?.Invoke(this, EventArgs.Empty);
                 }
             }
@@ -10340,7 +10923,7 @@ namespace DS4MapperTest
                 get => gyroMouseAction.mouseParams.verticalSensitivity;
                 set
                 {
-                    gyroMouseAction.mouseParams.verticalSensitivity = Math.Clamp(value, 0.0, 10.0);
+                    gyroMouseAction.mouseParams.verticalSensitivity = Math.Clamp(value, 0.0, 100.0);
                     VerticalSensitivityChanged?.Invoke(this, EventArgs.Empty);
                 }
             }
@@ -10697,6 +11280,66 @@ namespace DS4MapperTest
                 return gyroMouseAction.ChangedProperties.Contains(GyroMouse.PropertyKeyStrings.JITTER_COMPENSATION);
             }
 
+            // Off by default, so a profile without the key runs without the offset. It is
+            // written when on, and on a layered action whenever it was changed (so turning
+            // it off under a parent that has it on is kept).
+            public bool UseMouseOffset
+            {
+                get => gyroMouseAction.mouseParams.useMouseOffset;
+                set
+                {
+                    gyroMouseAction.mouseParams.useMouseOffset = value;
+                    UseMouseOffsetChanged?.Invoke(this, EventArgs.Empty);
+                }
+            }
+            public event EventHandler UseMouseOffsetChanged;
+
+            public bool ShouldSerializeUseMouseOffset()
+            {
+                return gyroMouseAction.mouseParams.useMouseOffset ||
+                    (gyroMouseAction.ParentAction != null &&
+                    gyroMouseAction.ChangedProperties.Contains(GyroMouse.PropertyKeyStrings.USE_MOUSE_OFFSET));
+            }
+
+            // JoyShockMapper's GYRO_OUTPUT. Mouse (the default) is not written, so existing profiles are unchanged.
+            [JsonConverter(typeof(StringEnumConverter))]
+            public GyroMouseOutputMode OutputMode
+            {
+                get => gyroMouseAction.mouseParams.outputMode;
+                set
+                {
+                    gyroMouseAction.mouseParams.outputMode = value;
+                    OutputModeChanged?.Invoke(this, EventArgs.Empty);
+                }
+            }
+            public event EventHandler OutputModeChanged;
+
+            public bool ShouldSerializeOutputMode()
+            {
+                return gyroMouseAction.mouseParams.outputMode != GyroMouseOutputMode.Mouse ||
+                    (gyroMouseAction.ParentAction != null &&
+                    gyroMouseAction.ChangedProperties.Contains(GyroMouse.PropertyKeyStrings.OUTPUT_MODE));
+            }
+
+            // Off by default and not written then.
+            public bool MotionPassthrough
+            {
+                get => gyroMouseAction.mouseParams.motionPassthrough;
+                set
+                {
+                    gyroMouseAction.mouseParams.motionPassthrough = value;
+                    MotionPassthroughChanged?.Invoke(this, EventArgs.Empty);
+                }
+            }
+            public event EventHandler MotionPassthroughChanged;
+
+            public bool ShouldSerializeMotionPassthrough()
+            {
+                return gyroMouseAction.mouseParams.motionPassthrough ||
+                    (gyroMouseAction.ParentAction != null &&
+                    gyroMouseAction.ChangedProperties.Contains(GyroMouse.PropertyKeyStrings.MOTION_PASSTHROUGH));
+            }
+
             public bool MultiplierCompensation
             {
                 get => gyroMouseAction.mouseParams.multiplierCompensation;
@@ -10875,6 +11518,153 @@ namespace DS4MapperTest
             public bool ShouldSerializeTriggerSensitivityModifierModifyVerticalSensitivity() =>
                 ShouldSerializeTriggerSensitivityModifier();
 
+            // Button Sensitivity Override. Everything is written only once the user has
+            // touched the feature, and the sensitivity values only once they have
+            // diverged from the base settings (otherwise they just mirror the base).
+            public event EventHandler ButtonSensitivityOverrideChanged;
+            private ref ButtonSensitivityOverrideSettings ButtonOverride =>
+                ref gyroMouseAction.mouseParams.buttonSensitivityOverride;
+            private bool ShouldSerializeButtonSensitivityOverride() =>
+                gyroMouseAction.ChangedProperties.Contains(GyroMouse.PropertyKeyStrings.BUTTON_SENSITIVITY_OVERRIDE);
+            private bool ShouldSerializeButtonSensitivityOverrideValues() =>
+                ShouldSerializeButtonSensitivityOverride() && ButtonOverride.customised;
+
+            public bool ButtonSensitivityOverrideEnabled
+            {
+                get => ButtonOverride.enabled;
+                set { ButtonOverride.enabled = value; ButtonSensitivityOverrideChanged?.Invoke(this, EventArgs.Empty); }
+            }
+            public bool ShouldSerializeButtonSensitivityOverrideEnabled() =>
+                ShouldSerializeButtonSensitivityOverride();
+
+            [JsonConverter(typeof(TriggerButtonsConverter))]
+            public JoypadActionCodes[] ButtonSensitivityOverrideButtons
+            {
+                get => ButtonOverride.triggerButtons ?? Array.Empty<JoypadActionCodes>();
+                set { ButtonOverride.triggerButtons = value; ButtonSensitivityOverrideChanged?.Invoke(this, EventArgs.Empty); }
+            }
+            public bool ShouldSerializeButtonSensitivityOverrideButtons() =>
+                ShouldSerializeButtonSensitivityOverride();
+
+            [JsonConverter(typeof(StringEnumConverter))]
+            public GyroActionsUtils.GyroTriggerEvalCond ButtonSensitivityOverrideEvalCond
+            {
+                get => ButtonOverride.andCond ?
+                    GyroActionsUtils.GyroTriggerEvalCond.And : GyroActionsUtils.GyroTriggerEvalCond.Or;
+                set
+                {
+                    ButtonOverride.andCond = value == GyroActionsUtils.GyroTriggerEvalCond.And;
+                    ButtonSensitivityOverrideChanged?.Invoke(this, EventArgs.Empty);
+                }
+            }
+            public bool ShouldSerializeButtonSensitivityOverrideEvalCond() =>
+                ShouldSerializeButtonSensitivityOverride();
+
+            public bool ButtonSensitivityOverrideCustomised
+            {
+                get => ButtonOverride.customised;
+                set { ButtonOverride.customised = value; ButtonSensitivityOverrideChanged?.Invoke(this, EventArgs.Empty); }
+            }
+            public bool ShouldSerializeButtonSensitivityOverrideCustomised() =>
+                ShouldSerializeButtonSensitivityOverrideValues();
+
+            [JsonConverter(typeof(StringEnumConverter))]
+            public GyroMouseAccelCurveChoice ButtonSensitivityOverrideAccelCurve
+            {
+                get => ButtonOverride.values.accelCurve;
+                set { ButtonOverride.values.accelCurve = value; ButtonSensitivityOverrideChanged?.Invoke(this, EventArgs.Empty); }
+            }
+            public bool ShouldSerializeButtonSensitivityOverrideAccelCurve() =>
+                ShouldSerializeButtonSensitivityOverrideValues();
+
+            public double ButtonSensitivityOverrideSensitivity
+            {
+                get => ButtonOverride.values.sensitivity;
+                set { ButtonOverride.values.sensitivity = Math.Clamp(value, 0.0, 100.0); ButtonSensitivityOverrideChanged?.Invoke(this, EventArgs.Empty); }
+            }
+            public bool ShouldSerializeButtonSensitivityOverrideSensitivity() =>
+                ShouldSerializeButtonSensitivityOverrideValues();
+
+            public double ButtonSensitivityOverrideVerticalSensitivity
+            {
+                get => ButtonOverride.values.verticalSensitivity;
+                set { ButtonOverride.values.verticalSensitivity = Math.Clamp(value, 0.0, 100.0); ButtonSensitivityOverrideChanged?.Invoke(this, EventArgs.Empty); }
+            }
+            public bool ShouldSerializeButtonSensitivityOverrideVerticalSensitivity() =>
+                ShouldSerializeButtonSensitivityOverrideValues();
+
+            public double ButtonSensitivityOverrideMinAccelXSens
+            {
+                get => ButtonOverride.values.minAccelXSens;
+                set { ButtonOverride.values.minAccelXSens = Math.Clamp(value, 0.0, 100.0); ButtonSensitivityOverrideChanged?.Invoke(this, EventArgs.Empty); }
+            }
+            public bool ShouldSerializeButtonSensitivityOverrideMinAccelXSens() =>
+                ShouldSerializeButtonSensitivityOverrideValues();
+
+            public double ButtonSensitivityOverrideMaxAccelXSens
+            {
+                get => ButtonOverride.values.maxAccelXSens;
+                set { ButtonOverride.values.maxAccelXSens = Math.Clamp(value, 0.0, 100.0); ButtonSensitivityOverrideChanged?.Invoke(this, EventArgs.Empty); }
+            }
+            public bool ShouldSerializeButtonSensitivityOverrideMaxAccelXSens() =>
+                ShouldSerializeButtonSensitivityOverrideValues();
+
+            public double ButtonSensitivityOverrideMinAccelYSens
+            {
+                get => ButtonOverride.values.minAccelYSens;
+                set { ButtonOverride.values.minAccelYSens = Math.Clamp(value, 0.0, 100.0); ButtonSensitivityOverrideChanged?.Invoke(this, EventArgs.Empty); }
+            }
+            public bool ShouldSerializeButtonSensitivityOverrideMinAccelYSens() =>
+                ShouldSerializeButtonSensitivityOverrideValues();
+
+            public double ButtonSensitivityOverrideMaxAccelYSens
+            {
+                get => ButtonOverride.values.maxAccelYSens;
+                set { ButtonOverride.values.maxAccelYSens = Math.Clamp(value, 0.0, 100.0); ButtonSensitivityOverrideChanged?.Invoke(this, EventArgs.Empty); }
+            }
+            public bool ShouldSerializeButtonSensitivityOverrideMaxAccelYSens() =>
+                ShouldSerializeButtonSensitivityOverrideValues();
+
+            public double ButtonSensitivityOverrideMinGyroThreshold
+            {
+                get => ButtonOverride.values.minGyroThreshold;
+                set { ButtonOverride.values.minGyroThreshold = Math.Clamp(value, 0.0, 500.0); ButtonSensitivityOverrideChanged?.Invoke(this, EventArgs.Empty); }
+            }
+            public bool ShouldSerializeButtonSensitivityOverrideMinGyroThreshold() =>
+                ShouldSerializeButtonSensitivityOverrideValues();
+
+            public double ButtonSensitivityOverrideMaxGyroThreshold
+            {
+                get => ButtonOverride.values.maxGyroThreshold;
+                set { ButtonOverride.values.maxGyroThreshold = Math.Clamp(value, 0.0, 500.0); ButtonSensitivityOverrideChanged?.Invoke(this, EventArgs.Empty); }
+            }
+            public bool ShouldSerializeButtonSensitivityOverrideMaxGyroThreshold() =>
+                ShouldSerializeButtonSensitivityOverrideValues();
+
+            public double ButtonSensitivityOverridePowerVRef
+            {
+                get => ButtonOverride.values.powerVRef;
+                set { ButtonOverride.values.powerVRef = Math.Clamp(value, 0.1, 500.0); ButtonSensitivityOverrideChanged?.Invoke(this, EventArgs.Empty); }
+            }
+            public bool ShouldSerializeButtonSensitivityOverridePowerVRef() =>
+                ShouldSerializeButtonSensitivityOverrideValues();
+
+            public double ButtonSensitivityOverridePowerExponent
+            {
+                get => ButtonOverride.values.powerExponent;
+                set { ButtonOverride.values.powerExponent = Math.Clamp(value, 1.0, 500.0); ButtonSensitivityOverrideChanged?.Invoke(this, EventArgs.Empty); }
+            }
+            public bool ShouldSerializeButtonSensitivityOverridePowerExponent() =>
+                ShouldSerializeButtonSensitivityOverrideValues();
+
+            public double ButtonSensitivityOverrideNaturalVHalf
+            {
+                get => ButtonOverride.values.naturalVHalf;
+                set { ButtonOverride.values.naturalVHalf = Math.Clamp(value, 1.0, 500.0); ButtonSensitivityOverrideChanged?.Invoke(this, EventArgs.Empty); }
+            }
+            public bool ShouldSerializeButtonSensitivityOverrideNaturalVHalf() =>
+                ShouldSerializeButtonSensitivityOverrideValues();
+
             public GyroMouseSettings(GyroMouse mouseAction)
             {
                 gyroMouseAction = mouseAction;
@@ -10898,6 +11688,20 @@ namespace DS4MapperTest
             NameChanged += GyroMouseSerializer_NameChanged;
             settings.DeadZoneChanged += Settings_DeadZoneChanged;
             settings.VerticalDeadZoneChanged += Settings_VerticalDeadZoneChanged;
+            settings.GyroSmoothTimeChanged += Settings_GyroSmoothTimeChanged;
+            settings.GyroSmoothThresholdChanged += Settings_GyroSmoothThresholdChanged;
+            settings.GyroCutoffSpeedChanged += Settings_GyroCutoffSpeedChanged;
+            settings.GyroCutoffRecoveryChanged += Settings_GyroCutoffRecoveryChanged;
+            settings.GyroSmoothingDecayChanged += Settings_GyroSmoothingDecayChanged;
+            settings.GyroOneEuroChanged += Settings_GyroOneEuroChanged;
+            settings.GyroOneEuroMinCutoffChanged += Settings_GyroOneEuroMinCutoffChanged;
+            settings.GyroOneEuroSpeedCoeffChanged += Settings_GyroOneEuroSpeedCoeffChanged;
+            settings.DecelBrakeStrengthChanged += Settings_DecelBrakeStrengthChanged;
+            settings.DecelBrakeThresholdChanged += Settings_DecelBrakeThresholdChanged;
+            settings.GyroTrackballDecayChanged += Settings_GyroTrackballDecayChanged;
+            settings.SigmoidMidChanged += Settings_SigmoidMidChanged;
+            settings.SigmoidWidthChanged += Settings_SigmoidWidthChanged;
+            settings.JumpTauChanged += Settings_JumpTauChanged;
             settings.GyroAngleSnapDegreesChanged += Settings_GyroAngleSnapDegreesChanged;
             settings.GyroSmoothAngleSnapChanged += Settings_GyroSmoothAngleSnapChanged;
             settings.RealWorldCalibrationChanged += Settings_RealWorldCalibrationChanged;
@@ -10940,6 +11744,9 @@ namespace DS4MapperTest
             settings.MinThresholdChanged += Settings_MinThresholdChanged;
             settings.ToggleChanged += Settings_ToggleChanged;
             settings.JitterCompensationChanged += Settings_JitterCompensationChanged;
+            settings.UseMouseOffsetChanged += Settings_UseMouseOffsetChanged;
+            settings.OutputModeChanged += Settings_OutputModeChanged;
+            settings.MotionPassthroughChanged += Settings_MotionPassthroughChanged;
             settings.MultiplierCompensationChanged += Settings_MultiplierCompensationChanged;
             settings.AccelerationMultiplierChanged += Settings_AccelerationMultiplierChanged;
             settings.VerticalAccelerationMultiplierChanged += Settings_VerticalAccelerationMultiplierChanged;
@@ -10947,6 +11754,12 @@ namespace DS4MapperTest
             settings.SmoothingEnabledChanged += Settings_SmoothingEnabledChanged;
             settings.SmoothingMinCutoffChanged += Settings_SmoothingMinCutoffChanged;
             settings.SmoothingBetaChanged += Settings_SmoothingMinBetaChanged;
+            settings.ButtonSensitivityOverrideChanged += Settings_ButtonSensitivityOverrideChanged;
+        }
+
+        private void Settings_ButtonSensitivityOverrideChanged(object sender, EventArgs e)
+        {
+            gyroMouseAction.ChangedProperties.Add(GyroMouse.PropertyKeyStrings.BUTTON_SENSITIVITY_OVERRIDE);
         }
 
         private void Settings_GyroSpaceChanged(object sender, EventArgs e)
@@ -11139,6 +11952,21 @@ namespace DS4MapperTest
             gyroMouseAction.ChangedProperties.Add(GyroMouse.PropertyKeyStrings.JITTER_COMPENSATION);
         }
 
+        private void Settings_OutputModeChanged(object sender, EventArgs e)
+        {
+            gyroMouseAction.ChangedProperties.Add(GyroMouse.PropertyKeyStrings.OUTPUT_MODE);
+        }
+
+        private void Settings_MotionPassthroughChanged(object sender, EventArgs e)
+        {
+            gyroMouseAction.ChangedProperties.Add(GyroMouse.PropertyKeyStrings.MOTION_PASSTHROUGH);
+        }
+
+        private void Settings_UseMouseOffsetChanged(object sender, EventArgs e)
+        {
+            gyroMouseAction.ChangedProperties.Add(GyroMouse.PropertyKeyStrings.USE_MOUSE_OFFSET);
+        }
+
         private void Settings_MultiplierCompensationChanged(object sender, EventArgs e)
         {
             gyroMouseAction.ChangedProperties.Add(GyroMouse.PropertyKeyStrings.MULTIPLIER_COMPENSATION);
@@ -11244,6 +12072,76 @@ namespace DS4MapperTest
         private void Settings_VerticalDeadZoneChanged(object sender, EventArgs e)
         {
             gyroMouseAction.ChangedProperties.Add(GyroMouse.PropertyKeyStrings.VERTICAL_DEAD_ZONE);
+        }
+
+        private void Settings_GyroSmoothTimeChanged(object sender, EventArgs e)
+        {
+            gyroMouseAction.ChangedProperties.Add(GyroMouse.PropertyKeyStrings.GYRO_SMOOTH_TIME);
+        }
+
+        private void Settings_GyroSmoothThresholdChanged(object sender, EventArgs e)
+        {
+            gyroMouseAction.ChangedProperties.Add(GyroMouse.PropertyKeyStrings.GYRO_SMOOTH_THRESHOLD);
+        }
+
+        private void Settings_GyroCutoffSpeedChanged(object sender, EventArgs e)
+        {
+            gyroMouseAction.ChangedProperties.Add(GyroMouse.PropertyKeyStrings.GYRO_CUTOFF_SPEED);
+        }
+
+        private void Settings_GyroSmoothingDecayChanged(object sender, EventArgs e)
+        {
+            gyroMouseAction.ChangedProperties.Add(GyroMouse.PropertyKeyStrings.GYRO_SMOOTHING_DECAY);
+        }
+
+        private void Settings_GyroOneEuroChanged(object sender, EventArgs e)
+        {
+            gyroMouseAction.ChangedProperties.Add(GyroMouse.PropertyKeyStrings.GYRO_ONE_EURO);
+        }
+
+        private void Settings_GyroOneEuroMinCutoffChanged(object sender, EventArgs e)
+        {
+            gyroMouseAction.ChangedProperties.Add(GyroMouse.PropertyKeyStrings.GYRO_ONE_EURO_MIN_CUTOFF);
+        }
+
+        private void Settings_GyroOneEuroSpeedCoeffChanged(object sender, EventArgs e)
+        {
+            gyroMouseAction.ChangedProperties.Add(GyroMouse.PropertyKeyStrings.GYRO_ONE_EURO_SPEED_COEFF);
+        }
+
+        private void Settings_DecelBrakeStrengthChanged(object sender, EventArgs e)
+        {
+            gyroMouseAction.ChangedProperties.Add(GyroMouse.PropertyKeyStrings.DECEL_BRAKE_STRENGTH);
+        }
+
+        private void Settings_DecelBrakeThresholdChanged(object sender, EventArgs e)
+        {
+            gyroMouseAction.ChangedProperties.Add(GyroMouse.PropertyKeyStrings.DECEL_BRAKE_THRESHOLD);
+        }
+
+        private void Settings_GyroTrackballDecayChanged(object sender, EventArgs e)
+        {
+            gyroMouseAction.ChangedProperties.Add(GyroMouse.PropertyKeyStrings.GYRO_TRACKBALL_DECAY);
+        }
+
+        private void Settings_SigmoidMidChanged(object sender, EventArgs e)
+        {
+            gyroMouseAction.ChangedProperties.Add(GyroMouse.PropertyKeyStrings.SIGMOID_CURVE_MID);
+        }
+
+        private void Settings_SigmoidWidthChanged(object sender, EventArgs e)
+        {
+            gyroMouseAction.ChangedProperties.Add(GyroMouse.PropertyKeyStrings.SIGMOID_CURVE_WIDTH);
+        }
+
+        private void Settings_JumpTauChanged(object sender, EventArgs e)
+        {
+            gyroMouseAction.ChangedProperties.Add(GyroMouse.PropertyKeyStrings.JUMP_CURVE_TAU);
+        }
+
+        private void Settings_GyroCutoffRecoveryChanged(object sender, EventArgs e)
+        {
+            gyroMouseAction.ChangedProperties.Add(GyroMouse.PropertyKeyStrings.GYRO_CUTOFF_RECOVERY);
         }
 
         private void GyroMouseSerializer_NameChanged(object sender, EventArgs e)
@@ -12531,6 +13429,11 @@ namespace DS4MapperTest
                         JsonConvert.PopulateObject(j.ToString(), mouseRingInstance);
                         resultInstance = mouseRingInstance;
                         break;
+                    case "StickMouseAreaAction":
+                        StickMouseAreaActionSerializer mouseAreaInstance = new StickMouseAreaActionSerializer();
+                        JsonConvert.PopulateObject(j.ToString(), mouseAreaInstance);
+                        resultInstance = mouseAreaInstance;
+                        break;
                     case "StickAnalogEmulationAction":
                         AnalogEmulationActionSerializer analogEmuInstance = new AnalogEmulationActionSerializer();
                         JsonConvert.PopulateObject(j.ToString(), analogEmuInstance);
@@ -12833,11 +13736,42 @@ namespace DS4MapperTest
                 case "N0":
                     result = (uint)VirtualKeys.N0;
                     break;
+                case "Numpad0":
+                    result = (uint)VirtualKeys.Numpad0;
+                    break;
+                case "Numpad1":
+                    result = (uint)VirtualKeys.Numpad1;
+                    break;
+                case "Numpad2":
+                    result = (uint)VirtualKeys.Numpad2;
+                    break;
+                case "Numpad3":
+                    result = (uint)VirtualKeys.Numpad3;
+                    break;
+                case "Numpad4":
+                    result = (uint)VirtualKeys.Numpad4;
+                    break;
+                case "Numpad5":
+                    result = (uint)VirtualKeys.Numpad5;
+                    break;
+                case "Numpad6":
+                    result = (uint)VirtualKeys.Numpad6;
+                    break;
+                case "Numpad7":
+                    result = (uint)VirtualKeys.Numpad7;
+                    break;
+                case "Numpad8":
+                    result = (uint)VirtualKeys.Numpad8;
+                    break;
+                case "Numpad9":
+                    result = (uint)VirtualKeys.Numpad9;
+                    break;
                 case "Minus":
                     result = (uint)VirtualKeys.OEMMinus;
                     break;
                 case "Equal":
-                    result = (uint)VirtualKeys.NEC_Equal;
+                    // The editor and Quick Bind write "Equal" for the US = / + key.
+                    result = (uint)VirtualKeys.OEMPlus;
                     break;
                 case "LeftBracket":
                     result = (uint)VirtualKeys.OEM4;
@@ -12848,6 +13782,7 @@ namespace DS4MapperTest
                 case "Backslash":
                     result = (uint)VirtualKeys.OEM5;
                     break;
+                case "Semicolon":
                 case "Semicolor":
                     result = (uint)VirtualKeys.OEM1;
                     break;
@@ -12976,7 +13911,8 @@ namespace DS4MapperTest
                     result = (uint)VirtualKeys.Next;
                     break;
                 case "PrintScreen":
-                    result = (uint)VirtualKeys.Print;
+                    // The editor and Quick Bind write "PrintScreen" for the Print Screen key (Snapshot).
+                    result = (uint)VirtualKeys.Snapshot;
                     break;
                 case "ScrollLock":
                     result = (uint)VirtualKeys.ScrollLock;
@@ -13280,10 +14216,32 @@ namespace DS4MapperTest
                         System.Globalization.NumberStyles.Float,
                         System.Globalization.CultureInfo.InvariantCulture, out double camCounts360))
                         tempInstance.cameraTurnCounts360 = camCounts360;
+                    if (bool.TryParse(j["MultiplierCompensation"]?.ToString(), out bool camMultComp))
+                        tempInstance.cameraTurnMultiplierCompensation = camMultComp;
+                    if (double.TryParse(j["AccelerationMultiplier"]?.ToString(),
+                        System.Globalization.NumberStyles.Float,
+                        System.Globalization.CultureInfo.InvariantCulture, out double camAccelMult))
+                        tempInstance.cameraTurnAccelerationMultiplier = Math.Clamp(camAccelMult,
+                            OutputActionData.CAMERA_TURN_MULTIPLIER_MIN,
+                            OutputActionData.CAMERA_TURN_MULTIPLIER_MAX);
                     resultInstance = new OutputActionDataSerializer(tempInstance);
                     break;
                 case ActionType.RecalibrateGyro:
                     tempInstance.OutputType = checkType;
+                    resultInstance = new OutputActionDataSerializer(tempInstance);
+                    break;
+                case ActionType.GyroControl:
+                    tempInstance.OutputType = checkType;
+                    {
+                        string gyroControlText = j["Code"]?.ToString() ?? string.Empty;
+                        if (Enum.TryParse(gyroControlText, true, out GyroControlCode gyroControlCode) &&
+                            gyroControlCode != GyroControlCode.None && Enum.IsDefined(typeof(GyroControlCode), gyroControlCode))
+                        {
+                            tempInstance.OutputCode = (int)gyroControlCode;
+                            tempInstance.OutputCodeStr = gyroControlCode.ToString();
+                        }
+                    }
+
                     resultInstance = new OutputActionDataSerializer(tempInstance);
                     break;
                 case ActionType.Empty:
@@ -13396,8 +14354,17 @@ namespace DS4MapperTest
                 case ActionType.CameraTurn:
                     tempJ.Add("Angle", current.OutputData.cameraTurnAngle);
                     tempJ.Add("Duration", current.OutputData.cameraTurnDurationMs);
+                    // Only written once used, so existing profiles save exactly as before.
+                    if (current.OutputData.cameraTurnMultiplierCompensation)
+                    {
+                        tempJ.Add("MultiplierCompensation", true);
+                        tempJ.Add("AccelerationMultiplier", current.OutputData.cameraTurnAccelerationMultiplier);
+                    }
                     break;
                 case ActionType.RecalibrateGyro:
+                    break;
+                case ActionType.GyroControl:
+                    tempJ.Add("Code", ((GyroControlCode)current.OutputData.OutputCode).ToString());
                     break;
                 default:
                     break;

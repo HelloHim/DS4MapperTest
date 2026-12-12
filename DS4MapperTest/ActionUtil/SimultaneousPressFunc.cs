@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using DS4MapperTest.MapperUtil;
 
@@ -20,18 +21,9 @@ namespace DS4MapperTest.ActionUtil
         private int simultaneousPressTimeMs = DEFAULT_SIM_PRESS_MS;
         public int SimultaneousPressTimeMs { get => simultaneousPressTimeMs; set => simultaneousPressTimeMs = value; }
 
-        // When enabled, the regular press waits out the window in case the
-        // trigger button still arrives, same contract as Hold/Double Press.
-        private bool interruptRegularPress = true;
-        public bool InterruptRegularPress
-        {
-            get => interruptRegularPress;
-            set
-            {
-                interruptRegularPress = value;
-                canPressInterrupt = value;
-            }
-        }
+        // Set only when an old profile saved Interruptable as off on this activator; it is
+        // folded into the regular press by ButtonAction.MigrateLegacyInterruptable.
+        public bool LegacyNonInterruptable;
 
         // Whether the trigger button has already been resolved for this
         // press: either it matched (simMatched) or the window ran out.
@@ -40,7 +32,8 @@ namespace DS4MapperTest.ActionUtil
 
         public SimultaneousPressFunc()
         {
-            InterruptRegularPress = true;
+            canPressInterrupt = true;
+            canClaimPress = true;
         }
 
         public SimultaneousPressFunc(SimultaneousPressFunc srcFunc)
@@ -48,7 +41,9 @@ namespace DS4MapperTest.ActionUtil
             srcFunc.CopyTo(this);
             triggerButton = srcFunc.triggerButton;
             simultaneousPressTimeMs = srcFunc.simultaneousPressTimeMs;
-            InterruptRegularPress = srcFunc.InterruptRegularPress;
+            canPressInterrupt = true;
+            canClaimPress = true;
+            LegacyNonInterruptable = srcFunc.LegacyNonInterruptable;
         }
 
         public override void Prepare(Mapper mapper, bool state, ActionFuncStateData stateData)
@@ -62,6 +57,7 @@ namespace DS4MapperTest.ActionUtil
                 {
                     waited = false;
                     simMatched = false;
+                    claimsPress = false;
                     active = false;
                     outputActive = false;
                     finished = false;
@@ -73,19 +69,27 @@ namespace DS4MapperTest.ActionUtil
                     finished = true;
                     waited = false;
                     simMatched = false;
+                    claimsPress = false;
                 }
             }
 
             if (status && !waited)
             {
-                if (mapper.IsButtonActive(triggerButton))
+                // JoyShockMapper (WaitSim) pairs two buttons only while both are still
+                // waiting: the second press must come within the window of the first,
+                // whichever came first. A partner held from long before does not pair.
+                long ownMs = stateData?.elapsed.ElapsedMilliseconds ?? 0;
+                if (mapper.IsButtonActive(triggerButton) &&
+                    mapper.TryGetButtonPressAgeMs(triggerButton, out long partnerMs) &&
+                    Math.Abs(ownMs - partnerMs) <= simultaneousPressTimeMs)
                 {
                     waited = true;
                     simMatched = true;
                     active = true;
                     outputActive = true;
+                    claimsPress = true;
                 }
-                else if (stateData.elapsed.ElapsedMilliseconds >= simultaneousPressTimeMs)
+                else if (ownMs > simultaneousPressTimeMs)
                 {
                     // Window expired with no matching press; let the regular
                     // press win.
@@ -116,6 +120,7 @@ namespace DS4MapperTest.ActionUtil
         public override void Release(Mapper mapper)
         {
             status = false;
+            claimsPress = false;
             active = false;
             outputActive = false;
             activeEvent = false;

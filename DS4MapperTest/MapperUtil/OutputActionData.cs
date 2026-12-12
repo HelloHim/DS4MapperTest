@@ -27,6 +27,25 @@ namespace DS4MapperTest.MapperUtil
             CycleStep,
             CameraTurn,
             RecalibrateGyro,
+            GyroControl,
+        }
+
+        // The gyro trackball buttons of JoyShockMapper (GYRO_TRACKBALL, GYRO_TRACK_X, GYRO_TRACK_Y), kept in OutputCode.
+        public enum GyroControlCode
+        {
+            None = 0,
+            Trackball = 1,
+            TrackX = 2,
+            TrackY = 3,
+            InvertX = 4,
+            InvertY = 5,
+            Invert = 6,
+            On = 7,
+            Off = 8,
+
+            // SET_MOTION_STICK_NEUTRAL as a binding (a press makes the controller's orientation the motion stick's flat). It has no
+            // JoyShockMapper key, so it stays in the app.
+            SetMotionNeutral = 9,
         }
 
         public enum SetChangeCondition : uint
@@ -110,6 +129,12 @@ namespace DS4MapperTest.MapperUtil
         public double cameraTurnAngle = 180.0;
         public double cameraTurnDurationMs = 100.0;
         public double cameraTurnCounts360 = 1800.0; // mouse counts for one full 360° at your actual in-game sensitivity
+        // Divides the turn by a third-party mouse acceleration or multiplier tool's multiplier, like
+        // the Multiplier Compensation setting on the other mouse outputs.
+        public const double CAMERA_TURN_MULTIPLIER_MIN = 0.01;
+        public const double CAMERA_TURN_MULTIPLIER_MAX = 100.0;
+        public bool cameraTurnMultiplierCompensation = false;
+        public double cameraTurnAccelerationMultiplier = 1.0;
         // Camera Turn runtime state
         public double cameraTurnElapsed = 0.0;
         public double cameraTurnLastProgress = 0.0;
@@ -290,6 +315,20 @@ namespace DS4MapperTest.MapperUtil
             cameraTurnAngle = sourceData.cameraTurnAngle;
             cameraTurnDurationMs = sourceData.cameraTurnDurationMs;
             cameraTurnCounts360 = sourceData.cameraTurnCounts360;
+            cameraTurnMultiplierCompensation = sourceData.cameraTurnMultiplierCompensation;
+            cameraTurnAccelerationMultiplier = sourceData.cameraTurnAccelerationMultiplier;
+
+            axisCode = sourceData.axisCode;
+            checkTick = sourceData.checkTick;
+            mouseDir = sourceData.mouseDir;
+            cycleStepAct = sourceData.cycleStepAct;
+            extraSettings = new OutputActionDataBindSettings
+            {
+                wheelXTicks = sourceData.extraSettings.wheelXTicks,
+                wheelYTicks = sourceData.extraSettings.wheelYTicks,
+                mouseXSpeed = sourceData.extraSettings.mouseXSpeed,
+                mouseYSpeed = sourceData.extraSettings.mouseYSpeed,
+            };
         }
 
         public void Prepare(ActionType type, int code)
@@ -564,6 +603,21 @@ namespace DS4MapperTest.MapperUtil
                     break;
                 case ActionType.RecalibrateGyro:
                     result = "Recalibrate Gyro";
+                    break;
+                case ActionType.GyroControl:
+                    switch ((GyroControlCode)outputCode)
+                    {
+                        case GyroControlCode.TrackX: result = "Gyro Track X"; break;
+                        case GyroControlCode.TrackY: result = "Gyro Track Y"; break;
+                        case GyroControlCode.InvertX: result = "Gyro Invert X"; break;
+                        case GyroControlCode.InvertY: result = "Gyro Invert Y"; break;
+                        case GyroControlCode.Invert: result = "Gyro Invert"; break;
+                        case GyroControlCode.On: result = "Gyro On"; break;
+                        case GyroControlCode.Off: result = "Gyro Off"; break;
+                        case GyroControlCode.SetMotionNeutral: result = "Set Motion Stick Neutral"; break;
+                        default: result = "Gyro Trackball"; break;
+                    }
+
                     break;
                 case ActionType.Empty:
                     result = "Empty";

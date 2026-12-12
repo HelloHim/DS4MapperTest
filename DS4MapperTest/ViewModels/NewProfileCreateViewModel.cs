@@ -8,6 +8,7 @@ using System.IO;
 using System.ComponentModel;
 using System.Collections.ObjectModel;
 using System.Collections;
+using DS4MapperTest.Jsm.Sync;
 using static DS4MapperTest.Mapper;
 
 namespace DS4MapperTest.ViewModels
@@ -111,6 +112,59 @@ namespace DS4MapperTest.ViewModels
                 if (outputControllerTypeIdx == value) return;
                 outputControllerTypeIdx = value;
                 RaisePropertyChanged(nameof(OutputControllerTypeIdx));
+            }
+        }
+
+        private bool createFromJsmText;
+        public bool CreateFromJsmText
+        {
+            get => createFromJsmText;
+            set
+            {
+                if (createFromJsmText == value) return;
+                createFromJsmText = value;
+                RaisePropertyChanged(nameof(CreateFromJsmText));
+                RaiseJsmTextNotice();
+            }
+        }
+
+        private string jsmText = string.Empty;
+        public string JsmText
+        {
+            get => jsmText;
+            set
+            {
+                if (jsmText == value) return;
+                jsmText = value ?? string.Empty;
+                RaisePropertyChanged(nameof(JsmText));
+                RaiseJsmTextNotice();
+            }
+        }
+
+        // Said under the text before the profile is made: text with errors is still created, stored
+        // as it is and not applied (JsmNewTextProfile).
+        private string jsmTextNotice = string.Empty;
+        public string JsmTextNotice => jsmTextNotice;
+        public bool HasJsmTextNotice => jsmTextNotice.Length > 0;
+
+        private void RaiseJsmTextNotice()
+        {
+            string notice = createFromJsmText ? JsmNewTextProfile.Notice(jsmText) : string.Empty;
+            if (notice == jsmTextNotice) return;
+            jsmTextNotice = notice;
+            RaisePropertyChanged(nameof(JsmTextNotice));
+            RaisePropertyChanged(nameof(HasJsmTextNotice));
+        }
+
+        // Text read from a .txt file becomes the new profile's text; the file name names the
+        // profile unless a name was already typed.
+        public void UseImportedJsmText(string text, string suggestedName)
+        {
+            CreateFromJsmText = true;
+            JsmText = text;
+            if (string.IsNullOrWhiteSpace(ProfileName) && !string.IsNullOrWhiteSpace(suggestedName))
+            {
+                ProfileName = suggestedName;
             }
         }
 

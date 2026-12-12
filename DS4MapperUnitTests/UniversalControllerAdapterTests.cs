@@ -326,6 +326,41 @@ namespace DS4MapperUnitTests
             CollectionAssert.Contains(api.ClosedInstances, 92u);
         }
 
+        // A game's rumble relayed by the mapper (UniversalController.SetRumble) is sent to the SDL gamepad on the
+        // backend's own refresh: once per change, renewed while held, and 0 stops it at once. A gamepad SDL reports
+        // without rumble motors gets nothing and says why.
+        [TestMethod]
+        public void SdlBackendSendsRelayedRumble()
+        {
+            FakeSdlDiagnosticApi api = new FakeSdlDiagnosticApi { HasRumble = true };
+            api.AddDevice(CreateSdlDevice(95));
+            using SdlUniversalControllerBackend backend = new SdlUniversalControllerBackend(api);
+            Assert.IsTrue(backend.Start(out string error), error);
+            UniversalController controller = (UniversalController)backend.Controllers[0];
+            Assert.IsTrue(controller.SupportsRumble);
+
+            controller.SetRumble(1.0, 0.25);
+            backend.Refresh();
+            backend.Refresh();
+            Assert.AreEqual(1, api.Rumbles.Count, "sent once per change");
+            Assert.AreEqual(((ushort)0xFFFF, (ushort)16384, SdlUniversalControllerBackend.RumbleDurationMs), api.Rumbles[0]);
+
+            controller.SetRumble(0.0, 0.0);
+            backend.Refresh();
+            Assert.AreEqual(((ushort)0, (ushort)0, 0u), api.Rumbles[1], "0 stops at once");
+
+            FakeSdlDiagnosticApi noMotors = new FakeSdlDiagnosticApi();
+            noMotors.AddDevice(CreateSdlDevice(96));
+            using SdlUniversalControllerBackend plain = new SdlUniversalControllerBackend(noMotors);
+            Assert.IsTrue(plain.Start(out error), error);
+            UniversalController silent = (UniversalController)plain.Controllers[0];
+            Assert.IsFalse(silent.SupportsRumble);
+            StringAssert.Contains(silent.RumbleLimitation, "no rumble motors");
+            silent.SetRumble(1.0, 1.0);
+            plain.Refresh();
+            Assert.AreEqual(0, noMotors.Rumbles.Count);
+        }
+
         [TestMethod]
         public void SdlBackendPublishesBatteryPercent()
         {
@@ -1145,6 +1180,16 @@ namespace DS4MapperUnitTests
             public void RefreshGamepads() { }
             public void RefreshSensors() { }
             public void RefreshLiveState(SdlGamepadHandle handle, SdlRawGamepadInfo info) { }
+
+            public bool HasRumble { get; set; }
+            public List<(ushort Low, ushort High, uint DurationMs)> Rumbles { get; } = new List<(ushort, ushort, uint)>();
+            public bool GamepadHasRumble(SdlGamepadHandle handle) => HasRumble;
+
+            public bool RumbleGamepad(SdlGamepadHandle handle, ushort lowFrequency, ushort highFrequency, uint durationMs)
+            {
+                Rumbles.Add((lowFrequency, highFrequency, durationMs));
+                return HasRumble;
+            }
         }
 
         private sealed class FakeUniversalBackend : IUniversalControllerBackend

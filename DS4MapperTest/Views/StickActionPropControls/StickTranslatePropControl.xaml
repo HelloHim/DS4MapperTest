@@ -136,22 +136,6 @@
                 </StackPanel>
 
                 <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
-                    <Label Content="Dead Zone Type" />
-                    <ComboBox ItemsSource="{Binding DeadZoneModesChoices}" DisplayMemberPath="DisplayName" SelectedValuePath="ChoiceValue"
-                          SelectedValue="{Binding DeadZoneType}" MinWidth="200" Margin="8,0,0,0">
-                        <ComboBox.Style>
-                            <Style TargetType="ComboBox" BasedOn="{StaticResource ComboBoxBaseStyle}">
-                                <Style.Triggers>
-                                    <DataTrigger Binding="{Binding HighlightDeadZoneType}" Value="False">
-                                        <Setter Property="Opacity" Value="0.7" />
-                                    </DataTrigger>
-                                </Style.Triggers>
-                            </Style>
-                        </ComboBox.Style>
-                    </ComboBox>
-                </StackPanel>
-
-                <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
                     <Label Content="Output Curve" />
                     <ComboBox ItemsSource="{Binding OutputCurveChoices}" DisplayMemberPath="DisplayName" SelectedValuePath="ChoiceValue"
                           SelectedValue="{Binding OutputCurve}" MinWidth="200" Margin="8,0,0,0">
@@ -184,22 +168,6 @@
                 </StackPanel>
 
                 <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
-                    <Label Content="Invert" />
-                    <ComboBox ItemsSource="{Binding InvertItems}" DisplayMemberPath="DisplayName" SelectedValuePath="ChoiceValue"
-                          SelectedValue="{Binding Invert}" MinWidth="200" Margin="8,0,0,0">
-                        <ComboBox.Style>
-                            <Style TargetType="ComboBox" BasedOn="{StaticResource ComboBoxBaseStyle}">
-                                <Style.Triggers>
-                                    <DataTrigger Binding="{Binding HighlightInvert}" Value="False">
-                                        <Setter Property="Opacity" Value="0.7" />
-                                    </DataTrigger>
-                                </Style.Triggers>
-                            </Style>
-                        </ComboBox.Style>
-                    </ComboBox>
-                </StackPanel>
-
-                <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
                     <Label Content="Square Stick" />
                     <CheckBox IsChecked="{Binding SquareStickEnabled}" Content="Enable" VerticalAlignment="Center" Margin="8,0,0,0">
                         <CheckBox.Style>
@@ -226,6 +194,21 @@
                         </hc:NumericUpDown.Style>
                     </hc:NumericUpDown>
 
+                </StackPanel>
+
+                <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
+                    <Label Content="Virtual Stick Shape" />
+                    <ComboBox ItemsSource="{Binding JsmShapeChoices}" SelectedItem="{Binding JsmShape}" MinWidth="140" Margin="8,0,0,0"
+                              ToolTip="With Virtual Stick Output on: Stick is LEFT_STICK or RIGHT_STICK; AngleToX and AngleToY turn the stick's angle into one axis; WindX winds up an axis as the stick is turned round."/>
+                    <Label Content="Stick Power" Margin="16,0,0,0"/>
+                    <hc:NumericUpDown Minimum="0" Maximum="10" DecimalPlaces="2" Increment="0.1" Width="100" Value="{Binding StickPower, Mode=TwoWay}"/>
+                </StackPanel>
+
+                <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
+                    <Label Content="Virtual Stick Output" />
+                    <CheckBox IsChecked="{Binding JsmOutput}" Content="Enable" VerticalAlignment="Center" Margin="8,0,0,0"
+                              Style="{StaticResource CheckBoxBaseStyle}"
+                              ToolTip="Send the stick through the virtual stick output (its LEFT_STICK and RIGHT_STICK stick modes): shaped by the virtual stick settings on the Sticks page (Stick Shapes tab), and added to a gyro that drives the same virtual stick instead of replacing it." />
                 </StackPanel>
 
             </StackPanel>

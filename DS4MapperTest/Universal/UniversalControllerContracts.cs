@@ -179,6 +179,103 @@ namespace DS4MapperTest.Universal
             Capabilities = capabilities ?? throw new ArgumentNullException(nameof(capabilities));
         }
 
+        // ---- rumble towards the physical controller -----------------------------------------------------
+        //
+        // A game's rumble arrives on the virtual controller (VIIPER feedback callbacks, on VIIPER's threads); the
+        // mapper hands it here, and the backend that owns the physical device sends it on its own thread
+        // (TryTakeRumble). Values are 0 to 1: low frequency (the large, left motor) and high frequency (the
+        // small, right motor). SupportsRumble is the backend's: false where it cannot rumble this device.
+        private readonly object rumbleLock = new object();
+        private double rumbleLow;
+        private double rumbleHigh;
+        private bool rumbleDirty;
+
+        public bool SupportsRumble { get; private set; }
+
+        // Why the controller cannot rumble, when SupportsRumble is false (for the log and the UI).
+        public string RumbleLimitation { get; private set; } = "the controller backend has not reported rumble support";
+
+        public void PublishRumbleSupport(bool supported, string limitation = null)
+        {
+            SupportsRumble = supported;
+            RumbleLimitation = supported ? string.Empty : (limitation ?? RumbleLimitation);
+        }
+
+        public void SetRumble(double lowFrequency, double highFrequency)
+        {
+            lowFrequency = double.IsFinite(lowFrequency) ? Math.Clamp(lowFrequency, 0.0, 1.0) : 0.0;
+            highFrequency = double.IsFinite(highFrequency) ? Math.Clamp(highFrequency, 0.0, 1.0) : 0.0;
+            lock (rumbleLock)
+            {
+                if (rumbleLow == lowFrequency && rumbleHigh == highFrequency) return;
+                rumbleLow = lowFrequency;
+                rumbleHigh = highFrequency;
+                rumbleDirty = true;
+            }
+        }
+
+        // The rumble asked for since the last call, if it changed.
+        public bool TryTakeRumble(out double lowFrequency, out double highFrequency)
+        {
+            lock (rumbleLock)
+            {
+                lowFrequency = rumbleLow;
+                highFrequency = rumbleHigh;
+                if (!rumbleDirty) return false;
+                rumbleDirty = false;
+                return true;
+            }
+        }
+
+        // The rumble last asked for (the backend renews a long one before it runs out).
+        public (double Low, double High) CurrentRumble
+        {
+            get
+            {
+                lock (rumbleLock) return (rumbleLow, rumbleHigh);
+            }
+        }
+
+
+        // ---- DualSense adaptive trigger effects towards the physical controller -----------------------------
+        //
+        // The mapper sets the two 11 byte trigger effects (TriggerActions.DualSenseTriggerEffect) each poll; the backend
+        // sends them on its own thread when they change (TryTakeTriggerEffect). A controller that has no adaptive triggers
+        // ignores them.
+        private readonly object triggerEffectLock = new object();
+        private byte[] leftTriggerEffect;
+        private byte[] rightTriggerEffect;
+        private bool triggerEffectDirty;
+
+        public void SetTriggerEffect(byte[] left, byte[] right)
+        {
+            lock (triggerEffectLock)
+            {
+                if (SameBytes(leftTriggerEffect, left) && SameBytes(rightTriggerEffect, right)) return;
+                leftTriggerEffect = (byte[])left?.Clone();
+                rightTriggerEffect = (byte[])right?.Clone();
+                triggerEffectDirty = true;
+            }
+        }
+
+        public bool TryTakeTriggerEffect(out byte[] left, out byte[] right)
+        {
+            lock (triggerEffectLock)
+            {
+                left = leftTriggerEffect;
+                right = rightTriggerEffect;
+                if (!triggerEffectDirty) return false;
+                triggerEffectDirty = false;
+                return true;
+            }
+        }
+
+        private static bool SameBytes(byte[] a, byte[] b)
+        {
+            if (a == null || b == null) return a == b;
+            return a.AsSpan().SequenceEqual(b);
+        }
+
         public void PublishReportRate(double? reportRateHz)
         {
             ReportRateHz = reportRateHz > 0.0 ? reportRateHz : null;

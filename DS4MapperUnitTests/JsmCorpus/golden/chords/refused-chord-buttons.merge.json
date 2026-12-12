@@ -1,0 +1,16 @@
+{
+  "actions": [],
+  "bindings": [],
+  "report": [
+    "NotMerged LUP,S: LUP is not on the Chorded press trigger list",
+    "NotMerged MIC,N: MIC is not on the Chorded press trigger list",
+    "NotMerged TOUCH,W: TOUCH is not on the Chorded press trigger list",
+    "NotMerged UP,E: UP is not on the Chorded press trigger list"
+  ],
+  "diagnostics": [
+    "JSM0402 line 1: This button cannot start a chord in the app.",
+    "JSM0402 line 2: This button cannot start a chord in the app.",
+    "JSM0402 line 3: This button cannot start a chord in the app.",
+    "JSM0402 line 4: This button cannot start a chord in the app."
+  ]
+}

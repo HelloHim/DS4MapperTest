@@ -1,0 +1,6 @@
+RESISTANCE start[0 9] force[0 8]: Some resistance starting at point
+BOW start[0 8] end[0 8] forceStart[0 8] forceEnd[0 8]: increasingly strong resistance
+GALLOPING start[0 8] end[0 9] foot1[0 6] foot2[0 7] freq[Hz]: Two pulses repeated periodically
+SEMI_AUTOMATIC start[2 7] end[0 8] force[0 8]: Trigger effect
+AUTOMATIC start[0 9] strength[0 8] freq[Hz]: Regular pulse effect
+MACHINE start[0 9] end[0 9] force1[0 7] force2[0 7] freq[Hz] period: Irregular pulsing

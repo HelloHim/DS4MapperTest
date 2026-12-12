@@ -10,6 +10,16 @@ namespace DS4MapperTest.ActionUtil
         private JoypadActionCodes triggerButton;
         private bool chordActive;
 
+        public const int DEFAULT_TURBO_DURATION_MS = 80;
+
+        // K+ on a chord: while the chord is held the outputs are down for TurboDurationMs, up for
+        // TurboDurationMs, and so on from the press; they go up the moment the input is released.
+        private bool turboEnabled;
+        public bool TurboEnabled { get => turboEnabled; set => turboEnabled = value; }
+
+        private int turboDurationMs = DEFAULT_TURBO_DURATION_MS;
+        public int TurboDurationMs { get => turboDurationMs; set => turboDurationMs = value; }
+
         public JoypadActionCodes TriggerButton
         {
             get => triggerButton;
@@ -26,6 +36,16 @@ namespace DS4MapperTest.ActionUtil
             onChorded = true;
             secondFunc.CopyTo(this);
             triggerButton = secondFunc.triggerButton;
+            turboEnabled = secondFunc.turboEnabled;
+            turboDurationMs = secondFunc.turboDurationMs;
+        }
+
+        // True when the trigger is held as the input is pressed, so this press belongs
+        // to the chord (ButtonAction.ClaimChordedPress). Unbound never claims.
+        public bool ClaimsPress(Mapper mapper)
+        {
+            return triggerButton != JoypadActionCodes.Empty &&
+                mapper.IsButtonActive(triggerButton);
         }
 
         public override void Prepare(Mapper mapper, bool state,
@@ -58,11 +78,21 @@ namespace DS4MapperTest.ActionUtil
         {
             if (inputStatus)
             {
-                bool chordActive = mapper.IsButtonActive(triggerButton);
-                if (chordActive)
+                // A chord keeps its outputs until the input is released, even when
+                // the trigger is let go first. Unbound still re-reads its trigger.
+                bool stillActive = triggerButton == JoypadActionCodes.Empty
+                    ? mapper.IsButtonActive(triggerButton)
+                    : chordActive;
+                if (stillActive)
                 {
                     active = true;
                     outputActive = active;
+                    if (turboEnabled && stateData != null)
+                    {
+                        int phase = Math.Max(turboDurationMs, 1);
+                        outputActive = (stateData.elapsed.ElapsedMilliseconds / phase) % 2 == 0;
+                    }
+
                     finished = false;
                 }
                 else

@@ -737,6 +737,7 @@ namespace DS4MapperTest.SdlDiagnostics
             public int MissedEnumerations { get; set; }
             public ControllerReportRateMeter ReportRate { get; } =
                 new ControllerReportRateMeter();
+            public DateTimeOffset RumbleSentUtc { get; set; }
         }
 
         private static readonly Logger logger = LogManager.GetCurrentClassLogger();
@@ -933,6 +934,8 @@ namespace DS4MapperTest.SdlDiagnostics
                             true,
                             tracked.Sequence,
                             UniversalMonotonicClock.UtcNow));
+                        SendRumble(tracked, now);
+                        SendTriggerEffect(tracked);
                     }
                     catch (Exception ex)
                     {
@@ -1147,6 +1150,7 @@ namespace DS4MapperTest.SdlDiagnostics
                     DateTimeOffset.UtcNow),
                 capabilities,
                 translator.CreateState(info, capabilities, true, 1, UniversalMonotonicClock.UtcNow));
+            controller.PublishRumbleSupport(SafeHasRumble(handle), "SDL reports no rumble motors for this controller");
             controller.PublishBatteryPercent(info.BatteryPercent);
 
             devices[instanceId] = new TrackedDevice
@@ -1221,6 +1225,59 @@ namespace DS4MapperTest.SdlDiagnostics
                 true,
                 tracked.Sequence,
                 UniversalMonotonicClock.UtcNow));
+        }
+
+        // A game's rumble (relayed by the mapper, UniversalController.SetRumble) to the physical gamepad. Each SDL rumble
+        // has a duration; a held one is renewed before it runs out, and 0 stops it at once.
+        internal const uint RumbleDurationMs = 2000;
+        internal static readonly TimeSpan RumbleRenewInterval = TimeSpan.FromMilliseconds(1000);
+
+        private void SendRumble(TrackedDevice tracked, DateTimeOffset now)
+        {
+            if (!tracked.Controller.SupportsRumble) return;
+            bool changed = tracked.Controller.TryTakeRumble(out double low, out double high);
+            bool held = low > 0.0 || high > 0.0;
+            if (!changed && !(held && now - tracked.RumbleSentUtc >= RumbleRenewInterval)) return;
+            if (!api.RumbleGamepad(tracked.Handle, (ushort)Math.Round(low * 0xFFFF), (ushort)Math.Round(high * 0xFFFF), held ? RumbleDurationMs : 0))
+            {
+                logger.Debug("SDL universal backend could not rumble " + tracked.Info.Name);
+            }
+
+            tracked.RumbleSentUtc = now;
+        }
+
+
+        // The DualSense adaptive trigger effects the mapper asked for (UniversalController.SetTriggerEffect), as JoyShockMapper's
+        // SDLWrapper sends them: a DS5EffectsState_t with only the two trigger effects enabled (ucEnableBits1 0x04 right, 0x08
+        // left), so the rumble and the lights are left alone. Other controllers refuse the packet.
+        private void SendTriggerEffect(TrackedDevice tracked)
+        {
+            if (!tracked.Controller.TryTakeTriggerEffect(out byte[] left, out byte[] right) || left == null || right == null) return;
+            byte[] packet = new byte[47];
+            packet[0] = 0x04 | 0x08;
+            Array.Copy(right, 0, packet, 10, Math.Min(11, right.Length));
+            Array.Copy(left, 0, packet, 21, Math.Min(11, left.Length));
+            try
+            {
+                api.SendGamepadEffect(tracked.Handle, packet);
+            }
+            catch (Exception ex)
+            {
+                logger.Debug("SDL universal backend could not send the trigger effect to " + tracked.Info.Name + ": " + ex.Message);
+            }
+        }
+
+        private bool SafeHasRumble(SdlGamepadHandle handle)
+        {
+            try
+            {
+                return api.GamepadHasRumble(handle);
+            }
+            catch (Exception ex)
+            {
+                logger.Warn("SDL universal backend could not read the rumble capability: " + ex.Message);
+                return false;
+            }
         }
 
         private void CloseDevice(uint instanceId, string reason)

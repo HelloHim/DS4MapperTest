@@ -1,0 +1,3 @@
+GYRO_OFF = RIGHT_STICK   # Gyro off when using right stick
+ZLF,GYRO_OFF = NONE\     # RS does not turn gyro off when ZLF is pressed
+ZLF,GYRO_OFF = NONE      # oops undo

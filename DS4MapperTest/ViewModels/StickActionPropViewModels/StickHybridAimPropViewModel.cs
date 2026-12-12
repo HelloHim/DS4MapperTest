@@ -106,6 +106,63 @@ namespace DS4MapperTest.ViewModels.StickActionPropViewModels
         }
         public event EventHandler MouselikeFactorChanged;
 
+        // 0: Degrees (the app's calibrated speeds), 1: Counts (JoyShockMapper's HYBRID_AIM numbers).
+        public int UnitsIndex
+        {
+            get => (int)action.Units;
+            set
+            {
+                if ((int)action.Units == value) return;
+                action.Units = (HybridAimUnits)value;
+                MarkChanged(StickHybridAim.PropertyKeyStrings.UNITS);
+                UnitsIndexChanged?.Invoke(this, EventArgs.Empty);
+                UsesCountsChanged?.Invoke(this, EventArgs.Empty);
+                UsesDegreesChanged?.Invoke(this, EventArgs.Empty);
+            }
+        }
+        public event EventHandler UnitsIndexChanged;
+
+        public bool UsesCounts => action.Units == HybridAimUnits.Counts;
+        public event EventHandler UsesCountsChanged;
+
+        public bool UsesDegrees => !UsesCounts;
+        public event EventHandler UsesDegreesChanged;
+
+        // JoyShockMapper's STICK_POWER.
+        public double StickPower
+        {
+            get => action.StickPower;
+            set
+            {
+                if (action.StickPower == value) return;
+                action.StickPower = value;
+                MarkChanged(StickHybridAim.PropertyKeyStrings.STICK_POWER);
+                StickPowerChanged?.Invoke(this, EventArgs.Empty);
+            }
+        }
+        public event EventHandler StickPowerChanged;
+
+        // The vertical mouse-like speed relative to the horizontal (MOUSELIKE_FACTOR y / x).
+        public double MouselikeVerticalScale
+        {
+            get => action.EffectiveMouselikeVerticalScale;
+            set
+            {
+                if (action.MouselikeVerticalScale == value) return;
+                action.MouselikeVerticalScale = value;
+                MarkChanged(StickHybridAim.PropertyKeyStrings.MOUSELIKE_VERTICAL_SCALE);
+                MouselikeVerticalScaleChanged?.Invoke(this, EventArgs.Empty);
+            }
+        }
+        public event EventHandler MouselikeVerticalScaleChanged;
+
+        private void MarkChanged(string key)
+        {
+            action.ChangedProperties.Add(key);
+            action.RaiseNotifyPropertyChange(mapper, key);
+            ActionPropertyChanged?.Invoke(this, EventArgs.Empty);
+        }
+
         public bool EdgePushEnabled
         {
             get => action.EdgePushEnabled;

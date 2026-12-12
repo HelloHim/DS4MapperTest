@@ -1,0 +1,8 @@
+TOUCHPAD_MODE = GRID_AND_STICK
+GRID_SIZE = 2 1   # split the pad in two buttons, left and right
+GYRO_OFF = TOUCH  # disable the gyro when I touch either button
+
+# Bind on clicks
+CAPTURE = NONE   # Chorded with touch buttons
+T1,CAPTURE = F1  # View Help
+T2,CAPTURE = F10 # Quick Save

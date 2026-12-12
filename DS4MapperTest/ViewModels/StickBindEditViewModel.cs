@@ -156,6 +156,9 @@ namespace DS4MapperTest.ViewModels
                     }
 
                     break;
+                case 10:
+                    result = new StickMouseArea();
+                    break;
                 default:
                     break;
             }

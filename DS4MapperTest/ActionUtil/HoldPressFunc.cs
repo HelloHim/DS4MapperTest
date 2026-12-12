@@ -12,24 +12,36 @@ namespace DS4MapperTest.ActionUtil
     {
         public const int DEFAULT_DURATION_MS = 450;
 
+        // What a Hold Press made in the editor starts at: JSM's HOLD_PRESS_TIME and TURBO_PERIOD. The
+        // loader default above stays 450 so a saved profile that left the time out keeps its hold time.
+        public const int EDITOR_DEFAULT_DURATION_MS = 150;
+        public const int EDITOR_DEFAULT_TURBO_MS = 80;
+
+        public static HoldPressFunc CreateForEditor()
+        {
+            return new HoldPressFunc { DurationMs = EDITOR_DEFAULT_DURATION_MS, TurboDurationMs = EDITOR_DEFAULT_TURBO_MS };
+        }
+
         private bool status;
-        private bool inToggleState;
+
+        // Toggle only: whether the outputs are toggled on. Each hold flips it.
+        private bool toggledOn;
+        public override bool IsToggledOn => toggleEnabled && toggledOn;
+
+        public override void ClearToggle()
+        {
+            toggledOn = false;
+            active = false;
+            outputActive = false;
+            finished = true;
+        }
 
         private int durationMs = DEFAULT_DURATION_MS;
         public int DurationMs { get => durationMs; set => durationMs = value; }
 
-        // When enabled, the regular press waits for this hold to either win or
-        // time out. This is Steam Input's "Interruptable" behaviour.
-        private bool interruptRegularPress = true;
-        public bool InterruptRegularPress
-        {
-            get => interruptRegularPress;
-            set
-            {
-                interruptRegularPress = value;
-                canPressInterrupt = value;
-            }
-        }
+        // Set only when an old profile saved Interruptable as off on this activator; it is
+        // folded into the regular press by ButtonAction.MigrateLegacyInterruptable.
+        public bool LegacyNonInterruptable;
 
         private bool waited;
 
@@ -39,19 +51,39 @@ namespace DS4MapperTest.ActionUtil
         private int turboDurationMs;
         public int TurboDurationMs { get => turboDurationMs; set => turboDurationMs = value; }
 
-        private Stopwatch turboStopwatch = new Stopwatch();
+        // !K_ (instant tap on hold): when the hold time passes, the outputs get one short tap
+        // (down, then up after INSTANT_TAP_MS) instead of being held until the release.
+        public const int INSTANT_TAP_MS = 40;
+        private bool instantTap;
+        public bool InstantTap { get => instantTap; set => instantTap = value; }
+
+        // JoyShockMapper turbo (K+, ActiveHoldPress in DigitalButton.cpp): from the hold,
+        // each TURBO_PERIOD (TurboDurationMs) starts by letting the outputs go and presses
+        // them again once more than 40 ms (MAGIC_INSTANT_DURATION) of the period have
+        // passed. The counters follow JoyShockMapper's arithmetic on the press time.
+        private const float TURBO_LIFT_MS = 40f;
+        private int turboApplies;
+        private int turboReleases;
+        private int turboPendingPresses;
+        // The poll the hold fires in only applies the first lift, as JoyShockMapper's
+        // OnEntry does; the period checks start with the next poll.
+        private bool turboEntryPoll;
 
         public HoldPressFunc()
         {
-            InterruptRegularPress = true;
+            canPressInterrupt = true;
         }
 
         public HoldPressFunc(HoldPressFunc srcFunc)
         {
             srcFunc.CopyTo(this);
 
-            InterruptRegularPress = srcFunc.InterruptRegularPress;
+            canPressInterrupt = true;
+            LegacyNonInterruptable = srcFunc.LegacyNonInterruptable;
             durationMs = srcFunc.durationMs;
+            turboEnabled = srcFunc.turboEnabled;
+            turboDurationMs = srcFunc.turboDurationMs;
+            instantTap = srcFunc.instantTap;
         }
 
         public override void Prepare(Mapper mapper, bool state, ActionFuncStateData stateData)
@@ -64,65 +96,63 @@ namespace DS4MapperTest.ActionUtil
 
                 if (status)
                 {
-                    if (!toggleEnabled)
-                    {
-                        finished = false;
-                    }
-                    else
-                    {
-                        active = !active;
-                        finished = !active;
-                        outputActive = active;
-                    }
+                    // A toggle changes when the hold fires, never at the press.
+                    finished = false;
                 }
                 else
                 {
-                    if (!toggleEnabled)
+                    if (!toggleEnabled || !toggledOn)
                     {
                         active = false;
                         outputActive = active;
                         finished = true;
                     }
-                    else if (inToggleState)
+                    else
                     {
-                        active = false;
-                        outputActive = active;
-                        finished = true;
-                        inToggleState = false;
-                    }
-                    else if (active)
-                    {
-                        // Toggle enabled and func currently active.
-                        // Activate in toggle state
-                        outputActive = active;
+                        // Toggled on: stays on after the release.
+                        active = true;
                         finished = false;
-                        inToggleState = true;
-                    }
-                    else if (!active)
-                    {
-                        finished = true;
-                        outputActive = active;
                     }
 
-                    if (!active && turboEnabled && turboStopwatch.IsRunning)
+                    if (!active)
                     {
-                        turboStopwatch.Reset();
+                        ResetTurbo();
                     }
                 }
             }
 
+            CheckHold(stateData);
+        }
+
+        // The hold fires once per press. Called from Prepare while the func is a candidate
+        // and from Event once it is active: a toggled-on hold is already active when the
+        // button is pressed again, and only that second hold turns it off.
+        private void CheckHold(ActionFuncStateData stateData)
+        {
             if (status && !finished && !waited)
             {
                 if (stateData.elapsed.ElapsedMilliseconds >= durationMs)
                 {
                     waited = true;
                     active = true;
-                    outputActive = active;
                     activeEvent = true;
-
-                    if (turboEnabled)
+                    if (toggleEnabled)
                     {
-                        turboStopwatch.Restart();
+                        // JoyShockMapper ^K_: each hold flips the toggle. A hold that turns it
+                        // off keeps the func active with its outputs up until the release.
+                        toggledOn = !toggledOn;
+                    }
+
+                    outputActive = !toggleEnabled || toggledOn;
+                    if (turboEnabled && outputActive)
+                    {
+                        // The first turbo event: the outputs go up and their press waits
+                        // for the lift to end.
+                        outputActive = false;
+                        turboApplies = 1;
+                        turboReleases = 0;
+                        turboPendingPresses = 1;
+                        turboEntryPoll = true;
                     }
                 }
             }
@@ -130,29 +160,75 @@ namespace DS4MapperTest.ActionUtil
 
         public override void Event(Mapper mapper, ActionFuncStateData stateData)
         {
+            if (stateData != null)
+            {
+                CheckHold(stateData);
+            }
+
+            if (toggleEnabled && !toggledOn)
+            {
+                outputActive = false;
+                activeEvent = false;
+                return;
+            }
+
+            if (instantTap && !turboEnabled && !toggleEnabled)
+            {
+                outputActive = active && status && stateData != null &&
+                    stateData.elapsed.ElapsedMilliseconds < durationMs + INSTANT_TAP_MS;
+                activeEvent = false;
+                return;
+            }
+
             if (!turboEnabled)
             {
                 outputActive = active;
             }
-            else
+            else if (!active)
             {
-                if (active)
+                ResetTurbo();
+                outputActive = false;
+            }
+            else if (turboEntryPoll)
+            {
+                turboEntryPoll = false;
+            }
+            else if (status && waited && stateData != null)
+            {
+                // ActiveHoldPress::Pressed: a new period lifts the outputs and queues
+                // their press; the queued presses fire once more than 40 ms of the
+                // current period have passed.
+                float elapsedMs = stateData.elapsed.ElapsedMilliseconds;
+                float holdMs = durationMs;
+                float periodMs = turboDurationMs;
+                if (MathF.Floor((elapsedMs - holdMs) / periodMs) >= turboApplies)
                 {
-                    if (turboStopwatch.ElapsedMilliseconds >= turboDurationMs)
-                    {
-                        // Make state change occur
-                        turboStopwatch.Restart();
-                        outputActive = !outputActive;
-                    }
-                }
-                else if (!active)
-                {
-                    turboStopwatch.Reset();
                     outputActive = false;
+                    turboPendingPresses++;
+                    turboApplies++;
+                }
+
+                if (elapsedMs > holdMs + turboReleases * periodMs + TURBO_LIFT_MS)
+                {
+                    if (turboPendingPresses > 0)
+                    {
+                        outputActive = true;
+                        turboPendingPresses = 0;
+                    }
+
+                    turboReleases++;
                 }
             }
 
             activeEvent = false;
+        }
+
+        private void ResetTurbo()
+        {
+            turboApplies = 0;
+            turboReleases = 0;
+            turboPendingPresses = 0;
+            turboEntryPoll = false;
         }
 
         public override void Release(Mapper mapper)
@@ -163,10 +239,8 @@ namespace DS4MapperTest.ActionUtil
             activeEvent = false;
             waited = false;
             finished = false;
-            if (turboEnabled && turboStopwatch.IsRunning)
-            {
-                turboStopwatch.Reset();
-            }
+            toggledOn = false;
+            ResetTurbo();
         }
 
         public override string Describe(Mapper mapper)

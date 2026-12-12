@@ -1,0 +1,4 @@
+TOUCHPAD_MODE = MOUSE
+TOUCH = LMOUSE'	           # Quick tap means select
+TOUCH,TOUCH = RMOUSE       # Double tap for right click
+CAPTURE = LMOUSE ^LMOUSE   # Or click pad to toggle click (dragging)

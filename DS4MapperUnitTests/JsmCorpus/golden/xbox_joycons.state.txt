@@ -1,0 +1,41 @@
+[settings]
+CONTROLLER_ORIENTATION = JOYCON_SIDEWAYS     # line 13
+JOYCON_MOTION_MASK = USE_BOTH                # line 14
+LEFT_STICK_MODE = LEFT_STICK                 # line 18
+MOTION_STICK_MODE = RIGHT_STICK              # line 15
+RIGHT_STICK_MODE = LEFT_STICK                # line 36
+VIRTUAL_CONTROLLER = XBOX                    # line 10
+ZL_MODE = NO_FULL                            # line 31
+ZR_MODE = NO_FULL                            # line 48
+[buttons]
+UP = X_X                                     # line 22
+DOWN = X_B                                   # line 21
+LEFT = X_A                                   # line 20
+RIGHT = X_Y                                  # line 23
+L = NONE                                     # line 29
+ZL = NONE                                    # line 30
+- = X_BACK                                   # line 28
+E = X_A                                      # line 38
+S = X_X                                      # line 40
+N = X_B                                      # line 39
+W = X_Y                                      # line 41
+R = NONE                                     # line 47
+ZR = NONE                                    # line 49
++ = X_START                                  # line 45
+R3,+ = "SET_MOTION_STICK_NEUTRAL"            # line 50
+HOME = X_BACK                                # line 46
+HOME,HOME = CALIBRATE CALIBRATE              # line 51
+LSL = X_LB                                   # line 24
+LSL+LSR = X_RS                               # line 26
+LSR = X_RB                                   # line 25
+LSR+LSL = X_RS                               # line 26
+RSL = X_LB                                   # line 24
+RSL+RSR = X_RS                               # line 26
+RSR = X_RB                                   # line 25
+RSR+RSL = X_RS                               # line 26
+L3 = X_LS                                    # line 19
+R3 = X_LS                                    # line 37
+CAPTURE = X_START                            # line 27
+L3,CAPTURE = "SET_MOTION_STICK_NEUTRAL"      # line 32
+CAPTURE,CAPTURE = CALIBRATE CALIBRATE        # line 33
+[macros]

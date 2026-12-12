@@ -1,0 +1,260 @@
+<UserControl x:Class="DS4MapperTest.Views.Jsm.JsmEditorControl"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:avalon="http://icsharpcode.net/sharpdevelop/avalonedit"
+             xmlns:jsmvm="clr-namespace:DS4MapperTest.ViewModels.Jsm"
+             MinHeight="320"
+             MinWidth="420"
+             PreviewKeyDown="Control_PreviewKeyDown">
+    <UserControl.Resources>
+        <BooleanToVisibilityConverter x:Key="BoolToVis"/>
+
+        <Style x:Key="JsmToolbarButton" TargetType="Button" BasedOn="{StaticResource JsmccButtonStyle}">
+            <Setter Property="Margin" Value="0,0,8,6"/>
+            <Setter Property="ToolTipService.ShowOnDisabled" Value="True"/>
+        </Style>
+
+        <!-- The banner takes the colours of the app's toasts. -->
+        <Style x:Key="JsmBannerBorder" TargetType="Border">
+            <Setter Property="CornerRadius" Value="{StaticResource JsmccControlRadius}"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="Padding" Value="12,6"/>
+            <Setter Property="Margin" Value="0,2,0,10"/>
+            <Setter Property="Background" Value="{DynamicResource JsmccBgCardBrush}"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource JsmccBorderBrush}"/>
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding Banner.IsDanger}" Value="True">
+                    <Setter Property="Background" Value="{DynamicResource JsmccToastErrorBgBrush}"/>
+                    <Setter Property="BorderBrush" Value="{DynamicResource JsmccToastErrorBorderBrush}"/>
+                    <Setter Property="TextElement.Foreground" Value="{DynamicResource JsmccToastErrorTextBrush}"/>
+                </DataTrigger>
+                <DataTrigger Binding="{Binding Banner.IsSuccess}" Value="True">
+                    <Setter Property="Background" Value="{DynamicResource JsmccToastSuccessBgBrush}"/>
+                    <Setter Property="BorderBrush" Value="{DynamicResource JsmccToastSuccessBorderBrush}"/>
+                    <Setter Property="TextElement.Foreground" Value="{DynamicResource JsmccToastSuccessTextBrush}"/>
+                </DataTrigger>
+                <DataTrigger Binding="{Binding Banner.IsInfo}" Value="True">
+                    <Setter Property="Background" Value="{DynamicResource JsmccBgCardBrush}"/>
+                    <Setter Property="BorderBrush" Value="{DynamicResource JsmccBorderStrongBrush}"/>
+                    <Setter Property="TextElement.Foreground" Value="{DynamicResource JsmccTextStrongBrush}"/>
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+
+        <!-- A small borderless button for the banner and the status bar. -->
+        <Style x:Key="JsmLinkButton" TargetType="Button">
+            <Setter Property="Foreground" Value="{Binding Path=(TextElement.Foreground), RelativeSource={RelativeSource AncestorType=Border}}"/>
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="FontSize" Value="12"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="Padding" Value="8,3"/>
+            <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Chrome"
+                                Background="{TemplateBinding Background}"
+                                CornerRadius="{StaticResource JsmccControlRadius}">
+                            <ContentPresenter Margin="{TemplateBinding Padding}"
+                                              VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Chrome" Property="Background" Value="{DynamicResource JsmccBgButtonHoverBrush}"/>
+                            </Trigger>
+                            <Trigger Property="IsKeyboardFocused" Value="True">
+                                <Setter TargetName="Chrome" Property="Background" Value="{DynamicResource JsmccBgButtonHoverBrush}"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+    </UserControl.Resources>
+
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+
+        <!-- Title, as on the other pages. -->
+        <StackPanel Grid.Row="0" Margin="0,0,0,10">
+            <TextBlock Text="JSM Editor"
+                       Style="{StaticResource JsmccPageTitle}"/>
+            <TextBlock Text="JoyShockMapper compatible text. Press Apply to use your changes."
+                       Style="{StaticResource JsmccBodyText}"
+                       TextWrapping="Wrap"/>
+        </StackPanel>
+
+        <!-- Toolbar: file and history actions on the left, Apply on the right. The left group
+             wraps onto a second row when the window is narrow. -->
+        <DockPanel Grid.Row="1" LastChildFill="True">
+            <StackPanel DockPanel.Dock="Right"
+                        Orientation="Horizontal"
+                        VerticalAlignment="Top">
+                <Button x:Name="applySkippingButton"
+                        Content="{Binding ApplySkippingInvalidLabel}"
+                        AutomationProperties.Name="{Binding ApplySkippingInvalidLabel}"
+                        Command="{Binding ApplySkippingInvalidCommand}"
+                        Visibility="{Binding Analysis.HasErrors, Converter={StaticResource BoolToVis}}"
+                        ToolTip="{Binding Source={x:Static Member=jsmvm:JsmEditorViewModel.ApplySkippingInvalidToolTip}}"
+                        Style="{StaticResource JsmToolbarButton}"/>
+                <Button Content="Apply"
+                        MinWidth="88"
+                        AutomationProperties.Name="Apply your changes"
+                        AutomationProperties.AcceleratorKey="Ctrl+Enter"
+                        Command="{Binding ApplyCommand}"
+                        ToolTip="{Binding Source={x:Static Member=jsmvm:JsmEditorViewModel.ApplyToolTip}}"
+                        ToolTipService.ShowOnDisabled="True"
+                        Margin="0,0,0,6"
+                        Style="{StaticResource JsmccPrimaryButtonStyle}"/>
+            </StackPanel>
+            <WrapPanel Orientation="Horizontal">
+                <Button Content="Import"
+                        AutomationProperties.Name="Import a JoyShockMapper text file"
+                        Command="{Binding ImportCommand}"
+                        ToolTip="{Binding Source={x:Static Member=jsmvm:JsmEditorViewModel.ImportToolTip}}"
+                        Style="{StaticResource JsmToolbarButton}"/>
+                <Button Content="Export"
+                        AutomationProperties.Name="Export to a JoyShockMapper text file"
+                        Command="{Binding ExportCommand}"
+                        ToolTip="{Binding Source={x:Static Member=jsmvm:JsmEditorViewModel.ExportToolTip}}"
+                        Style="{StaticResource JsmToolbarButton}"/>
+                <Button Content="Revert"
+                        AutomationProperties.Name="Revert the changes you have not applied"
+                        Command="{Binding RevertCommand}"
+                        ToolTip="{Binding Source={x:Static Member=jsmvm:JsmEditorViewModel.RevertToolTip}}"
+                        Style="{StaticResource JsmToolbarButton}"/>
+                <Button Content="Undo Apply"
+                        AutomationProperties.Name="Undo the last Apply"
+                        Command="{Binding UndoApplyCommand}"
+                        ToolTip="{Binding Source={x:Static Member=jsmvm:JsmEditorViewModel.UndoApplyToolTip}}"
+                        Style="{StaticResource JsmToolbarButton}"/>
+            </WrapPanel>
+        </DockPanel>
+
+        <!-- One message at a time. -->
+        <Border x:Name="bannerBorder"
+                Grid.Row="2"
+                Visibility="Collapsed"
+                AutomationProperties.LiveSetting="Polite"
+                MouseEnter="Banner_MouseEnter"
+                MouseLeave="Banner_MouseLeave"
+                Style="{StaticResource JsmBannerBorder}">
+            <DockPanel>
+                <StackPanel DockPanel.Dock="Right"
+                            Orientation="Horizontal"
+                            VerticalAlignment="Center"
+                            Margin="10,0,0,0">
+                    <Button Content="Undo"
+                            AutomationProperties.Name="Undo the last Apply"
+                            Command="{Binding UndoApplyCommand}"
+                            Visibility="{Binding Banner.ShowsUndoApply, Converter={StaticResource BoolToVis}}"
+                            Style="{StaticResource JsmLinkButton}"/>
+                    <Button Content="&#x2715;"
+                            AutomationProperties.Name="Close this message"
+                            ToolTip="Close"
+                            Command="{Binding DismissBannerCommand}"
+                            Visibility="{Binding Banner.CanDismiss, Converter={StaticResource BoolToVis}}"
+                            Style="{StaticResource JsmLinkButton}"/>
+                </StackPanel>
+                <TextBlock x:Name="bannerText"
+                           FontSize="13"
+                           VerticalAlignment="Center"
+                           TextWrapping="Wrap"/>
+            </DockPanel>
+        </Border>
+
+        <TextBlock Grid.Row="3"
+                   Text="{Binding ScopeNotice}"
+                   Visibility="{Binding HasScopeNotice, Converter={StaticResource BoolToVis}}"
+                   Style="{StaticResource JsmccMutedText}"
+                   TextWrapping="Wrap"
+                   Margin="0,0,0,8"/>
+
+        <!-- The editor, framed once. -->
+        <Border Grid.Row="4"
+                BorderBrush="{DynamicResource JsmccBorderBrush}"
+                BorderThickness="1"
+                CornerRadius="{StaticResource JsmccControlRadius}"
+                Background="{DynamicResource JsmEditorBackgroundBrush}"
+                Padding="2,4,0,0"
+                SnapsToDevicePixels="True">
+            <avalon:TextEditor x:Name="textEditor"
+                               AutomationProperties.Name="JSM Editor text"
+                               FontFamily="Consolas"
+                               FontSize="{Binding EditorFontSize, FallbackValue=14}"
+                               ShowLineNumbers="True"
+                               WordWrap="False"
+                               BorderThickness="0"
+                               Padding="0"
+                               HorizontalScrollBarVisibility="Auto"
+                               VerticalScrollBarVisibility="Auto"
+                               Background="{DynamicResource JsmEditorBackgroundBrush}"
+                               Foreground="{DynamicResource JsmEditorTextBrush}"
+                               LineNumbersForeground="{DynamicResource JsmEditorLineNumberBrush}"
+                               PreviewMouseWheel="TextEditor_PreviewMouseWheel"
+                               TextChanged="TextEditor_TextChanged"/>
+        </Border>
+
+        <!-- Status bar. -->
+        <DockPanel Grid.Row="5"
+                   Margin="2,8,0,0"
+                   LastChildFill="True">
+            <StackPanel DockPanel.Dock="Right"
+                        Orientation="Horizontal"
+                        VerticalAlignment="Center">
+                <TextBlock Text="{Binding CaretText}"
+                           AutomationProperties.Name="Caret position"
+                           Style="{StaticResource JsmccMutedText}"
+                           VerticalAlignment="Center"
+                           Margin="0,0,18,0"/>
+                <CheckBox x:Name="autoApplyToggle"
+                          IsChecked="{Binding AutoApply}"
+                          AutomationProperties.Name="Auto apply"
+                          AutomationProperties.HelpText="{Binding Source={x:Static Member=jsmvm:JsmEditorViewModel.AutoApplyToolTip}}"
+                          ToolTip="{Binding Source={x:Static Member=jsmvm:JsmEditorViewModel.AutoApplyToolTip}}"
+                          VerticalAlignment="Center"
+                          Style="{StaticResource JsmccToggleStyle}"/>
+                <TextBlock Text="Auto apply"
+                           Style="{StaticResource JsmccLabelText}"
+                           ToolTip="{Binding Source={x:Static Member=jsmvm:JsmEditorViewModel.AutoApplyToolTip}}"
+                           MouseLeftButtonUp="AutoApplyLabel_MouseLeftButtonUp"
+                           Cursor="Hand"
+                           Margin="8,0,0,0"/>
+            </StackPanel>
+            <StackPanel Orientation="Horizontal"
+                        VerticalAlignment="Center">
+                <Button Content="{Binding StatusText}"
+                        AutomationProperties.Name="{Binding StatusText}"
+                        Command="{Binding GoToErrorFromStatusCommand}"
+                        Visibility="{Binding HasErrorStatus, Converter={StaticResource BoolToVis}}"
+                        ToolTip="{Binding Source={x:Static Member=jsmvm:JsmEditorViewModel.ErrorStatusToolTip}}"
+                        Foreground="{DynamicResource JsmccDangerTextBrush}"
+                        Margin="-8,0,0,0"
+                        Style="{StaticResource JsmLinkButton}"/>
+                <TextBlock Text="{Binding StatusText}"
+                           Visibility="{Binding HasWarningStatus, Converter={StaticResource BoolToVis}}"
+                           Foreground="{DynamicResource JsmccWarningTextBrush}"
+                           FontSize="12"
+                           FontWeight="SemiBold"
+                           VerticalAlignment="Center"/>
+                <TextBlock Text="{Binding StatusText}"
+                           Visibility="{Binding HasNoProblems, Converter={StaticResource BoolToVis}}"
+                           Style="{StaticResource JsmccMutedText}"
+                           VerticalAlignment="Center"/>
+                <TextBlock Text="{Binding UnappliedStatusText}"
+                           Style="{StaticResource JsmccMutedText}"
+                           FontWeight="SemiBold"
+                           VerticalAlignment="Center"
+                           Margin="16,0,0,0"/>
+            </StackPanel>
+        </DockPanel>
+    </Grid>
+</UserControl>

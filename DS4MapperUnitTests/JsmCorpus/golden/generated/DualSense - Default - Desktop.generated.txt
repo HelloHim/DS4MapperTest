@@ -1,0 +1,42 @@
+# Required Settings
+RESET_MAPPINGS
+TELEMETRY_ENABLED = ON
+TELEMETRY_PORT = 8974
+
+# Face Buttons
+E = F
+S = SPACE
+N = E
+W = R
+
+# D-pad
+UP = SCROLLUP
+DOWN = SCROLLDOWN
+
+# Bumpers
+L = SCROLLUP
+R = SCROLLDOWN
+
+# Triggers
+ADAPTIVE_TRIGGER = OFF
+ZL = RMOUSE
+ZR = LMOUSE
+
+# Center buttons
+- = TAB
++ = ESC
+HOME = LWINDOWS
+
+# Touchpad
+TOUCHPAD_MODE = PS_TOUCHPAD
+
+# Stick bindings
+LUP = W
+LDOWN = S
+LLEFT = A
+LRIGHT = D
+L3 = LSHIFT
+R3 = LCONTROL
+
+# Sticks
+LEFT_STICK_DEADZONE_INNER = 0.1

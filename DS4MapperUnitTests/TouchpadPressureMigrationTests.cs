@@ -95,7 +95,7 @@ namespace DS4MapperUnitTests
             Assert.IsInstanceOfType(migrated, typeof(TouchpadPressureDualStageAction));
 
             TouchpadPressureDualStageAction touchAction = (TouchpadPressureDualStageAction)migrated;
-            Assert.AreEqual(TriggerDualStageAction.DualStageMode.Threshold, touchAction.ActivationStyle);
+            Assert.AreEqual(TriggerDualStageAction.DualStageMode.NoSkip, touchAction.ActivationStyle);
             Assert.AreEqual(4096, touchAction.SoftPressThreshold);
             Assert.AreEqual(17096, touchAction.FullPressThreshold);
             Assert.AreEqual(100, touchAction.HipFireDelayMs);
@@ -197,7 +197,7 @@ namespace DS4MapperUnitTests
                 (TouchpadPressureDualStageAction)layer.buttonActionDict["RightPadClick"];
 
             // Left pad: explicit non-default settings and bindings load correctly.
-            Assert.AreEqual(TriggerDualStageAction.DualStageMode.HipFire, left.ActivationStyle);
+            Assert.AreEqual(TriggerDualStageAction.DualStageMode.MaySkip, left.ActivationStyle);
             Assert.AreEqual(3000, left.SoftPressThreshold);
             Assert.AreEqual(20000, left.FullPressThreshold);
             Assert.AreEqual(150, left.HipFireDelayMs);
@@ -207,7 +207,7 @@ namespace DS4MapperUnitTests
 
             // Right pad: no Settings/bindings present at all - falls back to defaults,
             // completely independent of whatever the left pad has (reset-to-default shape).
-            Assert.AreEqual(TriggerDualStageAction.DualStageMode.Threshold, right.ActivationStyle);
+            Assert.AreEqual(TriggerDualStageAction.DualStageMode.NoSkip, right.ActivationStyle);
             Assert.AreEqual(4096, right.SoftPressThreshold);
             Assert.AreEqual(17096, right.FullPressThreshold);
             Assert.AreEqual(100, right.HipFireDelayMs);
@@ -221,7 +221,7 @@ namespace DS4MapperUnitTests
             JObject parsed = JObject.Parse(json);
 
             Assert.AreEqual("TouchpadPressureDualStageAction", parsed["ActionMode"]?.ToString());
-            Assert.AreEqual("HipFire", parsed["Settings"]?["ActivationStyle"]?.ToString());
+            Assert.AreEqual("MaySkip", parsed["Settings"]?["ActivationStyle"]?.ToString());
             Assert.AreEqual(3000, parsed["Settings"]?["SoftPressThreshold"]?.Value<int>());
             Assert.AreEqual(20000, parsed["Settings"]?["FullPressThreshold"]?.Value<int>());
             Assert.AreEqual(150, parsed["Settings"]?["HipFireDelay"]?.Value<int>());

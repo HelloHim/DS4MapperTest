@@ -42,7 +42,7 @@
                                 </Grid.ColumnDefinitions>
                                 <TextBlock Grid.Column="0" Text="Horizontal Sensitivity" Style="{StaticResource SensRowLabel}"/>
                                 <StackPanel Grid.Column="1" Orientation="Horizontal">
-                                    <hc:NumericUpDown Minimum="0.0" Maximum="10.0" DecimalPlaces="4" Increment="0.01"
+                                    <hc:NumericUpDown Minimum="0.0" Maximum="100.0" DecimalPlaces="4" Increment="0.01"
                                                       ValueFormat="0.0###"
                                                       Width="110" Style="{StaticResource JsmccNumericUpDownStyle}"
                                                       Value="{Binding Sensitivity, FallbackValue='4.0'}"/>
@@ -68,7 +68,7 @@
                                                  IsChecked="{Binding VerticalScaleIsAbsoluteMode, Mode=TwoWay}"
                                                  VerticalAlignment="Center" Width="190" Content="Vertical Sensitivity"
                                                  Foreground="{DynamicResource JsmccTextMidBrush}"/>
-                                    <hc:NumericUpDown Minimum="0.0" Maximum="10.0" DecimalPlaces="4" Increment="0.01"
+                                    <hc:NumericUpDown Minimum="0.0" Maximum="100.0" DecimalPlaces="4" Increment="0.01"
                                                       ValueFormat="0.0###"
                                                       Width="110" Style="{StaticResource JsmccNumericUpDownStyle}"
                                                       IsEnabled="{Binding VerticalScaleIsAbsoluteMode}"
@@ -98,55 +98,6 @@
                                 </StackPanel>
                             </StackPanel>
                         </Border>
-
-                        <StackPanel Margin="0,12,0,0">
-                            <Border Style="{StaticResource SensRowBorder}">
-                                <Grid>
-                                    <Grid.ColumnDefinitions>
-                                        <ColumnDefinition Width="190"/>
-                                        <ColumnDefinition Width="Auto"/>
-                                    </Grid.ColumnDefinitions>
-                                    <TextBlock Text="Trigger Sensitivity Modifier" Style="{StaticResource SensRowLabel}"/>
-                                    <CheckBox Grid.Column="1" Content="Enable" Style="{StaticResource JsmccToggleStyle}"
-                                              IsChecked="{Binding TriggerSensitivityModifierEnabled}"/>
-                                </Grid>
-                            </Border>
-                            <Expander Header="Configure Trigger Sensitivity Modifier"
-                                      IsExpanded="False"
-                                      IsEnabled="{Binding TriggerSensitivityModifierEnabled}"
-                                      Margin="0,0,0,6">
-                                <StackPanel Margin="12,8,0,0">
-                                    <Border Style="{StaticResource SensRowBorder}"><Grid><Grid.ColumnDefinitions><ColumnDefinition Width="190"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-                                        <TextBlock Text="Trigger" Style="{StaticResource SensRowLabel}"/><ComboBox Grid.Column="1" ItemsSource="{Binding TriggerSensitivityModifierTriggerItems}" DisplayMemberPath="DisplayName" SelectedValuePath="ChoiceValue" SelectedValue="{Binding TriggerSensitivityModifierTrigger}" Style="{StaticResource JsmccComboBoxStyle}" MinWidth="160"/>
-                                    </Grid></Border>
-                                    <Border Style="{StaticResource SensRowBorder}"><Grid><Grid.ColumnDefinitions><ColumnDefinition Width="190"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-                                        <TextBlock Text="Sensitivity Behaviour" Style="{StaticResource SensRowLabel}"/><ComboBox Grid.Column="1" ItemsSource="{Binding TriggerSensitivityModifierBehaviourItems}" DisplayMemberPath="DisplayName" SelectedValuePath="ChoiceValue" SelectedValue="{Binding TriggerSensitivityModifierBehaviour}" Style="{StaticResource JsmccComboBoxStyle}" MinWidth="160"/>
-                                    </Grid></Border>
-                                    <Border Style="{StaticResource SensRowBorder}"><Grid><Grid.ColumnDefinitions><ColumnDefinition Width="190"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-                                        <TextBlock Text="Configure Using" Style="{StaticResource SensRowLabel}"/><ComboBox Grid.Column="1" ItemsSource="{Binding TriggerSensitivityModifierConfigureUsingItems}" DisplayMemberPath="DisplayName" SelectedValuePath="ChoiceValue" SelectedValue="{Binding TriggerSensitivityModifierConfigureUsing}" Style="{StaticResource JsmccComboBoxStyle}" MinWidth="160"/>
-                                    </Grid></Border>
-                                    <Border Style="{StaticResource SensRowBorder}"><Grid><Grid.ColumnDefinitions><ColumnDefinition Width="190"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-                                        <TextBlock Text="Target Sensitivity" Style="{StaticResource SensRowLabel}" ToolTip="Absolute Sensitivity keeps the target sensitivity fixed when the base sensitivity changes."/><hc:NumericUpDown Grid.Column="1" Minimum="0" Maximum="100" DecimalPlaces="4" ValueFormat="0.0###" Width="110" Style="{StaticResource JsmccNumericUpDownStyle}" IsEnabled="{Binding TriggerSensitivityModifierTargetEditable}" Value="{Binding TriggerSensitivityModifierTargetSensitivity}"/>
-                                    </Grid></Border>
-                                    <Border Style="{StaticResource SensRowBorder}"><Grid><Grid.ColumnDefinitions><ColumnDefinition Width="190"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-                                        <TextBlock Text="Multiplier" Style="{StaticResource SensRowLabel}" ToolTip="Multiplier keeps the proportional adjustment fixed when the base sensitivity changes."/><hc:NumericUpDown Grid.Column="1" Minimum="0" Maximum="100" DecimalPlaces="4" ValueFormat="0.0###" Width="110" Style="{StaticResource JsmccNumericUpDownStyle}" IsEnabled="{Binding TriggerSensitivityModifierMultiplierEditable}" Value="{Binding TriggerSensitivityModifierMultiplier}"/>
-                                    </Grid></Border>
-                                    <Border Style="{StaticResource SensRowBorder}"><Grid><Grid.ColumnDefinitions><ColumnDefinition Width="190"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-                                        <TextBlock Text="Base Sensitivity" Style="{StaticResource SensRowLabel}" ToolTip="This is the shared horizontal gyro sensitivity. Changes here also update Static Sensitivity."/><hc:NumericUpDown Grid.Column="1" Minimum="0" Maximum="10" DecimalPlaces="4" Increment="0.01" ValueFormat="0.0###" Width="110" Style="{StaticResource JsmccNumericUpDownStyle}" Value="{Binding Sensitivity}"/>
-                                    </Grid></Border>
-                                    <Border Style="{StaticResource SensRowBorder}"><Grid><Grid.ColumnDefinitions><ColumnDefinition Width="190"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-                                        <TextBlock Text="Modify Vertical Sensitivity" Style="{StaticResource SensRowLabel}" ToolTip="Off leaves vertical sensitivity unchanged. When enabled, it follows the horizontal modifier."/><CheckBox Grid.Column="1" Content="Match horizontal modifier" Style="{StaticResource JsmccToggleStyle}" IsChecked="{Binding TriggerSensitivityModifierModifyVerticalSensitivity}"/>
-                                    </Grid></Border>
-                                    <Border Style="{StaticResource SensRowBorder}" IsEnabled="{Binding TriggerSensitivityModifierModifyVerticalSensitivity}"><Grid><Grid.ColumnDefinitions><ColumnDefinition Width="190"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-                                        <TextBlock Text="Base Vertical Sensitivity" Style="{StaticResource SensRowLabel}" ToolTip="This is the shared vertical gyro sensitivity. Changes here also update Static Sensitivity."/><hc:NumericUpDown Grid.Column="1" Minimum="0" Maximum="10" DecimalPlaces="4" Increment="0.01" ValueFormat="0.0###" Width="110" Style="{StaticResource JsmccNumericUpDownStyle}" Value="{Binding VerticalSensitivity}"/>
-                                    </Grid></Border>
-                                    <Border Style="{StaticResource SensRowBorder}"><Grid><Grid.ColumnDefinitions><ColumnDefinition Width="190"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-                                        <TextBlock Text="Response Curve" Style="{StaticResource SensRowLabel}"/><ComboBox Grid.Column="1" ItemsSource="{Binding TriggerSensitivityModifierResponseCurveItems}" DisplayMemberPath="DisplayName" SelectedValuePath="ChoiceValue" SelectedValue="{Binding TriggerSensitivityModifierResponseCurve}" Style="{StaticResource JsmccComboBoxStyle}" MinWidth="160"/>
-                                    </Grid></Border>
-                                    <TextBlock Text="{Binding TriggerSensitivityModifierValidationMessage}" Foreground="IndianRed" Visibility="{Binding TriggerSensitivityModifierIsValid, Converter={StaticResource InvertBoolToVis}}"/>
-                                </StackPanel>
-                            </Expander>
-                        </StackPanel>
 
                         <Button Content="Reset to Defaults"
                                 Command="{Binding ResetAccelerationDefaultsComm}"
@@ -191,7 +142,7 @@
                                     </Grid.ColumnDefinitions>
                                     <TextBlock Grid.Column="0" Text="Min Sens X" Style="{StaticResource SensRowLabel}" Width="90"/>
                                     <StackPanel Grid.Column="1" Orientation="Horizontal">
-                                        <hc:NumericUpDown Minimum="0.0" Maximum="10.0" DecimalPlaces="4" Increment="0.1"
+                                        <hc:NumericUpDown Minimum="0.0" Maximum="100.0" DecimalPlaces="4" Increment="0.1"
                                                           ValueFormat="0.0###"
                                                           Width="90" Style="{StaticResource JsmccNumericUpDownStyle}"
                                                           Value="{Binding MinAccelXSens, FallbackValue='4.0'}"/>
@@ -199,7 +150,7 @@
                                     </StackPanel>
                                     <TextBlock Grid.Column="2" Text="Min Sens Y" Style="{StaticResource SensRowLabel}" Width="90" Margin="16,0,0,0"/>
                                     <StackPanel Grid.Column="3" Orientation="Horizontal">
-                                        <hc:NumericUpDown Minimum="0.0" Maximum="10.0" DecimalPlaces="4" Increment="0.1"
+                                        <hc:NumericUpDown Minimum="0.0" Maximum="100.0" DecimalPlaces="4" Increment="0.1"
                                                           ValueFormat="0.0###"
                                                           Width="90" Style="{StaticResource JsmccNumericUpDownStyle}"
                                                           Value="{Binding MinAccelYSens, FallbackValue='0.6'}"/>
@@ -282,7 +233,7 @@
                                     <ColumnDefinition Width="Auto"/>
                                 </Grid.ColumnDefinitions>
                                 <TextBlock Grid.Column="0" Text="Power Exponent" Style="{StaticResource SensRowLabel}"/>
-                                <hc:NumericUpDown Grid.Column="1" Minimum="1.0" Maximum="500.0" DecimalPlaces="2" Increment="0.5"
+                                <hc:NumericUpDown Grid.Column="1" Minimum="0.01" Maximum="500.0" DecimalPlaces="2" Increment="0.5"
                                                   Width="110" Style="{StaticResource JsmccNumericUpDownStyle}"
                                                   Value="{Binding PowerCurveExponent, FallbackValue='1.0'}"/>
                             </Grid>
@@ -295,7 +246,7 @@
                                 </Grid.ColumnDefinitions>
                                 <TextBlock Grid.Column="0" Text="Power Reference Velocity" Style="{StaticResource SensRowLabel}"/>
                                 <StackPanel Grid.Column="1" Orientation="Horizontal">
-                                    <hc:NumericUpDown Minimum="0.1" Maximum="500.0" DecimalPlaces="2" Increment="0.5"
+                                    <hc:NumericUpDown Minimum="0.001" Maximum="500.0" DecimalPlaces="3" Increment="0.5"
                                                       Width="110" Style="{StaticResource JsmccNumericUpDownStyle}"
                                                       Value="{Binding PowerCurveVRef, FallbackValue='1.0'}"/>
                                     <TextBlock Text="dps" Style="{StaticResource SensUnitLabel}"/>
@@ -323,9 +274,76 @@
                         </Border>
                     </StackPanel>
                 </Border>
+
+                <Border Style="{StaticResource JsmccCardBorder}"
+                        Visibility="{Binding SigmoidCurveUsed, Converter={StaticResource Boolean2VisibilityConverter}}">
+                    <StackPanel>
+                        <TextBlock Text="Mode Parameters - Sigmoid" Style="{StaticResource JsmccCardTitle}" Margin="0,0,0,6"/>
+                        <Border Style="{StaticResource SensRowBorder}">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="190"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Grid.Column="0" Text="Sigmoid Midpoint" Style="{StaticResource SensRowLabel}"
+                                           ToolTip="ACCEL_SIGMOID_MID. The gyro speed past the minimum threshold at the middle of the S curve."/>
+                                <StackPanel Grid.Column="1" Orientation="Horizontal">
+                                    <hc:NumericUpDown Minimum="0.0" Maximum="1000.0" DecimalPlaces="2" Increment="0.5"
+                                                      Width="110" Style="{StaticResource JsmccNumericUpDownStyle}"
+                                                      Value="{Binding SigmoidMid, FallbackValue='20.0'}"/>
+                                    <TextBlock Text="dps" Style="{StaticResource SensUnitLabel}"/>
+                                </StackPanel>
+                            </Grid>
+                        </Border>
+                        <Border Style="{StaticResource SensRowBorder}">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="190"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Grid.Column="0" Text="Sigmoid Width" Style="{StaticResource SensRowLabel}"
+                                           ToolTip="ACCEL_SIGMOID_WIDTH. How wide the S curve is; larger values give a gentler transition."/>
+                                <StackPanel Grid.Column="1" Orientation="Horizontal">
+                                    <hc:NumericUpDown Minimum="0.0" Maximum="1000.0" DecimalPlaces="2" Increment="0.5"
+                                                      Width="110" Style="{StaticResource JsmccNumericUpDownStyle}"
+                                                      Value="{Binding SigmoidWidth, FallbackValue='8.0'}"/>
+                                    <TextBlock Text="dps" Style="{StaticResource SensUnitLabel}"/>
+                                </StackPanel>
+                            </Grid>
+                        </Border>
+                    </StackPanel>
+                </Border>
+
+                <Border Style="{StaticResource JsmccCardBorder}"
+                        Visibility="{Binding JumpCurveUsed, Converter={StaticResource Boolean2VisibilityConverter}}">
+                    <StackPanel>
+                        <TextBlock Text="Mode Parameters - Jump" Style="{StaticResource JsmccCardTitle}" Margin="0,0,0,6"/>
+                        <Border Style="{StaticResource SensRowBorder}">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="190"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Grid.Column="0" Text="Jump Rise Length" Style="{StaticResource SensRowLabel}"
+                                           ToolTip="ACCEL_JUMP_TAU. How long the rise to the maximum sensitivity is before the maximum threshold; smaller is steeper, 0 is an instant step."/>
+                                <StackPanel Grid.Column="1" Orientation="Horizontal">
+                                    <hc:NumericUpDown Minimum="0.0" Maximum="1000.0" DecimalPlaces="2" Increment="0.5"
+                                                      Width="110" Style="{StaticResource JsmccNumericUpDownStyle}"
+                                                      Value="{Binding JumpTau, FallbackValue='1.5'}"/>
+                                    <TextBlock Text="dps" Style="{StaticResource SensUnitLabel}"/>
+                                </StackPanel>
+                            </Grid>
+                        </Border>
+                    </StackPanel>
+                </Border>
                         </StackPanel>
                     </TabItem>
                 </TabControl>
+
+                <Border Style="{StaticResource JsmccCardBorder}">
+                    <TextBlock Text="The button sensitivity override (the gyro sensitivity while chosen buttons are held) is now on the Mode Shifts page, next to the other settings that change while a button is held."
+                               Style="{StaticResource JsmccMutedText}" TextWrapping="Wrap"/>
+                </Border>
 
                 <Border Style="{StaticResource JsmccCardBorder}">
                     <StackPanel>
@@ -402,6 +420,54 @@
                             </Border>
                         </StackPanel>
                     </StackPanel>
+                </Border>
+
+                <Border Style="{StaticResource JsmccCardBorder}">
+                    <Expander Header="Advanced Settings" IsExpanded="False">
+                        <StackPanel Margin="12,8,0,0">
+                            <Border Style="{StaticResource SensRowBorder}">
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="190"/>
+                                        <ColumnDefinition Width="Auto"/>
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Text="Trigger Sensitivity Modifier" Style="{StaticResource SensRowLabel}"/>
+                                    <CheckBox Grid.Column="1" Content="Enable" Style="{StaticResource JsmccToggleStyle}"
+                                              IsChecked="{Binding TriggerSensitivityModifierEnabled}"/>
+                                </Grid>
+                            </Border>
+                            <StackPanel IsEnabled="{Binding TriggerSensitivityModifierEnabled}">
+                                <Border Style="{StaticResource SensRowBorder}"><Grid><Grid.ColumnDefinitions><ColumnDefinition Width="190"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                                    <TextBlock Text="Trigger" Style="{StaticResource SensRowLabel}"/><ComboBox Grid.Column="1" ItemsSource="{Binding TriggerSensitivityModifierTriggerItems}" DisplayMemberPath="DisplayName" SelectedValuePath="ChoiceValue" SelectedValue="{Binding TriggerSensitivityModifierTrigger}" Style="{StaticResource JsmccComboBoxStyle}" MinWidth="160"/>
+                                </Grid></Border>
+                                <Border Style="{StaticResource SensRowBorder}"><Grid><Grid.ColumnDefinitions><ColumnDefinition Width="190"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                                    <TextBlock Text="Sensitivity Behaviour" Style="{StaticResource SensRowLabel}"/><ComboBox Grid.Column="1" ItemsSource="{Binding TriggerSensitivityModifierBehaviourItems}" DisplayMemberPath="DisplayName" SelectedValuePath="ChoiceValue" SelectedValue="{Binding TriggerSensitivityModifierBehaviour}" Style="{StaticResource JsmccComboBoxStyle}" MinWidth="160"/>
+                                </Grid></Border>
+                                <Border Style="{StaticResource SensRowBorder}"><Grid><Grid.ColumnDefinitions><ColumnDefinition Width="190"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                                    <TextBlock Text="Configure Using" Style="{StaticResource SensRowLabel}"/><ComboBox Grid.Column="1" ItemsSource="{Binding TriggerSensitivityModifierConfigureUsingItems}" DisplayMemberPath="DisplayName" SelectedValuePath="ChoiceValue" SelectedValue="{Binding TriggerSensitivityModifierConfigureUsing}" Style="{StaticResource JsmccComboBoxStyle}" MinWidth="160"/>
+                                </Grid></Border>
+                                <Border Style="{StaticResource SensRowBorder}"><Grid><Grid.ColumnDefinitions><ColumnDefinition Width="190"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                                    <TextBlock Text="Target Sensitivity" Style="{StaticResource SensRowLabel}" ToolTip="Absolute Sensitivity keeps the target sensitivity fixed when the base sensitivity changes."/><hc:NumericUpDown Grid.Column="1" Minimum="0" Maximum="100" DecimalPlaces="4" ValueFormat="0.0###" Width="110" Style="{StaticResource JsmccNumericUpDownStyle}" IsEnabled="{Binding TriggerSensitivityModifierTargetEditable}" Value="{Binding TriggerSensitivityModifierTargetSensitivity}"/>
+                                </Grid></Border>
+                                <Border Style="{StaticResource SensRowBorder}"><Grid><Grid.ColumnDefinitions><ColumnDefinition Width="190"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                                    <TextBlock Text="Multiplier" Style="{StaticResource SensRowLabel}" ToolTip="Multiplier keeps the proportional adjustment fixed when the base sensitivity changes."/><hc:NumericUpDown Grid.Column="1" Minimum="0" Maximum="100" DecimalPlaces="4" ValueFormat="0.0###" Width="110" Style="{StaticResource JsmccNumericUpDownStyle}" IsEnabled="{Binding TriggerSensitivityModifierMultiplierEditable}" Value="{Binding TriggerSensitivityModifierMultiplier}"/>
+                                </Grid></Border>
+                                <Border Style="{StaticResource SensRowBorder}"><Grid><Grid.ColumnDefinitions><ColumnDefinition Width="190"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                                    <TextBlock Text="Base Sensitivity" Style="{StaticResource SensRowLabel}" ToolTip="This is the shared horizontal gyro sensitivity. Changes here also update Static Sensitivity."/><hc:NumericUpDown Grid.Column="1" Minimum="0" Maximum="100" DecimalPlaces="4" Increment="0.01" ValueFormat="0.0###" Width="110" Style="{StaticResource JsmccNumericUpDownStyle}" Value="{Binding Sensitivity}"/>
+                                </Grid></Border>
+                                <Border Style="{StaticResource SensRowBorder}"><Grid><Grid.ColumnDefinitions><ColumnDefinition Width="190"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                                    <TextBlock Text="Modify Vertical Sensitivity" Style="{StaticResource SensRowLabel}" ToolTip="Off leaves vertical sensitivity unchanged. When enabled, it follows the horizontal modifier."/><CheckBox Grid.Column="1" Content="Match horizontal modifier" Style="{StaticResource JsmccToggleStyle}" IsChecked="{Binding TriggerSensitivityModifierModifyVerticalSensitivity}"/>
+                                </Grid></Border>
+                                <Border Style="{StaticResource SensRowBorder}" IsEnabled="{Binding TriggerSensitivityModifierModifyVerticalSensitivity}"><Grid><Grid.ColumnDefinitions><ColumnDefinition Width="190"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                                    <TextBlock Text="Base Vertical Sensitivity" Style="{StaticResource SensRowLabel}" ToolTip="This is the shared vertical gyro sensitivity. Changes here also update Static Sensitivity."/><hc:NumericUpDown Grid.Column="1" Minimum="0" Maximum="100" DecimalPlaces="4" Increment="0.01" ValueFormat="0.0###" Width="110" Style="{StaticResource JsmccNumericUpDownStyle}" Value="{Binding VerticalSensitivity}"/>
+                                </Grid></Border>
+                                <Border Style="{StaticResource SensRowBorder}"><Grid><Grid.ColumnDefinitions><ColumnDefinition Width="190"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                                    <TextBlock Text="Response Curve" Style="{StaticResource SensRowLabel}"/><ComboBox Grid.Column="1" ItemsSource="{Binding TriggerSensitivityModifierResponseCurveItems}" DisplayMemberPath="DisplayName" SelectedValuePath="ChoiceValue" SelectedValue="{Binding TriggerSensitivityModifierResponseCurve}" Style="{StaticResource JsmccComboBoxStyle}" MinWidth="160"/>
+                                </Grid></Border>
+                                <TextBlock Text="{Binding TriggerSensitivityModifierValidationMessage}" Foreground="IndianRed" Visibility="{Binding TriggerSensitivityModifierIsValid, Converter={StaticResource InvertBoolToVis}}"/>
+                            </StackPanel>
+                        </StackPanel>
+                    </Expander>
                 </Border>
             </StackPanel>
         </DataTemplate>

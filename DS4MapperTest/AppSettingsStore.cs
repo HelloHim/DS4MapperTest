@@ -39,6 +39,13 @@ namespace DS4MapperTest
         private bool pollRateOverrideEnabled = false;
         private int pollRateCapHz = DEFAULT_POLL_RATE_CAP_HZ;
 
+        // The JSM text editor applies the text by itself once it is valid. Off by
+        // default: changing live aim settings while someone is mid line is wrong.
+        private bool jsmAutoApply = false;
+
+        // The JSM Editor's font size (Ctrl and the mouse wheel change it). 0 means the default.
+        private double jsmEditorFontSize = 0;
+
         public const int DEFAULT_POLL_RATE_CAP_HZ = 1000;
 
         public int ConfigVersion
@@ -150,6 +157,18 @@ namespace DS4MapperTest
         {
             get => pollRateCapHz;
             set => pollRateCapHz = ClampPollRateCap(value);
+        }
+
+        public bool JsmAutoApply
+        {
+            get => jsmAutoApply;
+            set => jsmAutoApply = value;
+        }
+
+        public double JsmEditorFontSize
+        {
+            get => jsmEditorFontSize;
+            set => jsmEditorFontSize = double.IsFinite(value) && value > 0 ? Math.Min(72, value) : 0;
         }
 
         public static int ClampPollRateCap(int value)
@@ -353,6 +372,18 @@ namespace DS4MapperTest
         {
             get => settings.PollRateCapHz;
             set => settings.PollRateCapHz = value;
+        }
+
+        public bool JsmAutoApply
+        {
+            get => settings.JsmAutoApply;
+            set => settings.JsmAutoApply = value;
+        }
+
+        public double JsmEditorFontSize
+        {
+            get => settings.JsmEditorFontSize;
+            set => settings.JsmEditorFontSize = value;
         }
 
         public AppSettingsSerializer(AppSettingsStore appStore)

@@ -144,6 +144,22 @@ namespace DS4MapperTest.ViewModels.StickActionPropViewModels
         }
         public event EventHandler VerticalScaleChanged;
 
+        // JoyShockMapper's STICK_POWER.
+        public double StickPower
+        {
+            get => action.StickPower;
+            set
+            {
+                if (action.StickPower == value) return;
+                action.StickPower = value;
+                action.ChangedProperties.Add(StickMouse.PropertyKeyStrings.STICK_POWER);
+                action.RaiseNotifyPropertyChange(mapper, StickMouse.PropertyKeyStrings.STICK_POWER);
+                StickPowerChanged?.Invoke(this, EventArgs.Empty);
+                ActionPropertyChanged?.Invoke(this, EventArgs.Empty);
+            }
+        }
+        public event EventHandler StickPowerChanged;
+
         public double VerticalDegreesPerSecond
         {
             get => Math.Round(action.DegreesPerSecond * action.VerticalScale, 4);

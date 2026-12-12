@@ -1,0 +1,3 @@
+# Using analog triggers
+ZL_MODE = X_LT
+ZR_MODE = X_RT
