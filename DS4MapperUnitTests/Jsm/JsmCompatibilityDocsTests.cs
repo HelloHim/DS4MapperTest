@@ -48,7 +48,12 @@ namespace DS4MapperUnitTests.Jsm
                 File.WriteAllText(path, expected, new System.Text.UTF8Encoding(false));
             }
 
-            Assert.IsTrue(File.Exists(path), "docs/jsm-compatibility.md is missing; run with JSM_UPDATE_DOCS=1");
+            // The file is a private note and is not tracked (.gitignore), so a fresh clone such as CI does not have it.
+            if (!File.Exists(path))
+            {
+                Assert.Inconclusive("docs/jsm-compatibility.md is not here (it is not tracked); run with JSM_UPDATE_DOCS=1 to write it");
+            }
+
             Assert.AreEqual(expected, File.ReadAllText(path).Replace("\r\n", "\n"), "docs/jsm-compatibility.md is out of date; run with JSM_UPDATE_DOCS=1");
         }
     }
