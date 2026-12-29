@@ -7,6 +7,7 @@ using System.Threading.Tasks;
 using DS4MapperTest.ActionUtil;
 using DS4MapperTest.ButtonActions;
 using DS4MapperTest.MapperUtil;
+using DS4MapperTest.TouchpadActions;
 
 namespace DS4MapperTest.DPadActions
 {
@@ -27,6 +28,21 @@ namespace DS4MapperTest.DPadActions
             public const string PAD_DIR_UPRIGHT = "DirUpRight";
             public const string PAD_DIR_DOWNLEFT = "DirDownLeft";
             public const string PAD_DIR_DOWNRIGHT = "DirDownRight";
+
+            public const string COUNTER_MOVEMENT_ENABLED = "CounterMovementReleasePressEnabled";
+            public const string COUNTER_MOVEMENT_USE_ARROW_KEYS = "UseArrowKeysForCounterMovementPresses";
+            public const string COUNTER_MOVEMENT_PRESS_LENGTH_PRESET = "CounterMovementPressLengthPreset";
+            public const string COUNTER_MOVEMENT_PRESS_LENGTH_MODE = "CounterPressLengthMode";
+            public const string COUNTER_MOVEMENT_PRESS_LENGTH_FIXED_MS = "CounterPressLengthMs";
+            public const string COUNTER_MOVEMENT_PRESS_LENGTH_VARIANCE_PERCENT = "CounterPressLengthVariancePercent";
+            public const string COUNTER_MOVEMENT_PRESS_LENGTH_MIN_MS = "CounterPressLengthMinimumMs";
+            public const string COUNTER_MOVEMENT_PRESS_LENGTH_MAX_MS = "CounterPressLengthMaximumMs";
+            public const string COUNTER_MOVEMENT_START_DELAY_MODE = "CounterPressStartDelayMode";
+            public const string COUNTER_MOVEMENT_START_DELAY_FIXED_MS = "CounterPressStartDelayMs";
+            public const string COUNTER_MOVEMENT_START_DELAY_VARIANCE_PERCENT = "CounterPressStartDelayVariancePercent";
+            public const string COUNTER_MOVEMENT_START_DELAY_MIN_MS = "CounterPressStartDelayMinimumMs";
+            public const string COUNTER_MOVEMENT_START_DELAY_MAX_MS = "CounterPressStartDelayMaximumMs";
+            public const string COUNTER_MOVEMENT_MIN_HOLD_MS = "CounterMovementMinimumHoldMs";
         }
 
         private HashSet<string> fullPropertySet = new HashSet<string>()
@@ -42,6 +58,20 @@ namespace DS4MapperTest.DPadActions
             PropertyKeyStrings.PAD_DIR_UPRIGHT,
             PropertyKeyStrings.PAD_DIR_DOWNLEFT,
             PropertyKeyStrings.PAD_DIR_DOWNRIGHT,
+            PropertyKeyStrings.COUNTER_MOVEMENT_ENABLED,
+            PropertyKeyStrings.COUNTER_MOVEMENT_USE_ARROW_KEYS,
+            PropertyKeyStrings.COUNTER_MOVEMENT_PRESS_LENGTH_PRESET,
+            PropertyKeyStrings.COUNTER_MOVEMENT_PRESS_LENGTH_MODE,
+            PropertyKeyStrings.COUNTER_MOVEMENT_PRESS_LENGTH_FIXED_MS,
+            PropertyKeyStrings.COUNTER_MOVEMENT_PRESS_LENGTH_VARIANCE_PERCENT,
+            PropertyKeyStrings.COUNTER_MOVEMENT_PRESS_LENGTH_MIN_MS,
+            PropertyKeyStrings.COUNTER_MOVEMENT_PRESS_LENGTH_MAX_MS,
+            PropertyKeyStrings.COUNTER_MOVEMENT_START_DELAY_MODE,
+            PropertyKeyStrings.COUNTER_MOVEMENT_START_DELAY_FIXED_MS,
+            PropertyKeyStrings.COUNTER_MOVEMENT_START_DELAY_VARIANCE_PERCENT,
+            PropertyKeyStrings.COUNTER_MOVEMENT_START_DELAY_MIN_MS,
+            PropertyKeyStrings.COUNTER_MOVEMENT_START_DELAY_MAX_MS,
+            PropertyKeyStrings.COUNTER_MOVEMENT_MIN_HOLD_MS,
         };
 
         public enum DPadMode : uint
@@ -99,6 +129,29 @@ namespace DS4MapperTest.DPadActions
 
         private Stopwatch delayStopWatch = new Stopwatch();
 
+        // Counter Movement Release Press: the same digital engine the touchpad Action Pad uses.
+        // A D-Pad direction that is let go counts as a lifted touch.
+        private readonly TouchpadCounterMovementReleasePress counterMovementReleasePress =
+            new TouchpadCounterMovementReleasePress();
+        public TouchpadCounterMovementReleasePress CounterMovementReleasePress => counterMovementReleasePress;
+
+        private bool useArrowKeysForCounterMovementPresses;
+        public bool UseArrowKeysForCounterMovementPresses
+        {
+            get => useArrowKeysForCounterMovementPresses;
+            set
+            {
+                useArrowKeysForCounterMovementPresses = value;
+                counterMovementReleasePress.ReleaseTransferredPulse = value;
+            }
+        }
+
+        private ButtonAction[] arrowKeyOutputs;
+
+        /// <summary>True while a counter press is waiting or held, so the mapper keeps
+        /// calling Prepare and Event after the D-Pad has been let go.</summary>
+        public bool CounterPressActive => counterMovementReleasePress.HasActivePulse;
+
         public DPadAction()
         {
             usedEventList = eventCodes4;
@@ -124,6 +177,15 @@ namespace DS4MapperTest.DPadActions
                     tempDir++;
                 }
                 usedEventList = usedEventButtonsList;
+
+                foreach (string propertyName in fullPropertySet)
+                {
+                    if (propertyName.StartsWith("Counter", StringComparison.Ordinal) ||
+                        propertyName == PropertyKeyStrings.COUNTER_MOVEMENT_USE_ARROW_KEYS)
+                    {
+                        CopyCounterMovementProperty(parentAction, propertyName);
+                    }
+                }
 
                 this.parentAction = parentAction;
                 parentAction.hasLayeredAction = true;
@@ -184,6 +246,12 @@ namespace DS4MapperTest.DPadActions
                 }
             }
 
+            counterMovementReleasePress.Prepare(new TouchEventFrame()
+            {
+                Touch = currentDir != DpadDirections.Centered,
+                timeElapsed = mapper?.CurrentLatency ?? 0.0,
+            }, (TouchpadActionPad.DpadDirections)(uint)OutputDirection(currentDir));
+
             if (alterState)
             {
                 stateData.wasActive = stateData.state;
@@ -191,8 +259,56 @@ namespace DS4MapperTest.DPadActions
             }
         }
 
+        // The direction whose binds are really pressed for a raw D-Pad direction.
+        private DpadDirections OutputDirection(DpadDirections dir)
+        {
+            if (currentMode != DPadMode.FourWayCardinal) return dir;
+
+            return dir switch
+            {
+                DpadDirections.UpRight => DpadDirections.Up,
+                DpadDirections.DownRight => DpadDirections.Right,
+                DpadDirections.DownLeft => DpadDirections.Down,
+                DpadDirections.UpLeft => DpadDirections.Left,
+                _ => dir,
+            };
+        }
+
+        private ButtonAction[] CounterPressOutputs(Mapper mapper)
+        {
+            if (!useArrowKeysForCounterMovementPresses) return usedEventList;
+
+            if (arrowKeyOutputs == null)
+            {
+                arrowKeyOutputs = new ButtonAction[13];
+                arrowKeyOutputs[(int)DpadDirections.Up] = CreateArrowKey(mapper, VirtualKeys.Up);
+                arrowKeyOutputs[(int)DpadDirections.Down] = CreateArrowKey(mapper, VirtualKeys.Down);
+                arrowKeyOutputs[(int)DpadDirections.Left] = CreateArrowKey(mapper, VirtualKeys.Left);
+                arrowKeyOutputs[(int)DpadDirections.Right] = CreateArrowKey(mapper, VirtualKeys.Right);
+            }
+
+            return arrowKeyOutputs;
+        }
+
+        private static ButtonAction CreateArrowKey(Mapper mapper, VirtualKeys key)
+        {
+            VirtualKBMMapping keyboardMapping = mapper?.EventInputMapping ??
+                ProfileSerializer.EventInputMapper;
+            uint realKey = keyboardMapping != null ? keyboardMapping.GetRealEventKey((uint)key) :
+                (uint)key;
+            OutputActionData output = new OutputActionData(OutputActionData.ActionType.Keyboard,
+                (int)key, (int)realKey);
+            output.OutputCodeStr = OutputDataAliasUtil.KeyboardStringAliasDict[key];
+
+            ButtonAction button = new ButtonAction();
+            button.ActionFuncs.Add(new NormalPressFunc(output));
+            return button;
+        }
+
         public override unsafe void Event(Mapper mapper)
         {
+            counterMovementReleasePress.FlushPendingReleases(mapper, CounterPressOutputs(mapper));
+
             const int dpadUpDir = (int)DpadDirections.Up;
             const int dpadDownDir = (int)DpadDirections.Down;
             const int dpadLeftDir = (int)DpadDirections.Left;
@@ -632,7 +748,11 @@ namespace DS4MapperTest.DPadActions
             }
 
             previousDir = currentDir;
-            active = currentDir != DpadDirections.Centered || tmpActiveBtns.Count > 0;
+
+            counterMovementReleasePress.EmitPulse(mapper, CounterPressOutputs(mapper));
+
+            active = currentDir != DpadDirections.Centered || tmpActiveBtns.Count > 0 ||
+                counterMovementReleasePress.HasActivePulse;
             activeEvent = false;
         }
 
@@ -653,6 +773,8 @@ namespace DS4MapperTest.DPadActions
 
                 tmpActiveBtns.Clear();
             }
+
+            counterMovementReleasePress.Cleanup(mapper, CounterPressOutputs(mapper));
 
             currentDir = DpadDirections.Centered;
             previousDir = currentDir;
@@ -721,6 +843,7 @@ namespace DS4MapperTest.DPadActions
                 }
             }
 
+            counterMovementReleasePress.Cleanup(mapper, CounterPressOutputs(mapper));
             delayStopWatch.Reset();
         }
 
@@ -750,6 +873,8 @@ namespace DS4MapperTest.DPadActions
 
                 tmpActiveBtns.Clear();
             }
+
+            counterMovementReleasePress.Cleanup(mapper, CounterPressOutputs(mapper));
 
             currentDir = DpadDirections.Centered;
             previousDir = currentDir;
@@ -1190,6 +1315,58 @@ namespace DS4MapperTest.DPadActions
                         useParentDelay = true;
                     }
 
+                    break;
+                default:
+                    CopyCounterMovementProperty(tempDpadAction, propertyName);
+                    break;
+            }
+        }
+
+        private void CopyCounterMovementProperty(DPadAction tempDpadAction, string propertyName)
+        {
+            switch (propertyName)
+            {
+                case PropertyKeyStrings.COUNTER_MOVEMENT_ENABLED:
+                    counterMovementReleasePress.Enabled = tempDpadAction.counterMovementReleasePress.Enabled;
+                    break;
+                case PropertyKeyStrings.COUNTER_MOVEMENT_USE_ARROW_KEYS:
+                    UseArrowKeysForCounterMovementPresses = tempDpadAction.UseArrowKeysForCounterMovementPresses;
+                    break;
+                case PropertyKeyStrings.COUNTER_MOVEMENT_PRESS_LENGTH_PRESET:
+                    counterMovementReleasePress.PressLengthPreset = tempDpadAction.counterMovementReleasePress.PressLengthPreset;
+                    break;
+                case PropertyKeyStrings.COUNTER_MOVEMENT_PRESS_LENGTH_MODE:
+                    counterMovementReleasePress.CounterPressLengthMode = tempDpadAction.counterMovementReleasePress.CounterPressLengthMode;
+                    break;
+                case PropertyKeyStrings.COUNTER_MOVEMENT_PRESS_LENGTH_FIXED_MS:
+                    counterMovementReleasePress.CounterPressLengthMs = tempDpadAction.counterMovementReleasePress.CounterPressLengthMs;
+                    break;
+                case PropertyKeyStrings.COUNTER_MOVEMENT_PRESS_LENGTH_VARIANCE_PERCENT:
+                    counterMovementReleasePress.CounterPressLengthVariancePercent = tempDpadAction.counterMovementReleasePress.CounterPressLengthVariancePercent;
+                    break;
+                case PropertyKeyStrings.COUNTER_MOVEMENT_PRESS_LENGTH_MIN_MS:
+                    counterMovementReleasePress.CounterPressLengthMinimumMs = tempDpadAction.counterMovementReleasePress.CounterPressLengthMinimumMs;
+                    break;
+                case PropertyKeyStrings.COUNTER_MOVEMENT_PRESS_LENGTH_MAX_MS:
+                    counterMovementReleasePress.CounterPressLengthMaximumMs = tempDpadAction.counterMovementReleasePress.CounterPressLengthMaximumMs;
+                    break;
+                case PropertyKeyStrings.COUNTER_MOVEMENT_START_DELAY_MODE:
+                    counterMovementReleasePress.CounterPressStartDelayMode = tempDpadAction.counterMovementReleasePress.CounterPressStartDelayMode;
+                    break;
+                case PropertyKeyStrings.COUNTER_MOVEMENT_START_DELAY_FIXED_MS:
+                    counterMovementReleasePress.CounterPressStartDelayMs = tempDpadAction.counterMovementReleasePress.CounterPressStartDelayMs;
+                    break;
+                case PropertyKeyStrings.COUNTER_MOVEMENT_START_DELAY_VARIANCE_PERCENT:
+                    counterMovementReleasePress.CounterPressStartDelayVariancePercent = tempDpadAction.counterMovementReleasePress.CounterPressStartDelayVariancePercent;
+                    break;
+                case PropertyKeyStrings.COUNTER_MOVEMENT_START_DELAY_MIN_MS:
+                    counterMovementReleasePress.CounterPressStartDelayMinimumMs = tempDpadAction.counterMovementReleasePress.CounterPressStartDelayMinimumMs;
+                    break;
+                case PropertyKeyStrings.COUNTER_MOVEMENT_START_DELAY_MAX_MS:
+                    counterMovementReleasePress.CounterPressStartDelayMaximumMs = tempDpadAction.counterMovementReleasePress.CounterPressStartDelayMaximumMs;
+                    break;
+                case PropertyKeyStrings.COUNTER_MOVEMENT_MIN_HOLD_MS:
+                    counterMovementReleasePress.MinimumHoldMs = tempDpadAction.counterMovementReleasePress.MinimumHoldMs;
                     break;
                 default:
                     break;

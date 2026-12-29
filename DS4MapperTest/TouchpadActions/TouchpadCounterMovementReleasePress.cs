@@ -212,6 +212,10 @@ namespace DS4MapperTest.TouchpadActions
         private double releasePressElapsedSeconds;
         private long releasePressStartTimestamp;
 
+        // Set when pulses go to different outputs than the real binds (arrow keys): a
+        // pulse taken over by real input must then be released, not just handed over.
+        public bool ReleaseTransferredPulse { get; set; }
+
         public PressState State => state;
         public bool HasActivePulse => pulseOwnedComponents != 0 || pendingOppositeComponents != 0;
 
@@ -549,6 +553,10 @@ namespace DS4MapperTest.TouchpadActions
         {
             uint transferred = pulseOwnedComponents & rawMask;
             pulseOwnedComponents &= ~transferred;
+            if (ReleaseTransferredPulse)
+            {
+                explicitReleaseComponents |= transferred;
+            }
             pendingOppositeComponents &= ~transferred;
             if (pulseOwnedComponents == 0 && pendingOppositeComponents == 0)
             {

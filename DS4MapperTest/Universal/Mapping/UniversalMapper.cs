@@ -1102,7 +1102,8 @@ namespace DS4MapperTest.Universal.Mapping
             if (!currentLayer.dpadActionDict.TryGetValue("DPad", out DPadMapAction action)) return;
             DpadDirections dpad = UniversalLegacyBindingMap.ComposeDpad(currentSnapshot);
             DpadDirections previous = UniversalLegacyBindingMap.ComposeDpad(previousSnapshot);
-            if (dpad != DpadDirections.Centered || dpad != previous)
+            if (dpad != DpadDirections.Centered || dpad != previous ||
+                action is DPadAction { CounterPressActive: true })
             {
                 action.Prepare(this, dpad);
             }

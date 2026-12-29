@@ -59,6 +59,7 @@ namespace DS4MapperTest.ViewModels
         public event PropertyChangedEventHandler PropertyChanged;
 
         public ProfileEditorTestViewModel Owner => owner;
+        public DPadCounterMovementViewModel CounterMovement { get; }
         public ObservableCollection<DPadDirectionBindingItem> Directions => directions;
         public List<PadModeItem> PadModeItems => padModeItems;
         public List<DPadTopLevelModeItem> TopLevelModeItems => topLevelModeItems;
@@ -131,6 +132,7 @@ namespace DS4MapperTest.ViewModels
         public DPadKeybindsViewModel(ProfileEditorTestViewModel owner)
         {
             this.owner = owner;
+            CounterMovement = new DPadCounterMovementViewModel(owner);
 
             directions.Add(new DPadDirectionBindingItem(this, DPadDirectionKind.Up, "D-Pad Up"));
             directions.Add(new DPadDirectionBindingItem(this, DPadDirectionKind.Down, "D-Pad Down"));
@@ -171,6 +173,7 @@ namespace DS4MapperTest.ViewModels
                 item.RefreshFunctions();
             }
 
+            CounterMovement.Refresh();
             RefreshBehaviourState();
         }
 

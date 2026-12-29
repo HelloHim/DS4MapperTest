@@ -282,6 +282,113 @@ namespace DS4MapperTest
                 return padAction.DelayTime != 0.0;
             }
 
+            // Counter Movement Release Press. Same key names as the stick and touchpad pads.
+            private void MarkChanged(string key) => padAction.ChangedProperties.Add(key);
+
+            private bool ShouldWriteCounterMovement(string key) =>
+                padAction.ChangedProperties.Contains(key);
+
+            public bool CounterMovementReleasePressEnabled
+            {
+                get => padAction.CounterMovementReleasePress.Enabled;
+                set { padAction.CounterMovementReleasePress.Enabled = value; MarkChanged(DPadActions.DPadAction.PropertyKeyStrings.COUNTER_MOVEMENT_ENABLED); }
+            }
+            public bool ShouldSerializeCounterMovementReleasePressEnabled() => ShouldWriteCounterMovement(DPadActions.DPadAction.PropertyKeyStrings.COUNTER_MOVEMENT_ENABLED);
+
+            public bool UseArrowKeysForCounterMovementPresses
+            {
+                get => padAction.UseArrowKeysForCounterMovementPresses;
+                set { padAction.UseArrowKeysForCounterMovementPresses = value; MarkChanged(DPadActions.DPadAction.PropertyKeyStrings.COUNTER_MOVEMENT_USE_ARROW_KEYS); }
+            }
+            public bool ShouldSerializeUseArrowKeysForCounterMovementPresses() => ShouldWriteCounterMovement(DPadActions.DPadAction.PropertyKeyStrings.COUNTER_MOVEMENT_USE_ARROW_KEYS);
+
+            [JsonConverter(typeof(StringEnumConverter))]
+            public StickActions.CounterMovementPressLengthPreset CounterMovementPressLengthPreset
+            {
+                get => padAction.CounterMovementReleasePress.PressLengthPreset;
+                set { padAction.CounterMovementReleasePress.PressLengthPreset = value; MarkChanged(DPadActions.DPadAction.PropertyKeyStrings.COUNTER_MOVEMENT_PRESS_LENGTH_PRESET); }
+            }
+            public bool ShouldSerializeCounterMovementPressLengthPreset() => ShouldWriteCounterMovement(DPadActions.DPadAction.PropertyKeyStrings.COUNTER_MOVEMENT_PRESS_LENGTH_PRESET);
+
+            [JsonConverter(typeof(StringEnumConverter))]
+            public StickActions.CounterPressLengthMode CounterPressLengthMode
+            {
+                get => padAction.CounterMovementReleasePress.CounterPressLengthMode;
+                set { padAction.CounterMovementReleasePress.CounterPressLengthMode = value; MarkChanged(DPadActions.DPadAction.PropertyKeyStrings.COUNTER_MOVEMENT_PRESS_LENGTH_MODE); }
+            }
+            public bool ShouldSerializeCounterPressLengthMode() => ShouldWriteCounterMovement(DPadActions.DPadAction.PropertyKeyStrings.COUNTER_MOVEMENT_PRESS_LENGTH_MODE);
+
+            public int CounterPressLengthMs
+            {
+                get => padAction.CounterMovementReleasePress.CounterPressLengthMs;
+                set { padAction.CounterMovementReleasePress.CounterPressLengthMs = value; MarkChanged(DPadActions.DPadAction.PropertyKeyStrings.COUNTER_MOVEMENT_PRESS_LENGTH_FIXED_MS); }
+            }
+            public bool ShouldSerializeCounterPressLengthMs() => ShouldWriteCounterMovement(DPadActions.DPadAction.PropertyKeyStrings.COUNTER_MOVEMENT_PRESS_LENGTH_FIXED_MS);
+
+            public int CounterPressLengthVariancePercent
+            {
+                get => padAction.CounterMovementReleasePress.CounterPressLengthVariancePercent;
+                set { padAction.CounterMovementReleasePress.CounterPressLengthVariancePercent = value; MarkChanged(DPadActions.DPadAction.PropertyKeyStrings.COUNTER_MOVEMENT_PRESS_LENGTH_VARIANCE_PERCENT); }
+            }
+            public bool ShouldSerializeCounterPressLengthVariancePercent() => ShouldWriteCounterMovement(DPadActions.DPadAction.PropertyKeyStrings.COUNTER_MOVEMENT_PRESS_LENGTH_VARIANCE_PERCENT);
+
+            public int CounterPressLengthMinimumMs
+            {
+                get => padAction.CounterMovementReleasePress.CounterPressLengthMinimumMs;
+                set { padAction.CounterMovementReleasePress.CounterPressLengthMinimumMs = value; MarkChanged(DPadActions.DPadAction.PropertyKeyStrings.COUNTER_MOVEMENT_PRESS_LENGTH_MIN_MS); }
+            }
+            public bool ShouldSerializeCounterPressLengthMinimumMs() => ShouldWriteCounterMovement(DPadActions.DPadAction.PropertyKeyStrings.COUNTER_MOVEMENT_PRESS_LENGTH_MIN_MS);
+
+            public int CounterPressLengthMaximumMs
+            {
+                get => padAction.CounterMovementReleasePress.CounterPressLengthMaximumMs;
+                set { padAction.CounterMovementReleasePress.CounterPressLengthMaximumMs = value; MarkChanged(DPadActions.DPadAction.PropertyKeyStrings.COUNTER_MOVEMENT_PRESS_LENGTH_MAX_MS); }
+            }
+            public bool ShouldSerializeCounterPressLengthMaximumMs() => ShouldWriteCounterMovement(DPadActions.DPadAction.PropertyKeyStrings.COUNTER_MOVEMENT_PRESS_LENGTH_MAX_MS);
+
+            [JsonConverter(typeof(StringEnumConverter))]
+            public StickActions.CounterPressStartDelayMode CounterPressStartDelayMode
+            {
+                get => padAction.CounterMovementReleasePress.CounterPressStartDelayMode;
+                set { padAction.CounterMovementReleasePress.CounterPressStartDelayMode = value; MarkChanged(DPadActions.DPadAction.PropertyKeyStrings.COUNTER_MOVEMENT_START_DELAY_MODE); }
+            }
+            public bool ShouldSerializeCounterPressStartDelayMode() => ShouldWriteCounterMovement(DPadActions.DPadAction.PropertyKeyStrings.COUNTER_MOVEMENT_START_DELAY_MODE);
+
+            public int CounterPressStartDelayMs
+            {
+                get => padAction.CounterMovementReleasePress.CounterPressStartDelayMs;
+                set { padAction.CounterMovementReleasePress.CounterPressStartDelayMs = value; MarkChanged(DPadActions.DPadAction.PropertyKeyStrings.COUNTER_MOVEMENT_START_DELAY_FIXED_MS); }
+            }
+            public bool ShouldSerializeCounterPressStartDelayMs() => ShouldWriteCounterMovement(DPadActions.DPadAction.PropertyKeyStrings.COUNTER_MOVEMENT_START_DELAY_FIXED_MS);
+
+            public int CounterPressStartDelayVariancePercent
+            {
+                get => padAction.CounterMovementReleasePress.CounterPressStartDelayVariancePercent;
+                set { padAction.CounterMovementReleasePress.CounterPressStartDelayVariancePercent = value; MarkChanged(DPadActions.DPadAction.PropertyKeyStrings.COUNTER_MOVEMENT_START_DELAY_VARIANCE_PERCENT); }
+            }
+            public bool ShouldSerializeCounterPressStartDelayVariancePercent() => ShouldWriteCounterMovement(DPadActions.DPadAction.PropertyKeyStrings.COUNTER_MOVEMENT_START_DELAY_VARIANCE_PERCENT);
+
+            public int CounterPressStartDelayMinimumMs
+            {
+                get => padAction.CounterMovementReleasePress.CounterPressStartDelayMinimumMs;
+                set { padAction.CounterMovementReleasePress.CounterPressStartDelayMinimumMs = value; MarkChanged(DPadActions.DPadAction.PropertyKeyStrings.COUNTER_MOVEMENT_START_DELAY_MIN_MS); }
+            }
+            public bool ShouldSerializeCounterPressStartDelayMinimumMs() => ShouldWriteCounterMovement(DPadActions.DPadAction.PropertyKeyStrings.COUNTER_MOVEMENT_START_DELAY_MIN_MS);
+
+            public int CounterPressStartDelayMaximumMs
+            {
+                get => padAction.CounterMovementReleasePress.CounterPressStartDelayMaximumMs;
+                set { padAction.CounterMovementReleasePress.CounterPressStartDelayMaximumMs = value; MarkChanged(DPadActions.DPadAction.PropertyKeyStrings.COUNTER_MOVEMENT_START_DELAY_MAX_MS); }
+            }
+            public bool ShouldSerializeCounterPressStartDelayMaximumMs() => ShouldWriteCounterMovement(DPadActions.DPadAction.PropertyKeyStrings.COUNTER_MOVEMENT_START_DELAY_MAX_MS);
+
+            public int CounterMovementMinimumHoldMs
+            {
+                get => padAction.CounterMovementReleasePress.MinimumHoldMs;
+                set { padAction.CounterMovementReleasePress.MinimumHoldMs = value; MarkChanged(DPadActions.DPadAction.PropertyKeyStrings.COUNTER_MOVEMENT_MIN_HOLD_MS); }
+            }
+            public bool ShouldSerializeCounterMovementMinimumHoldMs() => ShouldWriteCounterMovement(DPadActions.DPadAction.PropertyKeyStrings.COUNTER_MOVEMENT_MIN_HOLD_MS);
+
             public DpadPadActionSettings(DPadActions.DPadAction padAction)
             {
                 this.padAction = padAction;

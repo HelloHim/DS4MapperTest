@@ -582,6 +582,10 @@
                 </DataTemplate>
             </ItemsControl.ItemTemplate>
             </ItemsControl>
+
+            <Border Visibility="{Binding IsActionPad, Converter={StaticResource BoolToVis}}">
+                <views:CounterMovementReleasePressControl DataContext="{Binding CounterMovement}"/>
+            </Border>
         </StackPanel>
     </StackPanel>
 </UserControl>
