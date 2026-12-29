@@ -70,6 +70,7 @@ namespace DS4MapperUnitTests
         {
             action.Prepare(mapper, direction);
             if (action.active) action.Event(mapper);
+            mapper.SyncKeyboard();
         }
 
         private static bool KeyDown(uint vk) => TestMapper.KeyReferenceCountDict.ContainsKey(vk);
